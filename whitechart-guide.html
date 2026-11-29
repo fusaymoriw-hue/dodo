@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta property="og:image" content="https://iroiro-seisaku.com/whitechart-images/kv.webp"><meta property="og:url" content="https://iroiro-seisaku.com/whitechart-guide.html"><meta property="og:site_name" content="いろんなもの制作"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://iroiro-seisaku.com/whitechart-guide.html"><meta name="color-scheme" content="dark"><meta name="description" content="『白き海図と季節風の羅針盤』の公式プレイガイド。はじめの6ステップとよくある質問、操作と街の施設、船10種・港と内陸都市146・交易品168・スキル28・BGM24曲の一覧。"><meta property="og:type" content="article"><meta property="og:title" content="公式プレイガイド＆データ資料｜白き海図と季節風の羅針盤"><meta property="og:description" content="『白き海図と季節風の羅針盤』の公式プレイガイド。はじめの6ステップとよくある質問、操作と街の施設、船10種・港と内陸都市146・交易品168・スキル28・BGM24曲の一覧。"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9999273492090839" crossorigin="anonymous"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公式プレイガイド＆データ資料｜白き海図と季節風の羅針盤</title>
+<style>
+:root {
+  --bg: #0d0e14;
+  --surface: #161822;
+  --surface2: #1e2130;
+  --border: #2a2e42;
+  --text: #e8eaf2;
+  --muted: #9ca3b8;
+  --accent: #ff4d8d;
+  --accent-soft: rgba(255, 77, 141, 0.14);
+  --gold: #f0c24b;
+  --gold-soft: rgba(240, 194, 75, 0.14);
+  --green: #4ade80;
+  --cyan: #38bdf8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+}
+a { color: var(--accent); text-decoration: none; }
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(13, 14, 20, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
+.brand { font-weight: 800; font-size: 16px; letter-spacing: 0.02em; }
+.brand span { color: var(--accent); }
+.ver-pill {
+  font-size: 11px; padding: 2px 9px; border-radius: 999px;
+  background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(240,194,75,0.4);
+  margin-left: 8px; font-weight: 700;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 64px; }
+.hero {
+  background: radial-gradient(circle at 85% 15%, rgba(255,77,141,0.16), transparent 45%),
+              radial-gradient(circle at 15% 85%, rgba(240,194,75,0.12), transparent 45%),
+              var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 26px;
+  margin-bottom: 22px;
+}
+.hero h1 { margin: 0 0 8px; font-size: clamp(22px, 3.2vw, 32px); line-height: 1.3; }
+.hero h1 .pink { color: var(--accent); }
+.hero p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 780px; }
+.stats-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px;
+}
+.stat-box {
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+}
+.stat-box .num { font-size: 20px; font-weight: 800; color: var(--gold); }
+.stat-box .lbl { font-size: 12px; color: var(--muted); }
+
+/* Navigation Tabs */
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+  position: sticky; top: 53px; z-index: 40;
+  background: rgba(13,14,20,0.92); backdrop-filter: blur(8px);
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); padding: 9px 15px; border-radius: 999px; cursor: pointer;
+  font-size: 13.5px; font-weight: 700; transition: all 0.15s;
+}
+.tab-btn:hover { border-color: var(--accent); color: var(--text); }
+.tab-btn.active {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+  box-shadow: 0 4px 14px rgba(255,77,141,0.35);
+}
+.pane { display: none; }
+.pane.active { display: block; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+
+h2 { font-size: 20px; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+h2 .bar { width: 4px; height: 20px; border-radius: 2px; background: var(--accent); display: inline-block; }
+h3 { font-size: 15.5px; margin: 18px 0 10px; color: var(--gold); }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+}
+.card-title { font-weight: 800; font-size: 15px; margin-bottom: 6px; color: #fff; display: flex; align-items: center; gap: 6px; }
+.card p, .card li { font-size: 13.5px; color: #cbd2e6; margin: 4px 0; }
+.step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; flex-shrink: 0;
+}
+.badge {
+  display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+}
+.badge.gold { background: var(--gold-soft); border-color: rgba(240,194,75,0.45); color: var(--gold); }
+.badge.pink { background: var(--accent-soft); border-color: rgba(255,77,141,0.45); color: #ff80ab; }
+.badge.green { background: rgba(74,222,128,0.12); border-color: rgba(74,222,128,0.4); color: var(--green); }
+.badge.cyan { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.4); color: var(--cyan); }
+
+.kbd {
+  display: inline-block; padding: 1px 7px; font-size: 12px; font-weight: 700;
+  background: #25293b; border: 1px solid #3f4563; border-bottom-width: 2px; border-radius: 5px; color: #fff;
+}
+
+/* Search & Table */
+.filter-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center;
+}
+.search-inp, .sel-inp {
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  padding: 8px 12px; border-radius: 8px; font-size: 13.5px; outline: none;
+}
+.search-inp { flex: 1; min-width: 200px; }
+.search-inp:focus, .sel-inp:focus { border-color: var(--accent); }
+.tbl-wrap {
+  overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left; padding: 10px 12px; background: var(--surface2);
+  color: var(--gold); font-weight: 700; border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+td { padding: 9px 12px; border-bottom: 1px solid rgba(42,46,66,0.6); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.025); }
+
+details.faq {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 16px; margin-bottom: 8px;
+}
+details.faq summary {
+  cursor: pointer; font-weight: 700; font-size: 14px; color: #fff; list-style: none;
+}
+details.faq summary::before { content: "Q. "; color: var(--accent); font-weight: 800; }
+details.faq p { margin: 8px 0 0; font-size: 13.5px; color: #cbd2e6; }
+.count-lbl { font-size: 12.5px; color: var(--muted); margin-left: auto; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">🧭 <span>白き海図と季節風の羅針盤</span> 公式プレイガイド＆資料館 <span class="ver-pill">v9.7 対応</span></div>
+  <div style="font-size:12.5px;color:var(--muted)"><a href="index.html#whitechart">← いろんなもの制作 トップへ</a></div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>15世紀の海と街道を旅する<br><span class="pink">『白き海図と季節風の羅針盤』</span> 公式ガイド＆データ資料</h1>
+    <p>「最初は何をすればいい？」「内陸都市や定期便の使い方は？」「どの船や交易品がおすすめ？」―― 初めてプレイする方でも迷わず大航海を楽しめるよう、操作方法・各種コマンド・全ゲーム内データを1ページにまとめました。</p>
+    <div class="stats-row">
+      <div class="stat-box"><div class="num">138港 + 8都</div><div class="lbl">世界の港町＆欧州内陸大学都市</div></div>
+      <div class="stat-box"><div class="num">168種</div><div class="lbl">特産交易品＆大流行システム</div></div>
+      <div class="stat-box"><div class="num">350種 + 贋作15</div><div class="lbl">全32種古典油彩画の博物百科事典</div></div>
+      <div class="stat-box"><div class="num">28種 / 24曲</div><div class="lbl">語学・学問スキル＆オリジナルBGM</div></div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="navTabs">
+    <button class="tab-btn active" data-tab="start">🔰 初心者スタートガイド</button>
+    <button class="tab-btn" data-tab="cmd">🎮 操作・コマンド・施設一覧</button>
+    <button class="tab-btn" data-tab="ships">⛵ 全10船種データ</button>
+    <button class="tab-btn" data-tab="ports">🌍 全146港・内陸都市＆定期便</button>
+    <button class="tab-btn" data-tab="goods">⚖️ 交易品168種＆スキル28種</button>
+    <button class="tab-btn" data-tab="atlas">🏛️ 発見物・酒場・BGM全24曲</button>
+  </nav>
+
+  <!-- TAB 1: 初心者スタートガイド -->
+  <section class="pane active" id="tab-start">
+    <h2><span class="bar"></span>最初の10分でわかる！冒険の進め方（6ステップ）</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="step-num">1</span> 出身と旗艦を選んで出帆！</div>
+        <p>タイトル画面で4つの出身から選びます。初心者には逆風に強い「ラテン・キャラベル」でリスボンから始まる<strong>ポルトガル王立航海士</strong>が最も遊びやすくおすすめです。</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="step-num">2</span> 交易所で名産品を仕入れよう</div>
+        <p>まずは港の<strong>⚖️ 交易所</strong>へ。特産品は<strong>1樽から</strong>買えます。リスボンなら「赤ワイン」「火縄銃」「オリーブ油」などを積んで隣の港へ運ぶだけで手堅く利益が出ます。</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="step-num">3</span> 酒場で水・食糧を補給して出港</div>
+        <p><strong>🍺 酒場</strong>（酒場主人タブ）で「30日分」などのボタンから真水・食糧を補給し、右上の<strong>⛵ 錨を上げ出港する</strong>で海図へ！行きたい海や港をクリックするだけで自動で進みます。</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="step-num">4</span> 欧州街道旅＆定期便で内陸大学都市へ</div>
+        <p>欧州の港の<strong>🚌 定期便・街道旅</strong>から、本隊艦隊を港に置いたまま馬車で陸の旅に出られます。<strong>パリ・ローマ・マドリード・ウィーン</strong>等では語学・学問の学費が<strong>20%割引</strong>、馬車荷台（12樽）で小商いもできます！</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="step-num">5</span> 図書館で古文書解読 → 350の歴史的発見</div>
+        <p><strong>📚 王立図書館</strong>で蔵書を読むと、未知の遺跡や奇観の「手がかり」を獲得！海図や内陸で現地に到達すると<strong>全32種の古典油彩画</strong>付きで大発見となり、王宮へ報告して報奨金と爵位を得られます。</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="step-num">6</span> 造船・地方艦隊・酒場ヒロイン・世代交代</div>
+        <p>資金が貯まったら<strong>🔨 造船所</strong>で大型船を建造し、僚艦を「地方艦隊」に派遣すれば毎月自動で収益が入ります。世界の酒場ヒロインと親交を深め、結婚して次世代へ海図を継承することも可能です！</p>
+      </div>
+    </div>
+
+    <h3>❓ 初心者がつまずきやすいポイント（FAQ）</h3>
+    <details class="faq" open>
+      <summary>内陸都市（マドリードやパリなど）にはどうやって入りますか？</summary>
+      <p>欧州の港の「🚌 定期便・街道旅」から馬車で街道へ出て都市に近づくと、自動で「入城しますか？」の確認が出ます。また、都市の近くにいる間は画面左下に金色の<strong>「🏰 『○○』へ入城する」</strong>ボタンが表示されるので、ワンクリックで入城できます。定期馬車便を使えば地図上を自動走行で目的地まで運んでくれます。</p>
+    </details>
+    <details class="faq">
+      <summary>外国の港で「言葉が通じません」と出ました！どうすればいいですか？</summary>
+      <p>身振り取引（手数料+15%）で売買自体は可能ですが、投資や王宮謁見などは現地語が必要です。<strong>📚 王立図書館・大学</strong>（特に欧州内陸8大都市は学費20%割引！）で該当する語学講義を受講するか、酒場でその言語を話せる航海士を雇うと通訳できるようになります。</p>
+    </details>
+    <details class="faq">
+      <summary>3D表示が少し重い／カクつく場合はどうすればいいですか？</summary>
+      <p>画面右上の<strong>「3D:ON」</strong>ボタンをクリックすると軽量モードへ切り替えられます。また、ゲーム内設定やBGM音量も右上の音楽室からいつでも調整できます。</p>
+    </details>
+    <details class="faq">
+      <summary>セーブデータはどこに保存されますか？</summary>
+      <p>画面右下の<strong>「📖 日誌保存」</strong>からいつでもセーブ＆ロード可能です。お使いのブラウザ内（localStorage）に自動保存されます。</p>
+    </details>
+  </section>
+
+  <!-- TAB 2: 操作・コマンド・施設一覧 -->
+  <section class="pane" id="tab-cmd">
+    <h2><span class="bar"></span>海図・街道・街の操作コマンド一覧</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">⛵ 海上航海コマンド</div>
+        <ul>
+          <li><strong>海図クリック</strong>：クリックした地点・港へ自動操舵で移動</li>
+          <li><strong>マウスホイール / ＋－ボタン</strong>：海図の拡大・縮小（4段階）</li>
+          <li><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span>：手動操舵・針路変更</li>
+          <li><strong>停船 / 半帆 / 全帆</strong>：帆の展開量切替（ガレー船は全帆で強漕）</li>
+          <li><strong>⚡ 間切り</strong>：逆風時に最も速度が出る斜め針路へ自動調整</li>
+          <li><strong>早送り（×1 / ×2 / ×4 / ×8）</strong>：長距離航海や定期便の速度切替</li>
+          <li><strong>🧭 自動回航</strong>：発見済みの港へA*最適海路で自動航海</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">🐎 欧州街道旅・定期便・キャラバンコマンド</div>
+        <ul>
+          <li><strong>街道旅（馬車/徒歩）</strong>：欧州の港から本隊艦隊を停泊させたまま陸地へ出発</li>
+          <li><strong>🚌 定期連絡船 / 定期馬車便</strong>：運賃を払って地図上を<strong>自動運行</strong>で都市間移動（水食消費・海賊襲撃なし）</li>
+          <li><strong>🐎 馬車荷台（12樽）</strong>：内陸都市の交易所で最大12樽の小商いが可能。本隊へ戻ると船倉へ自動合流</li>
+          <li><strong>⚓ 本隊へ戻る（自動馬車）</strong>：本隊艦隊が待つ港へ自動馬車で帰還走行</li>
+          <li><strong>🐪 キャラバン探検隊</strong>：サハラ・シルクロード・アマゾン等の未開地を踏破</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>🏛️ 街・港の全11施設ガイド</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>施設名</th><th>主な役割・できること</th><th>ワンポイント</th></tr></thead>
+        <tbody>
+          <tr><td><strong>⚖️ 交易所</strong></td><td>全168種の特産品の売買、値切り・ふっかけ商談、交易ノート確認</td><td>異国特産品を<strong>20樽以上</strong>売ると確率で「大流行（相場2.25倍）」発生！内陸都市は馬車12樽まで。</td></tr>
+          <tr><td><strong>🍺 酒場</strong></td><td>水・食糧補給、水夫募集、航海士雇用、<strong>3D看板娘との交流・結婚</strong></td><td>異国の特産品を1樽お土産に渡すと好感度が大幅UP！欧州内陸8大都市にも固有ヒロイン登場。</td></tr>
+          <tr><td><strong>🔨 造船所</strong></td><td>艦隊修理、船体改造（荷室/砲門）、全10船種の新造、<strong>地方艦隊派遣</strong></td><td>陸路で訪れた港では船の係留・乗換・新規購入して出航も可能。（※内陸都市にはありません）</td></tr>
+          <tr><td><strong>🎓 大学・王立図書館</strong></td><td>全160冊の古文書解読（発見物の手がかり）、<strong>全28種の語学・学問講義</strong></td><td><strong>欧州内陸8大都市は学費20%割引！</strong>語学を学ぶならパリやローマがお得。</td></tr>
+          <tr><td><strong>🏛️ 市庁舎 / 港政庁</strong></td><td>商業・都市投資（新特産品解放・同盟免税条約・造船Lv拡張）</td><td>累計1,200G投資で自国同盟化（関税0%免税）。内陸都市では造船拡張の代わりに大学特典あり。</td></tr>
+          <tr><td><strong>👑 王宮・総督館</strong></td><td>発見物の公式報告（報奨金・名声）、爵位叙任、王宮勅命の請負</td><td>朝05:00〜夜22:00のみ開門。発見物を報告すると爵位が上がります。</td></tr>
+          <tr><td><strong>🏦 銀行</strong></td><td>資金の預入・引出（月利+2.5%）、海難時の資産保護</td><td>遠洋探検に出る前に余剰資金を預けておくと安心＆利子で増えます。</td></tr>
+          <tr><td><strong>🏨 宿屋</strong></td><td>休息して士気回復＆時間調整（朝・昼・夕・<strong>深夜2時</strong>）</td><td><strong>深夜2時（AM1:00〜4:00）</strong>に休むと路地裏に「🕵️ 闇商人」が出現！</td></tr>
+          <tr><td><strong>⛪ 礼拝堂</strong></td><td>寄付による加護獲得、海難・呪いの浄化、結婚式</td><td>好感度を最大まで上げたヒロインと結婚し、次世代へ血統を継承できます。</td></tr>
+          <tr><td><strong>📜 ギルド</strong></td><td>輸送・探索・討伐などの依頼請負、秘宝の地図売買</td><td>序盤の資金稼ぎ＆名声アップに最適。</td></tr>
+          <tr><td><strong>🏛️ 名所・広場</strong></td><td><strong>内陸都市限定</strong>：名所見学（初回名声+18＆無料スキル習得）、噂話、ご当地美食</td><td>初めて訪れた内陸都市では必ず名所散策して無料スキルをもらいましょう！</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: 全10船種データ -->
+  <section class="pane" id="tab-ships">
+    <h2><span class="bar"></span>全10船種 性能比較データベース</h2>
+    <p style="font-size:13.5px;color:var(--muted);margin-top:-6px">△三角帆（縦帆）は<strong>逆風・斜め風に強く</strong>、□横帆は<strong>追い風・外洋高速巡航</strong>に優れます。ガレー系は<strong>櫂（オール）推進</strong>により無風・逆風でも突き進めます。</p>
+    <div class="tbl-wrap">
+      <table id="shipsTable">
+        <thead>
+          <tr><th>船種名</th><th>帆装タイプ</th><th>価格</th><th>要造船Lv</th><th>速力</th><th>縦/横/櫂</th><th>耐久</th><th>船倉</th><th>砲門</th><th>水夫</th><th>特徴</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: 全146港・内陸都市＆定期便 -->
+  <section class="pane" id="tab-ports">
+    <h2><span class="bar"></span>欧州内陸8大都市 ＆ 定期運航路線一覧</h2>
+    <div class="grid2" style="margin-bottom:18px" id="transitGrid"></div>
+
+    <h3>🌍 全146都市（世界138港 ＋ 欧州内陸8大都市）検索データベース</h3>
+    <div class="filter-bar">
+      <input type="text" id="portSearch" class="search-inp" placeholder="都市名・特産品・所属国で検索（例：パリ、ワイン、日本、リスボン）">
+      <select id="portRegion" class="sel-inp">
+        <option value="">すべての海域・地域</option>
+        <option value="INLAND">🏰 欧州内陸8大都市のみ</option>
+        <option value="西欧・北欧">西欧・北欧</option>
+        <option value="地中海・黒海">地中海・黒海</option>
+        <option value="西・南アフリカ">西・南アフリカ</option>
+        <option value="紅海・インド洋">紅海・インド洋</option>
+        <option value="東南アジア">東南アジア</option>
+        <option value="東アジア">東アジア</option>
+        <option value="新大陸・カリブ">新大陸・カリブ</option>
+      </select>
+      <span class="count-lbl" id="portCount"></span>
+    </div>
+    <div class="tbl-wrap" style="max-height:520px;overflow-y:auto">
+      <table id="portsTable">
+        <thead><tr><th>都市名</th><th>区分 / 地域</th><th>所属</th><th>造船Lv</th><th>主な特産品</th><th>解説</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 5: 交易品168種＆スキル28種 -->
+  <section class="pane" id="tab-goods">
+    <h2><span class="bar"></span>全168交易品 データベース</h2>
+    <div class="filter-bar">
+      <input type="text" id="goodSearch" class="search-inp" placeholder="交易品名・産地で検索（例：胡椒、ワイン、黄金、東アジア）">
+      <select id="goodCat" class="sel-inp">
+        <option value="">すべての分類</option>
+        <option value="食料・酒類">食料・酒類</option>
+        <option value="香辛料">香辛料</option>
+        <option value="高級品・宝石">高級品・宝石</option>
+        <option value="織物・衣料">織物・衣料</option>
+        <option value="工芸・武具">工芸・武具</option>
+        <option value="資材・鉱物">資材・鉱物</option>
+        <option value="美術・工芸">美術・工芸</option>
+      </select>
+      <span class="count-lbl" id="goodCount"></span>
+    </div>
+    <div class="tbl-wrap" style="max-height:420px;overflow-y:auto;margin-bottom:26px">
+      <table id="goodsTable">
+        <thead><tr><th>交易品</th><th>分類</th><th>基準相場</th><th>主な産地地域</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h2><span class="bar"></span>語学・学問・航海スキル全28種</h2>
+    <div class="grid3" id="skillsGrid"></div>
+  </section>
+
+  <!-- TAB 6: 発見物・酒場・BGM全24曲 -->
+  <section class="pane" id="tab-atlas">
+    <h2><span class="bar"></span>世界博物大百科事典（全8部門 350発見＋贋作15種）</h2>
+    <div class="grid3" style="margin-bottom:22px">
+      <div class="card"><div class="card-title">⛰️ 地理・航路（56種）</div><p>ジブラルタル巨巌、喜望峰、サンゴ環礁、大瀑布、火山、オーロラなど世界の絶景と新航路。</p></div>
+      <div class="card"><div class="card-title">🏛️ 歴史・遺跡（47種）</div><p>カルタゴ円形軍港跡、コロッセオ、アルハンブラ宮殿、ギザのピラミッド、テノチティトラン等。</p></div>
+      <div class="card"><div class="card-title">👑 宝物・遺宝（48種）</div><p>エル・ドラド黄金郷、ケルト装飾福音書、古代青銅天文歯車、バルト黄金琥珀など。</p></div>
+      <div class="card"><div class="card-title">⛪ 宗教・聖地（44種）</div><p>ストーンヘンジ、モン・サン＝ミシェル、マヤ暦ピラミッド、アンコール伽藍、アヤソフィア等。</p></div>
+      <div class="card"><div class="card-title">🦜 生物・自然（50種）</div><p>極楽鳥、ガラパゴスゾウガメ、巨樹バオバブ、ソコトラ竜血樹、巨大クジラなど。</p></div>
+      <div class="card"><div class="card-title">👻 伝承・怪異（40種）</div><p>妖精モルガナの蜃気楼、聖エルモの火、幽霊帆船、クラーケン、セイレーンの青の洞窟など。</p></div>
+      <div class="card"><div class="card-title">🏺 民族・文化（39種）</div><p>砂漠の青き貴族トゥアレグ、マサイ戦士、ドゴン族仮面舞踊、自由騎馬民コサックなど。</p></div>
+      <div class="card"><div class="card-title">🌶️ 特産・資源（41種）</div><p>紅海の珈琲樹、景徳鎮の官窯磁器炉、バンダ諸島のナツメグ原生林、ポトシ銀山など。</p></div>
+    </div>
+
+    <h2><span class="bar"></span>欧州内陸8大都市の固有酒場ヒロイン</h2>
+    <div class="grid3" style="margin-bottom:24px" id="inlandGirlsGrid"></div>
+
+    <h2><span class="bar"></span>全24曲 オリジナル交響＆民族音楽サウンドトラック</h2>
+    <div class="tbl-wrap">
+      <table id="bgmTable">
+        <thead><tr><th>No.</th><th>曲名</th><th>カテゴリ</th><th>主な使用楽器</th><th>再生される場面</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const GUIDE_DATA = {"ports": [{"name": "パリ", "region": "西欧・北欧", "ally": "フランス", "isInland": true, "hasLibrary": true, "shipyardLv": 0, "specs": "🍷赤ワイン・🧣高級ビロード織・🏺ヴェネツィア硝子", "desc": "セーヌ川に抱かれた学問と芸術の都。ソルボンヌ大学では語学・神学・外交の奥義が学べる。"}, {"name": "ローマ", "region": "地中海・黒海", "ally": "ヴェネツィア", "isInland": true, "hasLibrary": true, "shipyardLv": 0, "specs": "🫒オリーブ油・🍷赤ワイン・🏛️カラーラ純白大理石", "desc": "永遠の都。古代帝国の遺跡と膨大な蔵書を誇るヴァチカン文庫が世界中の学者を惹きつける。"}, {"name": "ウィーン", "region": "西欧・北欧", "ally": "神聖ローマ", "isInland": true, "hasLibrary": true, "shipyardLv": 0, "specs": "🍷赤ワイン・🏺ヴェネツィア硝子・🪙良質銀・灰吹銀", "desc": "ドナウ川沿いの帝国首都。外交・音楽・天文学の大家が集う中欧最大の学術都市。"}, {"name": "フィレンツェ", "region": "地中海・黒海", "ally": "ジェノヴァ", "isInland": true, "hasLibrary": true, "shipyardLv": 0, "specs": "🧣高級ビロード織・👘明国生糸・絹・🍷赤ワイン", "desc": "ルネサンス芸術と金融が花開くトスカーナの宝石。商業会計と美術鑑定の聖地。"}, {"name": "マドリード", "region": "西欧・北欧", "ally": "スペイン", "isInland": true, "hasLibrary": true, "shipyardLv": 0, "specs": "🍷赤ワイン・🫒オリーブ油・🧶毛織物・綿布", "desc": "イベリア半島中央の高原都市。騎士道と地理学・海図作成の学匠が集う要衝。"}, {"name": "プラハ", "region": "西欧・北欧", "ally": "神聖ローマ", "isInland": true, "hasLibrary": true, "shipyardLv": 0, "specs": "🏺ヴェネツィア硝子・🌾小麦・サトウキビ糖・🪙良質銀・灰吹銀", "desc": "百塔の古都。中欧最古のカレル大学では天文学・測量・錬金術の講義が開かれている。"}, {"name": "ニュルンベルク", "region": "西欧・北欧", "ally": "神聖ローマ", "isInland": true, "hasLibrary": true, "shipyardLv": 0, "specs": "🔫火縄銃・砲煩・⛏️鉄鉱石・南蛮銅・🏺ヴェネツィア硝子", "desc": "時計・羅針盤・天球儀の職人ギルドが軒を連ねる、欧州随一の精密工芸都市。"}, {"name": "モスクワ", "region": "西欧・北欧", "ally": "モスクワ大公国", "isInland": true, "hasLibrary": true, "shipyardLv": 0, "specs": "🦌毛皮・なめし革・🪵良質建材木材・🟠バルト黄金琥珀", "desc": "北方大草原を統べる大公国の都。極寒を生き抜く生存術と高級毛皮の鑑定技術が学べる。"}, {"name": "リスボン", "region": "西欧・北欧", "ally": "ポルトガル", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🍷赤ワイン・🔫火縄銃・砲煩・🐟塩漬け魚・海産乾物・🫒オリーブ油・🌾小麦・サトウキビ糖", "desc": "外洋開拓の最前線。ジョアン2世のもと探検船が次々と船出する。"}, {"name": "ポルト", "region": "西欧・北欧", "ally": "ポルトガル", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🍷赤ワイン・🐟塩漬け魚・海産乾物・🫒オリーブ油", "desc": "エンリケ航海王子ゆかりの北ポルトガルの港町。"}, {"name": "セビリア", "region": "西欧・北欧", "ally": "イスパニア", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🫒オリーブ油・🍷赤ワイン・🌾小麦・サトウキビ糖・🦌毛皮・なめし革・🪙良質銀・灰吹銀", "desc": "イザベル女王が宮廷を置くアンダルシアの大商都。"}, {"name": "セウタ", "region": "africa", "ally": "ポルトガル", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🫒オリーブ油・🦌毛皮・なめし革・🌾小麦・サトウキビ糖", "desc": "地中海と大西洋の喉元を押さえる海峡要塞港。"}, {"name": "マデイラ", "region": "西欧・北欧", "ally": "ポルトガル", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌾小麦・サトウキビ糖・🍷赤ワイン", "desc": "大西洋に浮かぶ緑の火山島。最初の外洋給水中継地。"}, {"name": "ラス・パルマス", "region": "africa", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌾小麦・サトウキビ糖・🍷赤ワイン", "desc": "北東貿易風が吹き抜ける大西洋西航の跳躍台。"}, {"name": "アゾレス", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🐟塩漬け魚・海産乾物", "desc": "偏西風帯に浮かぶ群島。北回り帰還航路の命綱。"}, {"name": "ヴェルデ岬", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🐟塩漬け魚・海産乾物・🦌毛皮・なめし革", "desc": "サハラ砂漠の果てに現れる大西洋南下・西航の十字路。"}, {"name": "ボルドー", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🍷赤ワイン・🌾小麦・サトウキビ糖・🧶毛織物・綿布", "desc": "ビスケー湾に面した芳醇な赤ワインの積出港。"}, {"name": "ナント", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🐟塩漬け魚・海産乾物・🧶毛織物・綿布・🍷赤ワイン", "desc": "荒波のビスケー湾を熟知した水夫たちの母港。"}, {"name": "ブリストル", "region": "西欧・北欧", "ally": "イングランド", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🧶毛織物・綿布・⛏️鉄鉱石・南蛮銅・🐟塩漬け魚・海産乾物", "desc": "未知の北西大西洋を狙うイングランド西岸の冒険港。"}, {"name": "ロンドン", "region": "西欧・北欧", "ally": "イングランド", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🧶毛織物・綿布・🔫火縄銃・砲煩・⛏️鉄鉱石・南蛮銅・🐟塩漬け魚・海産乾物", "desc": "チューダー王室のもと外洋進出を伺う大商都。"}, {"name": "アントワープ", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🧶毛織物・綿布・🏺ヴェネツィア硝子・🌾小麦・サトウキビ糖・⛏️鉄鉱石・南蛮銅", "desc": "南北ヨーロッパの商品が交差する国際商港。"}, {"name": "アムステルダム", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🧶毛織物・綿布・🏺ヴェネツィア硝子・🐟塩漬け魚・海産乾物・⛏️鉄鉱石・南蛮銅・🌾小麦・サトウキビ糖", "desc": "精緻な海図製作と外洋帆船建造の中心地。"}, {"name": "リューベック", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🪙良質銀・灰吹銀・⛏️鉄鉱石・南蛮銅・🦌毛皮・なめし革・🐟塩漬け魚・海産乾物", "desc": "バルト海交易を束ねるハンザ同盟の盟主都市。"}, {"name": "ベルゲン", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🐟塩漬け魚・海産乾物・🦌毛皮・なめし革", "desc": "氷河地形の入り江に築かれた北欧の港。極北の噂が集まる。"}, {"name": "バルセロナ", "region": "地中海・黒海", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🫒オリーブ油・🔫火縄銃・砲煩・🦌毛皮・なめし革", "desc": "アラゴン連合王国の伝統ある地中海造船港。"}, {"name": "マルセイユ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🍷赤ワイン・🫒オリーブ油・🧶毛織物・綿布", "desc": "プロヴァンスの陽光降り注ぐ地中海商港。"}, {"name": "ジェノヴァ", "region": "地中海・黒海", "ally": "ジェノヴァ", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🪙良質銀・灰吹銀・🫒オリーブ油・🍷赤ワイン・💍宝石・紅珊瑚・🧶毛織物・綿布", "desc": "屈指の海図職人と金融家を擁する海洋共和国。"}, {"name": "ナポリ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🍷赤ワイン・🫒オリーブ油・🏺ヴェネツィア硝子", "desc": "ティレニア海中央に位置する風光明媚な港都。"}, {"name": "ヴェネツィア", "region": "地中海・黒海", "ally": "ヴェネツィア", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🏺ヴェネツィア硝子・🪙良質銀・灰吹銀・🍷赤ワイン・🧣高級ビロード織・💍宝石・紅珊瑚", "desc": "東方香辛料仲継で栄華を極めるアドリア海の女王。"}, {"name": "ラグーサ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🪙良質銀・灰吹銀・🫒オリーブ油・🦌毛皮・なめし革", "desc": "大型商船で東西地中海を橋渡しする自由都市。"}, {"name": "アテネ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🫒オリーブ油・🍷赤ワイン・🌾小麦・サトウキビ糖", "desc": "多島海エーゲ海の要衝。古代の地理伝承が息づく。"}, {"name": "チュニス", "region": "地中海・黒海", "ally": "オスマン", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🫒オリーブ油・🦌毛皮・なめし革・💍宝石・紅珊瑚", "desc": "東西地中海のくびれを押さえるマグレブの港市。"}, {"name": "アレクサンドリア", "region": "地中海・黒海", "ally": "オスマン", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🏺ヴェネツィア硝子・☕モカ珈琲・乳香・🌾小麦・サトウキビ糖・🫒オリーブ油", "desc": "紅海経由でインドの胡椒が届く東地中海最大の商港。"}, {"name": "イスタンブール", "region": "地中海・黒海", "ally": "オスマン", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🏺ヴェネツィア硝子・🔫火縄銃・砲煩・🧶毛織物・綿布・🫒オリーブ油・☕モカ珈琲・乳香", "desc": "ボスポラス海峡を制するオスマン帝国の壮麗な帝都。"}, {"name": "アルギン", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🐘アフリカ象牙・🐟塩漬け魚・海産乾物", "desc": "サハラ隊商と金の交換が行われる西アフリカ拠点。"}, {"name": "シエラレオネ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🐘アフリカ象牙", "desc": "豊かな湧水に恵まれた西アフリカ屈指の給水良港。"}, {"name": "エルミナ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "👑砂金・黄金細工・🐘アフリカ象牙・🦌毛皮・なめし革", "desc": "ギニア湾・黄金海岸の中心港。上質な砂金が集まる。"}, {"name": "サン・トメ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🌾小麦・サトウキビ糖・🍫カカオ・香草", "desc": "ギニア湾奥、赤道直下に浮かぶ豊穣の火山島。"}, {"name": "ルアンダ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🐘アフリカ象牙・⛏️鉄鉱石・南蛮銅", "desc": "コンゴ南方に広がる良港。ナミブ砂漠越えの補給地。"}, {"name": "喜望峰", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🦌毛皮・なめし革・🌾小麦・サトウキビ糖", "desc": "大西洋とインド洋が交わるアフリカ最南端の錨地。"}, {"name": "ソファラ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "👑砂金・黄金細工・⛏️鉄鉱石・南蛮銅", "desc": "内陸王国モノモタパから黄金が運び出される東阿の古港。"}, {"name": "モザンビーク", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🐘アフリカ象牙・⛏️鉄鉱石・南蛮銅", "desc": "海峡の海流を読むスワヒリ商人の島港。"}, {"name": "ザンジバル", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🐘アフリカ象牙・🌿丁子・肉豆蔻・💎龍涎香・真珠", "desc": "碧いインド洋に浮かぶスワヒリ海洋文化の華。"}, {"name": "マリンディ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🐘アフリカ象牙・🦌毛皮・なめし革", "desc": "インド洋季節風航法の名水先案内人が集う港市。"}, {"name": "アデン", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "☕モカ珈琲・乳香・💎龍涎香・真珠・🏺ヴェネツィア硝子・🦌毛皮・なめし革", "desc": "紅海の門バブ・エル・マンデブを制する海洋関門。"}, {"name": "ソコトラ", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "💎龍涎香・真珠", "desc": "アラビア海に孤立する神秘の島。龍涎香の集散地。"}, {"name": "ホルムズ", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🪙良質銀・灰吹銀・👘明国生糸・絹・☕モカ珈琲・乳香・💍宝石・紅珊瑚", "desc": "『世界の指輪の宝石』と謳われるペルシア湾口の富豪港。"}, {"name": "ディウ", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🧶毛織物・綿布・🌶️黒胡椒・🍵東洋茶葉・香薬草", "desc": "グジャラート商船群が母港とする北西インドの要衝。"}, {"name": "ゴア", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🌶️黒胡椒・💍宝石・紅珊瑚・⛏️鉄鉱石・南蛮銅", "desc": "インド西岸中央に位置する良港。デカン高原の玄関口。"}, {"name": "カリカット", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🌶️黒胡椒・🌿丁子・肉豆蔻・🍵東洋茶葉・香薬草・🧶毛織物・綿布", "desc": "マラバール海岸『胡椒の都』。世界中の商船が集う。"}, {"name": "コロンボ", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🍵東洋茶葉・香薬草・💍宝石・紅珊瑚・🌶️黒胡椒", "desc": "インド洋の真珠セイロン島の港。東南アジアへの風待ち港。"}, {"name": "アチェ", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌶️黒胡椒・👑砂金・黄金細工・🍵東洋茶葉・香薬草", "desc": "ベンガル湾横断の果てに現れるマラッカ海峡西口の王国。"}, {"name": "マラッカ", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🌿丁子・肉豆蔻・🌶️黒胡椒・🍵東洋茶葉・香薬草・💍宝石・紅珊瑚", "desc": "東西の季節風交易が交差する世界屈指の黄金海峡港。"}, {"name": "バンテン", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌶️黒胡椒・🌿丁子・肉豆蔻・🌾小麦・サトウキビ糖", "desc": "ジャワ島西端の大胡椒港。南インド洋への出口を押さえる。"}, {"name": "ブルネイ", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌿丁子・肉豆蔻・💍宝石・紅珊瑚", "desc": "ボルネオ島北岸を支配する海洋王国。"}, {"name": "テルナテ", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🌿丁子・肉豆蔻", "desc": "丁子と肉豆蔻が自生する伝説の『香料諸島』の中心島。"}, {"name": "マカオ", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "👘明国生糸・絹・🥣景徳鎮・青花磁器・🍵東洋茶葉・香薬草・🪙良質銀・灰吹銀", "desc": "明朝の広州外港。上質な生糸と青花磁器が流れ込む。"}, {"name": "泉州", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🥣景徳鎮・青花磁器・👘明国生糸・絹・🍵東洋茶葉・香薬草・⛏️鉄鉱石・南蛮銅・🐟塩漬け魚・海産乾物", "desc": "マルコ・ポーロが『ザイトン』と讃えた福建の大海商港。"}, {"name": "那覇", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌾小麦・サトウキビ糖・🥣景徳鎮・青花磁器", "desc": "『万国津梁』を掲げ東シナ海を結ぶ琉球王国の玄関口。"}, {"name": "長崎", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🪙良質銀・灰吹銀・🥣景徳鎮・青花磁器・🍵東洋茶葉・香薬草", "desc": "日ノ本の豊富な銀を求めて外洋船が集まる肥前の良港。"}, {"name": "堺", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 4, "specs": "🪙良質銀・灰吹銀・🔫火縄銃・砲煩・⛏️鉄鉱石・南蛮銅・🍵東洋茶葉・香薬草・🐟塩漬け魚・海産乾物", "desc": "日ノ本最大の自治港市。ジパングの富と技術が集まる。"}, {"name": "サント・ドミンゴ", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌾小麦・サトウキビ糖・🍂新大陸タバコ葉", "desc": "大西洋横断の果てに到達するカリブ海探検の中心基地。"}, {"name": "ハバナ", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🍂新大陸タバコ葉・🌾小麦・サトウキビ糖・🍫カカオ・香草", "desc": "メキシコ湾流に乗って欧州へ帰還する船団の要衝。"}, {"name": "ベラクルス", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🍫カカオ・香草・🪙良質銀・灰吹銀・👑砂金・黄金細工", "desc": "メキシコ湾奥の港。背後の高原に巨大石造文明が栄える。"}, {"name": "カルタヘナ", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "👑砂金・黄金細工・💍宝石・紅珊瑚・🍫カカオ・香草", "desc": "南米カリブ岸の要塞港。黄金郷伝説への入り口。"}, {"name": "ペルナンブーコ", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🪵ブラジル紅木・🌾小麦・サトウキビ糖", "desc": "南米東端の港。真紅の染料を生むブラジル木が茂る。"}, {"name": "リオ・デ・ジャネイロ", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🪵ブラジル紅木・👑砂金・黄金細工", "desc": "壮麗な入り江を持つ南大西洋航路の休養・給水良港。"}, {"name": "ブエノス・アイレス", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🦌毛皮・なめし革・🌾小麦・サトウキビ糖", "desc": "南端の暴風海峡へ挑む前の最後の穏やかな錨地。"}, {"name": "リマ", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🪙良質銀・灰吹銀・👑砂金・黄金細工・🦌毛皮・なめし革", "desc": "太陽の帝国インカと大銀山の富が集まる太平洋の要港。"}, {"name": "グアム", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🐟塩漬け魚・海産乾物", "desc": "広大な太平洋横断の途上に浮かぶ奇跡の給水緑島。"}, {"name": "カディス", "region": "西欧・北欧", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🍷シェリー酒精ワイン・🐟塩漬け魚・海産乾物・🫒オリーブ油", "desc": ""}, {"name": "バレンシア", "region": "地中海・黒海", "ally": "イスパニア", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "👘明国生糸・絹・🌼黄金サフラン・🍋黄金柑橘・レモン・🏺イスラム彩釉陶器", "desc": ""}, {"name": "マラガ", "region": "地中海・黒海", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🍇干し葡萄・🥜アンダルシア扁桃・🍷赤ワイン", "desc": ""}, {"name": "ビルバオ", "region": "西欧・北欧", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "⛏️鉄鉱石・南蛮銅・⚔️トレド・ゾーリンゲン名剣・🧶毛織物・綿布", "desc": ""}, {"name": "ア・コルーニャ", "region": "西欧・北欧", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🐟塩漬け魚・海産乾物・🪵良質建材木材・🧵フランドル高級麻布", "desc": ""}, {"name": "テネリフェ", "region": "西欧・北欧", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌾小麦・サトウキビ糖・🥂カナリア甘口ワイン", "desc": ""}, {"name": "カレー", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🧶毛織物・綿布・🕸️ブリュージュ繊細レース・🧀熟成チーズ", "desc": ""}, {"name": "プリマス", "region": "西欧・北欧", "ally": "イングランド", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "⚙️コーンウォール・マレー錫・🧶毛織物・綿布・🐟塩漬け魚・海産乾物", "desc": ""}, {"name": "ダブリン", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🥃モルト蒸留酒・🧵フランドル高級麻布・🥩塩漬け牛肉樽", "desc": ""}, {"name": "エディンバラ", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🥃モルト蒸留酒・🧣ハイランド厚手毛織・🪨北海石炭", "desc": ""}, {"name": "ハンブルク", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🍺ハンザ琥珀麦酒・⛏️鉄鉱石・南蛮銅・🌾硬質小麦・🧵フランドル高級麻布", "desc": ""}, {"name": "コペンハーゲン", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🐟北海塩漬けニシン・🧈塩蔵発酵バター・🟠バルト黄金琥珀", "desc": ""}, {"name": "ストックホルム", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🧱精錬銅インゴット・⛏️鉄鉱石・南蛮銅・🛢️船舶防水ピッチ・タール・🦌毛皮・なめし革", "desc": ""}, {"name": "グダニスク", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🟠バルト黄金琥珀・🌾硬質小麦・🛢️船舶防水ピッチ・タール", "desc": ""}, {"name": "リガ", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🪢強靭大麻ロープ・🍯黄金蜜蝋・蜂蜜・🦌毛皮・なめし革", "desc": ""}, {"name": "オスロ", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌲北欧巨木マスト材・🐟北欧棒鱈・🐋北洋鯨油樽", "desc": ""}, {"name": "レイキャヴィク", "region": "西欧・北欧", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🐋北洋鯨油樽・🐟北欧棒鱈・🪶極北アイダー羽毛", "desc": ""}, {"name": "パルマ", "region": "地中海・黒海", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🥜アンダルシア扁桃・🫒オリーブ油・🍽️マヨルカ錫釉色絵皿", "desc": ""}, {"name": "カリアリ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🪸地中海血赤珊瑚・🧀熟成チーズ・🧂天日岩塩", "desc": ""}, {"name": "パレルモ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🍋黄金柑橘・レモン・💛火山硫黄・🫒オリーブ油・🌾硬質小麦", "desc": ""}, {"name": "シラクサ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "📜シラクサ古紙巻物・🫒オリーブ油・🍷赤ワイン", "desc": ""}, {"name": "ピサ", "region": "地中海・黒海", "ally": "ジェノヴァ", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🏛️カラーラ純白大理石・💎明礬（媒染剤）・🧣高級ビロード織・🏺ヴェネツィア硝子", "desc": ""}, {"name": "アンコーナ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "📜羊皮紙・西洋上質紙・🍷赤ワイン・🧶毛織物・綿布", "desc": ""}, {"name": "カンディア", "region": "地中海・黒海", "ally": "ヴェネツィア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🍯マルヴァジア蜜酒・🫒オリーブ油・🌲クレタ糸杉香木", "desc": ""}, {"name": "ロードス", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🧽エーゲ海天然海綿・🍷赤ワイン・⚔️トレド・ゾーリンゲン名剣", "desc": ""}, {"name": "ファマグスタ", "region": "地中海・黒海", "ally": "ヴェネツィア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🧱精錬銅インゴット・🌾小麦・サトウキビ糖・🌹ペルシア薔薇水", "desc": ""}, {"name": "ベイルート", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🌲千年レバノン杉・🗡️ダマスカス波紋鋼剣・🏺ヴェネツィア硝子・👘明国生糸・絹", "desc": ""}, {"name": "ヤッファ", "region": "地中海・黒海", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🍋黄金柑橘・レモン・🧼アレッポ月桂樹石鹸・🕯️オマーン白乳香", "desc": ""}, {"name": "トリポリ", "region": "地中海・黒海", "ally": "オスマン", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌴砂漠ナツメヤシ・🌾北アフリカ編籠草・🦌毛皮・なめし革", "desc": ""}, {"name": "アルジェ", "region": "地中海・黒海", "ally": "オスマン", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🪸地中海血赤珊瑚・⚱️イスラム真鍮水差し・🧶ペルシア絨毯", "desc": ""}, {"name": "トレビゾンド", "region": "地中海・黒海", "ally": "オスマン", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🌰黒海ヘーゼルナッツ・💎明礬（媒染剤）・👘明国生糸・絹", "desc": ""}, {"name": "カッファ", "region": "地中海・黒海", "ally": "オスマン", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "⚫黒海キャビア・🌾硬質小麦・🦌毛皮・なめし革", "desc": ""}, {"name": "ダカール", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "💧西アフリカ・アラビアゴム・🥜落花生・雑穀・🧂天日岩塩", "desc": ""}, {"name": "アビジャン", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🐘アフリカ象牙・🌰赤道コーラの実", "desc": ""}, {"name": "ベニン外港ウグアト", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🗿ベニン王宮青銅像・🛢️西アフリカ赤椰子油・🌶️ギニア極楽椒", "desc": ""}, {"name": "ドゥアラ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🪵漆黒のアフリカ黒檀・🛢️西アフリカ赤椰子油", "desc": ""}, {"name": "ベンゲラ", "region": "africa", "ally": "ポルトガル", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🧱精錬銅インゴット・🧂天日岩塩・🍯黄金蜜蝋・蜂蜜", "desc": ""}, {"name": "ナタール湾", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🐘アフリカ象牙・🦌毛皮・なめし革", "desc": ""}, {"name": "キルワ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "👑砂金・黄金細工・🐘アフリカ象牙・🐢南海べっ甲細工・🐚モルディブ宝貝貨", "desc": ""}, {"name": "モンバサ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🐘アフリカ象牙・🪵漆黒のアフリカ黒檀・🐢南海べっ甲細工", "desc": ""}, {"name": "モガディシュ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "💧紅海没薬（ミルラ）・🕯️オマーン白乳香・👕インド綿布", "desc": ""}, {"name": "タマタヴ", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌼芳醇バニラビーンズ・🪵漆黒のアフリカ黒檀・💍宝石・紅珊瑚", "desc": ""}, {"name": "モーリシャス", "region": "africa", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🪵漆黒のアフリカ黒檀・🌾小麦・サトウキビ糖", "desc": ""}, {"name": "マッサワ", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "☕モカ珈琲・乳香・💧紅海没薬（ミルラ）・🦪ペルシア天然真珠・👑砂金・黄金細工", "desc": ""}, {"name": "ジッダ", "region": "india_mideast", "ally": "オスマン", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🕯️オマーン白乳香・☕モカ珈琲・乳香・🌹ペルシア薔薇水", "desc": ""}, {"name": "マスカット", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🕯️オマーン白乳香・🌴砂漠ナツメヤシ・🐎純血アラブ駿馬・🧱精錬銅インゴット", "desc": ""}, {"name": "バスラ", "region": "india_mideast", "ally": "オスマン", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🧶ペルシア絨毯・🌴砂漠ナツメヤシ・🦪ペルシア天然真珠・🟦バダフシャン瑠璃石", "desc": ""}, {"name": "スーラト", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🟦インド天然藍・👕インド綿布・🎨極彩色インド更紗・🔮グジャラート縞瑪瑙", "desc": ""}, {"name": "コチン", "region": "india_mideast", "ally": "ポルトガル", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌶️黒胡椒・🌿緑の女王カルダモン・🪵ビルマ耐水チーク材", "desc": ""}, {"name": "ポンディシェリ", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🎨極彩色インド更紗・🟦インド天然藍・🔷セイロン蒼玉サファイア", "desc": ""}, {"name": "マスリパトナム", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "💎ゴルコンダ金剛石・🎨極彩色インド更紗・👕インド綿布", "desc": ""}, {"name": "カルカッタ", "region": "india_mideast", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🌬️ベンガル極薄モスリン・🪢ベンガル黄麻・🍵東洋茶葉・香薬草・❄️ベンガル硝石（火薬原料）", "desc": ""}, {"name": "ペグー", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "♦️ペグー鳩血ルビー・🪵ビルマ耐水チーク材・🍱螺鈿・金蒔絵漆器・🍚シャム香り米", "desc": ""}, {"name": "アユタヤ外港バンコク", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🍚シャム香り米・🪵シャム蘇芳木・⚙️コーンウォール・マレー錫・🕯️スマトラ安息香", "desc": ""}, {"name": "ホイアン", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🪵極上沈香（伽羅）・🪵セイロン肉桂・🕸️江南白糸（生糸）・🏺イスラム彩釉陶器", "desc": ""}, {"name": "パレンバン", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "❄️純白樟脳・🕯️スマトラ安息香・🌶️黒胡椒", "desc": ""}, {"name": "スラバヤ", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🪵ティモール白檀・🌿丁子・肉豆蔻・👘ジャワ蝋纈バティック・🍚シャム香り米", "desc": ""}, {"name": "マカッサル", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🌿丁子・肉豆蔻・🌺モルッカ紅メース・🐚乾燥煎海鼠・🦪南洋白蝶大真珠", "desc": ""}, {"name": "マニラ", "region": "asia_se", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🪢マニラ麻ロープ・🦪南洋白蝶大真珠・👑砂金・黄金細工", "desc": ""}, {"name": "ディリ", "region": "asia_se", "ally": "ポルトガル", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🪵ティモール白檀・🍯黄金蜜蝋・蜂蜜", "desc": ""}, {"name": "タヒチ", "region": "asia_se", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "⚫タヒチ黒真珠・🥥椰子油・🍈南洋パンノキ実", "desc": ""}, {"name": "瓊州（海南島）", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🪵極上沈香（伽羅）・🦪南洋白蝶大真珠・🌿南海檳榔子", "desc": ""}, {"name": "寧波（明州）", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "🍵龍泉・高麗青磁・🕸️江南白糸（生糸）・🍵東洋茶葉・香薬草・📄江南竹紙・韓紙", "desc": ""}, {"name": "松江（上海浦）", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 3, "specs": "👘明国生糸・絹・👕インド綿布・✨金襴錦織・🥣景徳鎮・青花磁器", "desc": ""}, {"name": "登州（山東）", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🕸️江南白糸（生糸）・🥕高麗・長白山人参・🧂天日岩塩", "desc": ""}, {"name": "淡水（高砂）", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "❄️純白樟脳・🦌高砂なめし鹿皮・💛火山硫黄", "desc": ""}, {"name": "釜山浦", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🥕高麗・長白山人参・🍵龍泉・高麗青磁・📄江南竹紙・韓紙・🐯朝鮮猛虎の毛皮", "desc": ""}, {"name": "江戸品川湊", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "⚔️日ノ本玉鋼日本刀・🍱螺鈿・金蒔絵漆器・🧱精錬銅インゴット・🌿蝦夷昆布", "desc": ""}, {"name": "箱館（蝦夷）", "region": "asia_east", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🌿蝦夷昆布・🦌毛皮・なめし革・🐟北洋乾鮭", "desc": ""}, {"name": "サン・フアン", "region": "americas", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🌾小麦・サトウキビ糖・🫚東洋生姜・🍹カリブ熟成ラム酒", "desc": ""}, {"name": "サンティアゴ（ジャマイカ）", "region": "americas", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🍹カリブ熟成ラム酒・🫘ジャマイカ百味胡椒・🌾小麦・サトウキビ糖", "desc": ""}, {"name": "カンペチェ", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": true, "shipyardLv": 2, "specs": "🪵カンペチェ黒紫染料・🪢ユカタン竜舌蘭繊維・🍯黄金蜜蝋・蜂蜜・🍫カカオ・香草", "desc": ""}, {"name": "ポルトベロ（パナマ地峡）", "region": "americas", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "👑砂金・黄金細工・🪙良質銀・灰吹銀・🦪南洋白蝶大真珠・🍫カカオ・香草", "desc": ""}, {"name": "マラカイボ", "region": "americas", "ally": "イスパニア", "isInland": false, "hasLibrary": false, "shipyardLv": 2, "specs": "🍫カカオ・香草・🍂新大陸タバコ葉・🛢️船舶防水ピッチ・タール", "desc": ""}, {"name": "カイエンヌ", "region": "americas", "ally": "中立", "isInland": false, "hasLibrary": false, "shipyardLv": 1, "specs": "🌶️新大陸唐辛子・🪵ブラジル紅木・🌼芳醇バニラビーンズ", "desc": ""}, {"name": "バイーア（サルヴァドール）", "region": "americas", "ally": "ポルトガル", "isInland": false, "hasLibrary": false, "shipyardLv": 3, "specs": "🌾小麦・サトウキビ糖・🪵ブラジル紅木・🍂新大陸タバコ葉・👕インド綿布", "desc": ""}], "ships": [{"name": "バルシャ", "rig": "△単檣三角帆（縦帆）", "price": 900, "reqLv": 1, "knots": 5.5, "foreAft": 86, "square": 20, "oar": 0, "turn": 92, "hull": 80, "hold": 95, "guns": 2, "crew": "8〜18", "desc": "1本マストの小型三角帆船。旋回92の抜群の小回りと斜め逆風への強さで沿岸測量に適する。"}, {"name": "軽ガレー", "rig": "🚣櫂推進ガレー＋補助三角帆", "price": 1650, "reqLv": 1, "knots": 6.4, "foreAft": 62, "square": 15, "oar": 82, "turn": 100, "hull": 115, "hold": 150, "guns": 8, "crew": "22〜48", "desc": "左右のオール列で漕ぎ進む地中海の機動船。無風（凪）でも真向かいの逆風でも減速せず直進・急旋回できるが、水夫消費が多く外洋の大嵐に弱い。"}, {"name": "ラテン・キャラベル", "rig": "△3檣ラテン三角帆（縦帆特化）", "price": 2400, "reqLv": 2, "knots": 6.8, "foreAft": 92, "square": 28, "oar": 0, "turn": 88, "hull": 120, "hold": 160, "guns": 6, "crew": "15〜32", "desc": "3本の大三角帆（ラティーナ）を備えた探検船。横風〜斜め向かい風で揚力を生み、逆風の西アフリカ沿岸も軽快に切り上がれる。"}, {"name": "大型ダウ", "rig": "△2檣アラビア大三角帆（縦帆）", "price": 2700, "reqLv": 2, "knots": 7.1, "foreAft": 90, "square": 36, "oar": 0, "turn": 86, "hull": 125, "hold": 175, "guns": 6, "crew": "16〜36", "desc": "前傾マストに巨大な大三角帆を張るインド洋の俊足船。モンスーンの横風・斜め風を受けると無類の伸びを見せる。"}, {"name": "軽キャラベル（レドンダ）", "rig": "□前檣四角帆＋△後檣三角帆", "price": 2800, "reqLv": 2, "knots": 7.2, "foreAft": 64, "square": 80, "oar": 0, "turn": 76, "hull": 135, "hold": 185, "guns": 8, "crew": "18〜38", "desc": "前マストに四角い横帆、後マストに三角帆を組み合わせたコロンブス仕様。貿易風の追い風と一定の操縦性を両立する。"}, {"name": "ナオ（大型キャラック）", "rig": "□□大四角帆（横帆特化・高耐波）", "price": 6800, "reqLv": 3, "knots": 7.0, "foreAft": 32, "square": 95, "oar": 0, "turn": 56, "hull": 225, "hold": 340, "guns": 18, "crew": "30〜75", "desc": "高い船首楼と大四角帆を備えた遠洋商船の主役。貿易風・偏西風の追い風では猛烈に加速するが、真向かいの逆風では大きく失速するため風読みと間切りが鍵！"}, {"name": "大型ジャンク（広船）", "rig": "🀄3檣竹ひご硬帆（東洋全天候）", "price": 7600, "reqLv": 3, "knots": 7.2, "foreAft": 78, "square": 74, "oar": 0, "turn": 78, "hull": 240, "hold": 360, "guns": 16, "crew": "28〜72", "desc": "竹の横桟（バテン）を通した3枚の硬帆を持つ東洋の大船。順風から斜め逆風まで癖なく走り、水密隔壁により大嵐にも極めて強い。"}, {"name": "ジーベック", "rig": "△3檣大三角帆＋補助櫂（快速艦）", "price": 8400, "reqLv": 3, "knots": 7.8, "foreAft": 96, "square": 38, "oar": 28, "turn": 88, "hull": 200, "hold": 290, "guns": 20, "crew": "26〜80", "desc": "地中海の海賊や商人が愛用する3本大三角帆の快速艦。鋭い逆風切り上がりと補助櫂を備え、冒険・海戦ともに抜群の機動力を誇る。"}, {"name": "重ガレアス", "rig": "🚣大型櫂推進＋△3檣重武装ガレー", "price": 9800, "reqLv": 3, "knots": 6.9, "foreAft": 68, "square": 30, "oar": 86, "turn": 76, "hull": 275, "hold": 320, "guns": 28, "crew": "44〜130", "desc": "ガレー船のオール推進力と大型帆船の砲撃力を融合した地中海の巨艦。凪や真逆風でも力強く進み白兵戦に無敵だが、大所帯で外洋暴風雨に弱い。"}, {"name": "外洋ガレオン", "rig": "□□□多段大四角帆＋後檣三角帆", "price": 14500, "reqLv": 4, "knots": 7.8, "foreAft": 52, "square": 100, "oar": 0, "turn": 62, "hull": 320, "hold": 500, "guns": 32, "crew": "42〜120", "desc": "多段の大四角帆と後檣ラテン帆を備えた七つの海の覇者。季節風・貿易風を背に受けた際の最高船速と大船倉・重砲火を兼ね備える最終旗艦。"}], "goods": [{"emoji": "🍷", "name": "赤ワイン", "cat": "食料・酒類", "price": 48, "origins": "西欧・北欧・地中海・黒海"}, {"emoji": "🫒", "name": "オリーブ油", "cat": "食料・酒類", "price": 52, "origins": "地中海・黒海・西欧・北欧"}, {"emoji": "🧶", "name": "毛織物・綿布", "cat": "工芸・武具", "price": 82, "origins": "西欧・北欧・india_mideast"}, {"emoji": "🧣", "name": "高級ビロード織", "cat": "高級品・宝石", "price": 220, "origins": "地中海・黒海・西欧・北欧"}, {"emoji": "🔫", "name": "火縄銃・砲煩", "cat": "weapon", "price": 185, "origins": "西欧・北欧・asia_east"}, {"emoji": "🏺", "name": "ヴェネツィア硝子", "cat": "工芸・武具", "price": 150, "origins": "地中海・黒海"}, {"emoji": "🪙", "name": "良質銀・灰吹銀", "cat": "metal", "price": 195, "origins": "asia_east・americas・地中海・黒海"}, {"emoji": "👑", "name": "砂金・黄金細工", "cat": "metal", "price": 340, "origins": "africa・americas"}, {"emoji": "🐘", "name": "アフリカ象牙", "cat": "高級品・宝石", "price": 165, "origins": "africa"}, {"emoji": "☕", "name": "モカ珈琲・乳香", "cat": "香辛料", "price": 190, "origins": "india_mideast・africa"}, {"emoji": "💎", "name": "龍涎香・真珠", "cat": "高級品・宝石", "price": 330, "origins": "india_mideast・africa・asia_se"}, {"emoji": "🌶️", "name": "黒胡椒", "cat": "香辛料", "price": 160, "origins": "india_mideast・asia_se"}, {"emoji": "🌿", "name": "丁子・肉豆蔻", "cat": "香辛料", "price": 210, "origins": "asia_se"}, {"emoji": "👘", "name": "明国生糸・絹", "cat": "高級品・宝石", "price": 200, "origins": "asia_east"}, {"emoji": "🥣", "name": "景徳鎮・青花磁器", "cat": "工芸・武具", "price": 185, "origins": "asia_east"}, {"emoji": "🍫", "name": "カカオ・香草", "cat": "香辛料", "price": 140, "origins": "americas"}, {"emoji": "🍂", "name": "新大陸タバコ葉", "cat": "高級品・宝石", "price": 135, "origins": "americas"}, {"emoji": "🪵", "name": "ブラジル紅木", "cat": "工芸・武具", "price": 125, "origins": "americas"}, {"emoji": "🐟", "name": "塩漬け魚・海産乾物", "cat": "食料・酒類", "price": 38, "origins": "西欧・北欧・asia_east"}, {"emoji": "🌾", "name": "小麦・サトウキビ糖", "cat": "食料・酒類", "price": 46, "origins": "西欧・北欧・地中海・黒海・americas・africa"}, {"emoji": "⛏️", "name": "鉄鉱石・南蛮銅", "cat": "metal", "price": 108, "origins": "西欧・北欧・asia_east・africa"}, {"emoji": "🦌", "name": "毛皮・なめし革", "cat": "工芸・武具", "price": 96, "origins": "西欧・北欧・americas・africa"}, {"emoji": "🍵", "name": "東洋茶葉・香薬草", "cat": "香辛料", "price": 158, "origins": "asia_east・india_mideast"}, {"emoji": "💍", "name": "宝石・紅珊瑚", "cat": "高級品・宝石", "price": 290, "origins": "india_mideast・地中海・黒海・americas・asia_se"}, {"emoji": "🍷", "name": "シェリー酒精ワイン", "cat": "食料・酒類", "price": 62, "origins": "西欧・北欧"}, {"emoji": "🥂", "name": "カナリア甘口ワイン", "cat": "食料・酒類", "price": 66, "origins": "西欧・北欧"}, {"emoji": "🍷", "name": "マルサラ銘酒", "cat": "食料・酒類", "price": 60, "origins": "地中海・黒海"}, {"emoji": "🍯", "name": "マルヴァジア蜜酒", "cat": "食料・酒類", "price": 74, "origins": "地中海・黒海"}, {"emoji": "🥃", "name": "モルト蒸留酒", "cat": "食料・酒類", "price": 68, "origins": "西欧・北欧"}, {"emoji": "🍺", "name": "ハンザ琥珀麦酒", "cat": "食料・酒類", "price": 38, "origins": "西欧・北欧"}, {"emoji": "🍹", "name": "カリブ熟成ラム酒", "cat": "食料・酒類", "price": 58, "origins": "americas"}, {"emoji": "🍎", "name": "ブルターニュ林檎酒", "cat": "食料・酒類", "price": 36, "origins": "西欧・北欧"}, {"emoji": "🍋", "name": "黄金柑橘・レモン", "cat": "食料・酒類", "price": 42, "origins": "地中海・黒海"}, {"emoji": "🍇", "name": "干し葡萄", "cat": "食料・酒類", "price": 40, "origins": "地中海・黒海"}, {"emoji": "🥜", "name": "アンダルシア扁桃", "cat": "食料・酒類", "price": 46, "origins": "地中海・黒海・西欧・北欧"}, {"emoji": "🌰", "name": "黒海ヘーゼルナッツ", "cat": "食料・酒類", "price": 44, "origins": "地中海・黒海"}, {"emoji": "💧", "name": "西アフリカ・アラビアゴム", "cat": "工芸・武具", "price": 76, "origins": "africa"}, {"emoji": "🌴", "name": "砂漠ナツメヤシ", "cat": "食料・酒類", "price": 44, "origins": "india_mideast・地中海・黒海"}, {"emoji": "🧀", "name": "熟成チーズ", "cat": "食料・酒類", "price": 45, "origins": "西欧・北欧・地中海・黒海"}, {"emoji": "🧈", "name": "塩蔵発酵バター", "cat": "食料・酒類", "price": 43, "origins": "西欧・北欧"}, {"emoji": "🥩", "name": "塩漬け牛肉樽", "cat": "食料・酒類", "price": 41, "origins": "西欧・北欧・americas"}, {"emoji": "🐟", "name": "北海塩漬けニシン", "cat": "食料・酒類", "price": 34, "origins": "西欧・北欧"}, {"emoji": "🐟", "name": "北欧棒鱈", "cat": "食料・酒類", "price": 39, "origins": "西欧・北欧"}, {"emoji": "🐟", "name": "熟成アンチョビ", "cat": "食料・酒類", "price": 44, "origins": "地中海・黒海・西欧・北欧"}, {"emoji": "⚫", "name": "黒海キャビア", "cat": "高級品・宝石", "price": 145, "origins": "地中海・黒海"}, {"emoji": "🌾", "name": "硬質小麦", "cat": "食料・酒類", "price": 28, "origins": "西欧・北欧・地中海・黒海"}, {"emoji": "🍚", "name": "シャム香り米", "cat": "食料・酒類", "price": 32, "origins": "asia_se・asia_east"}, {"emoji": "🥜", "name": "落花生・雑穀", "cat": "食料・酒類", "price": 30, "origins": "africa"}, {"emoji": "🥥", "name": "椰子油", "cat": "食料・酒類", "price": 40, "origins": "asia_se"}, {"emoji": "🍈", "name": "南洋パンノキ実", "cat": "食料・酒類", "price": 33, "origins": "asia_se"}, {"emoji": "🍶", "name": "醸造醤油・味噌", "cat": "食料・酒類", "price": 48, "origins": "asia_east"}, {"emoji": "🌿", "name": "蝦夷昆布", "cat": "食料・酒類", "price": 54, "origins": "asia_east"}, {"emoji": "🐟", "name": "北洋乾鮭", "cat": "食料・酒類", "price": 46, "origins": "asia_east"}, {"emoji": "🦈", "name": "高級フカヒレ", "cat": "高級品・宝石", "price": 155, "origins": "india_mideast・asia_se"}, {"emoji": "🪺", "name": "南海燕の巣", "cat": "高級品・宝石", "price": 195, "origins": "asia_se"}, {"emoji": "🐚", "name": "乾燥煎海鼠", "cat": "食料・酒類", "price": 125, "origins": "asia_se"}, {"emoji": "🍯", "name": "黄金蜜蝋・蜂蜜", "cat": "食料・酒類", "price": 56, "origins": "西欧・北欧・地中海・黒海・africa"}, {"emoji": "🌼", "name": "黄金サフラン", "cat": "香辛料", "price": 175, "origins": "地中海・黒海・西欧・北欧"}, {"emoji": "🪵", "name": "セイロン肉桂", "cat": "香辛料", "price": 148, "origins": "india_mideast・asia_se"}, {"emoji": "🌿", "name": "緑の女王カルダモン", "cat": "香辛料", "price": 152, "origins": "india_mideast"}, {"emoji": "🫚", "name": "東洋生姜", "cat": "香辛料", "price": 88, "origins": "india_mideast・asia_se・americas"}, {"emoji": "🌺", "name": "モルッカ紅メース", "cat": "香辛料", "price": 198, "origins": "asia_se"}, {"emoji": "⭐", "name": "八角（大茴香）", "cat": "香辛料", "price": 115, "origins": "asia_east"}, {"emoji": "🌶️", "name": "新大陸唐辛子", "cat": "香辛料", "price": 96, "origins": "americas"}, {"emoji": "🫘", "name": "ジャマイカ百味胡椒", "cat": "香辛料", "price": 112, "origins": "americas"}, {"emoji": "🌼", "name": "芳醇バニラビーンズ", "cat": "香辛料", "price": 168, "origins": "americas・africa"}, {"emoji": "🌶️", "name": "ギニア極楽椒", "cat": "香辛料", "price": 92, "origins": "africa"}, {"emoji": "🌰", "name": "赤道コーラの実", "cat": "香辛料", "price": 68, "origins": "africa"}, {"emoji": "🌿", "name": "南海檳榔子", "cat": "香辛料", "price": 64, "origins": "asia_se・asia_east"}, {"emoji": "🕯️", "name": "オマーン白乳香", "cat": "香辛料", "price": 142, "origins": "india_mideast・地中海・黒海"}, {"emoji": "💧", "name": "紅海没薬（ミルラ）", "cat": "香辛料", "price": 138, "origins": "india_mideast・africa"}, {"emoji": "🪵", "name": "極上沈香（伽羅）", "cat": "香辛料", "price": 235, "origins": "asia_se・asia_east"}, {"emoji": "🪵", "name": "ティモール白檀", "cat": "香辛料", "price": 165, "origins": "asia_se・india_mideast"}, {"emoji": "❄️", "name": "純白樟脳", "cat": "香辛料", "price": 122, "origins": "asia_se・asia_east"}, {"emoji": "🕯️", "name": "スマトラ安息香", "cat": "香辛料", "price": 118, "origins": "asia_se"}, {"emoji": "🌹", "name": "ペルシア薔薇水", "cat": "香辛料", "price": 98, "origins": "地中海・黒海・india_mideast"}, {"emoji": "✨", "name": "エチオピア霊猫香", "cat": "高級品・宝石", "price": 210, "origins": "india_mideast"}, {"emoji": "🥕", "name": "高麗・長白山人参", "cat": "香辛料", "price": 225, "origins": "asia_east"}, {"emoji": "🌿", "name": "アンデス規那皮（特効薬）", "cat": "香辛料", "price": 158, "origins": "americas"}, {"emoji": "🏺", "name": "医術用阿片膏", "cat": "香辛料", "price": 145, "origins": "india_mideast"}, {"emoji": "🩸", "name": "ソコトラ竜血樹脂", "cat": "香辛料", "price": 172, "origins": "西欧・北欧・india_mideast"}, {"emoji": "🧵", "name": "フランドル高級麻布", "cat": "textile", "price": 58, "origins": "西欧・北欧"}, {"emoji": "🕸️", "name": "ブリュージュ繊細レース", "cat": "textile", "price": 128, "origins": "西欧・北欧"}, {"emoji": "🧣", "name": "ハイランド厚手毛織", "cat": "textile", "price": 64, "origins": "西欧・北欧"}, {"emoji": "🖼️", "name": "宮廷ゴブラン織壁掛", "cat": "美術・工芸", "price": 185, "origins": "西欧・北欧"}, {"emoji": "✨", "name": "金襴錦織", "cat": "textile", "price": 215, "origins": "地中海・黒海・asia_east"}, {"emoji": "🧶", "name": "ペルシア絨毯", "cat": "美術・工芸", "price": 192, "origins": "india_mideast・地中海・黒海"}, {"emoji": "👕", "name": "インド綿布", "cat": "textile", "price": 52, "origins": "india_mideast・africa・americas・asia_east"}, {"emoji": "🎨", "name": "極彩色インド更紗", "cat": "textile", "price": 118, "origins": "india_mideast"}, {"emoji": "🌬️", "name": "ベンガル極薄モスリン", "cat": "textile", "price": 156, "origins": "india_mideast"}, {"emoji": "🧣", "name": "カシミール羊毛肩掛", "cat": "textile", "price": 205, "origins": "india_mideast"}, {"emoji": "🕸️", "name": "江南白糸（生糸）", "cat": "textile", "price": 168, "origins": "asia_east・asia_se"}, {"emoji": "👘", "name": "ジャワ蝋纈バティック", "cat": "textile", "price": 108, "origins": "asia_se"}, {"emoji": "🟦", "name": "インド天然藍", "cat": "工芸・武具", "price": 110, "origins": "india_mideast"}, {"emoji": "🟥", "name": "新大陸コチニール紅染料", "cat": "高級品・宝石", "price": 178, "origins": "americas・西欧・北欧"}, {"emoji": "🟪", "name": "フェニキア貝紫染料", "cat": "高級品・宝石", "price": 210, "origins": "地中海・黒海"}, {"emoji": "🪵", "name": "カンペチェ黒紫染料", "cat": "工芸・武具", "price": 102, "origins": "americas"}, {"emoji": "🪵", "name": "シャム蘇芳木", "cat": "工芸・武具", "price": 86, "origins": "asia_se"}, {"emoji": "⚙️", "name": "コーンウォール・マレー錫", "cat": "metal", "price": 68, "origins": "西欧・北欧・asia_se"}, {"emoji": "🧱", "name": "精錬銅インゴット", "cat": "metal", "price": 66, "origins": "西欧・北欧・地中海・黒海・africa・asia_east・india_mideast"}, {"emoji": "💧", "name": "アルマデン水銀（銀精錬用）", "cat": "metal", "price": 135, "origins": "西欧・北欧"}, {"emoji": "🪨", "name": "北海石炭", "cat": "metal", "price": 32, "origins": "西欧・北欧"}, {"emoji": "💛", "name": "火山硫黄", "cat": "metal", "price": 48, "origins": "地中海・黒海・asia_east・西欧・北欧"}, {"emoji": "❄️", "name": "ベンガル硝石（火薬原料）", "cat": "weapon", "price": 92, "origins": "india_mideast"}, {"emoji": "💎", "name": "明礬（媒染剤）", "cat": "工芸・武具", "price": 72, "origins": "地中海・黒海"}, {"emoji": "🧂", "name": "天日岩塩", "cat": "食料・酒類", "price": 26, "origins": "地中海・黒海・africa・asia_east"}, {"emoji": "⚔️", "name": "トレド・ゾーリンゲン名剣", "cat": "weapon", "price": 142, "origins": "西欧・北欧・地中海・黒海"}, {"emoji": "🗡️", "name": "ダマスカス波紋鋼剣", "cat": "weapon", "price": 195, "origins": "地中海・黒海・india_mideast"}, {"emoji": "⚙️", "name": "インド・ウーツ鋼塊", "cat": "metal", "price": 136, "origins": "india_mideast"}, {"emoji": "⚔️", "name": "日ノ本玉鋼日本刀", "cat": "weapon", "price": 228, "origins": "asia_east"}, {"emoji": "💣", "name": "青銅製長砲身カノン", "cat": "weapon", "price": 188, "origins": "西欧・北欧"}, {"emoji": "🪵", "name": "良質建材木材", "cat": "工芸・武具", "price": 34, "origins": "西欧・北欧"}, {"emoji": "🌲", "name": "北欧巨木マスト材", "cat": "工芸・武具", "price": 58, "origins": "西欧・北欧"}, {"emoji": "🌲", "name": "千年レバノン杉", "cat": "工芸・武具", "price": 98, "origins": "地中海・黒海"}, {"emoji": "🌲", "name": "クレタ糸杉香木", "cat": "工芸・武具", "price": 68, "origins": "地中海・黒海"}, {"emoji": "🪵", "name": "ビルマ耐水チーク材", "cat": "工芸・武具", "price": 82, "origins": "india_mideast・asia_se"}, {"emoji": "🪵", "name": "漆黒のアフリカ黒檀", "cat": "高級品・宝石", "price": 132, "origins": "africa"}, {"emoji": "🛢️", "name": "船舶防水ピッチ・タール", "cat": "工芸・武具", "price": 40, "origins": "西欧・北欧・americas"}, {"emoji": "🪢", "name": "強靭大麻ロープ", "cat": "工芸・武具", "price": 42, "origins": "西欧・北欧"}, {"emoji": "🪢", "name": "ベンガル黄麻", "cat": "工芸・武具", "price": 38, "origins": "india_mideast"}, {"emoji": "🪢", "name": "マニラ麻ロープ", "cat": "工芸・武具", "price": 48, "origins": "asia_se"}, {"emoji": "🪢", "name": "ユカタン竜舌蘭繊維", "cat": "工芸・武具", "price": 45, "origins": "americas"}, {"emoji": "🌾", "name": "北アフリカ編籠草", "cat": "工芸・武具", "price": 32, "origins": "地中海・黒海"}, {"emoji": "💧", "name": "アマゾン弾性ゴム樹液", "cat": "工芸・武具", "price": 112, "origins": "americas"}, {"emoji": "🛢️", "name": "西アフリカ赤椰子油", "cat": "食料・酒類", "price": 48, "origins": "africa"}, {"emoji": "🟠", "name": "バルト黄金琥珀", "cat": "高級品・宝石", "price": 146, "origins": "西欧・北欧・地中海・黒海"}, {"emoji": "🪸", "name": "地中海血赤珊瑚", "cat": "高級品・宝石", "price": 154, "origins": "地中海・黒海・asia_se"}, {"emoji": "🦪", "name": "ペルシア天然真珠", "cat": "高級品・宝石", "price": 225, "origins": "india_mideast"}, {"emoji": "🦪", "name": "南洋白蝶大真珠", "cat": "高級品・宝石", "price": 235, "origins": "asia_se・asia_east・americas"}, {"emoji": "⚫", "name": "タヒチ黒真珠", "cat": "高級品・宝石", "price": 248, "origins": "asia_se"}, {"emoji": "💎", "name": "ゴルコンダ金剛石", "cat": "高級品・宝石", "price": 320, "origins": "india_mideast"}, {"emoji": "♦️", "name": "ペグー鳩血ルビー", "cat": "高級品・宝石", "price": 295, "origins": "asia_se・india_mideast"}, {"emoji": "🔷", "name": "セイロン蒼玉サファイア", "cat": "高級品・宝石", "price": 265, "origins": "india_mideast"}, {"emoji": "💚", "name": "ムソ新大陸エメラルド", "cat": "高級品・宝石", "price": 285, "origins": "americas"}, {"emoji": "💛", "name": "ブラジル黄金トパーズ", "cat": "高級品・宝石", "price": 215, "origins": "americas"}, {"emoji": "🟦", "name": "バダフシャン瑠璃石", "cat": "美術・工芸", "price": 185, "origins": "india_mideast"}, {"emoji": "🩵", "name": "ペルシア蒼トルコ石", "cat": "高級品・宝石", "price": 158, "origins": "india_mideast"}, {"emoji": "🟢", "name": "孔雀石（マラカイト）", "cat": "高級品・宝石", "price": 128, "origins": "africa"}, {"emoji": "🔮", "name": "グジャラート縞瑪瑙", "cat": "工芸・武具", "price": 112, "origins": "india_mideast"}, {"emoji": "🟢", "name": "東方翡翠・和田玉", "cat": "美術・工芸", "price": 245, "origins": "asia_east・asia_se・americas"}, {"emoji": "🔮", "name": "マダガスカル透明水晶", "cat": "高級品・宝石", "price": 140, "origins": "africa"}, {"emoji": "🐢", "name": "南海べっ甲細工", "cat": "工芸・武具", "price": 148, "origins": "africa・asia_se・asia_east"}, {"emoji": "🐚", "name": "モルディブ宝貝貨", "cat": "工芸・武具", "price": 78, "origins": "africa"}, {"emoji": "🦄", "name": "北極一角獣の角", "cat": "高級品・宝石", "price": 260, "origins": "西欧・北欧"}, {"emoji": "🐋", "name": "北洋鯨油樽", "cat": "工芸・武具", "price": 66, "origins": "西欧・北欧・asia_east"}, {"emoji": "🪶", "name": "極北アイダー羽毛", "cat": "高級品・宝石", "price": 135, "origins": "西欧・北欧"}, {"emoji": "🪶", "name": "サハラ駝鳥の飾り羽", "cat": "高級品・宝石", "price": 128, "origins": "地中海・黒海"}, {"emoji": "🦌", "name": "高砂なめし鹿皮", "cat": "工芸・武具", "price": 84, "origins": "asia_east"}, {"emoji": "🐯", "name": "朝鮮猛虎の毛皮", "cat": "高級品・宝石", "price": 198, "origins": "asia_east"}, {"emoji": "🐎", "name": "純血アラブ駿馬", "cat": "高級品・宝石", "price": 240, "origins": "india_mideast"}, {"emoji": "🏺", "name": "イスラム彩釉陶器", "cat": "美術・工芸", "price": 86, "origins": "西欧・北欧・asia_se"}, {"emoji": "🍽️", "name": "マヨルカ錫釉色絵皿", "cat": "美術・工芸", "price": 118, "origins": "地中海・黒海"}, {"emoji": "🍵", "name": "龍泉・高麗青磁", "cat": "美術・工芸", "price": 186, "origins": "asia_east"}, {"emoji": "🍱", "name": "螺鈿・金蒔絵漆器", "cat": "美術・工芸", "price": 195, "origins": "asia_east・asia_se"}, {"emoji": "🥂", "name": "ボヘミア切子硝子", "cat": "美術・工芸", "price": 142, "origins": "西欧・北欧"}, {"emoji": "🥈", "name": "アウクスブルク銀細工", "cat": "美術・工芸", "price": 162, "origins": "西欧・北欧"}, {"emoji": "⚱️", "name": "イスラム真鍮水差し", "cat": "工芸・武具", "price": 94, "origins": "地中海・黒海"}, {"emoji": "🗿", "name": "ベニン王宮青銅像", "cat": "美術・工芸", "price": 182, "origins": "africa"}, {"emoji": "🏛️", "name": "カラーラ純白大理石", "cat": "美術・工芸", "price": 96, "origins": "地中海・黒海"}, {"emoji": "🕰️", "name": "精密機械時計", "cat": "工芸・武具", "price": 215, "origins": "西欧・北欧"}, {"emoji": "🎵", "name": "ケルト彫刻竪琴", "cat": "美術・工芸", "price": 124, "origins": "西欧・北欧"}, {"emoji": "📜", "name": "羊皮紙・西洋上質紙", "cat": "工芸・武具", "price": 78, "origins": "地中海・黒海"}, {"emoji": "📜", "name": "シラクサ古紙巻物", "cat": "美術・工芸", "price": 92, "origins": "地中海・黒海"}, {"emoji": "📄", "name": "江南竹紙・韓紙", "cat": "工芸・武具", "price": 76, "origins": "asia_east"}, {"emoji": "🖋️", "name": "徽州松煙唐墨", "cat": "美術・工芸", "price": 110, "origins": "asia_east"}, {"emoji": "🧼", "name": "アレッポ月桂樹石鹸", "cat": "工芸・武具", "price": 68, "origins": "地中海・黒海"}, {"emoji": "🧽", "name": "エーゲ海天然海綿", "cat": "工芸・武具", "price": 62, "origins": "地中海・黒海"}, {"emoji": "✝️", "name": "聖地オリーブ細工聖具", "cat": "美術・工芸", "price": 115, "origins": "地中海・黒海"}], "skills": [{"name": "イベリア語", "cat": "技能", "desc": "ポルトガル・イスパニア諸港および新大陸植民港の公用語"}, {"name": "イタリア諸語", "cat": "技能", "desc": "ジェノヴァ・ヴェネツィア・ナポリ等ルネサンス商都の言語"}, {"name": "フランス語", "cat": "技能", "desc": "ボルドー・ナント・マルセイユ等フランス諸港の言語"}, {"name": "英語・ケルト語", "cat": "技能", "desc": "ロンドン・ブリストル・ダブリン等ブリテン海域の言語"}, {"name": "北海・ゲルマン語", "cat": "技能", "desc": "アムステルダム・ハンザ同盟・北欧諸港の交易言語"}, {"name": "古典ラテン・ギリシア語", "cat": "技能", "desc": "古文書・神学書・古代天文学書の解読に不可欠な学術古典語"}, {"name": "オスマン・トルコ語", "cat": "技能", "desc": "イスタンブール・黒海・東地中海オスマン領の公用語"}, {"name": "アラビア・ペルシア語", "cat": "技能", "desc": "イスラム商圏および航海天文写本の解読に必須の大言語"}, {"name": "アフリカ・スワヒリ諸語", "cat": "技能", "desc": "ギニア湾・コンゴ・スワヒリ交易港および内陸案内に必要"}, {"name": "サンスクリット・インド諸語", "cat": "技能", "desc": "インド東西岸の香辛料港と古代寺院碑文の解読言語"}, {"name": "マレー・南海諸語", "cat": "技能", "desc": "マラッカ海峡からモルッカ・南太平洋島嶼までの共通交易語"}, {"name": "漢語（官話・閩粤語）", "cat": "技能", "desc": "大明沿岸諸港での交易と漢籍・本草書・海図の解読に必須"}, {"name": "日ノ本語", "cat": "技能", "desc": "堺・長崎・江戸・博多など日ノ本諸港での商談・情報収集言語"}, {"name": "新大陸諸語（ナワトル・ケチュア・マヤ）", "cat": "技能", "desc": "新大陸の先住民集落との交流や古代石碑・絵文書の解読言語"}, {"name": "歴史学", "cat": "技能", "desc": "古代王朝・戦史・碑文の書物を読み解き歴史発見物を特定する学問"}, {"name": "地理学", "cat": "技能", "desc": "経緯度・大河水源・海峡地形を分析し地理発見物を特定する学問"}, {"name": "生物学・本草学", "cat": "技能", "desc": "珍獣・希少植物・海洋生物の生態書を読み解き発見する学問"}, {"name": "神学・宗教学", "cat": "技能", "desc": "聖遺物・寺院・神話伝承を見極め、宗教系贋作を看破する学問"}, {"name": "民族学", "cat": "技能", "desc": "世界各地の部族・祭礼・奇習を理解し内陸集落での歓迎を高める学問"}, {"name": "考古・美術鑑定", "cat": "技能", "desc": "古代遺宝や財宝を発掘し、闇市に紛れる贋作を看破する鑑定眼"}, {"name": "医学", "cat": "技能", "desc": "洋上の壊血病・熱帯疫病および内陸キャラバンの消耗を抑える知識"}, {"name": "操船術", "cat": "技能", "desc": "帆捌きと転舵速度を高め、荒天や逆風下でも船速を引き出す技術"}, {"name": "天文学・測量術", "cat": "技能", "desc": "洋上・内陸の視界を広げ、高ランク発見物の座標特定精度を高める技術"}, {"name": "陸地サバイバル", "cat": "技能", "desc": "砂漠・密林・高山でのキャラバン行軍速度と水食糧節約を高める技術"}, {"name": "会計・交渉術", "cat": "技能", "desc": "交易所の値切り・ふっかけ成功率と売却利益・流行創出率を高める技術"}, {"name": "剣術", "cat": "技能", "desc": "接舷一騎打ちおよび内陸野盗・猛獣との白兵戦闘力を高める武芸"}, {"name": "砲術・銃撃術", "cat": "技能", "desc": "海戦の舷側砲撃威力とキャラバン護衛銃の威力を高める技術"}, {"name": "造船・応急修理", "cat": "技能", "desc": "嵐被害を抑え、洋上・戦闘中の応急修理量を高める技術"}], "transit": [{"name": "⛴️ 西欧・大西洋 定期連絡船", "kind": "定期連絡船（海路自動航行）", "stops": "リスボン ⇄ セビリア ⇄ ボルドー ⇄ ロンドン ⇄ アントワープ ⇄ ハンブルク"}, {"name": "⛴️ 地中海・東方 定期連絡船", "kind": "定期連絡船（海路自動航行）", "stops": "セビリア ⇄ マルセイユ ⇄ ジェノヴァ ⇄ ナポリ ⇄ ヴェネツィア ⇄ イスタンブール"}, {"name": "⛴️ 北欧・ハンザ 定期連絡船", "kind": "定期連絡船（海路自動航行）", "stops": "ロンドン ⇄ アントワープ ⇄ ハンブルク ⇄ コペンハーゲン ⇄ ストックホルム"}, {"name": "🐎 西欧・イベリア 定期馬車便", "kind": "定期馬車便（陸路A*自動走行）", "stops": "リスボン ⇄ マドリード ⇄ ボルドー ⇄ パリ ⇄ アントワープ ⇄ ジェノヴァ"}, {"name": "🐎 イタリア・中欧 定期馬車便", "kind": "定期馬車便（陸路A*自動走行）", "stops": "ローマ ⇄ フィレンツェ ⇄ ヴェネツィア ⇄ ウィーン ⇄ プラハ ⇄ ニュルンベルク"}, {"name": "🐎 欧州横断 定期馬車便", "kind": "定期馬車便（陸路A*自動走行）", "stops": "パリ ⇄ アントワープ ⇄ ニュルンベルク ⇄ プラハ ⇄ ウィーン ⇄ モスクワ"}], "inland": [{"id": "p_inland_paris", "name": "パリ", "region": "europe_west", "culture": "western", "ally": "フランス", "shipyardLv": 0, "isInland": true, "hasLibrary": true, "langId": "lang_french", "specialties": ["wine", "velvet", "glassware"], "landmarks": "ノートルダム大聖堂とソルボンヌ大学", "desc": "セーヌ川に抱かれた学問と芸術の都。ソルボンヌ大学では語学・神学・外交の奥義が学べる。", "girl": "コレット"}, {"id": "p_inland_rome", "name": "ローマ", "region": "mediterranean", "culture": "mediterranean", "ally": "ヴェネツィア", "shipyardLv": 0, "isInland": true, "hasLibrary": true, "langId": "lang_italian", "specialties": ["olive_oil", "wine", "marble"], "landmarks": "サン・ピエトロ大聖堂とヴァチカン文庫", "desc": "永遠の都。古代帝国の遺跡と膨大な蔵書を誇るヴァチカン文庫が世界中の学者を惹きつける。", "girl": "ルクレツィア"}, {"id": "p_inland_vienna", "name": "ウィーン", "region": "europe_west", "culture": "western", "ally": "神聖ローマ", "shipyardLv": 0, "isInland": true, "hasLibrary": true, "langId": "lang_germanic", "specialties": ["wine", "glassware", "silver_coin"], "landmarks": "シュテファン大聖堂とウィーン大学", "desc": "ドナウ川沿いの帝国首都。外交・音楽・天文学の大家が集う中欧最大の学術都市。", "girl": "テレジア"}, {"id": "p_inland_florence", "name": "フィレンツェ", "region": "mediterranean", "culture": "mediterranean", "ally": "ジェノヴァ", "shipyardLv": 0, "isInland": true, "hasLibrary": true, "langId": "lang_italian", "specialties": ["velvet", "silk", "wine"], "landmarks": "花の聖母大聖堂とメディチ家工房", "desc": "ルネサンス芸術と金融が花開くトスカーナの宝石。商業会計と美術鑑定の聖地。", "girl": "クラウディア"}, {"id": "p_inland_madrid", "name": "マドリード", "region": "europe_west", "culture": "iberian", "ally": "スペイン", "shipyardLv": 0, "isInland": true, "hasLibrary": true, "langId": "lang_iberian", "specialties": ["wine", "olive_oil", "wool_cloth"], "landmarks": "アルカサル城塞とカスティリャ街道宿場", "desc": "イベリア半島中央の高原都市。騎士道と地理学・海図作成の学匠が集う要衝。", "girl": "イサベル"}, {"id": "p_inland_prague", "name": "プラハ", "region": "europe_west", "culture": "western", "ally": "神聖ローマ", "shipyardLv": 0, "isInland": true, "hasLibrary": true, "langId": "lang_germanic", "specialties": ["glassware", "grain_sugar", "silver_coin"], "landmarks": "カレル橋とカレル大学天文時計", "desc": "百塔の古都。中欧最古のカレル大学では天文学・測量・錬金術の講義が開かれている。", "girl": "ヤナ"}, {"id": "p_inland_nuremberg", "name": "ニュルンベルク", "region": "europe_west", "culture": "western", "ally": "神聖ローマ", "shipyardLv": 0, "isInland": true, "hasLibrary": true, "langId": "lang_germanic", "specialties": ["firearms", "iron_copper", "glassware"], "landmarks": "帝国城塞と精密羅針盤工房", "desc": "時計・羅針盤・天球儀の職人ギルドが軒を連ねる、欧州随一の精密工芸都市。", "girl": "グレタ"}, {"id": "p_inland_moscow", "name": "モスクワ", "region": "europe_west", "culture": "western", "ally": "モスクワ大公国", "shipyardLv": 0, "isInland": true, "hasLibrary": true, "langId": "lang_germanic", "specialties": ["leather_fur", "timber", "amber"], "landmarks": "クレムリン城壁と赤の広場", "desc": "北方大草原を統べる大公国の都。極寒を生き抜く生存術と高級毛皮の鑑定技術が学べる。", "girl": "ナターシャ"}], "bgm": [{"no": 1, "title": "白き海図への序曲", "cat": "🧭 序曲・航海・探検", "inst": "フレンチホルン・交響弦楽合奏・チェンバロ・オーボエ・ティンパニ", "scene": "タイトル画面"}, {"no": 2, "title": "貿易風のワルツ ― 蒼き帆影", "cat": "🧭 序曲・航海・探検", "inst": "アイリッシュホイッスル・ガットギター・バンドネオン・弦楽・コントラバス", "scene": "昼間の近海・貿易風帯航海"}, {"no": 3, "title": "七つの海を越えて ― 大洋交響詩", "cat": "🧭 序曲・航海・探検", "inst": "フレンチホルン・独奏ヴァイオリン・交響弦楽・リュート・ティンパニ", "scene": "外洋・大西洋深部・インド洋・太平洋・長期遠洋航海"}, {"no": 4, "title": "南十字星のノクターン", "cat": "🧭 序曲・航海・探検", "inst": "オーボエ・オルゴール(チェレスタ)・ガットギター・弱音弦楽・コントラバス", "scene": "夜間の洋上航海（20:00〜05:00）"}, {"no": 5, "title": "嵐の喜望峰 ― 怒濤を越えて", "cat": "🧭 序曲・航海・探検", "inst": "スタッカート弦楽・フレンチホルン・パイプオルガン低音・ティンパニ", "scene": "暴風雨（嵐）の中の洋上航海"}, {"no": 6, "title": "石畳と風車のパストラーレ", "cat": "🧭 序曲・航海・探検", "inst": "リコーダー・ルネサンスリュート・チェンバロ・バウロン・タンバリン", "scene": "ヨーロッパ内陸の街道馬車・徒歩旅"}, {"no": 7, "title": "砂塵と陽炎のキャラバン", "cat": "🧭 序曲・航海・探検", "inst": "ウード・ナイ葦笛・カーヌーン・ダルブッカ・隊商ベル", "scene": "サハラ砂漠・シルクロード・アマゾン等の未開大陸キャラバン行軍"}, {"no": 8, "title": "太陽と潮風のイベリア", "cat": "🌍 世界9大文化圏の港町", "inst": "スパニッシュ・ガットギター・バンドネオン・ヴァイオリン・カスタネット", "scene": "イベリア文化圏（リスボン・セビリア・ポルト・バルセロナ等）"}, {"no": 9, "title": "霧と鐘楼の北海港", "cat": "🌍 世界9大文化圏の港町", "inst": "アイリッシュ・ティンホイッスル・フィドル・リュート・バウロン太鼓", "scene": "西欧・北海文化圏（ロンドン・アムステルダム・アントワープ・ハンブルク等）"}, {"no": 10, "title": "黄金の運河とルネサンスの風", "cat": "🌍 世界9大文化圏の港町", "inst": "独奏ヴァイオリン・オーボエ・ルネサンスリュート・チェンバロ・弦楽", "scene": "地中海・ルネサンス文化圏（ヴェネツィア・ジェノヴァ・ナポリ・アテネ等）"}, {"no": 11, "title": "三日月と香煙のバザール", "cat": "🌍 世界9大文化圏の港町", "inst": "アラビア・ウード・カーヌーン・ナイ葦笛・ダルブッカ・タンバリン", "scene": "イスラム・中東文化圏（イスタンブール・アレクサンドリア・アデン・ホルムズ等）"}, {"no": 12, "title": "赤き大地と黄金海岸の鼓動", "cat": "🌍 世界9大文化圏の港町", "inst": "バラフォン(マリンバ)・コラ風リュート・葦笛・ジャンベ・シェイカー", "scene": "アフリカ文化圏（サンジョルジュ・ソファラ・モンバサ・マリンディ等）"}, {"no": 13, "title": "モンスーンと蓮華の港", "cat": "🌍 世界9大文化圏の港町", "inst": "シタール・タンブーラ持続低音・竹笛・タブラ(バヤ＆ダヤン)", "scene": "インド文化圏（カリカット・ゴア・ディウ・コチン・セイロン等）"}, {"no": 14, "title": "翡翠の群島・ガムランの調べ", "cat": "🌍 世界9大文化圏の港町", "inst": "青銅ガムラン(ボナン＆サロン)・竹笛スリン・大銅鑼ゴング", "scene": "東南アジア文化圏（マラッカ・バンテン・テルナテ・アンボイナ・アユタヤ等）"}, {"no": 15, "title": "桜風と南蛮船の湊", "cat": "🌍 世界9大文化圏の港町", "inst": "十三絃和琴(箏)・尺八・胡弓(独奏弦)・締太鼓・鈴", "scene": "東アジア文化圏（堺・長崎・那覇・泉州・杭州・漢陽等）"}, {"no": 16, "title": "コンドルの飛ぶ黄金郷", "cat": "🌍 世界9大文化圏の港町", "inst": "アンデス・ケーナ葦笛・チャランゴ・ガットギター・ボンボ太鼓・シェイカー", "scene": "新大陸文化圏（ヴェラクルス・ハバナ・カルタヘナ・リマ・ペルナンブーコ等）"}, {"no": 17, "title": "霧の路地裏と月影の埠頭", "cat": "🌍 世界9大文化圏の港町", "inst": "バンドネオン・ガットギター・オルゴール・ウォーキングベース・ブラシ", "scene": "深夜（00:00〜04:30）の港町探索・🕵️闇商人取引"}, {"no": 18, "title": "灯火と麦酒の酒場 ― 船乗りたちの乾杯", "cat": "🏛️ 施設・ロマンス・海戦", "inst": "アコーディオン・フィドル(ヴァイオリン)・ガットギター・バウロン・タンバリン", "scene": "港の酒場（看板娘との歓談・水夫募集・補給・酒宴）"}, {"no": 19, "title": "潮騒のオルゴール ― 港に咲く約束", "cat": "🏛️ 施設・ロマンス・海戦", "inst": "オルゴール(チェレスタ)・独奏ヴァイオリン・ガットギター・オーボエ・弦楽", "scene": "酒場ヒロインの絆ドラマ（全4話）・プロポーズ・愛妻と新居団欒・跡継ぎ誕生"}, {"no": 20, "title": "王宮のメヌエット ― 栄光の謁見", "cat": "🏛️ 施設・ロマンス・海戦", "inst": "チェンバロ・オーボエ・独奏ヴァイオリン・フレンチホルン・室内弦楽", "scene": "👑王宮謁見・パトロン報告・🏛️港政庁"}, {"no": 21, "title": "羊皮紙と星辰の書斎", "cat": "🏛️ 施設・ロマンス・海戦", "inst": "ルネサンスリュート・チェンバロ・オーボエ・チェロ低音", "scene": "📚王立図書館・🏠学者邸（28言語＆学問講座・古文書解読・鑑定）"}, {"no": 22, "title": "聖堂のパイプオルガン ― 航海の祈り", "cat": "🏛️ 施設・ロマンス・海戦", "inst": "大聖堂パイプオルガン・聖堂カリヨン鐘(チェレスタ)・聖歌弦楽", "scene": "⛪礼拝堂・大聖堂・寺院（寄進・航海安全の祈り）"}, {"no": 23, "title": "天秤と槌音の活気", "cat": "🏛️ 施設・ロマンス・海戦", "inst": "リコーダー・ルネサンスリュート・チェンバロ・タンバリン・バウロン", "scene": "⚖️交易所・🔨造船所・🏦銀行・📜海洋ギルド"}, {"no": 24, "title": "砲煙と黒帆の激突", "cat": "🏛️ 施設・ロマンス・海戦", "inst": "スタッカート弦楽・フレンチホルン・パイプオルガン・ティンパニ・海戦スネア", "scene": "🏴‍☠️ 7×7 風向タクティカル洋上海戦・⚔️船長一騎打ち"}]};
+// 地域・分類の記号を日本語に（広報担当 11/29）
+const RG={africa:'西・南アフリカ',india_mideast:'紅海・インド洋',asia_se:'東南アジア',asia_east:'東アジア',americas:'新大陸・カリブ'};
+const CT={weapon:'工芸・武具',metal:'資材・鉱物',textile:'織物・衣料'};
+GUIDE_DATA.ports.forEach(p=>{p.region=RG[p.region]||p.region;});
+GUIDE_DATA.goods.forEach(g=>{g.cat=CT[g.cat]||g.cat;g.origins=String(g.origins).replace(/india_mideast|asia_se|asia_east|americas|africa/g,m=>RG[m]);});
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const el = document.getElementById('tab-' + btn.dataset.tab);
+    if(el) el.classList.add('active');
+  });
+});
+
+// Render Ships
+document.querySelector('#shipsTable tbody').innerHTML = GUIDE_DATA.ships.map(s =>
+  '<tr>' +
+    '<td><strong>' + s.name + '</strong></td>' +
+    '<td><span class="badge cyan">' + s.rig + '</span></td>' +
+    '<td><strong>' + s.price.toLocaleString() + 'G</strong></td>' +
+    '<td>Lv.' + s.reqLv + '</td>' +
+    '<td>' + s.knots + ' kt</td>' +
+    '<td>' + s.foreAft + ' / ' + s.square + ' / ' + s.oar + '</td>' +
+    '<td>' + s.hull + '</td>' +
+    '<td>' + s.hold + '樽</td>' +
+    '<td>' + s.guns + '門</td>' +
+    '<td>' + s.crew + '名</td>' +
+    '<td style="color:var(--muted);font-size:12px">' + s.desc + '</td>' +
+  '</tr>'
+).join('');
+
+// Render Transit Lines
+document.getElementById('transitGrid').innerHTML = GUIDE_DATA.transit.map(t =>
+  '<div class="card">' +
+    '<div class="card-title">' + t.name + ' <span class="badge ' + (t.name.startsWith('⛴') ? 'cyan' : 'gold') + '">' + t.kind + '</span></div>' +
+    '<p style="font-size:13px;color:#fff;margin-top:6px">' + t.stops + '</p>' +
+  '</div>'
+).join('');
+
+// Render Ports with search & filter
+function renderPorts(){
+  const q = (document.getElementById('portSearch').value || '').trim().toLowerCase();
+  const rg = document.getElementById('portRegion').value;
+  const rows = GUIDE_DATA.ports.filter(p => {
+    if(rg === 'INLAND' && !p.isInland) return false;
+    else if(rg && rg !== 'INLAND' && p.region !== rg) return false;
+    if(q && !(p.name + ' ' + p.specs + ' ' + p.ally + ' ' + p.desc).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('portCount').textContent = rows.length + ' / ' + GUIDE_DATA.ports.length + ' 都市表示';
+  document.querySelector('#portsTable tbody').innerHTML = rows.map(p =>
+    '<tr>' +
+      '<td><strong>' + (p.isInland ? '🏰 ' : '⚓ ') + p.name + '</strong>' + (p.hasLibrary ? ' <span class="badge gold">大学/図書館</span>' : '') + '</td>' +
+      '<td>' + (p.isInland ? '<span class="badge pink">欧州内陸都市</span>' : '<span class="badge">' + p.region + '</span>') + '</td>' +
+      '<td>' + p.ally + '</td>' +
+      '<td>' + (p.isInland ? '―' : ('Lv.' + p.shipyardLv)) + '</td>' +
+      '<td style="font-size:12.5px">' + p.specs + '</td>' +
+      '<td style="color:var(--muted);font-size:12px">' + p.desc + '</td>' +
+    '</tr>'
+  ).join('');
+}
+document.getElementById('portSearch').addEventListener('input', renderPorts);
+document.getElementById('portRegion').addEventListener('change', renderPorts);
+renderPorts();
+
+// Render Goods with search & filter
+function renderGoods(){
+  const q = (document.getElementById('goodSearch').value || '').trim().toLowerCase();
+  const ct = document.getElementById('goodCat').value;
+  const rows = GUIDE_DATA.goods.filter(g => {
+    if(ct && g.cat !== ct) return false;
+    if(q && !(g.name + ' ' + g.origins + ' ' + g.cat).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('goodCount').textContent = rows.length + ' / ' + GUIDE_DATA.goods.length + ' 品目表示';
+  document.querySelector('#goodsTable tbody').innerHTML = rows.map(g =>
+    '<tr>' +
+      '<td><strong>' + g.emoji + ' ' + g.name + '</strong></td>' +
+      '<td><span class="badge">' + g.cat + '</span></td>' +
+      '<td><strong>' + g.price.toLocaleString() + ' G</strong></td>' +
+      '<td style="color:var(--muted)">' + g.origins + '</td>' +
+    '</tr>'
+  ).join('');
+}
+document.getElementById('goodSearch').addEventListener('input', renderGoods);
+document.getElementById('goodCat').addEventListener('change', renderGoods);
+renderGoods();
+
+// Render Skills
+document.getElementById('skillsGrid').innerHTML = GUIDE_DATA.skills.map(s =>
+  '<div class="card"><div class="card-title">🎓 ' + s.name + ' <span class="badge gold">' + (s.cat || '技能') + '</span></div><p>' + (s.desc || '') + '</p></div>'
+).join('');
+
+// Render Inland Heroines
+document.getElementById('inlandGirlsGrid').innerHTML = GUIDE_DATA.inland.map(c =>
+  '<div class="card">' +
+    '<div class="card-title">💃 ' + c.girl + ' <span class="badge pink">' + c.name + '</span></div>' +
+    '<p style="font-size:12.5px;color:var(--gold)">名所：' + c.landmarks + '</p>' +
+    '<p style="font-size:12.5px">' + c.desc + '</p>' +
+  '</div>'
+).join('');
+
+// Render BGM 24 tracks
+document.querySelector('#bgmTable tbody').innerHTML = GUIDE_DATA.bgm.map(b =>
+  '<tr>' +
+    '<td><strong>#' + String(b.no).padStart(2,'0') + '</strong></td>' +
+    '<td><strong>' + b.title + '</strong></td>' +
+    '<td><span class="badge">' + b.cat + '</span></td>' +
+    '<td style="color:var(--muted);font-size:12px">' + b.inst + '</td>' +
+    '<td style="font-size:12.5px">' + b.scene + '</td>' +
+  '</tr>'
+).join('');
+</script>
+<footer style="border-top:1px solid var(--border);padding:22px 18px 40px;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.9">※無料・ブラウザで遊べます（PC推奨）。実在の地名・歴史をもとにしたフィクションです。絵・音楽は Google Antigravity（生成AI）を使って制作、3Dキャラクターは自作ツールで制作しています。<br><a href="https://fusay.itch.io/thewhitechartcompassofmonsoons">itch.ioで遊ぶ</a> ・ <a href="https://plicy.net/GamePlay/242721">PLiCyで遊ぶ</a><br>いろんなもの制作 ・ <a href="index.html#whitechart">トップページへ</a> ・ <a href="privacy.html">プライバシーポリシー</a> ・ <a href="contact.html">お問い合わせ</a></footer>
+<!-- 訪問者カウント（Cloudflare Web Analytics）。?me=on を開いたブラウザは数えない -->
+<script>
+(function(){
+  function note(t){try{var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:#1b1c24;color:#fff;border:1px solid #ff9bb8;border-radius:10px;padding:8px 14px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.4)';document.body.appendChild(d);setTimeout(function(){d.remove()},4000);}catch(e){}}
+  try{
+    var p=new URLSearchParams(location.search);
+    if(p.get('me')==='on'){localStorage.setItem('iroiro_me','1');note('このブラウザは、これから数えません');}
+    if(p.get('me')==='off'){localStorage.removeItem('iroiro_me');note('このブラウザも、数えるように戻しました');}
+    if(localStorage.getItem('iroiro_me')==='1')return;
+  }catch(e){}
+  var s=document.createElement('script');s.defer=true;
+  s.src='https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon','{"token": "6be5cbf2537244d6b874b0237da1205b"}');
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
