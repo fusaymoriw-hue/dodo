@@ -1,0 +1,3 @@
+# 古いページの転送（Cloudflare Pages）
+/vtuber-proto107.html /vtuber-office.html#updates 301
+/vtuber-proto107 /vtuber-office.html#updates 301
