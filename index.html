@@ -92,6 +92,7 @@ h1,h2,h3,h4,p{margin-top:0}
 .note{font-size:.78rem;color:var(--muted);margin:12px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}.chip{font-size:.74rem;padding:3px 10px;border-radius:999px;background:#2a2433;border:1px solid #4b3c56;color:#e7dcf4}
 /* プレイ日記 */
+.stories-feature{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;background:linear-gradient(135deg,rgba(244,91,145,.10),rgba(124,90,255,.08));border:1px solid var(--line);border-radius:18px;padding:20px;align-items:center}.stories-feature .kv{border-radius:14px;overflow:hidden;display:block}.stories-feature .kv img{width:100%;height:auto;display:block}.stories-feature .lab{font-size:.7rem;font-weight:900;letter-spacing:.12em;color:var(--pink2)}.stories-feature h3{font-size:1.5rem;line-height:1.45;margin:8px 0 10px}.stories-feature p{color:#ddd6e2;margin:0 0 14px;line-height:1.85}.eps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}.eps a{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.eps img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.eps span{display:block;font-size:.72rem;line-height:1.45;padding:6px 8px 8px}.eps b{color:var(--pink2);display:block;font-size:.68rem;letter-spacing:.06em}.reads{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px}@media(max-width:760px){.stories-feature{grid-template-columns:1fr}.eps{grid-template-columns:repeat(2,1fr)}.reads{grid-template-columns:1fr}}
 .diaries{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .diary{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s,border-color .2s}
 .diary:hover{transform:translateY(-3px);border-color:#6c4a60;color:inherit}
@@ -149,7 +150,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}footer nav a{color:#cfc9d6;t
 <header class="topbar"><div class="wrap">
   <a class="brand" href="index.html">いろんなもの<span>制作</span></a>
   <nav class="nav" aria-label="ページ内リンク">
-    <a href="#works">作品</a><a href="#wrestling">女子プロレス</a><a href="#vtuber">VTuber事務所</a><a href="#inkwar">インク戦闘員</a><a href="#whitechart">白き海図</a><a href="#diary">プレイ日記</a><a href="#devlog">開発日誌</a><a class="cta" href="#works">無料で遊ぶ</a>
+    <a href="#works">作品</a><a href="#wrestling">女子プロレス</a><a href="#vtuber">VTuber事務所</a><a href="#inkwar">インク戦闘員</a><a href="#whitechart">白き海図</a><a href="#diary">プレイ日記</a><a href="#stories">読み物</a><a href="#devlog">開発日誌</a><a class="cta" href="#works">無料で遊ぶ</a>
   </nav>
 </div></header>
 
@@ -162,6 +163,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}footer nav a{color:#cfc9d6;t
       <div class="btnrow">
         <a class="btn" href="#works">🎮 作品を見る</a>
         <a class="btn secondary" href="#diary">📝 プレイ日記</a>
+        <a class="btn secondary" href="#stories">📖 読み物</a>
         <a class="btn secondary" href="https://x.com/fusayae" rel="noopener">𝕏 最新情報は X で</a>
       </div>
     </div>
@@ -442,9 +444,26 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}footer nav a{color:#cfc9d6;t
     </div>
   </section>
 
+  <!-- ===== 読み物 ===== -->
+  <section class="section" id="stories" style="scroll-margin-top:80px">
+    <div class="section-head"><span class="section-no">03 / STORIES</span><h2>読み物</h2></div>
+    <p class="section-sub">ゲームの外側にある物語や、遊ぶときに役立つ資料をまとめています。</p>
+    <div class="stories-feature">
+      <a class="kv" href="vtuber-novel.html"><img src="vtuber-images/novel-ep4_office.webp" alt="春の夕暮れ、アパートの折りたたみ机に並ぶ3人の通話画面" loading="lazy"></a>
+      <div><span class="lab">前日譚小説 · VTuber事務所シミュレーター</span><h3>ほしぞらが灯るまえに</h3>
+        <p>こはく、しずく、レイカ。3人の、始まりの物語。押し入れの毛布の中で歌う見習い天使、雨の夜の司書、ひとつだけのティーカップのお嬢様。そして、家賃3万円のアパートで事務所を立ち上げる社長と、最初のファン。ゲームが始まる「4月」の、ほんの少し前の夜のお話です。</p>
+        <div class="btnrow"><a class="btn" href="vtuber-novel.html">📖 第1話から読む（全5話・挿絵つき）</a></div></div>
+    </div>
+    <div class="eps"><a href="vtuber-novel.html#ep1"><img src="vtuber-images/novel-ep1_kohaku.webp" alt="第1話 押し入れのいちばん星（こはく） の挿絵" loading="lazy"><span><b>第1話</b>押し入れのいちばん星（こはく）</span></a><a href="vtuber-novel.html#ep2"><img src="vtuber-images/novel-ep2_shizuku.webp" alt="第2話 雨の図書館が開くまで（しずく） の挿絵" loading="lazy"><span><b>第2話</b>雨の図書館が開くまで（しずく）</span></a><a href="vtuber-novel.html#ep3"><img src="vtuber-images/novel-ep3_reika.webp" alt="第3話 ひとつだけのティーカップ（レイカ） の挿絵" loading="lazy"><span><b>第3話</b>ひとつだけのティーカップ（レイカ）</span></a><a href="vtuber-novel.html#ep4"><img src="vtuber-images/novel-ep4_office.webp" alt="第4話 家賃3万円の船出（社長と柚木さん） の挿絵" loading="lazy"><span><b>第4話</b>家賃3万円の船出（社長と柚木さん）</span></a><a href="vtuber-novel.html#ep5"><img src="vtuber-images/novel-ep5_fan.webp" alt="番外編 待機画面の一番上で（最初のファン） の挿絵" loading="lazy"><span><b>番外編</b>待機画面の一番上で（最初のファン）</span></a></div>
+    <div class="reads">
+      <a class="diary" href="whitechart-guide.html"><div class="kv"><img src="whitechart-images/europe-map.webp" alt="1480年 欧州・地中海 開放港マップ" loading="lazy"></div><div class="body"><span class="lab">公式ガイド · 白き海図と季節風の羅針盤</span><h3>プレイガイド＆データ資料</h3><p>はじめの6ステップ、操作と施設、船・港・交易品・BGMの一覧と、欧州・地中海の港の地図。</p><span class="more">読む →</span></div></a>
+      <a class="diary" href="manual.html"><div class="kv"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-same="g_a2_9" alt="選手が増えた事務所の画面" loading="lazy"></div><div class="body"><span class="lab">遊び方 · 女子プロレスシミュレーター</span><h3>遊び方・マニュアル</h3><p>スカウト、育成、興行、3D試合。団体経営の進め方をまとめています。</p><span class="more">読む →</span></div></a>
+    </div>
+  </section>
+
   <!-- ===== 新作 ===== -->
   <section class="section" id="soon">
-    <div class="section-head"><span class="section-no">03 / COMING SOON</span><h2>制作中の新作</h2></div>
+    <div class="section-head"><span class="section-no">04 / COMING SOON</span><h2>制作中の新作</h2></div>
     <p class="section-sub">まだ見せられる段階ではありませんが、こんなゲームも作っています。</p>
     <div class="soon">
             <div class="soonc"><span class="badge">制作中</span><div class="ic">🏐</div><h3>昭和バレー部日誌</h3><p>昭和のスポーツブーム。女子バレー部の3年間を、主役4人の物語と3Dの試合で描きます。</p></div>
@@ -453,7 +472,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}footer nav a{color:#cfc9d6;t
 
   <!-- ===== 開発日誌 ===== -->
   <section class="section" id="devlog">
-    <div class="section-head"><span class="section-no">04 / DEVLOG</span><h2>開発日誌とこれから</h2></div>
+    <div class="section-head"><span class="section-no">05 / DEVLOG</span><h2>開発日誌とこれから</h2></div>
     <div class="devlog">
       <div class="card">
         <h3>🛠️ これからの構想</h3>
@@ -527,7 +546,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}footer nav a{color:#cfc9d6;t
 
 <footer><div class="wrap">
   <div>© いろんなもの制作　｜　掲載のゲーム・キャラクター・団体名はすべて架空のものです。</div>
-  <nav aria-label="サイトのページ"><a href="#works">作品</a><a href="manual.html">女子プロレスの遊び方</a><a href="roster.html">レスラー名鑑</a><a href="vtuber-office.html">VTuber事務所の紹介</a><a href="#diary">プレイ日記</a><a href="https://x.com/fusayae" rel="noopener">X（@fusayae）</a><a href="https://fusay.fanbox.cc/">FANBOX</a><a href="about.html">運営者について</a><a href="privacy.html">プライバシーポリシー</a><a href="contact.html">お問い合わせ</a></nav>
+  <nav aria-label="サイトのページ"><a href="#works">作品</a><a href="manual.html">女子プロレスの遊び方</a><a href="roster.html">レスラー名鑑</a><a href="vtuber-office.html">VTuber事務所の紹介</a><a href="#diary">プレイ日記</a><a href="vtuber-novel.html">前日譚小説</a><a href="https://x.com/fusayae" rel="noopener">X（@fusayae）</a><a href="https://fusay.fanbox.cc/">FANBOX</a><a href="about.html">運営者について</a><a href="privacy.html">プライバシーポリシー</a><a href="contact.html">お問い合わせ</a></nav>
 </div></footer>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="画像の拡大表示"><button type="button" class="x" aria-label="閉じる">✕</button><button type="button" class="pv" aria-label="前の画像">‹</button><img alt=""><p></p><button type="button" class="nx" aria-label="次の画像">›</button></div>
