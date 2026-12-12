@@ -6,7 +6,7 @@
 //   向き：0 奥（y−）・1 右（x＋）・2 手前（y＋）・3 左（x−）。
 (function (IW) {
   'use strict';
-  IW.VERSION = 'Ink99';
+  IW.VERSION = 'Ink105';
   IW.rng = function (seed) {
     let h = 1779033703 ^ String(seed).length;
     for (const ch of String(seed)) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = (h << 13) | (h >>> 19); }
