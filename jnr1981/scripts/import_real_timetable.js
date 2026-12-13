@@ -134,10 +134,10 @@ const resolveStation = (name, line) => {
   // ゲームの駅名が古い呼び名のもの（1971年に尻内→八戸と改称。ゲームの東北本線は「尻内」）
   const ALIAS = { 八戸: ['尻内'] };
   for (const al of ALIAS[nm] || []) { const h = (hubsByLabel.get(al) || []).find((x) => hs.has(x)); if (h) return { hub: h }; }
-  if (hubs.length) return { hub: hubs[0], offLine: true };
   const mins = minorByName.get(nm) || [];
   const mOn = mins.find((i) => { const [u, v] = String(A.all[i][4]).split('|'); return hs.has(u) && hs.has(v); });
   if (mOn != null) return { minor: mOn };
+  if (hubs.length) return { hub: hubs[0], offLine: true };
   if (mins.length) return { minor: mins[0], offLine: true };
   return null;
 };
@@ -164,6 +164,7 @@ for (const pg of pages) {
       if (cell.err) { warn(pg.file, `${no} ${r[0]} の時刻「${cell.err}」が読めません`); continue; }
       const where = resolveStation(r[0], pg.line);
       if (!where) { warn(pg.file, `駅名「${r[0]}」がゲームのデータにありません`); continue; }
+      if (where.offLine && process.env.TT_DEBUG) console.log('offLine', pg.file, r[0]);
       T.pts.push(Object.assign({ name: r[0], file: pg.file }, where, cell));
     }
   });
@@ -195,6 +196,13 @@ for (const T of byNo.values()) {
     filled.push(hubs[i]);
   }
   hubs = filled;
+  // 始発・終着が主要駅でない（例：白浜）とき、端の通過扱いの主要駅をその駅の時刻で停車扱いにする（終端の近似）
+  {
+    const timed = T.pts.filter((p) => p.arr != null || p.dep != null);
+    const fst = timed[0], lst = timed[timed.length - 1];
+    if (hubs.length && hubs[hubs.length - 1].pass && lst && !lst.hub) { const h = hubs[hubs.length - 1]; h.pass = false; h.arr = lst.arr != null ? lst.arr : lst.dep; h.dep = null; h.approxEnd = lst.name; }
+    if (hubs.length && hubs[0].pass && fst && !fst.hub) { const h = hubs[0]; h.pass = false; h.dep = fst.dep != null ? fst.dep : fst.arr; h.arr = null; h.approxEnd = fst.name; }
+  }
   const startMark = T.pts.length && T.pts[0].arr == null && T.pts[0].dep != null;
   const endMark = T.pts.length && T.pts[T.pts.length - 1].dep == null && T.pts[T.pts.length - 1].arr != null;
   if (hubs.length < 2) { warn([...T.files][0], `${T.no}：主要駅が2つ未満なので取り込めません`); continue; }
@@ -243,11 +251,12 @@ for (const T of byNo.values()) {
   for (const p of T.pts) if (p.minor != null && !p.pass) minorTimes[p.minor] = [p.arr != null ? p.arr : p.dep, p.dep != null ? p.dep : p.arr];
   out.push({
     id: `R${String(++seq).padStart(4, '0')}`, no: T.no, name, type, typeLabel: kind || '普通', car, dir: T.dir, lineIds,
-    origin: label, dest: destL, note: T.note || '', real: true, srcLabel: T.pages ? [...T.pages].join('・') : '', complete, replaces: replaceId, src: [...T.files],
+    origin: label, dest: destL, note: T.note || '', real: true, bare, srcLabel: T.pages ? [...T.pages].join('・') : '', complete, replaces: replaceId, src: [...T.files],
     stops: hubs.map((p) => ({ st: p.hub, arr: p.arr, dep: p.dep, pass: !!p.pass })),
     minorTimes,
   });
-  if (complete) for (const id of lineIds) { const k = `${id}|${T.dir}`; if (!covered.has(k)) covered.set(k, new Set()); hubs.forEach((p) => covered.get(k).add(p.hub)); }
+  // 普通列車の置き換え範囲は「普通列車も載ったページ」だけで決める（今は新幹線のみ。特急・寝台のページで在来線の普通列車を消さない）
+  if (complete && shin) for (const id of lineIds) { const k = `${id}|${T.dir}`; if (!covered.has(k)) covered.set(k, new Set()); hubs.forEach((p) => covered.get(k).add(p.hub)); }
 }
 
 // 新幹線：取り込んだページの時間帯（同じ始発駅・同じ方向）にあるゲームの列車は、本物と入れ替える
@@ -257,6 +266,16 @@ for (const g of gameTrains.filter((g) => g.type === 'shinkansen')) {
   if (!deps.length || out.some((t) => t.replaces === g.id)) continue;
   const d0 = g.stops[0].dep;
   if (d0 >= Math.min(...deps) - 1 && d0 <= Math.max(...deps) + 1) dropIds.push(g.id);
+}
+// 昼の特急：同じ愛称・同じ方向の列車を本物で取り込んだら、ゲーム側の同名列車（本物にない号数を含む）は本物に置き換える
+const series = new Map();
+for (const t of out) if (t.complete && t.type === 'ltd' && t.bare) { const b = t.bare.replace(/\d+号$/, ''); series.set(`${b}|${t.dir}`, (series.get(`${b}|${t.dir}`) || new Set(t.lineIds))); t.lineIds.forEach((id) => series.get(`${b}|${t.dir}`).add(id)); }
+for (const g of gameTrains) {
+  if (g.type !== 'ltd' || !g.name || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
+  const m = /「([^」]+?)(\d+号)?」/.exec(g.name);
+  if (!m) continue;
+  const ls = series.get(`${m[1]}|${g.dir}`);
+  if (ls && (g.lineIds || []).some((id) => ls.has(id))) dropIds.push(g.id);
 }
 const coverage = [...covered.entries()].map(([k, s]) => { const [lineId, dir] = k.split('|'); return { lineId: +lineId, dir, hubs: [...s] }; });
 
