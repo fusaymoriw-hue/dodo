@@ -1,14 +1,14 @@
 // 1981年 国鉄駅 一人称3Dウォーク（v14.4）
 // いまの時刻の「1981年10月の駅」に入り、24hダイヤの本物の列車を見て、きっぷを買い、改札を抜け、
 // 跨線橋を渡ってホームで待ち、その列車に乗ってそのまま24hダイヤの旅へ出る。
-// 構内配置は駅の規模（大・中・小）からつくった再現であり、各駅の実際の配置ではない。
+// 構内配置は駅の規模（大・中・小）からつくった再現。ただし PROFILES の主要8駅は1981年ごろの番線・ホームの並びを資料にもとづいて再現（推定をふくむ）。
 (function () {
   'use strict';
   const T = window.THREE_JNR;
   if (!T) return;
 
   const BIG_STATIONS = new Set(['東京', '上野', '新宿', '池袋', '渋谷', '品川', '横浜', '大宮', '千葉', '名古屋', '京都', '大阪', '天王寺', '三ノ宮', '神戸', '岡山', '広島', '下関', '門司', '小倉', '博多', '熊本', '西鹿児島', '仙台', '盛岡', '青森', '函館', '札幌', '旭川', '新潟', '長野', '金沢', '富山', '静岡', '浜松', '高松', '松山', '高知', '徳島', '米子', '福知山', '姫路', '米原', '岐阜', '高崎', '水戸', '郡山', '福島', '秋田', '山形', '長崎', '鹿児島', '大分', '宮崎']);
-  const EYE = 1.6, STEP = 0.6, DECK_H = 6.6;
+  const EYE = 1.6, STEP = 0.6, DECK_H = 6.6, UNDER_H = 4.4;
   const SX0 = 4, SX1 = 16, BX1 = 19.5; // 階段 x=4→16、跨線橋 x=16→19.5
   const CAR_LEN = 20.5;
 
@@ -206,6 +206,185 @@
     });
     return L;
   };
+
+  // ---------- 史実プロファイル（1981年10月ごろの主要駅） ----------
+  // rows：駅舎側から順に。i＝島式ホーム[a,b]、s＝駅舎側の単式ホーム[a]、e＝線路の向こうの単式ホーム[a]、t＝ホームのない線路。
+  // rule(tr)：番線（数値または候補配列）。null を返す列車はこのウォークで扱わない（地下ホームなど）。
+  // 確度：番線の並びとホーム数は資料に基づく。路線の割当は資料にある範囲＋「推定」。
+  const RX = (re) => (tr) => re.test(tr.name || '');
+  const FASTT = (tr) => tr.type === 'ltd' || tr.type === 'exp' || tr.type === 'bluetrain';
+  const PROFILES = {
+    東京: {
+      conn: 'under', elevated: true,
+      building: { style: 'brick', title: '東京駅', sub: '丸の内駅舎（戦災復旧の2階建て）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { i: [9, 10] }, { t: 11 }, { e: [12] }],
+      names: { 1: '中央線', 2: '中央線', 3: '京浜東北線 北行', 4: '山手線 内回り', 5: '山手線 外回り', 6: '京浜東北線 南行', 7: '東海道線', 8: '東海道線', 9: '東海道線', 10: '東海道線', 12: '東海道線' },
+      rule: (tr) => {
+        if (/横須賀|総武|わかしお|さざなみ|しおさい|あやめ/.test(tr.name)) return null;
+        if (/中央/.test(tr.name)) return [1, 2];
+        if (/山手/.test(tr.name)) return tr.dir === 'up' ? 4 : 5;
+        if (tr.type === 'bluetrain' || /大垣夜行/.test(tr.name)) return [9, 10, 12];
+        if (FASTT(tr)) return [9, 10];
+        return [7, 8];
+      },
+      notices: ['総武・横須賀線と房総特急は 地下5階「総武地下1〜4番線」', '東海道新幹線は 14〜19番線（八重洲側）', '11番線は回送線（ホームなし）・13番線は1980年に使用停止'],
+      facts: '在来線の地上ホームは丸の内側から 1・2（中央線）／3・4、5・6（京浜東北・山手）／7・8、9・10、12（東海道線）。ホームは高架上で、改札からは高架下の通路を通って各ホームへ上がる。',
+      guess: '東海道線の中で、どの列車が7〜12番線のどれを使ったかは推定',
+      sources: [['All About「東京駅に11〜13番線が存在しないワケ」', 'https://news.allabout.co.jp/articles/o/83753/'], ['Wikipedia「東京駅」（地上ホームの変遷・丸の内駅舎）', 'https://ja.wikipedia.org/wiki/東京駅']],
+    },
+    上野: {
+      conn: 'bridge',
+      building: { style: 'stone', title: '上野駅', sub: '2代目駅舎（1932年竣工）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { i: [9, 10] }, { i: [11, 12] }, { i: [13, 14] }, { i: [15, 16] }, { i: [17, 18] }, { e: [19] }],
+      names: { 1: '京浜東北線', 2: '山手線', 3: '山手線', 4: '京浜東北線', 5: '東北・高崎線', 6: '東北・高崎線', 7: '東北・高崎線', 8: '東北・高崎線', 9: '常磐線', 10: '常磐線', 11: '常磐線', 12: '常磐線' },
+      rule: (tr) => {
+        if (/山手/.test(tr.name)) return tr.dir === 'up' ? 2 : 3;
+        if (FASTT(tr)) return [13, 14, 15, 16, 17, 18, 19];
+        if (/常磐/.test(tr.name)) return [9, 10, 11, 12];
+        return [5, 6, 7, 8];
+      },
+      notices: ['1〜12番線は高架ホーム、13〜19番線は地平の頭端式ホーム（特急・急行・寝台）', '20番線は1980年5月に廃止（19番線は1983年まで）'],
+      facts: '高架ホーム1〜12番線（1〜8番線は島式4面8線、9〜12番線は櫛形）と、地平の頭端式13〜19番線。長距離の特急・急行・寝台は地平ホームから発着した。',
+      guess: '高架と地平の段差は再現せず、1列に並べて跨線橋でつないでいる。1〜4番線の山手・京浜東北の割当と、各列車の番線は推定',
+      sources: [['Wikipedia「上野駅」（高架・地平ホーム、番線の廃止年）', 'https://ja.wikipedia.org/wiki/上野駅']],
+    },
+    新宿: {
+      conn: 'under',
+      building: { style: 'modern', title: '新宿駅', sub: '東口・新宿ステーションビル（1964年）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { i: [9, 10] }],
+      names: { 1: '中央本線（特急・急行）', 2: '中央本線（特急・急行）', 3: '中央線快速 上り', 4: '中央線快速 上り', 5: '中央線快速 下り', 6: '中央線快速 下り', 7: '中央・総武線 東行', 8: '山手線 内回り', 9: '山手線 外回り', 10: '中央・総武線 西行' },
+      rule: (tr) => {
+        if (/山手/.test(tr.name)) return tr.dir === 'up' ? 8 : 9;
+        if (/中央|あずさ|アルプス/.test(tr.name)) return tr.dir === 'up' ? [3, 4] : (FASTT(tr) ? [1, 2] : [5, 6]);
+        return [1, 2];
+      },
+      notices: ['ホームどうしは地下通路（中央地下道）でつながる', '1986年の埼京線開業で、番線は2つずつずれて現在の番号になった'],
+      facts: '1986年より前は1〜10番線。1・2番線が中央本線の特急・急行、3〜6番線が中央線快速、7・10番線が中央・総武線、8・9番線が山手線。',
+      guess: '番線の割当はQ&Aサイトの回答による。駅舎側から1番線とした並びは推定',
+      sources: [['Yahoo!知恵袋（埼京線開業前の新宿駅の番線）', 'https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q11251768111'], ['Wikipedia「新宿駅」（1986年の番線変更・中央地下道）', 'https://ja.wikipedia.org/wiki/新宿駅']],
+    },
+    名古屋: {
+      conn: 'under', elevated: true,
+      building: { style: 'concrete', title: '名古屋駅', sub: '3代目駅舎（1937年・地上5階）' },
+      rows: [{ i: [0, 1] }, { t: 2 }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { t: 9 }, { i: [10, 11] }, { i: [12, 13] }],
+      names: { 3: '東海道線 上り', 4: '東海道線 上り', 5: '東海道線 下り', 6: '東海道線 下り', 7: '中央線', 8: '中央線', 10: '関西線', 11: '関西線', 12: '関西線', 13: '関西線' },
+      rule: (tr) => {
+        if (/関西|南紀|かすが|いせ|紀伊/.test(tr.name)) return [10, 11, 12, 13];
+        if (/中央|しなの|きそ|ちくま/.test(tr.name)) return [7, 8];
+        if (/ひだ/.test(tr.name)) return [0, 1];
+        return tr.dir === 'up' ? [3, 4] : [5, 6];
+      },
+      notices: ['1937年に高架化。ホームは高架上、改札は高架下のコンコース', '0番線は1966年に1番線の駅舎側へ増設'],
+      facts: '6面12線（0・1／3・4／5・6／7・8／10・11／12・13番線）。高架化時の割当は3・4番線が東海道上り、5・6番線が東海道下り、7・8番線が中央線、10・11番線が関西線。',
+      guess: '1981年時点の割当は高架化当時の割当から推定。2・9番線は通過線と推定',
+      sources: [['Wikipedia「名古屋駅」（高架化・4面8線・番線の割当）', 'https://ja.wikipedia.org/wiki/名古屋駅'], ['懐かしい駅の風景〜線路配線図とともに「名古屋配線図」', 'https://senrohaisenzu.cocolog-nifty.com/blog/2010/08/post-cbfc.html'], ['Yahoo!知恵袋（0番線の増設）', 'https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q11308209081']],
+    },
+    大阪: {
+      conn: 'under', elevated: true,
+      building: { style: 'concrete', title: '大阪駅', sub: '3代目駅舎（1940年）' },
+      rows: [{ i: ['環状1', '環状2'] }, { i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { i: [9, 10] }, { e: [11] }],
+      names: { 1: '福知山線', 2: '福知山線', 3: '東海道線（神戸方面）', 4: '東海道線（神戸方面）', 5: '東海道線（神戸方面）', 6: '東海道線（神戸方面）', 7: '東海道線（京都方面）', 8: '東海道線（京都方面）', 9: '東海道線（京都方面）', 10: '東海道線（京都方面）', 11: '北陸方面の特急', 環状1: '大阪環状線', 環状2: '大阪環状線' },
+      rule: (tr) => {
+        if (/環状/.test(tr.name)) return /内回り/.test(tr.name) ? '環状1' : '環状2';
+        if (/雷鳥|白鳥|日本海|つるぎ|きたぐに|立山|北陸/.test(tr.name)) return 11;
+        if (/福知山|まつかぜ|だいせん|丹波|やくも|あさしお/.test(tr.name)) return [1, 2];
+        if (/京都|比叡|ちくま|銀河|新快速/.test(tr.name) && !/神戸/.test(tr.name)) return tr.dir === 'up' ? [7, 8] : [3, 4];
+        return tr.dir === 'up' ? [7, 8, 9, 10] : [3, 4, 5, 6];
+      },
+      notices: ['ホームは高架上、改札は高架下', '環状線ホームは1970年開業の「環状1・2番のりば」（1982年に内回り・外回りへ改称）'],
+      facts: '環状線ホームと1〜11番線（7面13線）。1・2番線が福知山線、3〜6番線が神戸方面、7〜10番線が京都方面、11番線が北陸方面の特急。',
+      guess: '割当は2004年の改良工事前の状態から推定（1981年と同じかは未確認）',
+      sources: [['Wikipedia「大阪駅」（高架・7面13線・改良工事前ののりば）', 'https://ja.wikipedia.org/wiki/大阪駅']],
+    },
+    博多: {
+      conn: 'under', elevated: true,
+      building: { style: 'modern', title: '博多駅', sub: '1963年の駅ビル（博多ステーションビル）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }],
+      names: {},
+      rule: (tr) => (tr.type === 'bluetrain' || FASTT(tr) ? (tr.dir === 'up' ? [3, 4] : [5, 6]) : (/篠栗/.test(tr.name) ? 8 : (tr.dir === 'up' ? [1, 2] : [7, 8]))),
+      notices: ['1963年に現在地へ移転し高架駅に（4面8線）', '山陽新幹線は1975年開業、在来線ホームの東側'],
+      facts: '1963年の移転で高架の4面8線（1〜8番線）。9番線の新設は1991年なので、1981年は8番線まで。',
+      guess: '各番線の路線の割当は推定',
+      sources: [['Wikipedia「博多駅」（1963年移転・4面8線・9番線の新設年）', 'https://ja.wikipedia.org/wiki/博多駅']],
+    },
+    札幌: {
+      conn: 'bridge',
+      building: { style: 'concrete', title: '札幌駅', sub: '4代目駅舎（1952年・1965年に5階建て）' },
+      rows: [{ s: [1] }, { i: [2, 3] }, { i: [4, 5] }, { i: [6, 7] }, { i: [8, 9] }],
+      names: { 1: '千歳線ほか（0番線は千歳線の折返し）' },
+      rule: (tr) => {
+        if (/千歳/.test(tr.name) && !FASTT(tr)) return 1;
+        if (/札沼/.test(tr.name)) return 9;
+        if (FASTT(tr)) return tr.dir === 'up' ? [4, 5] : [6, 7];
+        return tr.dir === 'up' ? [2, 3] : [8, 9];
+      },
+      notices: ['高架化（1988年）前の地上駅。駅舎側の単式ホーム＋島式4面', '跨線橋と地下連絡道の両方があった（跨線橋は1984年に廃止）', '0番線は千歳線の折返し用'],
+      facts: '駅舎側の単式ホーム1面と島式4面、0番線を含め10線。ホームへは跨線橋と地下連絡道でつながっていた。',
+      guess: '各番線の路線の割当は推定',
+      sources: [['Wikipedia「札幌駅」（地上駅時代の構造・跨線橋廃止年）', 'https://ja.wikipedia.org/wiki/札幌駅']],
+    },
+    青森: {
+      conn: 'bridge',
+      building: { style: 'modern', title: '青森駅', sub: '4代目駅舎（1959年）' },
+      rows: [{ s: [1] }, { i: [2, 3] }, { i: [4, 5] }, { e: [6] }],
+      names: { 1: '東北本線', 2: '東北本線', 3: '奥羽本線', 4: '奥羽本線', 5: '奥羽本線', 6: '津軽線' },
+      rule: (tr) => {
+        if (/津軽/.test(tr.name)) return 6;
+        if (/奥羽|つがる|白鳥|日本海|あけぼの|いなほ|むつ|つばさ/.test(tr.name)) return [3, 4, 5];
+        return [1, 2];
+      },
+      notices: ['北側の跨線橋は青函連絡船への乗り換え通路', '連絡船の岸壁は1番線のさらに先'],
+      facts: '1・2番線が東北本線、3〜5番線が奥羽本線、6番線が津軽線（2010年の経営分離前の割当）。北側の跨線橋は連絡船の乗り換え通路を兼ねた。',
+      guess: '1981年も同じ割当だったかは未確認。ホームの形は推定',
+      sources: [['Wikipedia「青森駅」（のりば・連絡船・跨線橋）', 'https://ja.wikipedia.org/wiki/青森駅']],
+    },
+  };
+  const hashStr = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+  const profileTrack = (P, tr) => {
+    const r = P.rule(tr);
+    if (r == null) return null;
+    return Array.isArray(r) ? r[hashStr(tr.id) % r.length] : r;
+  };
+
+  // 史実プロファイルから構内をつくる（座標系は buildLayout と同じ）
+  const buildLayoutProfile = (P) => {
+    const L = { regions: [], platforms: [], tracks: [], bridge: null, building: null, gate: null, ticket: null, type: 'large', profile: P, conn: P.conn };
+    const R = (x0, x1, z0, z1, h, tag) => { const r = { x0, x1, z0, z1, h, tag }; L.regions.push(r); return r; };
+    const len = 150; L.len = len;
+    let z = 0;
+    const plat = (z0, z1, tracks, edgeZ, island, extra) => { const p = Object.assign({ z0, z1, len, tracks, island, edgeZ }, extra || {}); L.platforms.push(p); R(-len / 2, len / 2, z0, z1, 0, 'platform'); return p; };
+    const track = (no) => { L.tracks.push({ no, zc: z + 1.6 }); z += 3.2; };
+    if (!P.rows[0].s) { plat(0, 4.5, [], {}, false, { concourse: true }); z = 4.5; }
+    for (const r of P.rows) {
+      if (r.s) { plat(z, z + 4.5, r.s, { [r.s[0]]: z + 4.5 }, false); z += 4.5; track(r.s[0]); }
+      else if (r.i) { track(r.i[0]); plat(z, z + 7, r.i, { [r.i[0]]: z, [r.i[1]]: z + 7 }, true); z += 7; track(r.i[1]); }
+      else if (r.t != null) track(r.t);
+      else if (r.e) { track(r.e[0]); plat(z, z + 4.5, r.e, { [r.e[0]]: z }, false, { far: true }); z += 4.5; }
+    }
+    L.zMax = z;
+    const bw = 34, bd = 16;
+    R(-bw / 2 - 8, bw / 2 + 8, -bd - 22, -bd - 1, 0, 'plaza');
+    R(-4, 4, -bd - 1.2, -bd + 0.3, 0, 'door');
+    R(-bw / 2 + 0.5, bw / 2 - 0.5, -bd, -1.6, 0, 'hall');
+    L.building = { w: bw, d: bd, doorW: 8, wood: false, style: P.building.style, title: P.building.title, sub: P.building.sub };
+    const lanes = [-4, 0, 4];
+    L.gate = { lanes, z: -0.9 };
+    lanes.forEach((x) => R(x - 0.45, x + 0.45, -1.8, 0.2, 0, 'gate'));
+    L.ticket = { x: -bw / 2 + 2.2, z: -bd / 2 - 1, machines: true };
+    L.kiosk = { x: bw / 2 - 3, z: -bd / 2 };
+    L.entry = { x: 0, z: -bd - 16 };
+    const lastP = L.platforms[L.platforms.length - 1];
+    const under = P.conn === 'under', DH = under ? -UNDER_H : DECK_H;
+    L.deckH = DH;
+    L.bridge = { z0: 1.0, z1: (lastP.z0 + lastP.z1) / 2 + 1.3, under };
+    R(SX1, BX1, L.bridge.z0, L.bridge.z1, DH, 'deck');
+    L.platforms.forEach((p) => {
+      const zc = (p.z0 + p.z1) / 2;
+      p.stair = { z0: zc - 1.25, z1: zc + 1.25 };
+      L.regions.push({ x0: SX0, x1: SX1 + 0.05, z0: zc - 1.25, z1: zc + 1.25, h: (x) => DH * Math.max(0, Math.min(1, (x - SX0) / (SX1 - SX0))), tag: 'stair' });
+    });
+    return L;
+  };
   const floorAt = (L, x, z, curH, state) => {
     let best = null;
     for (const r of L.regions) {
@@ -213,12 +392,14 @@
       if (r.tag === 'gate' && !state.hasTicket) continue;
       const h = typeof r.h === 'function' ? r.h(x, z) : r.h;
       if (Math.abs(h - curH) > STEP) continue;
+      if (L.conn === 'under' && r.tag === 'stair' && h < curH + 0.01) return h; // 地下通路へは階段を優先して下りる
       if (best === null || h > best) best = h; // 段差の範囲内なら高い方へ（階段をのぼれる）
     }
     return best;
   };
   const platformOfTrack = (L, no) => L.platforms.find((p) => p.tracks.includes(no));
   const trackFor = (L, tr) => {
+    if (L.profile) return profileTrack(L.profile, tr);
     const fast = tr.type === 'ltd' || tr.type === 'exp' || tr.type === 'bluetrain' || tr.type === 'rapid';
     if (L.type === 'small') return 1;
     if (L.type === 'medium') return tr.dir === 'up' ? 1 : (fast ? 3 : 2);
@@ -326,16 +507,26 @@
       g.textAlign = 'left'; g.fillText(up ? `◀ ${up.shortUp}方面` : '', 30, h * 0.85, w / 2 - 40);
       g.textAlign = 'right'; g.fillText(dn ? `${dn.shortDown}方面 ▶` : '', w - 30, h * 0.85, w / 2 - 40);
     });
+    const underSt = L.bridge && L.bridge.under;
     L.platforms.forEach((p) => {
       const zc = (p.z0 + p.z1) / 2;
-      box(scene, p.len, 1.0, p.z1 - p.z0, 0, -1.0, zc, platM);
+      if (underSt) { // 地下通路への階段口をあけてホームを置く
+        const xa = SX0, xb = SX1 + 0.05, w0 = xa + p.len / 2, w1 = p.len / 2 - xb;
+        box(scene, w0, 1.0, p.z1 - p.z0, -p.len / 2 + w0 / 2, -1.0, zc, platM);
+        box(scene, w1, 1.0, p.z1 - p.z0, xb + w1 / 2, -1.0, zc, platM);
+        if (p.stair.z0 > p.z0) box(scene, xb - xa, 1.0, p.stair.z0 - p.z0, (xa + xb) / 2, -1.0, (p.z0 + p.stair.z0) / 2, platM);
+        if (p.z1 > p.stair.z1) box(scene, xb - xa, 1.0, p.z1 - p.stair.z1, (xa + xb) / 2, -1.0, (p.stair.z1 + p.z1) / 2, platM);
+      } else box(scene, p.len, 1.0, p.z1 - p.z0, 0, -1.0, zc, platM);
+      if (p.concourse) { p.board = null; return; }
       if (p.island) box(scene, p.len, 0.02, 0.3, 0, 0, p.z0 + 0.45, edgeM);
       box(scene, p.len, 0.02, 0.3, 0, 0, p.z1 - 0.45, edgeM);
       const roofLen = type === 'small' ? 8 : p.len * 0.55;
       const rx = -roofLen * 0.1;
       box(scene, roofLen, 0.15, (p.z1 - p.z0) - 0.6, rx, 3.3, zc, roofM);
       for (let x = rx - roofLen / 2 + 3; x <= rx + roofLen / 2 - 2; x += 6) { box(scene, 0.18, 3.3, 0.18, x, 0, zc, poleM); tube(x + 3, 3.2, zc - 0.6, 1.2); if (p.island) tube(x + 3, 3.2, zc + 0.6, 1.2); }
-      sign(scene, signTex([`${p.tracks.join('・')}番線`], { bg: '#1e3a8a', fg: '#ffffff', w: 256, h: 96 }), 1.6, 0.6, -6, 2.8, zc, 0, true);
+      const pn = L.profile && L.profile.names;
+      const plabel = pn && p.tracks.some((t) => pn[t]) ? p.tracks.map((t) => ({ text: `${t}番線 ${pn[t] || ''}`, size: 34 })) : [`${p.tracks.join('・')}番線`];
+      sign(scene, signTex(plabel, { bg: '#1e3a8a', fg: '#ffffff', w: pn ? 512 : 256, h: pn ? 128 : 96 }), pn ? 3.2 : 1.6, pn ? 0.8 : 0.6, -6, 2.8, zc, 0, true);
       for (const x of type === 'small' ? [-8] : [-28, 28]) {
         sign(scene, nmTex, 3.0, 1.0, x, 1.9, zc, 0, true);
         box(scene, 0.1, 1.4, 0.1, x - 1.4, 0, zc, poleM); box(scene, 0.1, 1.4, 0.1, x + 1.4, 0, zc, poleM);
@@ -348,7 +539,28 @@
     });
 
     // 跨線橋
-    if (L.bridge) {
+    if (L.bridge && L.bridge.under) {
+      const B = L.bridge, DH = L.deckH, wallM = mat('#cbd5e1'), stepM = mat('#a8a29e'), tileM = mat('#9ca3af');
+      const zc0 = B.z0 - 1.5, zc1 = B.z1 + 1.5;
+      box(scene, BX1 - SX1 + 0.8, 0.3, zc1 - zc0, (SX1 + BX1) / 2, DH - 0.3, (zc0 + zc1) / 2, tileM);
+      box(scene, 0.3, 3.2, zc1 - zc0, BX1 + 0.4, DH, (zc0 + zc1) / 2, wallM);
+      box(scene, BX1 - SX1 + 4, 0.3, zc1 - zc0, (SX1 - 3 + BX1 + 0.6) / 2, DH + 3.0, (zc0 + zc1) / 2, mat('#e5e7eb'));
+      box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc0, wallM);
+      box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc1, wallM);
+      for (let zz = zc0 + 1.5; zz < zc1; zz += 3) tube((SX1 + BX1) / 2, DH + 2.85, zz, 1.4);
+      const nm = L.profile && L.profile.elevated ? '中央通路（高架下）' : '地下通路';
+      for (let zz = zc0 + 8; zz < zc1 - 4; zz += 24) sign(scene, signTex([nm, { text: '各ホームへ', size: 30 }], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 140 }), 1.8, 0.66, BX1 + 0.2, DH + 2.0, zz, -Math.PI / 2);
+      L.platforms.forEach((p) => {
+        const n = 16, dx = (SX1 - SX0) / n, zc = (p.stair.z0 + p.stair.z1) / 2, wz = p.stair.z1 - p.stair.z0;
+        for (let i = 0; i < n; i++) { const top = DH * ((i + 0.5) / n); box(scene, dx + 0.02, top - DH + 0.2, wz, SX0 + dx * (i + 0.5), DH - 0.2, zc, stepM); }
+        box(scene, SX1 - SX0, -DH + 1.0, 0.12, (SX0 + SX1) / 2, DH, p.stair.z0, wallM);
+        box(scene, SX1 - SX0, -DH + 1.0, 0.12, (SX0 + SX1) / 2, DH, p.stair.z1, wallM);
+        box(scene, 0.12, 1.0, wz, SX1 + 0.12, 0, zc, mat('#e7e5e4'));
+        const lbl = p.concourse ? '⇩ 各ホームへ' : `⇩ ${p.tracks.join('・')}番線 → 出口`;
+        sign(scene, signTex([lbl], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2, true);
+        if (!p.concourse) sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線`], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DH + 2.3, zc, Math.PI / 2);
+      });
+    } else if (L.bridge) {
       const B = L.bridge, wallM = mat('#d6d3d1'), stepM = mat('#a8a29e');
       box(scene, BX1 - SX1, 0.3, B.z1 - B.z0, (SX1 + BX1) / 2, DECK_H - 0.3, (B.z0 + B.z1) / 2, stepM);
       box(scene, BX1 - SX1, 1.1, 0.15, (SX1 + BX1) / 2, DECK_H, B.z0, wallM);
@@ -369,7 +581,7 @@
 
     // 駅舎
     if (L.building) {
-      const Bd = L.building, wallM = mat(Bd.wood ? '#8b5a2b' : '#e7e5e4'), floorM = mat(Bd.wood ? '#a8a29e' : '#d6d3d1');
+      const Bd = L.building, wallM = mat(Bd.wood ? '#8b5a2b' : ({ brick: '#9a3b2a', stone: '#d6cfc0', concrete: '#cfc8bb' }[Bd.style] || '#e7e5e4')), floorM = mat(Bd.wood ? '#a8a29e' : '#d6d3d1');
       const zf = -Bd.d - 0.5, zb = -1.2, hw = Bd.w / 2, H = Bd.wood ? 4.2 : 7;
       box(scene, Bd.w, 0.05, Bd.d, 0, -0.04, (zf + zb) / 2, floorM);
       const side = (hw - Bd.doorW / 2);
@@ -383,6 +595,16 @@
       box(scene, 0.3, H, Bd.d, -hw, 0, (zf + zb) / 2, wallM);
       box(scene, 0.3, H, Bd.d, hw, 0, (zf + zb) / 2, wallM);
       box(scene, Bd.w + 1.2, 0.4, Bd.d + 1.2, 0, H, (zf + zb) / 2, mat(Bd.wood ? '#374151' : '#9ca3af'));
+      const winM0 = new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.nightMats.push(winM0);
+      if (Bd.style === 'brick') { // 赤れんが＋白い帯、両端に台形のドーム屋根（戦災復旧後の姿）
+        const wM = mat('#f1ece2'), dM = mat('#3f4a4f');
+        [2.6, 5.2].forEach((y) => box(scene, Bd.w + 0.4, 0.35, 0.2, 0, y, zf - 0.2, wM));
+        for (const x of [-hw + 3, hw - 3]) { box(scene, 6, 1.6, 6, x, H + 0.4, zf + 3, dM); box(scene, 3.6, 1.2, 3.6, x, H + 2.0, zf + 3, dM); }
+        box(scene, 7, 1.8, 6, 0, H + 0.4, zf + 3, dM);
+      } else if (Bd.style === 'stone' || Bd.style === 'concrete') {
+        box(scene, Bd.w * 0.5, 4.5, Bd.d * 0.6, 0, H + 0.4, (zf + zb) / 2 - 2, wallM);
+        for (let x = -Bd.w * 0.25 + 1.5; x <= Bd.w * 0.25 - 1.5; x += 2.5) for (const y of [H + 1.2, H + 3.0]) box(scene, 1.4, 1.0, 0.05, x, y, (zf + zb) / 2 - 2 - Bd.d * 0.3 - 0.03, winM0);
+      }
       const winM = new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.winMat = winM;
       for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) box(scene, 1.6, 1.3, 0.05, x, 1.2, zf - 0.17, winM);
       if (!Bd.wood) for (let x = -hw + 2; x <= hw - 2; x += 3) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
@@ -416,6 +638,11 @@
       box(scene, 3.2, 0.45, 0.6, hw - 3, 0, -Bd.d / 2 - 1, mat('#7c5a3a'));
       if (!Bd.wood) box(scene, 0.8, 0.8, 0.8, hw - 1.5, 0, -Bd.d / 2 + 2, mat('#78716c'));
       else { box(scene, 0.7, 1.0, 0.7, hw - 1.8, 0, -Bd.d / 2 + 2, mat('#1f2937')); box(scene, 0.12, 2.2, 0.12, hw - 1.8, 1.0, -Bd.d / 2 + 2, mat('#374151')); }
+      if (L.profile) {
+        const P = L.profile;
+        sign(scene, signTex([{ text: 'の り ば 案 内', size: 42 }, ...P.rows.filter((r) => !r.t).map((r) => { const ts = r.i || r.s || r.e; return { text: ts.map((t) => `${t}番線 ${P.names[t] || ''}`).join('　'), size: 22 }; }).slice(0, 10)], { bg: '#fafaf9', fg: '#111827', border: '#1e3a8a', w: 1024, h: 560 }), 5.6, 3.06, hw - 0.25, 2.4, -Bd.d / 2 - 4.5, -Math.PI / 2);
+        sign(scene, signTex([{ text: 'ご 案 内', size: 40 }, ...P.notices.map((n) => ({ text: n, size: 22 }))], { bg: '#1e3a8a', fg: '#fff', w: 1024, h: 300 }), 5.0, 1.46, hw - 0.25, 3.0, -Bd.d / 2 + 2.6, -Math.PI / 2);
+      }
       if (L.kiosk) {
         box(scene, 2.6, 1.1, 1.4, L.kiosk.x, 0, L.kiosk.z, mat('#f97316'));
         sign(scene, signTex(['KIOSK'], { bg: '#f97316', fg: '#fff', w: 256, h: 96 }), 2.2, 0.6, L.kiosk.x, 2.3, L.kiosk.z - 0.72, Math.PI);
@@ -528,9 +755,11 @@
       if (!allSt || !allSt.all[stIdx]) return;
       const name = allSt.all[stIdx][0];
       const dirs = (app && app.tour) ? app.tour.getStationDirections(stIdx) : [];
-      const deps = departuresAt(stIdx);
-      const type = classify(stIdx, deps);
-      const L = buildLayout(type);
+      const prof = PROFILES[name] && allSt.all[stIdx][5] === -1 ? PROFILES[name] : null;
+      let deps = departuresAt(stIdx);
+      if (prof) deps = deps.filter((d) => profileTrack(prof, d.tr) != null);
+      const type = prof ? 'large' : classify(stIdx, deps);
+      const L = prof ? buildLayoutProfile(prof) : buildLayout(type);
       const electrified = deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited');
       const now = new Date();
       this.ctx = { stIdx, name, dirs, deps, type, L, electrified };
@@ -551,12 +780,15 @@
     }
 
     _ui() {
-      const { name, type } = this.ctx;
+      const { name, type, L } = this.ctx;
+      const prof = L.profile;
+      const sub = prof ? `📚 1981年の番線とホームで再現（${prof.building.sub.replace(/（.*/, "")}）` : TYPE_LABEL[type];
+      const note = prof ? '※ホームの並びと番線は資料にもとづく再現（推定をふくむ。「📚 史実メモ」で出典）。' : '※構内は駅の規模からつくった再現です（実際の配置とは異なります）。';
       const root = el('div', { id: 'stWalk' });
       root.innerHTML = `
         <canvas class="sw-cv"></canvas>
         <div class="sw-top">
-          <div class="sw-title">🚶 ${esc(name)}駅 <span class="sw-clock"></span><small>${esc(TYPE_LABEL[type])}</small></div>
+          <div class="sw-title">🚶 ${esc(name)}駅 <span class="sw-clock"></span><small>${esc(sub)}</small></div>
           <button class="sw-x" title="閉じる">✕</button>
         </div>
         <div class="sw-goal"></div>
@@ -568,13 +800,15 @@
           <div class="sw-stick"><div class="sw-knob"></div></div>
           <button class="sw-auto">🧭 次へ自動で歩く</button>
         </div>
-        <div class="sw-note">※構内は駅の規模からつくった再現です（実際の配置とは異なります）。時刻・列車は本作の24hダイヤ。PC：WASD／矢印・ドラッグで見回し／スマホ：左下スティック・画面ドラッグ</div>
+        ${prof ? '<button class="sw-memo">📚 史実メモ</button>' : ''}
+        <div class="sw-note">${note}時刻・列車は本作の24hダイヤ。PC：WASD／矢印・ドラッグで見回し／スマホ：左下スティック・画面ドラッグ</div>
         <div class="sw-pick hidden"></div>
         <div class="sw-fade hidden"></div>`;
       document.body.appendChild(root);
       this.root = root;
       this.cv = root.querySelector('.sw-cv');
       root.querySelector('.sw-x').addEventListener('click', () => this.close());
+      if (prof) root.querySelector('.sw-memo').addEventListener('click', () => this._showMemo());
       root.querySelector('.sw-auto').addEventListener('click', () => { this.auto = !this.auto; this.route = this._route(); this._syncAuto(); });
       this._bindInput();
     }
@@ -663,7 +897,7 @@
         tex.needsUpdate = true;
       };
       if (this.ctx.hallBoardTex) drawBoard(this.ctx.hallBoardTex, list.slice(0, 4), `発車案内　${hm(this.clock)} 現在`, 4);
-      L.platforms.forEach((p) => drawBoard(p.board.tex, list.filter((d) => p.tracks.includes(d.track)).slice(0, 2), `${p.tracks.join('・')}番線　つぎの列車`, 2));
+      L.platforms.forEach((p) => p.board && drawBoard(p.board.tex, list.filter((d) => p.tracks.includes(d.track)).slice(0, 2), `${p.tracks.join('・')}番線　つぎの列車`, 2));
       const bx = this.root.querySelector('.sw-deps');
       const mine = this.state.pick;
       bx.innerHTML = `<b>${esc(this.ctx.name)}駅　つぎの列車</b>` + (list.length ? list.slice(0, 3).map((d) =>
@@ -689,7 +923,7 @@
       this.people = [];
       const n = type === 'large' ? 26 : type === 'medium' ? 9 : 2;
       for (let i = 0; i < n; i++) {
-        const p = L.platforms[i % L.platforms.length];
+        const pls = L.platforms.filter((q) => q.tracks.length); const p = pls[i % pls.length];
         const walker = type !== 'small' && Math.random() < 0.45;
         let x, z, path = null;
         if (walker && L.building && i % 2 === 0) {
@@ -750,11 +984,11 @@
       const P = this._myPlatform();
       if (!P) return pts;
       const A = L.platforms[0], W = Object.assign(this._waitPoint(), { goal: 'wait' });
-      if (P === A && this.pos.h < 0.5 && this.pos.z < A.z1) { pts.push(W); return pts; }
+      if (P === A && Math.abs(this.pos.h) < 0.5 && this.pos.z < A.z1) { pts.push(W); return pts; }
       const zP = (P.stair.z0 + P.stair.z1) / 2;
-      const onP = this.pos.h < 0.5 && this.pos.z > P.z0 && this.pos.z < P.z1;
+      const onP = Math.abs(this.pos.h) < 0.5 && this.pos.z > P.z0 && this.pos.z < P.z1;
       if (!onP) {
-        if (this.pos.h < 0.5) {
+        if (Math.abs(this.pos.h) < 0.5) {
           const curP = L.platforms.find((pl) => this.pos.z > pl.z0 && this.pos.z < pl.z1) || A;
           const zC = (curP.stair.z0 + curP.stair.z1) / 2;
           pts.push({ x: SX0 - 1.5, z: zC }, { x: SX1 + 1.2, z: zC });
@@ -785,13 +1019,13 @@
       t.innerHTML = msg; t.classList.remove('hidden');
       clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.add('hidden'), ms || 3200);
     }
-    _onPlatform(pl) { const p = this.pos; return pl && p.h < 0.3 && p.z > pl.z0 && p.z < pl.z1 && Math.abs(p.x) < pl.len / 2; }
+    _onPlatform(pl) { const p = this.pos; return pl && Math.abs(p.h) < 0.3 && p.z > pl.z0 && p.z < pl.z1 && Math.abs(p.x) < pl.len / 2; }
 
     _actions() {
       const { L, type } = this.ctx, s = this.state, p = this.pos;
       const bx = this.root.querySelector('.sw-act');
       let html = '';
-      if (!s.hasTicket && L.ticket && Math.hypot(p.x - L.ticket.x, p.z - L.ticket.z) < 3.4 && p.h < 0.5) html = '<button data-a="ticket">🎫 きっぷを買う</button>';
+      if (!s.hasTicket && L.ticket && Math.hypot(p.x - L.ticket.x, p.z - L.ticket.z) < 3.4 && Math.abs(p.h) < 0.5) html = '<button data-a="ticket">🎫 きっぷを買う</button>';
       if (type === 'small' && !s.pick && this._onPlatform(L.platforms[0])) html = '<button data-a="ticket">🚃 乗る列車を選ぶ</button>';
       const P = this._myPlatform();
       if (s.pick && P && this._onPlatform(P) && !s.waiting && !s.boarded) {
@@ -805,6 +1039,20 @@
       }
     }
     _do(a) { if (a === 'ticket') this._showPicker(); else if (a === 'wait') this._wait(); else if (a === 'board') this._board(); }
+
+    _showMemo() {
+      const P = this.ctx.L.profile, pk = this.root.querySelector('.sw-pick');
+      const rows = P.rows.map((r) => r.i ? `島式 ${r.i.join('・')}番線` : r.s ? `単式 ${r.s[0]}番線（駅舎側）` : r.e ? `単式 ${r.e[0]}番線` : `${r.t}番線（ホームなし）`).join(' ／ ');
+      pk.innerHTML = `<div class="sw-tk-box sw-memo-box"><b>📚 ${esc(this.ctx.name)}駅　1981年ごろの構内</b>
+        <p>${esc(P.facts)}</p>
+        <p class="sub2">駅舎側から：${esc(rows)}<br>ホームどうしの連絡：${P.conn === 'under' ? (P.elevated ? '高架下の通路' : '地下通路') : '跨線橋'}</p>
+        <ul>${P.notices.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+        <p class="sub2">⚠ 推定の部分：${esc(P.guess)}。駅舎・ホームの形や長さ、売店などの小物は再現用のつくりです。</p>
+        <p class="sub2">出典：${P.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、')}</p>
+        <button data-c="1" class="sub">とじる</button></div>`;
+      pk.classList.remove('hidden');
+      pk.querySelector('[data-c]').addEventListener('click', () => pk.classList.add('hidden'));
+    }
 
     _showPicker() {
       const { name, L, type } = this.ctx;
@@ -1078,6 +1326,10 @@
   #stWalk .sw-stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;touch-action:none}
   #stWalk .sw-knob{width:46px;height:46px;border-radius:50%;background:rgba(250,204,21,.9)}
   #stWalk .sw-auto{pointer-events:auto;font-size:14px;background:#38bdf8}
+  #stWalk .sw-memo{position:absolute;right:58px;top:12px;background:#7c2d12;color:#fff;border:1px solid #fdba74;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;z-index:3}
+  #stWalk .sw-memo-box p{font-size:13px;line-height:1.55;margin:8px 0}
+  #stWalk .sw-memo-box ul{font-size:12.5px;line-height:1.5;margin:6px 0;padding-left:18px}
+  #stWalk .sw-memo-box a{color:#1d4ed8}
   #stWalk .sw-note{position:absolute;left:8px;right:8px;bottom:6px;font-size:10px;color:#cbd5e1;text-shadow:0 1px 2px #000;pointer-events:none;line-height:1.35}
   #stWalk .sw-pick{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
   #stWalk .sw-tk-box{background:#f5f0e1;color:#111827;border-radius:12px;padding:14px;width:min(440px,94vw);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:7px}
@@ -1098,6 +1350,8 @@
 
   const walk = new StationWalk();
   window.JNR_STATION_WALK = walk;
+  walk._depsFor = departuresAt;
+  walk._profiles = PROFILES; walk._profileTrack = profileTrack;
 
   // ---------- 駅カルテに入口ボタン ----------
   const hook = () => {
