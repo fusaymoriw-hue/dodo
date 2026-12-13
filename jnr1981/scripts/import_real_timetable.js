@@ -44,6 +44,31 @@ const edgeLen = (a, b) => {
   }
   return s;
 };
+// ハブの隣接（全路線）。時刻表に載らない途中の主要駅を最短経路で補うのに使う
+const ADJ = new Map();
+for (const l of D.lines) for (const sg of l.segs || []) for (let i = 1; i < sg.length; i++) {
+  for (const [u, v] of [[sg[i - 1], sg[i]], [sg[i], sg[i - 1]]]) { if (!ADJ.has(u)) ADJ.set(u, []); ADJ.get(u).push({ v, line: l.id }); }
+}
+const SHIN = new Set(D.lines.filter((l) => /新幹線/.test(l.name)).map((l) => l.id));
+// 在来線の列車は新幹線の線路を使わない
+const adjOk = (a, b, shin) => (ADJ.get(a) || []).some((e) => e.v === b && (shin || !SHIN.has(e.line)));
+const fillPath = (a, b, prefer, shin) => {
+  const dist = new Map([[a, 0]]), prev = new Map(), done = new Set();
+  while (true) {
+    let u = null, du = Infinity;
+    for (const [k, d] of dist) if (!done.has(k) && d < du) { u = k; du = d; }
+    if (u == null || du > 1500) return null;
+    if (u === b) break;
+    done.add(u);
+    for (const { v, line } of ADJ.get(u) || []) {
+      if (!shin && SHIN.has(line)) continue;
+      const w = (edgeLen(u, v) || 5) * (prefer.has(line) ? 1 : 4);
+      if (du + w < (dist.has(v) ? dist.get(v) : Infinity)) { dist.set(v, du + w); prev.set(v, u); }
+    }
+  }
+  const path = [b]; while (path[0] !== a) path.unshift(prev.get(path[0]));
+  return path;
+};
 const lineOfEdge = (a, b) => D.lines.filter((l) => (l.segs || []).some((sg) => sg.some((x, i) => i > 0 && canon(sg[i - 1], x) === canon(a, b))));
 
 // ---- 時刻のセル ----
@@ -85,8 +110,10 @@ for (const f of files) {
     if (l.startsWith('#')) { const [k, ...v] = l.slice(1).split(','); meta[k.trim()] = v.join(',').trim(); continue; }
     rows.push(splitCsv(l));
   }
-  const line = lineByName.get(meta.line);
-  if (!line) { warn(f, `#line「${meta.line}」がゲームの路線名にありません`); continue; }
+  const names = String(meta.line || '').split(/[・|｜]/).map((x) => x.trim()).filter(Boolean);
+  const ls = names.map((n) => lineByName.get(n));
+  if (!ls.length || ls.some((x) => !x)) { warn(f, `#line「${meta.line}」がゲームの路線名にありません`); continue; }
+  const line = { id: ls[0].id, ids: ls.map((x) => x.id), segs: ls.flatMap((x) => x.segs || []) };
   if (!/^(up|down)$/.test(meta.dir || '')) { warn(f, '#dir は up（上り）か down（下り）'); continue; }
   const head = {}; const stRows = [];
   for (const r of rows) {
@@ -104,6 +131,9 @@ const resolveStation = (name, line) => {
   const hubs = (hubsByLabel.get(nm) || []);
   const onLine = hubs.find((h) => hs.has(h));
   if (onLine) return { hub: onLine };
+  // ゲームの駅名が古い呼び名のもの（1971年に尻内→八戸と改称。ゲームの東北本線は「尻内」）
+  const ALIAS = { 八戸: ['尻内'] };
+  for (const al of ALIAS[nm] || []) { const h = (hubsByLabel.get(al) || []).find((x) => hs.has(x)); if (h) return { hub: h }; }
   if (hubs.length) return { hub: hubs[0], offLine: true };
   const mins = minorByName.get(nm) || [];
   const mOn = mins.find((i) => { const [u, v] = String(A.all[i][4]).split('|'); return hs.has(u) && hs.has(v); });
@@ -118,10 +148,12 @@ for (const pg of pages) {
   const nos = pg.head['列車番号'];
   nos.forEach((no, c) => {
     if (!no) return;
-    const key = `${no}|${pg.meta.dir}`;
+    // 列車番号は地域ちがいで重なることがある（例：4002＝さくら・日本海2号）ので、列車名もキーに入れる
+    const nm0 = (pg.head['列車名'] && pg.head['列車名'][c]) || '';
+    const key = `${no}|${pg.meta.dir}|${nm0}`;
     if (!byNo.has(key)) byNo.set(key, { no, dir: pg.meta.dir, name: '', kind: '', lines: new Set(), pts: [], files: new Set(), note: '' });
     const T = byNo.get(key);
-    T.files.add(pg.file); T.lines.add(pg.line.id);
+    T.files.add(pg.file); pg.line.ids.forEach((id) => T.lines.add(id));
     if (pg.head['列車名'] && pg.head['列車名'][c]) T.name = pg.head['列車名'][c];
     if (pg.head['種別'] && pg.head['種別'][c]) T.kind = pg.head['種別'][c];
     if (pg.head['備考'] && pg.head['備考'][c]) T.note = pg.head['備考'][c];
@@ -150,7 +182,19 @@ for (const T of byNo.values()) {
     if (v < last - 1) { base += 1440; v += 1440; }
     p[k] = v; last = Math.max(last, v);
   }
-  const hubs = T.pts.filter((p) => p.hub);
+  let hubs = T.pts.filter((p) => p.hub);
+  const shin = /^(ひかり|こだま)$/.test(T.kind);
+  // 時刻表に載っていない途中の主要駅は、ゲームの線路の最短経路で補って「通過」扱いにする
+  const filled = [];
+  for (let i = 0; i < hubs.length; i++) {
+    if (i > 0 && hubs[i - 1].hub !== hubs[i].hub && !adjOk(hubs[i - 1].hub, hubs[i].hub, shin)) {
+      const path = fillPath(hubs[i - 1].hub, hubs[i].hub, T.lines, shin);
+      if (path && path.length <= 60) for (const h of path.slice(1, -1)) filled.push({ hub: h, name: (D.stations[h] || {}).label || h, pass: true, filled: true });
+    }
+    if (i > 0 && hubs[i - 1].hub === hubs[i].hub) { const q = filled[filled.length - 1]; if (hubs[i].dep != null) q.dep = hubs[i].dep; continue; }
+    filled.push(hubs[i]);
+  }
+  hubs = filled;
   const startMark = T.pts.length && T.pts[0].arr == null && T.pts[0].dep != null;
   const endMark = T.pts.length && T.pts[T.pts.length - 1].dep == null && T.pts[T.pts.length - 1].arr != null;
   if (hubs.length < 2) { warn([...T.files][0], `${T.no}：主要駅が2つ未満なので取り込めません`); continue; }
@@ -175,20 +219,21 @@ for (const T of byNo.values()) {
   for (let i = 1; i < hubs.length; i++) if (hubs[i].arr < hubs[i - 1].dep) { warn([...T.files][0], `${T.no}：${hubs[i].name} の時刻が前の駅より早い`); ok = false; }
   if (!ok) continue;
   const lineIds = [];
-  for (let i = 1; i < hubs.length; i++) { const ls = lineOfEdge(hubs[i - 1].hub, hubs[i].hub); const id = (ls.find((l) => T.lines.has(l.id)) || ls[0] || {}).id; if (id != null && !lineIds.includes(id)) lineIds.push(id); }
+  for (let i = 1; i < hubs.length; i++) { const ls = lineOfEdge(hubs[i - 1].hub, hubs[i].hub); const id = (ls.find((l) => T.lines.has(l.id)) || ls.find((l) => shin || !SHIN.has(l.id)) || {}).id; if (id != null && !lineIds.includes(id)) lineIds.push(id); }
   const kind = T.kind || (/^(\d+)M$/.test(T.no) ? '普通' : '');
   const type = TYPE[kind] || (T.name ? 'ltd' : 'local');
   const bare = T.name ? T.name.replace(/^「|」$/g, '') : '';
   const named = bare ? gameTrains.filter((g) => g.dir === T.dir && g.name && (g.name === bare || g.name.includes(`「${bare.replace(/\d+号$/, '')}`))) : [];
   const label0 = D.stations[hubs[0].hub] ? D.stations[hubs[0].hub].label : hubs[0].hub;
   const labelN = D.stations[hubs[hubs.length - 1].hub] ? D.stations[hubs[hubs.length - 1].hub].label : hubs[hubs.length - 1].hub;
-  const twin = named.find((g) => g.name === bare && g.origin === label0 && g.dest === labelN) || named.find((g) => g.origin === label0 && g.dest === labelN) || null;
+  const sameEnds = (g) => g.origin === label0 && g.dest === labelN;
+  const twin = named.find((g) => (g.name === bare || g.name.includes(`「${bare}」`)) && sameEnds(g)) || named.find(sameEnds) || null;
   const same = twin || gameTrains.find((g) => g.no === T.no) || named[0];
   const electrified = gameTrains.some((g) => g.car === 'shonan' && (g.lineIds || []).some((id) => T.lines.has(id)));
   const car = same ? same.car : ({ ltd: 'limited', bluetrain: 'bluetrain', exp: 'retro', local: electrified ? 'shonan' : 'kiha', rapid: 'shonan', shinkansen: 'shinkansen_0' }[type]);
   const explicit = startMark && endMark; // 始発「発」と終着「着」が両方書かれていれば、この列車はこれで全区間
   const complete = !named.length || !!twin || explicit;
-  const replaceId = twin ? twin.id : (explicit && named.length ? (named.find((g) => g.name === bare) || named[0]).id : null);
+  const replaceId = twin ? twin.id : (explicit && named.length ? ((named.find((g) => g.name === bare) || {}).id || null) : null);
   if (!complete) warn([...T.files][0], `${T.no} ${bare}：${label0}〜${labelN}まで。ゲームの同名列車（${named.map((g) => `${g.origin}〜${g.dest}`).join('・')}）の全区間がそろうまでゲーム側のダイヤを使います`);
   const label = D.stations[hubs[0].hub] ? D.stations[hubs[0].hub].label : hubs[0].hub;
   const destL = D.stations[hubs[hubs.length - 1].hub] ? D.stations[hubs[hubs.length - 1].hub].label : hubs[hubs.length - 1].hub;
