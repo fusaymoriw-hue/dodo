@@ -72,7 +72,7 @@ const splitCsv = (line) => {
   out.push(cur);
   return out.map((c) => c.trim());
 };
-const TYPE = { 普通: 'local', 快速: 'rapid', 新快速: 'rapid', 急行: 'exp', 特急: 'ltd', L特急: 'ltd', 寝台特急: 'bluetrain', 寝台急行: 'exp', 夜行急行: 'exp', 混合: 'mixed', 連絡船: 'ferry' };
+const TYPE = { 普通: 'local', 快速: 'rapid', 新快速: 'rapid', 急行: 'exp', 特急: 'ltd', L特急: 'ltd', 寝台特急: 'bluetrain', 寝台急行: 'exp', 夜行急行: 'exp', 混合: 'mixed', 連絡船: 'ferry', ひかり: 'shinkansen', こだま: 'shinkansen' };
 
 const problems = [];
 const warn = (file, msg) => problems.push(`${file}: ${msg}`);
@@ -125,6 +125,7 @@ for (const pg of pages) {
     if (pg.head['列車名'] && pg.head['列車名'][c]) T.name = pg.head['列車名'][c];
     if (pg.head['種別'] && pg.head['種別'][c]) T.kind = pg.head['種別'][c];
     if (pg.head['備考'] && pg.head['備考'][c]) T.note = pg.head['備考'][c];
+    if (pg.meta.page) T.pages = (T.pages || new Set()).add(pg.meta.page);
     for (const r of pg.stRows) {
       const cell = parseCell(r[c + 1]);
       if (!cell) continue;
@@ -150,6 +151,8 @@ for (const T of byNo.values()) {
     p[k] = v; last = Math.max(last, v);
   }
   const hubs = T.pts.filter((p) => p.hub);
+  const startMark = T.pts.length && T.pts[0].arr == null && T.pts[0].dep != null;
+  const endMark = T.pts.length && T.pts[T.pts.length - 1].dep == null && T.pts[T.pts.length - 1].arr != null;
   if (hubs.length < 2) { warn([...T.files][0], `${T.no}：主要駅が2つ未満なので取り込めません`); continue; }
   // 隣り合うハブがゲームの線路でつながっているか
   let ok = true;
@@ -176,30 +179,40 @@ for (const T of byNo.values()) {
   const kind = T.kind || (/^(\d+)M$/.test(T.no) ? '普通' : '');
   const type = TYPE[kind] || (T.name ? 'ltd' : 'local');
   const bare = T.name ? T.name.replace(/^「|」$/g, '') : '';
-  const named = bare ? gameTrains.filter((g) => g.dir === T.dir && g.name && g.name.includes(`「${bare.replace(/\d+号$/, '')}`)) : [];
+  const named = bare ? gameTrains.filter((g) => g.dir === T.dir && g.name && (g.name === bare || g.name.includes(`「${bare.replace(/\d+号$/, '')}`))) : [];
   const label0 = D.stations[hubs[0].hub] ? D.stations[hubs[0].hub].label : hubs[0].hub;
   const labelN = D.stations[hubs[hubs.length - 1].hub] ? D.stations[hubs[hubs.length - 1].hub].label : hubs[hubs.length - 1].hub;
-  const twin = named.find((g) => g.origin === label0 && g.dest === labelN) || null;
+  const twin = named.find((g) => g.name === bare && g.origin === label0 && g.dest === labelN) || named.find((g) => g.origin === label0 && g.dest === labelN) || null;
   const same = twin || gameTrains.find((g) => g.no === T.no) || named[0];
   const electrified = gameTrains.some((g) => g.car === 'shonan' && (g.lineIds || []).some((id) => T.lines.has(id)));
-  const car = same ? same.car : ({ ltd: 'limited', bluetrain: 'bluetrain', exp: 'retro', local: electrified ? 'shonan' : 'kiha', rapid: 'shonan' }[type]);
-  const complete = !named.length || !!twin;
+  const car = same ? same.car : ({ ltd: 'limited', bluetrain: 'bluetrain', exp: 'retro', local: electrified ? 'shonan' : 'kiha', rapid: 'shonan', shinkansen: 'shinkansen_0' }[type]);
+  const explicit = startMark && endMark; // 始発「発」と終着「着」が両方書かれていれば、この列車はこれで全区間
+  const complete = !named.length || !!twin || explicit;
+  const replaceId = twin ? twin.id : (explicit && named.length ? (named.find((g) => g.name === bare) || named[0]).id : null);
   if (!complete) warn([...T.files][0], `${T.no} ${bare}：${label0}〜${labelN}まで。ゲームの同名列車（${named.map((g) => `${g.origin}〜${g.dest}`).join('・')}）の全区間がそろうまでゲーム側のダイヤを使います`);
   const label = D.stations[hubs[0].hub] ? D.stations[hubs[0].hub].label : hubs[0].hub;
   const destL = D.stations[hubs[hubs.length - 1].hub] ? D.stations[hubs[hubs.length - 1].hub].label : hubs[hubs.length - 1].hub;
   const lineName = (D.lines.find((l) => l.id === lineIds[0]) || {}).name || '';
-  const name = T.name ? `${kind === '寝台特急' ? '寝台特急' : kind || '特急'}「${T.name.replace(/^「|」$/g, '')}」` : `${kind || '普通'}（${lineName.replace(/本線$/, '線')}）`;
+  const name = type === 'shinkansen' && bare ? bare : T.name ? `${kind === '寝台特急' ? '寝台特急' : kind || '特急'}「${T.name.replace(/^「|」$/g, '')}」` : `${kind || '普通'}（${lineName.replace(/本線$/, '線')}）`;
   const minorTimes = {};
   for (const p of T.pts) if (p.minor != null && !p.pass) minorTimes[p.minor] = [p.arr != null ? p.arr : p.dep, p.dep != null ? p.dep : p.arr];
   out.push({
     id: `R${String(++seq).padStart(4, '0')}`, no: T.no, name, type, typeLabel: kind || '普通', car, dir: T.dir, lineIds,
-    origin: label, dest: destL, note: T.note || '', real: true, complete, replaces: twin ? twin.id : null, src: [...T.files],
+    origin: label, dest: destL, note: T.note || '', real: true, srcLabel: T.pages ? [...T.pages].join('・') : '', complete, replaces: replaceId, src: [...T.files],
     stops: hubs.map((p) => ({ st: p.hub, arr: p.arr, dep: p.dep, pass: !!p.pass })),
     minorTimes,
   });
   if (complete) for (const id of lineIds) { const k = `${id}|${T.dir}`; if (!covered.has(k)) covered.set(k, new Set()); hubs.forEach((p) => covered.get(k).add(p.hub)); }
 }
 
+// 新幹線：取り込んだページの時間帯（同じ始発駅・同じ方向）にあるゲームの列車は、本物と入れ替える
+const dropIds = [];
+for (const g of gameTrains.filter((g) => g.type === 'shinkansen')) {
+  const deps = out.filter((t) => t.type === 'shinkansen' && t.complete && t.dir === g.dir && t.origin === g.origin).map((t) => t.stops[0].dep);
+  if (!deps.length || out.some((t) => t.replaces === g.id)) continue;
+  const d0 = g.stops[0].dep;
+  if (d0 >= Math.min(...deps) - 1 && d0 <= Math.max(...deps) + 1) dropIds.push(g.id);
+}
 const coverage = [...covered.entries()].map(([k, s]) => { const [lineId, dir] = k.split('|'); return { lineId: +lineId, dir, hubs: [...s] }; });
 
 // ---- 進捗表 ----
@@ -217,12 +230,12 @@ for (const l of D.lines) {
 
 if (!CHECK_ONLY) {
   const pack = {
-    meta: { areaId: 'real_1981_timetable', areaName: '本物の時刻表（交通公社の時刻表 1981年10月号）から取り込んだ列車', trainCount: out.length, coverage },
+    meta: { areaId: 'real_1981_timetable', areaName: '本物の時刻表（交通公社の時刻表 1981年10月号）から取り込んだ列車', trainCount: out.length, coverage, dropIds },
     lines: [], trains: out,
   };
   fs.writeFileSync(OUT, `// 自動生成：scripts/import_real_timetable.js（手で編集しない）\n// 出典：交通公社の時刻表 1981年10月号（timetable_src/ の書き写し）\nwindow.JNR_V15_REAL_SCHEDULE = ${JSON.stringify(pack)};\n`);
   fs.writeFileSync(REPORT, report.join('\n') + '\n');
 }
-console.log(`CSV ${files.length} ファイル → 列車 ${out.length} 本／カバー ${coverage.length} 線区・方向／要修正 ${problems.length} 件`);
+console.log(`CSV ${files.length} ファイル → 列車 ${out.length} 本（ゲーム側の入れ替え ${out.filter((t) => t.replaces).length + dropIds.length} 本）／カバー ${coverage.length} 線区・方向／要修正 ${problems.length} 件`);
 problems.slice(0, 30).forEach((p) => console.log('  ⚠ ' + p));
 if (!CHECK_ONLY) console.log(`出力：${path.relative(ROOT, OUT)}、${path.relative(ROOT, REPORT)}`);
