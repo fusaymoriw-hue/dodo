@@ -99,11 +99,24 @@
       if (packs.length === 0) return null;
       const AMAP = { shinkansen_1981:'shinkansen', hokkaido_seikan:'hokkaido', chugoku_shikoku_ferries:'chugoku_shikoku', hokuriku_kansai_ext:'hokuriku_kansai', kanto_joshinetsu_ext:'kanto_joshinetsu', tohoku_ext:'tohoku', kyushu_ext:'kyushu' };
       const lines = [], trains = [], seen = new Set();
+      // v15：本物の時刻表から取り込んだ列車（全区間そろったものだけ）で、ゲーム用ダイヤの同じ列車・同じ区間の普通列車を置き換える
+      const real = window.JNR_V15_REAL_SCHEDULE;
+      const realTrains = real ? (real.trains || []).filter((t) => t.complete !== false) : [];
+      const replaced = new Set(realTrains.map((t) => t.replaces).filter(Boolean));
+      const cov = new Map();
+      for (const c of ((real && real.meta && real.meta.coverage) || [])) cov.set(`${c.lineId}|${c.dir}`, new Set(c.hubs));
+      const coveredLocal = (tr) => {
+        if (!cov.size || !/^(local|rapid|mixed)$/.test(tr.type) || !(tr.lineIds || []).length) return false;
+        return tr.lineIds.every((id) => { const s = cov.get(`${id}|${tr.dir}`); return s && tr.stops.every((st) => s.has(st.st)); });
+      };
+      let dropped = 0;
       for (const pk of packs) {
         const tag = AMAP[(pk.meta && pk.meta.areaId) || ''] || 'honshu';
         for (const ln of (pk.lines || [])) { if (!seen.has(ln.id)) { seen.add(ln.id); lines.push(Object.assign({ area: tag }, ln)); } }
-        for (const tr of (pk.trains || [])) trains.push(tr);
+        for (const tr of (pk.trains || [])) { if (replaced.has(tr.id) || coveredLocal(tr)) { dropped++; continue; } trains.push(tr); }
       }
+      for (const tr of realTrains) trains.push(tr);
+      this.realTimetableStats = { real: realTrains.length, dropped };
       return {
         meta: {
           areaId: 'all_japan_v14_complete', areaName: '1981年国鉄 全国248路線・全5,330駅＋全特急100%＆無人駅乗換検索完全統合版',
@@ -1112,7 +1125,7 @@
           const remainStops = tr.stops.slice(curIdx).filter((st, relIdx) => !st.pass && !(relIdx === 0 && snap && snap.state === 'running'));
           stopButtonsHtml = remainStops.map((st) => { const lbl = this.data.stations[st.st] ? this.data.stations[st.st].label : st.st, isHere = !!(snap && snap.state === 'stopped' && snap.curHub === st.st), isRes = this.plannedAlightHub === st.st, hasEb = !!(this.ledger && this.ledger.getEkibenAt(st.st)); return `<button type="button" class="lr-stop-btn ${isHere ? 'is-here' : ''} ${isRes ? 'is-reserved' : ''}" data-alight="${st.st}"><strong>${lbl}駅${hasEb ? '🍱' : ''}</strong><span>${fmtMin(st.arr)}着 / ${fmtMin(st.dep)}発</span><em>${isHere ? '🚪 今すぐ降りる' : (isRes ? '✅ 下車予約済' : 'ここで降りる')}</em></button>`; }).join('');
         }
-        html += `<div class="lr-riding-card" style="border-color:${stStyle.color};"><div class="lr-rc-head"><span class="lr-type-pill" style="background:${stStyle.color};">${stStyle.badge}</span><strong>${tr.no} ${tr.name}</strong><span class="lr-rc-dest">${tr.origin} ➔ ${tr.dest}</span></div><p class="lr-rc-note">${tr.note || '1981年10月ダイヤの現役編成に乗車中！'}</p>${resMinorMeta ? `<div class="lr-conn ok">📌 中間・無人駅『<strong>${resMinorMeta.name}駅</strong>』で途中下車予約中！</div>` : ''}<div class="lr-rc-actions"><button type="button" class="tour-btn primary" id="btnLiveJumpStop">${resMinorMeta ? `⏭️ 予約駅(${resMinorMeta.name})へ早送り` : '⏭️ 次の停車駅へ早送り'}</button>${canMinorStop ? `<button type="button" class="tour-btn ${this.rideShowAllStations ? 'active' : ''}" id="btnToggleRideAllSt">🚉 全駅表示${this.rideShowAllStations ? 'ON' : 'OFF'}</button>` : ''}<button type="button" class="tour-btn" id="btnLiveOpenTtFromRide">📖 路線時刻表</button></div><div class="lr-stop-title">これからの停車駅（タップで下車予約／早送りでも自動減速＆確実に下車）：</div><div class="lr-stop-list">${stopButtonsHtml}</div></div>`;
+        html += `<div class="lr-riding-card" style="border-color:${stStyle.color};"><div class="lr-rc-head"><span class="lr-type-pill" style="background:${stStyle.color};">${stStyle.badge}</span><strong>${tr.no} ${tr.name}</strong><span class="lr-rc-dest">${tr.origin} ➔ ${tr.dest}</span></div><p class="lr-rc-note">${tr.real ? '📖 本物の時刻表（1981年10月号）どおりの時刻で走っています。' : ''}${tr.note || '1981年10月ダイヤの現役編成に乗車中！'}</p>${resMinorMeta ? `<div class="lr-conn ok">📌 中間・無人駅『<strong>${resMinorMeta.name}駅</strong>』で途中下車予約中！</div>` : ''}<div class="lr-rc-actions"><button type="button" class="tour-btn primary" id="btnLiveJumpStop">${resMinorMeta ? `⏭️ 予約駅(${resMinorMeta.name})へ早送り` : '⏭️ 次の停車駅へ早送り'}</button>${canMinorStop ? `<button type="button" class="tour-btn ${this.rideShowAllStations ? 'active' : ''}" id="btnToggleRideAllSt">🚉 全駅表示${this.rideShowAllStations ? 'ON' : 'OFF'}</button>` : ''}<button type="button" class="tour-btn" id="btnLiveOpenTtFromRide">📖 路線時刻表</button></div><div class="lr-stop-title">これからの停車駅（タップで下車予約／早送りでも自動減速＆確実に下車）：</div><div class="lr-stop-list">${stopButtonsHtml}</div></div>`;
       } else {
         const curArea = this.activeArea || 'honshu';
         const QHUBS = { shinkansen:['東京','新横浜','小田原','熱海','三島','静岡','浜松','豊橋','名古屋','岐阜羽島','米原','京都','新大阪','新神戸','西明石','姫路','岡山','福山','広島','新岩国','櫛ケ浜_徳山','小郡_新山口','新下関','小倉','博多'], hokkaido:['青森','函館','森','長万部','東室蘭','苫小牧','札幌','岩見沢','旭川','名寄','稚内','帯広','釧路','根室','網走','美深'], tohoku:['上野','宇都宮','郡山','会津若松','喜多方','福島','米沢','山形','新庄','仙台','石巻','気仙沼','一ノ関','盛岡','宮古','釜石','八戸','青森','弘前','大館','秋田','酒田','平_いわき'], kanto_joshinetsu:['東京','上野','新宿','大宮','横浜','千葉','高崎','横川','軽井沢','長野','直江津','越後湯沢','長岡','新潟','新発田','銚子','館山','宇都宮','日光','水戸'], hokuriku_kansai:['大阪','京都','米原','敦賀','福井','金沢','七尾','輪島','珠洲_蛸島','高岡','富山','直江津','小浜','東舞鶴','天橋立_峰山','福知山','姫路','播州赤穂','伊勢市','鳥羽'], chugoku_shikoku:['姫路','岡山','宇野','倉敷','福山','呉','仁方','広島','宮島口','宮島','下関','鳥取','米子','出雲市','高松','徳島','松山','高知','宇和島'], kyushu:['門司港','門司','小倉','折尾','直方','飯塚','田川伊田','博多','鳥栖','久留米','佐賀','東唐津_唐津','平戸口','佐世保','長崎','別府','大分','阿蘇','熊本','人吉','高千穂','宮崎','西鹿児島','指宿','枕崎'], honshu:['東京','新宿','静岡','甲府','松本','名古屋','岐阜','米原','京都','大阪','天王寺','清水','掛川','貴生川'] };

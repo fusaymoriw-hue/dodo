@@ -28,6 +28,7 @@ const v10KySchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v10_kyushu_schedule.
 const v11ShSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v11_shinkansen_schedule.js'), 'utf8');
 const v12ThSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v12_national_through_schedule.js'), 'utf8');
 const v13HerSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v13_heritage_complete_schedule.js'), 'utf8');
+const v15RealJs = fs.readFileSync(path.join(ROOT, 'js', 'v15_real_timetable.js'), 'utf8');
 const v4FeatJs = fs.readFileSync(path.join(ROOT, 'js', 'v4_live_features.js'), 'utf8');
 const v3LiveJs = fs.readFileSync(path.join(ROOT, 'js', 'v3_live_rail.js'), 'utf8');
 const appJs = fs.readFileSync(path.join(ROOT, 'js', 'viewer_app.js'), 'utf8');
@@ -106,6 +107,7 @@ single = single.replace('<script src="./js/v10_kyushu_schedule.js"></script>', (
 single = single.replace('<script src="./js/v11_shinkansen_schedule.js"></script>', () => `<script>\n${v11ShSchedJs}\n</script>`);
 single = single.replace('<script src="./js/v12_national_through_schedule.js"></script>', () => `<script>\n${v12ThSchedJs}\n</script>`);
 single = single.replace('<script src="./js/v13_heritage_complete_schedule.js"></script>', () => `<script>\n${v13HerSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v15_real_timetable.js"></script>', () => `<script>\n${v15RealJs}\n</script>`);
 single = single.replace(
   '<script src="./js/v4_live_features.js"></script>',
   () => `<script>\n${v4FeatJs}\n</script>`
