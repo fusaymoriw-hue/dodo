@@ -32,6 +32,8 @@ const v4FeatJs = fs.readFileSync(path.join(ROOT, 'js', 'v4_live_features.js'), '
 const v3LiveJs = fs.readFileSync(path.join(ROOT, 'js', 'v3_live_rail.js'), 'utf8');
 const appJs = fs.readFileSync(path.join(ROOT, 'js', 'viewer_app.js'), 'utf8');
 const quizJs = fs.readFileSync(path.join(ROOT, 'js', 'quiz_mode.js'), 'utf8');
+const threeJs = fs.readFileSync(path.join(ROOT, 'js', 'vendor_three_r170_min.js'), 'utf8');
+const walkJs = fs.readFileSync(path.join(ROOT, 'js', 'station_walk3d.js'), 'utf8');
 
 // PLiCy個別ファイルサイズ上限チェック (< 500 KB)
 const checkFiles = [
@@ -119,6 +121,14 @@ single = single.replace(
 single = single.replace(
   '<script src="./js/quiz_mode.js"></script>',
   () => `<script>\n${quizJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/vendor_three_r170_min.js"></script>',
+  () => `<script>\n${threeJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/station_walk3d.js"></script>',
+  () => `<script>\n${walkJs}\n</script>`
 );
 
 const outFile = path.join(DIST, '1981年国鉄在来線_24時間完全ダイヤ再現マップ_v14.html');
