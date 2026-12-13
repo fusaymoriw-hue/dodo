@@ -52,7 +52,8 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js'))) {
   }
   flush();
   // 先頭パート（メタ＋路線）は小さいので2つ目に結合
-  const merged = [parts[0] + parts[1], ...parts.slice(2)];
+  // （結合すると上限を超える場合は結合しない）
+  const merged = parts.length > 1 && Buffer.byteLength(parts[0] + parts[1]) < LIMIT ? [parts[0] + parts[1], ...parts.slice(2)] : parts;
   const base = f.replace(/\.js$/, '');
   const names = merged.map((_, i) => `${base}_part${i + 1}.js`);
   merged.forEach((txt, i) => fs.writeFileSync(path.join(P, 'js', names[i]), txt));
