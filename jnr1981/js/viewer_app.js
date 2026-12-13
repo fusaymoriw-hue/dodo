@@ -2719,7 +2719,7 @@
       const totalKm = filtered.reduce((acc, l) => acc + l.km, 0);
       document.getElementById('lineListCount').textContent = q
         ? `駅一致 ${matchedStations.length}件 ／ 路線一致 ${filtered.length}線`
-        : `${filtered.length} 路線を表示中（全5,327駅・合計 ${totalKm.toFixed(1)} km）`;
+        : `${filtered.length} 路線を表示中（全5,330駅・合計 ${totalKm.toFixed(1)} km）`;
 
       const frag = document.createDocumentFragment();
 
