@@ -103,11 +103,17 @@
       const real = window.JNR_V15_REAL_SCHEDULE;
       const realTrains = real ? (real.trains || []).filter((t) => t.complete !== false) : [];
       const replaced = new Set(realTrains.map((t) => t.replaces).filter(Boolean).concat((real && real.meta && real.meta.dropIds) || []));
+      // coverage：{lineId, dir, hubs, from?, to?}。from/to（分）がある項目は、その時間帯に始発するゲームの普通列車だけを置き換える
       const cov = new Map();
-      for (const c of ((real && real.meta && real.meta.coverage) || [])) cov.set(`${c.lineId}|${c.dir}`, new Set(c.hubs));
+      for (const c of ((real && real.meta && real.meta.coverage) || [])) {
+        const k = `${c.lineId}|${c.dir}`; if (!cov.has(k)) cov.set(k, []);
+        cov.get(k).push({ hubs: new Set(c.hubs), from: c.from, to: c.to });
+      }
       const coveredLocal = (tr) => {
-        if (!cov.size || !/^(local|rapid|mixed)$/.test(tr.type) || !(tr.lineIds || []).length) return false;
-        return tr.lineIds.every((id) => { const s = cov.get(`${id}|${tr.dir}`); return s && tr.stops.every((st) => s.has(st.st)); });
+        if (!cov.size || !/^(local|rapid|mixed)$/.test(tr.type) || !(tr.lineIds || []).length || !tr.stops.length) return false;
+        const t0 = tr.stops[0].dep != null ? tr.stops[0].dep : tr.stops[0].arr;
+        return tr.lineIds.every((id) => (cov.get(`${id}|${tr.dir}`) || []).some((c) =>
+          tr.stops.every((st) => c.hubs.has(st.st)) && (c.from == null || (t0 >= c.from - 15 && t0 <= c.to + 15))));
       };
       let dropped = 0;
       for (const pk of packs) {

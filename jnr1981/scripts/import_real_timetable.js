@@ -144,13 +144,29 @@ const resolveStation = (name, line) => {
 
 // ---- 列車を組み立てる（同じ列車番号はページをまたいでつなぐ） ----
 const byNo = new Map();
+// ページ番号の順に処理する（ファイル名の順だと、ページをまたぐ列車のつながりの判断が狂う）
+const pageNo = (pg) => { const m = String(pg.meta.page || '').match(/p\.(\d+)/); return m ? +m[1] : 0; };
+pages.sort((a, b) => pageNo(a) - pageNo(b) || (a.file < b.file ? -1 : 1));
 for (const pg of pages) {
   const nos = pg.head['列車番号'];
   nos.forEach((no, c) => {
     if (!no) return;
     // 列車番号は地域ちがいで重なることがある（例：4002＝さくら・日本海2号）ので、列車名もキーに入れる
     const nm0 = (pg.head['列車名'] && pg.head['列車名'][c]) || '';
-    const key = `${no}|${pg.meta.dir}|${nm0}`;
+    // 同じ番号でも地域ちがいの別列車（例：423M＝東海道の静岡地区と山陽の姫路地区）があるので、
+    // 前のページの続きかどうかを「前ページ最後の時刻から6時間以内に始まる」で判断し、ちがえば別の列車にする
+    const firstMin = (() => { for (const r of pg.stRows) { const c0 = parseCell(r[c + 1]); if (c0 && !c0.err) { const v = c0.dep != null ? c0.dep : c0.arr; if (v != null) return v; } } return null; })();
+    const lastMin = (T0) => { for (let i = T0.pts.length - 1; i >= 0; i--) { const q = T0.pts[i]; const v = q.arr != null ? q.arr : q.dep; if (v != null) return v; } return null; };
+    let key = `${no}|${pg.meta.dir}|${nm0}`, k2 = 1;
+    while (byNo.has(key)) {
+      const T0 = byNo.get(key);
+      if (T0.files.has(pg.file)) break;
+      const lm = lastMin(T0);
+      if (lm == null || firstMin == null) break;
+      const gap = (((firstMin - lm) % 1440) + 1440) % 1440;
+      if (gap <= 360) break;
+      key = `${no}|${pg.meta.dir}|${nm0}#${++k2}`;
+    }
     if (!byNo.has(key)) byNo.set(key, { no, dir: pg.meta.dir, name: '', kind: '', lines: new Set(), pts: [], files: new Set(), note: '' });
     const T = byNo.get(key);
     T.files.add(pg.file); pg.line.ids.forEach((id) => T.lines.add(id));
@@ -173,6 +189,7 @@ for (const pg of pages) {
 // ---- ゲーム形式へ ----
 const out = [];
 const covered = new Map(); // lineId|dir -> Set(hub)
+const localCov = new Map(); // file|lineId|dir -> {hubs, from, to}
 let seq = 0;
 for (const T of byNo.values()) {
   // 日付またぎ：時刻が戻ったら+1440
@@ -256,6 +273,25 @@ for (const T of byNo.values()) {
     minorTimes,
   });
   // 普通列車の置き換え範囲は「普通列車も載ったページ」だけで決める（今は新幹線のみ。特急・寝台のページで在来線の普通列車を消さない）
+  // 普通・快速：載っているページ（CSVファイル）ごとに、線区・方向・主要駅・始発時刻の範囲を記録。
+  // ゲーム側の普通列車で「全停車駅がこの範囲の主要駅」かつ「始発時刻がこの範囲」のものを本物に置き換える
+  if (complete && /^(local|rapid)$/.test(type)) {
+    // ページごとに、そのページに載っている区間（主要駅）と、そのページでの最初の時刻を使う
+    let cur = null; const byFile = new Map();
+    for (const p of hubs) {
+      if (p.file) cur = p.file; if (!cur) continue;
+      if (!byFile.has(cur)) byFile.set(cur, { hubs: [], t0: null });
+      const e = byFile.get(cur); e.hubs.push(p.hub);
+      if (e.t0 == null && !p.pass) e.t0 = p.dep != null ? p.dep : p.arr;
+    }
+    for (const [f, e] of byFile) for (const id of lineIds) {
+      if (e.t0 == null) continue;
+      const t0 = ((e.t0 % 1440) + 1440) % 1440;
+      const k = `${f}|${id}|${T.dir}`;
+      if (!localCov.has(k)) localCov.set(k, { lineId: id, dir: T.dir, hubs: new Set(), from: t0, to: t0 });
+      const c = localCov.get(k); e.hubs.forEach((h) => c.hubs.add(h)); c.from = Math.min(c.from, t0); c.to = Math.max(c.to, t0);
+    }
+  }
   if (complete && shin) for (const id of lineIds) { const k = `${id}|${T.dir}`; if (!covered.has(k)) covered.set(k, new Set()); hubs.forEach((p) => covered.get(k).add(p.hub)); }
 }
 
@@ -278,6 +314,7 @@ for (const g of gameTrains) {
   if (ls && (g.lineIds || []).some((id) => ls.has(id))) dropIds.push(g.id);
 }
 const coverage = [...covered.entries()].map(([k, s]) => { const [lineId, dir] = k.split('|'); return { lineId: +lineId, dir, hubs: [...s] }; });
+for (const c of localCov.values()) coverage.push({ lineId: c.lineId, dir: c.dir, hubs: [...c.hubs], from: c.from, to: c.to });
 
 // ---- 進捗表 ----
 const report = [];
