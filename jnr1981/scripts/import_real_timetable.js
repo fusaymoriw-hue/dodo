@@ -159,8 +159,10 @@ for (const pg of pages) {
     const lastMin = (T0) => { for (let i = T0.pts.length - 1; i >= 0; i--) { const q = T0.pts[i]; const v = q.arr != null ? q.arr : q.dep; if (v != null) return v; } return null; };
     // 「#別列車,941M,567M」と書いた番号は、前のページの同じ番号とつなげない（時間が近くても地域ちがいの別列車）
     const sepNos = new Set(String(pg.meta['別列車'] || '').split(/[,\s]+/).filter(Boolean));
-    let key = `${no}|${pg.meta.dir}|${nm0}`, k2 = 1;
-    while (byNo.has(key)) {
+    // 「#系統,東京口上り」のように書いたページどうしは、同じ番号を同じ列車としてつなぐ（ほかのページの同番号とは混ぜない）
+    const grp = String(pg.meta['系統'] || '').trim();
+    let key = grp ? `${no}|${pg.meta.dir}|${nm0}@${grp}` : `${no}|${pg.meta.dir}|${nm0}`, k2 = 1;
+    while (!grp && byNo.has(key)) {
       const T0 = byNo.get(key);
       if (T0.files.has(pg.file)) break;
       if (sepNos.has(no)) { key = `${no}|${pg.meta.dir}|${nm0}#${++k2}`; continue; }
