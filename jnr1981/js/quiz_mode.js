@@ -1,0 +1,204 @@
+// 昭和56年 乗り鉄クイズ（収録データから毎回ちがう10問を自動出題）
+(function () {
+  'use strict';
+
+  const DATA = window.JNR_1981_DATA;
+  if (!DATA) return;
+
+  const QUESTIONS = 10;
+  const rand = (n) => Math.floor(Math.random() * n);
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = (a) => a[rand(a.length)];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const railLines = DATA.lines.filter((l) => l.cat !== 'ferry');
+  const spLines = railLines.filter((l) => /^sp/.test(l.cat));
+  const FATE = { jr: 'JR線として引き継がれた', bus: '廃止されてバスに転換', third: '第三セクター鉄道に転換' };
+
+  // 同じ地域の路線をなるべく混ぜた4択をつくる
+  const distractLines = (ans, n, filter) => {
+    const pool = railLines.filter((l) => l.id !== ans.id && l.name !== ans.name && (!filter || filter(l)));
+    const same = shuffle(pool.filter((l) => l.region === ans.region));
+    const other = shuffle(pool.filter((l) => l.region !== ans.region));
+    return same.concat(other).slice(0, n);
+  };
+
+  const makers = [
+    // 区間 → 路線名
+    () => {
+      const ln = pick(railLines);
+      return {
+        q: `1981年、「${ln.section}」を結んでいた路線は？`,
+        choices: shuffle([ln.name, ...distractLines(ln, 3).map((l) => l.name)]),
+        answer: ln.name, line: ln,
+        note: `${ln.name}（${ln.region}・${ln.km.toFixed(1)}km）。${ln.note || ''}`,
+      };
+    },
+    // 駅 → 路線名（その駅を通る他路線はハズレ候補から外す）
+    () => {
+      const ln = pick(railLines.filter((l) => l.stations && l.stations.length >= 3));
+      const st = pick(ln.stations);
+      const wrong = distractLines(ln, 3, (l) => !(l.stations || []).includes(st));
+      return {
+        q: `「${st}」駅を通っていた路線はどれ？`,
+        choices: shuffle([ln.name, ...wrong.map((l) => l.name)]),
+        answer: ln.name, line: ln,
+        note: `${ln.name}：${ln.section}`,
+      };
+    },
+    // 特定地方交通線のその後
+    () => {
+      const ln = pick(spLines.filter((l) => FATE[l.fate]));
+      return {
+        q: `赤字ローカル線に選ばれた「${ln.name}」（${ln.region}）。その後どうなった？`,
+        choices: [FATE.jr, FATE.bus, FATE.third],
+        answer: FATE[ln.fate], line: ln,
+        note: `${ln.name}は1981年当時「${ln.section}」${ln.km.toFixed(1)}km。${ln.note || ''}`,
+      };
+    },
+    // 営業キロ
+    () => {
+      const ln = pick(railLines.filter((l) => l.km >= 10));
+      const k = ln.km;
+      const opts = shuffle([0.45, 0.7, 1.5, 2.2]).slice(0, 3).map((r) => Math.round(k * r * 10) / 10);
+      const fmt = (v) => `約${v >= 100 ? Math.round(v) : v.toFixed(1)}km`;
+      const ans = fmt(k);
+      return {
+        q: `「${ln.name}」（${ln.section}）の営業キロに一番近いのは？`,
+        choices: shuffle([ans, ...opts.map(fmt).filter((s) => s !== ans)]).slice(0, 4),
+        answer: ans, line: ln,
+        note: `（正確には ${k.toFixed(1)}km）`,
+      };
+    },
+    // 名列車の終着駅
+    () => {
+      const trs = (DATA.trains || []).filter((t) => t.from && t.to && !/ローカル|連絡船/.test(t.name));
+      const t = pick(trs);
+      const allTo = [...new Set(trs.map((x) => x.to).concat(['青森', '博多', '金沢', '長崎', '新潟', '仙台']))].filter((s) => s !== t.to && s !== t.from);
+      return {
+        q: `1981年、${t.from}から出ていた${t.name}。行き先（終着駅）は？`,
+        choices: shuffle([t.to, ...shuffle(allTo).slice(0, 3)]),
+        answer: t.to, line: null,
+        note: t.desc || '',
+      };
+    },
+  ];
+
+  const RANKS = [
+    [10, '🏆 国鉄総裁級', '1981年の時刻表が頭に入っている！'],
+    [8, '🚄 L特急運転士', 'かなりの乗り鉄。'],
+    [6, '🚃 急行の車掌', 'いい線いってます。'],
+    [4, '🎫 みどりの窓口係', 'もう少し旅に出よう。'],
+    [0, '🚂 SL見習い機関助士', 'まずは鈍行で全国へ！'],
+  ];
+
+  // ---- 画面 ----
+  const css = `
+  #quizModal{position:fixed;inset:0;z-index:9000;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:12px}
+  #quizModal.hidden{display:none}
+  #quizModal .qz{width:min(560px,100%);max-height:94vh;overflow:auto;background:#0f172a;color:#e2e8f0;border:2px solid #facc15;border-radius:14px;padding:16px 16px 14px;box-shadow:0 10px 40px rgba(0,0,0,.6);font-family:inherit}
+  #quizModal .qz-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#fde68a;margin-bottom:8px}
+  #quizModal .qz-q{font-size:17px;font-weight:700;line-height:1.5;margin:6px 0 12px}
+  #quizModal .qz-c{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:15px;cursor:pointer}
+  #quizModal .qz-c:hover{border-color:#facc15}
+  #quizModal .qz-c.ok{background:#14532d;border-color:#4ade80}
+  #quizModal .qz-c.ng{background:#7f1d1d;border-color:#f87171}
+  #quizModal .qz-note{margin-top:10px;font-size:13px;line-height:1.55;color:#cbd5e1;background:#111827;border-left:3px solid #38bdf8;padding:8px 10px;border-radius:6px}
+  #quizModal .qz-row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+  #quizModal .qz-btn{padding:9px 14px;border-radius:9px;border:0;background:#facc15;color:#111827;font-weight:700;font-size:14px;cursor:pointer}
+  #quizModal .qz-btn.sub{background:#334155;color:#f8fafc}
+  #quizModal .qz-rank{font-size:26px;font-weight:800;text-align:center;margin:10px 0 4px;color:#fde047}
+  #quizModal .qz-score{text-align:center;font-size:15px;margin-bottom:8px}
+  #quizModal .qz-close{background:none;border:0;color:#94a3b8;font-size:18px;cursor:pointer}
+  `;
+  const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
+  const modal = document.createElement('div'); modal.id = 'quizModal'; modal.className = 'hidden';
+  modal.innerHTML = '<div class="qz" role="dialog" aria-label="昭和56年 乗り鉄クイズ"></div>';
+  document.body.appendChild(modal);
+  const box = modal.querySelector('.qz');
+
+  let qs = [], idx = 0, score = 0, best = 0;
+  try { best = +localStorage.getItem('jnr1981_quiz_best') || 0; } catch (_e) { /* ignore */ }
+
+  const showOnMap = (ln) => {
+    const app = window.jnrApp;
+    if (!ln || !app || typeof app.selectLine !== 'function') return;
+    try { app.selectLine(ln, true); } catch (_e) { /* 地図が準備中なら何もしない */ }
+  };
+
+  const makeSet = () => {
+    const out = [], seen = new Set();
+    let guard = 0;
+    while (out.length < QUESTIONS && guard++ < 200) {
+      const m = makers[out.length % makers.length];
+      const q = m();
+      if (!q || seen.has(q.q) || new Set(q.choices).size !== q.choices.length || !q.choices.includes(q.answer)) continue;
+      seen.add(q.q); out.push(q);
+    }
+    return shuffle(out);
+  };
+
+  const renderQ = () => {
+    const q = qs[idx];
+    box.innerHTML = `
+      <div class="qz-top"><span>🧠 昭和56年 乗り鉄クイズ　第${idx + 1}問／${qs.length}</span><span>正解 ${score}　<button class="qz-close" data-x>✕</button></span></div>
+      <div class="qz-q">${esc(q.q)}</div>
+      ${q.choices.map((c, i) => `<button class="qz-c" data-i="${i}">${'ABCD'[i]}．${esc(c)}</button>`).join('')}
+      <div class="qz-slot"></div>`;
+    box.querySelectorAll('.qz-c').forEach((b) => b.addEventListener('click', () => answer(+b.dataset.i)));
+    box.querySelector('[data-x]').addEventListener('click', close);
+  };
+
+  const answer = (i) => {
+    const q = qs[idx];
+    const btns = box.querySelectorAll('.qz-c');
+    if (btns[0].disabled) return;
+    const ok = q.choices[i] === q.answer;
+    if (ok) score++;
+    btns.forEach((b, j) => { b.disabled = true; if (q.choices[j] === q.answer) b.classList.add('ok'); else if (j === i) b.classList.add('ng'); });
+    showOnMap(q.line);
+    const last = idx === qs.length - 1;
+    box.querySelector('.qz-slot').innerHTML = `
+      <div class="qz-note">${ok ? '⭕ 正解！' : `❌ 正解は「${esc(q.answer)}」`}　${esc(q.note)}${q.line ? '<br>🗺️ 地図でこの路線を表示しています。' : ''}</div>
+      <div class="qz-row"><button class="qz-btn" data-next>${last ? '結果を見る ▶' : '次の問題 ▶'}</button></div>`;
+    box.querySelector('[data-next]').addEventListener('click', () => { if (last) result(); else { idx++; renderQ(); } });
+  };
+
+  const result = () => {
+    const r = RANKS.find(([min]) => score >= min);
+    const isBest = score > best;
+    if (isBest) { best = score; try { localStorage.setItem('jnr1981_quiz_best', String(best)); } catch (_e) { /* ignore */ } }
+    const share = `昭和56年 乗り鉄クイズで${qs.length}問中${score}問正解！称号は「${r[1].replace(/^\S+\s/, '')}」でした #1981年国鉄マップ`;
+    box.innerHTML = `
+      <div class="qz-top"><span>🧠 昭和56年 乗り鉄クイズ　結果</span><button class="qz-close" data-x>✕</button></div>
+      <div class="qz-rank">${r[1]}</div>
+      <div class="qz-score">${qs.length}問中 <b>${score}問</b> 正解。${r[2]}<br>${isBest ? '🎉 自己ベスト更新！' : `自己ベスト：${best}問`}</div>
+      <div class="qz-row">
+        <button class="qz-btn sub" data-copy>📋 結果をコピー</button>
+        <button class="qz-btn sub" data-x2>地図に戻る</button>
+        <button class="qz-btn" data-again>もう一度（問題は毎回ちがいます）</button>
+      </div>`;
+    box.querySelector('[data-x]').addEventListener('click', close);
+    box.querySelector('[data-x2]').addEventListener('click', close);
+    box.querySelector('[data-again]').addEventListener('click', start);
+    box.querySelector('[data-copy]').addEventListener('click', (e) => {
+      const done = () => { e.target.textContent = '✅ コピーしました'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(share).then(done, () => { e.target.textContent = share; });
+      else e.target.textContent = share;
+    });
+  };
+
+  const start = () => { qs = makeSet(); idx = 0; score = 0; modal.classList.remove('hidden'); renderQ(); };
+  const close = () => modal.classList.add('hidden');
+
+  window.JNR_QUIZ = { start, close, makeSet };
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('[data-quiz-start]');
+    if (!t) return;
+    // 地図ハイライトのため鑑賞モードに切り替えてから出題
+    const viewerCard = document.querySelector('.welcome-mode-card[data-pickmode="viewer"]');
+    if (viewerCard) viewerCard.click();
+    start();
+  });
+})();
