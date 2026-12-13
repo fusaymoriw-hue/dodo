@@ -157,10 +157,13 @@ for (const pg of pages) {
     // 前のページの続きかどうかを「前ページ最後の時刻から6時間以内に始まる」で判断し、ちがえば別の列車にする
     const firstMin = (() => { for (const r of pg.stRows) { const c0 = parseCell(r[c + 1]); if (c0 && !c0.err) { const v = c0.dep != null ? c0.dep : c0.arr; if (v != null) return v; } } return null; })();
     const lastMin = (T0) => { for (let i = T0.pts.length - 1; i >= 0; i--) { const q = T0.pts[i]; const v = q.arr != null ? q.arr : q.dep; if (v != null) return v; } return null; };
+    // 「#別列車,941M,567M」と書いた番号は、前のページの同じ番号とつなげない（時間が近くても地域ちがいの別列車）
+    const sepNos = new Set(String(pg.meta['別列車'] || '').split(/[,\s]+/).filter(Boolean));
     let key = `${no}|${pg.meta.dir}|${nm0}`, k2 = 1;
     while (byNo.has(key)) {
       const T0 = byNo.get(key);
       if (T0.files.has(pg.file)) break;
+      if (sepNos.has(no)) { key = `${no}|${pg.meta.dir}|${nm0}#${++k2}`; continue; }
       const lm = lastMin(T0);
       if (lm == null || firstMin == null) break;
       const gap = (((firstMin - lm) % 1440) + 1440) % 1440;
