@@ -97,6 +97,12 @@ const splitCsv = (line) => {
   out.push(cur);
   return out.map((c) => c.trim());
 };
+// 56-10改正：特急「あまぎ」と急行「伊豆」は1981年10月1日に統合されてエル特急「踊り子」（185系）になった。
+// 号数はゲームの踊り子（東京発 下り奇数号）に合わせて時刻順に振った（推定）。
+const REV_NOTE = '1980年10月号では「%s」。1981年10月改正で特急「あまぎ」と急行「伊豆」が統合されて踊り子に（時刻は1980年10月号のまま・号数は推定）';
+const REV_5610 = [
+  ['801M', '伊豆1号', '踊り子3号'], ['705M', '伊豆7号', '踊り子5号'], ['807M', '伊豆9号', '踊り子7号'], ['809M', '伊豆11号', '踊り子9号'], ['3005M', 'あまぎ5号', '踊り子11号'],
+].map(([no, from, to]) => ({ no, from, to, kind: 'L特急', note: REV_NOTE.replace('%s', /あまぎ/.test(from) ? `特急${from}` : `急行${from}`) }));
 const TYPE = { 普通: 'local', 快速: 'rapid', 新快速: 'rapid', 急行: 'exp', 特急: 'ltd', L特急: 'ltd', 寝台特急: 'bluetrain', 寝台急行: 'exp', 夜行急行: 'exp', 混合: 'mixed', 連絡船: 'ferry', ひかり: 'shinkansen', こだま: 'shinkansen' };
 
 const problems = [];
@@ -250,6 +256,9 @@ for (const T of byNo.values()) {
   if (!ok) continue;
   const lineIds = [];
   for (let i = 1; i < hubs.length; i++) { const ls = lineOfEdge(hubs[i - 1].hub, hubs[i].hub); const id = (ls.find((l) => T.lines.has(l.id)) || ls.find((l) => shin || !SHIN.has(l.id)) || {}).id; if (id != null && !lineIds.includes(id)) lineIds.push(id); }
+  // 1981年10月改正（56-10）の読み替え：1980年10月号の列車のうち、1981年には名前が変わったもの（時刻は1980年のまま）
+  const rev = REV_5610.find((r) => r.no === T.no && (T.name || '').includes(r.from));
+  if (rev) { T.name = rev.to; T.kind = rev.kind; T.note = rev.note; }
   const kind = T.kind || (/^(\d+)M$/.test(T.no) ? '普通' : '');
   const type = TYPE[kind] || (T.name ? 'ltd' : 'local');
   const bare = T.name ? T.name.replace(/^「|」$/g, '') : '';
@@ -263,7 +272,7 @@ for (const T of byNo.values()) {
   const car = same ? same.car : ({ ltd: 'limited', bluetrain: 'bluetrain', exp: 'retro', local: electrified ? 'shonan' : 'kiha', rapid: 'shonan', shinkansen: 'shinkansen_0' }[type]);
   const explicit = startMark && endMark; // 始発「発」と終着「着」が両方書かれていれば、この列車はこれで全区間
   const complete = !named.length || !!twin || explicit;
-  const replaceId = twin ? twin.id : (explicit && named.length ? ((named.find((g) => g.name === bare) || {}).id || null) : null);
+  const replaceId = twin ? twin.id : (explicit && named.length ? ((named.find((g) => g.name === bare || (rev && g.name.includes(`「${bare}」`))) || {}).id || null) : null);
   if (!complete) warn([...T.files][0], `${T.no} ${bare}：${label0}〜${labelN}まで。ゲームの同名列車（${named.map((g) => `${g.origin}〜${g.dest}`).join('・')}）の全区間がそろうまでゲーム側のダイヤを使います`);
   const label = D.stations[hubs[0].hub] ? D.stations[hubs[0].hub].label : hubs[0].hub;
   const destL = D.stations[hubs[hubs.length - 1].hub] ? D.stations[hubs[hubs.length - 1].hub].label : hubs[hubs.length - 1].hub;
