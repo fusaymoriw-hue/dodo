@@ -1167,9 +1167,16 @@
         <button data-c="1" class="sub">やめる</button></div>`;
       pk.classList.remove('hidden');
       pk.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
-        const o = opts[+b.dataset.i];
-        this.state.pick = o; this.state.hasTicket = true;
         pk.classList.add('hidden');
+        this._choose(opts[+b.dataset.i]);
+      }));
+      pk.querySelector('[data-c]').addEventListener('click', () => pk.classList.add('hidden'));
+    }
+
+    // 列車をえらぶ（きっぷうりば・「わたしの駅」から共通）
+    _choose(o) {
+        const { name, type } = this.ctx;
+        this.state.pick = o; this.state.hasTicket = true;
         if (type === 'small') this._toast(`🚉 ${hm(o.dep)}発 ${esc(plainName(o.tr))} ${esc(o.tr.dest)}行。きっぷは車内で車掌さんから`, 3200);
         else {
           SE.ticket();
@@ -1177,8 +1184,16 @@
           this._toast(`<div class="sw-kouken"><div>${esc(name)} から</div><div class="big">${esc(o.tr.dest)} ゆき</div><div>${fast ? `${esc(o.tr.typeLabel)}券　${esc(shortName(o.tr))}　` : '普通乗車券　'}${hm(o.dep)}発</div>${(() => { const V = window.JNR_V4_FEATURES; const seat = fast && V && V.seatAssign1980 ? V.seatAssign1980(o.tr) : null; if (!seat) return ''; const ft = V.formationText1980 ? V.formationText1980(o.tr, seat.car) : ''; return `<div>${esc(seat.text)}</div>${ft ? `<div style="font-size:10px;opacity:.8">編成 ${esc(ft)}</div>` : ''}`; })()}<div>昭和56年10月　当日限り有効</div><div class="jnr">日本国有鉄道</div></div>`, 4500);
         }
         this._setGoal(); this._refreshBoards(true);
-      }));
-      pk.querySelector('[data-c]').addEventListener('click', () => pk.classList.add('hidden'));
+    }
+
+    // 「わたしの駅」の発車標から：駅に入って、えらんだ列車のきっぷを買った状態で始める
+    startWithTrain(stIdx, trId) {
+      this.start(stIdx);
+      if (!this.open) return false;
+      const o = this._upcoming(400).find((x) => x.tr.id === trId);
+      if (!o) return false;
+      setTimeout(() => { if (this.open && !this.state.pick) this._choose(o); }, 1400);
+      return true;
     }
 
     _wait() {
