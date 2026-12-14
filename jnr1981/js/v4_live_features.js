@@ -30,35 +30,32 @@
     return null;
   }
 
+  // 本物の料金表：JTB『時刻表復刻版』1980年10月号 p.382〜387（新幹線各駅間・主要駅間の運賃・特急料金早見表、グリーン料金・寝台料金）
+  // 特急料金は指定席の額（表の下段）。[営業キロの上限, 円]
+  const LTD_FEE_1980 = [[100, 1200], [200, 1600], [400, 2000], [600, 2400], [800, 2800], [Infinity, 3200]];
+  const SHINKANSEN_FEE_1980 = [[100, 1600], [200, 1900], [300, 2500], [400, 3100], [500, 3700], [600, 4200], [700, 4700], [800, 5200], [900, 5700], [1000, 6200], [1100, 6600], [Infinity, 7000]];
+  const GREEN_FEE_1980 = [[100, 1000], [200, 2000], [400, 3000], [600, 4000], [800, 5000], [Infinity, 6000]];
+  // 寝台料金（1段分）。A寝台 上段7,000・下段8,000・個室10,000、B寝台 客車三段式3,500・電車三段式4,000（下段4,500）・客車二段式4,500
+  const SLEEPER_FEE_1980 = { A_upper: 7000, A_lower: 8000, A_room: 10000, B_3tier: 3500, B_emu: 4000, B_emu_lower: 4500, B_2tier: 4500 };
+  const band = (tbl, km) => { for (const [max, yen] of tbl) if (km <= max) return yen; return tbl[tbl.length - 1][1]; };
   function calcSurcharge1981(type, km) {
     if (km <= 0 || type === 'local' || type === 'rapid' || type === 'mixed' || type === 'ferry') return 0;
     if (type === 'exp') {
+      // 急行料金は今回の料金ページ（p.382〜387）に表がないので、これまでの近似のまま
       if (km <= 50) return 400;
       if (km <= 100) return 600;
       if (km <= 200) return 800;
       return 1000;
     }
-    if (type === 'ltd') {
-      if (km <= 100) return 1100;
-      if (km <= 200) return 1700;
-      if (km <= 400) return 2200;
-      return 2700;
-    }
-    if (type === 'shinkansen') {
-      if (km <= 100) return 1300;
-      if (km <= 200) return 2100;
-      if (km <= 300) return 2600;
-      if (km <= 400) return 3100;
-      if (km <= 600) return 3700;
-      if (km <= 800) return 4300;
-      return 5000;
-    }
-    if (type === 'bluetrain') {
-      const baseLtd = km <= 200 ? 1700 : (km <= 400 ? 2200 : 2700);
-      return baseLtd + 4200;
-    }
+    const k = Math.ceil(km - 1e-9);
+    if (type === 'ltd') return band(LTD_FEE_1980, k);
+    if (type === 'shinkansen') return band(SHINKANSEN_FEE_1980, k);
+    // 寝台特急：特急料金＋B寝台（客車二段式、1980年の寝台特急の主力の24系25形）
+    if (type === 'bluetrain') return band(LTD_FEE_1980, k) + SLEEPER_FEE_1980.B_2tier;
     return 0;
   }
+  function calcGreenFee1980(km) { return km > 0 ? band(GREEN_FEE_1980, Math.ceil(km - 1e-9)) : 0; }
+
 
   const C_AREA_EKIBEN = {
     '新横浜':      { id: 'v11eb_shinyoko', name: '崎陽軒・新幹線シウマイ弁当',   price: 550, icon: '🥟', desc: '新幹線ホーム売店の人気No.1！冷めても旨い伝統のシウマイ弁当。' },
@@ -645,7 +642,7 @@
   }
 
   window.JNR_V4_FEATURES = {
-    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
+    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
     TimetableRouteFinder, LiveTravelLedger, LiveTimetableChase,
   };
 })();
