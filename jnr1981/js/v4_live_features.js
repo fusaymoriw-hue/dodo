@@ -134,6 +134,63 @@
     { re: /北越/, cars: 'SSSGGDSSSJJJ' },
     { re: /きたぐに/, cars: 'JJJJJS33A33' },
     { re: /立山/, cars: 'SSSGJJJJJJ' },
+    // p.420〜424（北陸・高山・中央・房総・上越・信越・東北・常磐・奥羽）
+    { re: /ゆのくに/, cars: 'SSSGJJJJJJ' },
+    { re: /くずりゅう/, cars: 'SJJJJJ' },
+    { re: /しらさぎ/, cars: 'SSSGGDSSSJJJ' },
+    { re: /北アルプス/, cars: 'SSJJJS' },
+    { re: /ひだ/, cars: 'SGSSJJJ' },
+    { re: /たかやま/, cars: 'SGSJJJ' },
+    { re: /のりくら[76]号/, cars: 'JJJJJJGS' },
+    { re: /のりくら[354]号/, cars: 'SGSJJJJJ' },
+    { re: /しなの/, cars: 'JJJSSGSSS' },
+    { re: /赤倉/, cars: 'SSGGJJJJJJ' },
+    { re: /つがいけ|きそ[3524]号/, cars: 'SSGJJJJJ' },
+    { re: /ちくま[16]号/, cars: 'JJJSSSSSSS' },
+    { re: /ちくま[32]号/, cars: 'SSSSSSSS' },
+    { re: /ちくま[54]号/, cars: 'JJJSSSS333' },
+    { re: /あずさ(1|5|11|13|15|6|8|10|18|20)号/, cars: 'JJJSSGGSSSSS' },
+    { re: /あずさ/, cars: 'JJJSSSSGS' },
+    { re: /アルプス(15|18)号/, cars: 'SSGGJJJJ' },
+    { re: /アルプス|こまがね/, cars: 'SSGGJJJJJJJJ' },
+    { re: /わかしお|さざなみ|しおさい|あやめ/, cars: 'SGSSJJJJJ' },
+    { re: /ときわ[76]号|奥久慈/, cars: 'JJJJJSGJJJJJ' },
+    { re: /ときわ|もりおか/, cars: 'SGJJJJJJGJJ' },
+    { re: /とき(?!わ)|はくたか/, cars: 'SSSSSGGSSJJJ' },
+    { re: /いなほ|ひばり|やまびこ|つばさ|やまばと/, cars: 'SSSSSGDSSJJJ' },
+    { re: /北陸|北星/, cars: '3A3333333333' },
+    { re: /天の川/, cars: 'AA33333333' },
+    { re: /鳥海/, cars: '33AGJJJJJJ' },
+    { re: /能登/, cars: 'A33333GSSJJJ' },
+    { re: /佐渡|よねやま/, cars: 'SSSGGJJJJJJJ' },
+    { re: /ゆけむり(7|10)号|軽井沢/, cars: 'JJJJSGSJJJJJGS' },
+    { re: /ゆけむり|草津/, cars: 'JJJJSGSJJJJSGS' },
+    { re: /あさま|白山/, cars: 'JJJSSGGSSSSS' },
+    { re: /そよかぜ/, cars: 'SSSSSGGSSSSS' },
+    { re: /越前/, cars: 'A33GJJJJJ' },
+    { re: /妙高(9|10)号/, cars: '3A3JJJJJ' },
+    { re: /妙高[34]号|志賀|信州(3|10)号/, cars: 'SSGGJJJJJJS' },
+    { re: /妙高|信州/, cars: 'SSGGJJJJJJJ' },
+    { re: /はつかり(1|5|7|4|6|12)号|みちのく/, cars: 'SSSSSGDSSSJJJ' },
+    { re: /はつかり/, cars: 'SSSSSGDSSJJJ' },
+    { re: /あいづ/, cars: 'GSSSSSJJJ' },
+    { re: /はくつる|ゆうづる(1|3|5|10|12|14)号/, cars: 'EEEEEGDEEEEEE' },
+    { re: /ゆうづる[78]号/, cars: '3333333333' },
+    { re: /ゆうづる[94]号/, cars: '3A3333333333' },
+    { re: /ゆうづる(11|13|2|6)号/, cars: '22222222222' },
+    { re: /新星/, cars: 'A3333333' },
+    { re: /八甲田/, cars: 'SJJJJJJJJ' },
+    { re: /いわて|まつしま|ばんだい|あづま/, cars: 'JJSGJJJJSGJJ' },
+    { re: /いいで|ざおう[14]号/, cars: 'SJJJGJJJJJJS' },
+    { re: /ひたち(1|5|7|11|17|21|2|4|10|14|18|20)号/, cars: 'SSSSSGDJJJJJ' },
+    { re: /ひたち/, cars: 'GSSSSSJJJ' },
+    { re: /十和田[16]号/, cars: 'SSSSJJJJJJJJ' },
+    { re: /十和田[34]号/, cars: 'SSS3A333333' },
+    { re: /十和田[52]号/, cars: 'SSJJJJJJJJ' },
+    { re: /あけぼの/, cars: 'AA333333333' },
+    { re: /津軽[14]号/, cars: '--3ASJJJJJJ' },
+    { re: /津軽[32]号/, cars: '333ASJJJJJJ' },
+    { re: /おが[12]号/, cars: 'JJJSGJJJJ' },
   ];
   const CAR_LABEL_1980 = { J: '自', S: '指', G: 'グ', D: '食', B: 'ビ', A: 'A', R: '個', 2: '寝', E: '寝', 3: '寝' };
   function formation1980(tr) {
@@ -143,7 +200,7 @@
   }
   function formationText1980(tr, mark) {
     const c = formation1980(tr); if (!c) return '';
-    return [...c].map((x, i) => `${i + 1 === mark ? '▶' : ''}${i + 1}${CAR_LABEL_1980[x]}`).join(' ');
+    return [...c].map((x, i) => (x === '-' ? '' : `${i + 1 === mark ? '▶' : ''}${i + 1}${CAR_LABEL_1980[x]}`)).filter(Boolean).join(' ');
   }
   // 指定席・寝台の席番（p.415の座席配置図、p.416〜419の編成にならう）。きっぷに書く「○号車 ○番○席」
   function seatAssign1980(tr, rnd = Math.random) {
