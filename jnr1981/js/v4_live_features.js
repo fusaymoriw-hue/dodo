@@ -11,12 +11,23 @@
     return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
   }
 
+  // 本物の運賃表：JTB『時刻表復刻版』1980年10月号 p.381「鉄道普通旅客運賃表（営業キロ別）」（1980年10月時点の普通・おとな片道）
+  // [営業キロの上限, 運賃円]。1キロ未満は切り上げ。3,000kmを超える分は表の続きと同じく40kmごとに200円を足す
+  const REAL_FARE_1980 = [[3,100],[10,120],[15,150],[20,210],[25,270],[30,320],[35,380],[40,440],[45,490],[50,550],[60,630],[70,740],[80,860],[90,970],[100,1080],[120,1200],[140,1500],[160,1700],[180,1900],[200,2200],[220,2400],[240,2600],[260,2800],[280,3100],[300,3300],[320,3500],[340,3700],[360,3900],[380,4000],[400,4200],[420,4400],[440,4600],[460,4800],[480,4900],[500,5100],[520,5300],[540,5500],[560,5700],[580,5800],[600,6000],[640,6200],[680,6400],[720,6600],[760,6800],[800,7000],[840,7200],[880,7400],[920,7600],[960,7800],[1000,8000],[1040,8200],[1080,8400],[1120,8600],[1160,8800],[1200,9000],[1240,9200],[1280,9400],[1320,9600],[1360,9800],[1400,10000],[1440,10200],[1480,10400],[1520,10600],[1560,10800],[1600,11000],[1640,11200],[1680,11400],[1720,11600],[1760,11800],[1800,12000],[1840,12200],[1880,12400],[1920,12600],[1960,12800],[2000,13000],[2040,13100],[2080,13300],[2120,13500],[2160,13700],[2200,13900],[2240,14100],[2280,14300],[2320,14500],[2360,14700],[2400,14900],[2440,15100],[2480,15300],[2520,15500],[2560,15700],[2600,15900],[2640,16100],[2680,16300],[2720,16500],[2760,16700],[2800,16900],[2840,17100],[2880,17300],[2920,17500],[2960,17700],[3000,17900]];
+  // 連絡船普通旅客運賃表（同じページ）。ホーバークラフトは表にないので営業キロで計算
+  const FERRY_FARE_1980 = { '青函': 1300, '宇高': 340, '仁堀': 860, '宮島': 120 };
   function calcBaseFare1981(km) {
     if (km <= 0) return 0;
-    const d1 = Math.min(km, 300);
-    const d2 = Math.max(0, Math.min(km - 300, 300));
-    const d3 = Math.max(0, km - 600);
-    return Math.max(120, Math.round((110 + d1 * 10.2 + d2 * 7.8 + d3 * 5.6) / 10) * 10);
+    const k = Math.ceil(km - 1e-9);
+    for (const [max, yen] of REAL_FARE_1980) if (k <= max) return yen;
+    return 17900 + Math.ceil((k - 3000) / 40) * 200;
+  }
+  function ferryFare1980(tr) {
+    if (!tr || tr.type !== 'ferry') return null;
+    const s = `${tr.no || ''}${tr.name || ''}`;
+    if (/ホーバー/.test(s)) return null;
+    for (const k of Object.keys(FERRY_FARE_1980)) if (s.includes(k)) return FERRY_FARE_1980[k];
+    return null;
   }
 
   function calcSurcharge1981(type, km) {
@@ -335,7 +346,7 @@
       const legs = []; let cursor = goalKey;
       while (cursor && cursor !== startKey && prev[cursor]) { legs.push(prev[cursor]); cursor = prev[cursor].fromHub; }
       legs.reverse(); if (legs.length === 0) return null;
-      const totalKm = Math.round(legs.reduce((a, l) => a + l.km, 0) * 10) / 10, baseFare = calcBaseFare1981(totalKm), totalSurcharge = legs.reduce((a, l) => a + l.surcharge, 0);
+      const totalKm = Math.round(legs.reduce((a, l) => a + l.km, 0) * 10) / 10, ferryYen = legs.reduce((a, l) => a + (ferryFare1980(l.train) || 0), 0), railKm = legs.reduce((a, l) => a + (ferryFare1980(l.train) != null ? 0 : l.km), 0), baseFare = calcBaseFare1981(railKm) + ferryYen, totalSurcharge = legs.reduce((a, l) => a + l.surcharge, 0);
       return {
         label: opts.label || '検索ルート', badge: opts.badge || '🚄', legs, fromLabel: srcInfo.label, toLabel: dstInfo.label,
         firstDep: legs[0].depAbs, lastArr: legs[legs.length - 1].arrAbs, waitInitial: Math.max(0, legs[0].depAbs - startMin),
@@ -368,14 +379,17 @@
     constructor(data) { this.data = data; this.reset(12000); }
     reset(initialMoney = 12000) {
       this.initialMoney = initialMoney; this.money = initialMoney;
-      this.totalKm = 0; this.spentBaseFare = 0; this.spentSurcharge = 0; this.spentFood = 0;
+      this.totalKm = 0; this.railKm = 0; this.spentBaseFare = 0; this.spentSurcharge = 0; this.spentFood = 0;
       this.boughtEkiben = new Set(); this.eatenNoodles = new Set(); this.stampedHubs = new Set();
       this.history = []; this.lastEkiben = null;
     }
     recordRideCost(tr, km, fromLbl, toLbl, clockStr) {
-      const prevBase = calcBaseFare1981(this.totalKm);
+      const ferry = ferryFare1980(tr);
+      if (this.railKm == null) this.railKm = this.totalKm;
+      const prevBase = calcBaseFare1981(this.railKm);
       this.totalKm = Math.round((this.totalKm + km) * 10) / 10;
-      const baseDiff = Math.max(0, calcBaseFare1981(this.totalKm) - prevBase);
+      if (ferry == null) this.railKm = Math.round((this.railKm + km) * 10) / 10;
+      const baseDiff = ferry != null ? ferry : Math.max(0, calcBaseFare1981(this.railKm) - prevBase);
       const sur = calcSurcharge1981(tr.type, km);
       const total = baseDiff + sur;
       this.spentBaseFare += baseDiff; this.spentSurcharge += sur; this.money -= total;
@@ -631,7 +645,7 @@
   }
 
   window.JNR_V4_FEATURES = {
-    calcBaseFare1981, calcSurcharge1981, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
+    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
     TimetableRouteFinder, LiveTravelLedger, LiveTimetableChase,
   };
 })();

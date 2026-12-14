@@ -200,6 +200,9 @@
     // 1981年（昭和56年）国鉄・遠距離逓減制にもとづく普通運賃計算
     estimateBaseFare(km) {
       if (km <= 0) return 0;
+      // 本物の運賃表（時刻表 1980年10月号 p.381）があればそれを使う
+      const v4 = window.JNR_V4_FEATURES;
+      if (v4 && v4.calcBaseFare1981) return v4.calcBaseFare1981(km);
       const d1 = Math.min(km, 300);
       const d2 = Math.max(0, Math.min(km - 300, 300));
       const d3 = Math.max(0, km - 600);
