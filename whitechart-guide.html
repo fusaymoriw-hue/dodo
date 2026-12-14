@@ -244,7 +244,12 @@ details.faq p { margin: 8px 0 0; font-size: 13.5px; color: #cbd2e6; }
           <li><strong>停船 / 半帆 / 全帆</strong>：帆の展開量切替（ガレー船は全帆で強漕）</li>
           <li><strong>⚡ 間切り</strong>：逆風時に最も速度が出る斜め針路へ自動調整</li>
           <li><strong>早送り（×1 / ×2 / ×4 / ×8）</strong>：長距離航海や定期便の速度切替</li>
-          <li><strong>🧭 自動回航</strong>：発見済みの港へA*最適海路で自動航海</li>
+          <li><strong>🧭 自動回航</strong>：発見済みの港へA*最適海路で自動航海。港の近くで「入港しますか？（入港する／沖に留まる）」と聞かれます</li>
+          <li><strong>📍地点移動 ⇔ 🧭方角直進</strong>：海図上部で切替。<strong>右クリック</strong>か<span class="kbd">Shift</span>＋クリックなら、その方角へずっと進みます</li>
+          <li><strong>真鍮の羅針盤をクリック</strong>：右パネルの羅針盤の周りを押すと、その角度へまっすぐ進みます</li>
+          <li><span class="kbd">T</span>：間切り ／ <span class="kbd">1</span>〜<span class="kbd">4</span>：早送り ×1・×2・×4・×8（自動で早送りになることはありません）</li>
+          <li><strong>他の船をクリック</strong>：海賊・商船団・哨戒艦隊の確認窓から「⚔️ 海戦を仕掛ける」「🧭 追いかける」「📣 交信（噂・緊急補給）」「🏴‍☠️ 私掠攻撃（積荷や船を拿捕。名声は下がる）」</li>
+          <li><strong>🗺️ 地図</strong>ボタン：ゲームの中からいつでも開港マップを開けます</li>
         </ul>
       </div>
       <div class="card">
@@ -255,9 +260,22 @@ details.faq p { margin: 8px 0 0; font-size: 13.5px; color: #cbd2e6; }
           <li><strong>🐎 馬車荷台（12樽）</strong>：内陸都市の交易所で最大12樽の小商いが可能。本隊へ戻ると船倉へ自動合流</li>
           <li><strong>📦 隊商の荷台（24〜60樽）</strong>：騎馬探検隊は24樽、ラクダ隊商は36樽。『荷駄ラクダ増強（+450G）』で最大60樽まで運べます</li>
           <li><strong>⚓ 本隊へ戻る（自動馬車）</strong>：本隊艦隊が待つ港へ自動馬車で帰還走行</li>
+          <li><strong>🏘️ 宿場・現地調達 ／ 🏕️ オアシス・現地調達</strong>：旅の途中で水・食糧を補給。<strong>⚓ 停泊艦隊へ帰還</strong>でいつでも母船へ</li>
+          <li><strong>🏕️休憩 ／ 🚶並足 ／ 🐎急行</strong>：陸の旅の歩調（海の停船・半帆・全帆にあたります）</li>
           <li><strong>🐪 キャラバン探検隊</strong>：サハラ・シルクロード・アマゾン等の未開地を踏破し、カイロや北京、トンブクトゥなど世界の内陸都市へ</li>
         </ul>
       </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-title">🏘️ 港町・店の中の操作</div>
+      <ul>
+        <li><strong>建物や看板をクリック</strong>：石畳の道をたどって入口まで歩き、店に入ります</li>
+        <li><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / 矢印キー：船長を歩かせて街を散策（入口に入ると店の画面へ）</li>
+        <li><strong>画面下の施設クイックバー</strong>：歩かずに1クリックで各施設へ</li>
+        <li><strong>3Dの人物をドラッグ</strong>：左右に回せます。酒場の看板娘は「👁️目元・胸上・腰上・全身」の4段階カメラ</li>
+        <li><strong>🚪 店を出る</strong> <span class="kbd">Esc</span>：港町の通りへ戻ります</li>
+      </ul>
     </div>
 
     <h3>🏛️ 街・港の全11施設ガイド</h3>
@@ -265,12 +283,12 @@ details.faq p { margin: 8px 0 0; font-size: 13.5px; color: #cbd2e6; }
       <table>
         <thead><tr><th>施設名</th><th>主な役割・できること</th><th>ワンポイント</th></tr></thead>
         <tbody>
-          <tr><td><strong>⚖️ 交易所</strong></td><td>全168種の特産品の売買、値切り・ふっかけ商談、交易ノート確認</td><td>異国特産品を<strong>20樽以上</strong>売ると確率で「大流行（相場2.25倍）」発生！内陸都市は馬車12樽まで。</td></tr>
+          <tr><td><strong>⚖️ 交易所</strong></td><td>全168種の特産品の売買、値切り・ふっかけ商談、交易ノート確認</td><td>異国特産品を<strong>20樽以上</strong>まとめて売ると、確率（約8%〜最大58%）で3か月続く「大流行（相場1.55倍＋祝儀18%・名声+14）」が発生！外れたら14日後にまた挑戦できます。</td></tr>
           <tr><td><strong>🍺 酒場</strong></td><td>水・食糧補給、水夫募集、航海士雇用、<strong>3D看板娘との交流・結婚</strong></td><td>異国の特産品を1樽お土産に渡すと好感度が大幅UP！欧州内陸8大都市にも固有ヒロイン登場。</td></tr>
           <tr><td><strong>🔨 造船所</strong></td><td>艦隊修理、船体改造（荷室/砲門）、全10船種の新造、<strong>地方艦隊派遣</strong></td><td>陸路で訪れた港では船の係留・乗換・新規購入して出航も可能。（※内陸都市にはありません）</td></tr>
-          <tr><td><strong>🎓 大学・王立図書館</strong></td><td>全160冊の古文書解読（発見物の手がかり）、<strong>全28種の語学・学問講義</strong></td><td><strong>欧州内陸8大都市は学費20%割引！</strong>語学を学ぶならパリやローマがお得。</td></tr>
+          <tr><td><strong>🎓 大学・王立図書館 ／ 🏠 学者邸</strong></td><td>全160冊の古文書解読（発見物の手がかり）、<strong>全28種の語学・学問講義</strong>、未鑑定の品の<strong>真贋鑑定</strong></td><td>学者邸は全138港にあり Lv.2 まで、王立図書館（大都市35港）は Lv.3（皆伝）まで習えます。<strong>欧州内陸8大都市は学費20%割引！</strong></td></tr>
           <tr><td><strong>🏛️ 市庁舎 / 港政庁</strong></td><td>商業・都市投資（新特産品解放・同盟免税条約・造船Lv拡張）</td><td>累計1,200G投資で自国同盟化（関税0%免税）。内陸都市では造船拡張の代わりに大学特典あり。</td></tr>
-          <tr><td><strong>👑 王宮・総督館</strong></td><td>発見物の公式報告（報奨金・名声）、爵位叙任、王宮勅命の請負</td><td>朝05:00〜夜22:00のみ開門。発見物を報告すると爵位が上がります。</td></tr>
+          <tr><td><strong>👑 王宮・総督館</strong></td><td>発見物の公式報告（報奨金・名声）、爵位叙任、王宮勅命の請負</td><td>朝05:00〜夜22:00のみ開門。8つの首都にあり、発見物を献上すると爵位が上がります。前渡しの支度金を受け取ることも。</td></tr>
           <tr><td><strong>🏦 銀行</strong></td><td>資金の預入・引出（月利+2.5%）、海難時の資産保護</td><td>遠洋探検に出る前に余剰資金を預けておくと安心＆利子で増えます。</td></tr>
           <tr><td><strong>🏨 宿屋</strong></td><td>休息して士気回復＆時間調整（朝・昼・夕・<strong>深夜2時</strong>）</td><td><strong>深夜2時（AM1:00〜4:00）</strong>に休むと路地裏に「🕵️ 闇商人」が出現！</td></tr>
           <tr><td><strong>⛪ 礼拝堂</strong></td><td>寄付による加護獲得、海難・呪いの浄化、結婚式</td><td>好感度を最大まで上げたヒロインと結婚し、次世代へ血統を継承できます。</td></tr>
@@ -334,6 +352,18 @@ details.faq p { margin: 8px 0 0; font-size: 13.5px; color: #cbd2e6; }
       <div class="card">
         <div class="card-title">👪 親子の航海と20年ごとの世代交代</div>
         <p>暦は飛ばずに続き、子どもが16歳になると副官として一緒に航海できます。1500年・1520年…と20年ごとに、世界の未婚の看板娘も新しい世代へ代わります。</p>
+      </div>
+      <div class="card">
+        <div class="card-title">💃 看板娘とのつきあい方</div>
+        <p>全138港の看板娘は一人ひとり瞳がちがい、<strong>5つの気質</strong>（穏やか・情熱・知性・陽気・職人気質）があります。気遣いが効かない子も。仲良くなる本筋は、<strong>現地語を覚える</strong>・遠洋に出ても<strong>忘れず顔を出す</strong>・<strong>発見や海戦の手柄</strong>・<strong>好物のお土産</strong>。会話は5日に1回ほど控えめに上がります。未婚のまま1年以上ほうっておくと少しずつ下がります。最大8港で結婚でき、子どもには4分野の教育ができます。</p>
+      </div>
+      <div class="card">
+        <div class="card-title">⚔️ 海戦と私掠</div>
+        <p>海賊や敵の艦隊とは、7×7マスの海戦盤で戦います。私掠許可証があれば、商船を襲って積荷やガレー船・ガレオン船を拿捕することもできます（名声は下がります）。</p>
+      </div>
+      <div class="card">
+        <div class="card-title">📜 大航海記念証書と宝の古地図</div>
+        <p>記念証書には、最初から開いていた欧州の海図を除いた、<strong>自分で開拓した海の広さ</strong>・訪ねた拠点・未踏の港の発見・本物の発見数が記されます。ギルドでは、ちぎれた宝の古地図を譲ってもらえることも。</p>
       </div>
       <div class="card">
         <div class="card-title">🗣️ 言葉の壁</div>
