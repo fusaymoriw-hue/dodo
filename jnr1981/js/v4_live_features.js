@@ -67,7 +67,36 @@
   }
   // こどもの運賃・特急料金・急行料金はおとなの半額で5円の端数は切り捨て（グリーン・寝台・指定席料金は同額）
   function childFare1980(yen) { return Math.floor(yen / 2 / 10) * 10; }
-  function hoverFee1980(tr) { return tr && tr.type === 'ferry' && /ホーバー/.test(`${tr.no || ''}${tr.name || ''}`) ? HOVER_EXP_FEE_1980 : 0; }
+  // 寝台特急ごとのB寝台の形式（時刻表 1980年10月号 p.415「指定席・寝台の席番ご案内」）
+  const SLEEPER_KIND_1980 = [
+    { kind: 'B_2tier', label: 'B寝台（客車二段式）', re: /はやぶさ|富士|あさかぜ|瀬戸|あかつき|つるぎ|出雲(1|4)号|彗星(2|3)号|明星(1|3|4|6)号|日本海(1|4)号|ゆうづる(2|6|11|13)号/ },
+    { kind: 'B_emu', label: 'B寝台（電車三段式）', re: /なは|金星|はくつる|明星(2|5)号|彗星(1|4)号|ゆうづる(1|3|5|10|12|14)号/ },
+    { kind: 'B_3tier', label: 'B寝台（客車三段式）', re: /さくら|みずほ|紀伊|北星|北陸|あけぼの|出雲(2|3)号|日本海(2|3)号|ゆうづる(4|7|8|9)号/ },
+  ];
+  function sleeperKind1980(tr) {
+    const s = `${tr && tr.name || ''}`;
+    return SLEEPER_KIND_1980.find((k) => k.re.test(s)) || SLEEPER_KIND_1980[0];
+  }
+  // 寝台料金の差（calcSurcharge1981 は二段式4,500円で計算しているので、三段式なら差額を足す）。電車三段式は上・中段4,000円
+  function sleeperAdjust1980(tr) {
+    if (!tr || tr.type !== 'bluetrain') return 0;
+    return SLEEPER_FEE_1980[sleeperKind1980(tr).kind] - SLEEPER_FEE_1980.B_2tier;
+  }
+  // 指定席・寝台の席番（p.415の座席配置図にならう）。きっぷに書く「○号車 ○番○席」
+  function seatNumber1980(tr, rnd = Math.random) {
+    const r = (n) => 1 + Math.floor(rnd() * n), pick = (a) => a[Math.floor(rnd() * a.length)];
+    if (!tr) return null;
+    if (tr.type === 'shinkansen') return `${pick([1, 2, 3, 4, 5, 6, 7, 10, 13, 14, 15, 16])}号車 ${r(20)}番${pick(['A', 'B', 'C', 'D', 'E'])}席`;
+    if (tr.type === 'ltd') return `${pick([1, 2, 3, 5, 6, 7, 8])}号車 ${r(18)}番${pick(['A', 'B', 'C', 'D'])}席`;
+    if (tr.type === 'exp') return `${pick([1, 2, 3])}号車 ${r(20)}番${pick(['A', 'B', 'C', 'D'])}席（指定席）`;
+    if (tr.type === 'bluetrain') {
+      const k = sleeperKind1980(tr);
+      if (k.kind === 'B_2tier') return `${r(11) + 2}号車 ${r(17)}番 ${pick(['上段', '下段'])}　${k.label}`;
+      return `${r(9) + 3}号車 ${r(16)}番 ${pick(['上段', '中段', '下段'])}　${k.label}`;
+    }
+    return null;
+  }
+  function hoverFee1980(tr) { return (tr && tr.type === 'ferry' && /ホーバー/.test(`${tr.no || ''}${tr.name || ''}`) ? HOVER_EXP_FEE_1980 : 0) + sleeperAdjust1980(tr); }
   function calcGreenFee1980(km) { return km > 0 ? band(GREEN_FEE_1980, Math.ceil(km - 1e-9)) : 0; }
 
 
@@ -656,7 +685,7 @@
   }
 
   window.JNR_V4_FEATURES = {
-    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, hoverFee1980, EXP_FEE_1980, LTD_FREE_FEE_1980, LTD_FREE_FEE_KYUSHU_1980, ticketValidDays1980, childFare1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
+    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, hoverFee1980, sleeperKind1980, seatNumber1980, SLEEPER_KIND_1980, EXP_FEE_1980, LTD_FREE_FEE_1980, LTD_FREE_FEE_KYUSHU_1980, ticketValidDays1980, childFare1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
     TimetableRouteFinder, LiveTravelLedger, LiveTimetableChase,
   };
 })();
