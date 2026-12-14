@@ -54,6 +54,15 @@
     if (type === 'bluetrain') return band(LTD_FEE_1980, k) + SLEEPER_FEE_1980.B_2tier;
     return 0;
   }
+  // きっぷの有効日数（時刻表 1980年10月号 p.391）。100kmまでは当日限り、101km以上は200kmまで2日、以後200kmごとに1日（1,800kmまで10日、それ以上も200kmごと）。
+  // 東京・大阪・福岡の近郊区間内は距離にかかわらず当日限り（近郊区間の判定はしていない）
+  function ticketValidDays1980(km) {
+    const k = Math.ceil(km - 1e-9);
+    if (k <= 100) return 1;
+    return 2 + Math.max(0, Math.ceil((k - 200) / 200));
+  }
+  // こどもの運賃・特急料金・急行料金はおとなの半額で5円の端数は切り捨て（グリーン・寝台・指定席料金は同額）
+  function childFare1980(yen) { return Math.floor(yen / 2 / 10) * 10; }
   function calcGreenFee1980(km) { return km > 0 ? band(GREEN_FEE_1980, Math.ceil(km - 1e-9)) : 0; }
 
 
@@ -642,7 +651,7 @@
   }
 
   window.JNR_V4_FEATURES = {
-    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
+    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, ticketValidDays1980, childFare1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
     TimetableRouteFinder, LiveTravelLedger, LiveTimetableChase,
   };
 })();
