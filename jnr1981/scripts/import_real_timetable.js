@@ -327,6 +327,51 @@ for (const g of gameTrains) {
   const ls = series.get(`${m[1]}|${g.dir}`);
   if (ls && (g.lineIds || []).some((id) => ls.has(id))) dropIds.push(g.id);
 }
+// 新幹線：1980年10月号の新幹線ページ（p.45〜49）は定期列車を全部書き写したので、ゲーム側の新幹線は全部本物に置き換える
+if (out.some((t) => t.type === 'shinkansen' && t.complete)) {
+  for (const g of gameTrains) if (g.type === 'shinkansen' && !out.some((t) => t.replaces === g.id) && !dropIds.includes(g.id)) dropIds.push(g.id);
+}
+// 特急・急行：線区ページの特急・急行欄まで書き写し終えた路線（_優等列車_完了.txt に1行1路線名）では、
+// ゲーム側の名前つき列車（特急・急行・寝台）は、走る路線が全部「完了」なら本物にない列車として外す
+const NAMED_TYPES = new Set(['ltd', 'exp', 'bluetrain']);
+const namedDoneFile = path.join(SRC, '_優等列車_完了.txt');
+const namedDone = new Set();
+if (fs.existsSync(namedDoneFile)) for (const l of fs.readFileSync(namedDoneFile, 'utf8').split(/\r?\n/)) {
+  const nm = l.replace(/#.*/, '').trim(); if (!nm) continue;
+  const ln = lineByName.get(nm); if (ln) namedDone.add(ln.id); else problems.push(`_優等列車_完了.txt: 路線名「${nm}」がゲームにありません`);
+}
+for (const g of gameTrains) {
+  if (!NAMED_TYPES.has(g.type) || !(g.lineIds || []).length || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
+  if (g.lineIds.every((id) => namedDone.has(id))) dropIds.push(g.id);
+}
+// 国電（山手線など）：1980年10月号には山手線の時刻が載っていない（主要駅までの所要時間と運転間隔だけ）。
+// _国電.json の所要時間・運転間隔から1日の電車を組み立て、ゲーム側のその路線だけを走る普通列車と入れ替える（📖はつけない＝推定）
+const kokudenFile = path.join(SRC, '_国電.json');
+const estTrains = [];
+if (fs.existsSync(kokudenFile)) {
+  const K = JSON.parse(fs.readFileSync(kokudenFile, 'utf8'));
+  for (const kd of K.lines || []) {
+    const ln = lineByName.get(kd.line); if (!ln) { problems.push(`_国電.json: 路線名「${kd.line}」がゲームにありません`); continue; }
+    for (const g of gameTrains) if ((g.lineIds || []).length === 1 && g.lineIds[0] === ln.id && /^(local|rapid)$/.test(g.type) && !dropIds.includes(g.id)) dropIds.push(g.id);
+    for (const [dir, run] of Object.entries(kd.runs)) {
+      const hubOf = (nm) => { const r = resolveStation(nm, { segs: ln.segs || [] }); return r && r.hub; };
+      const pat = run.stops.map(([nm, t]) => ({ st: hubOf(nm), t }));
+      if (pat.some((p) => !p.st)) { problems.push(`_国電.json: ${kd.line} ${dir} の駅名がゲームにありません`); continue; }
+      let n = 0;
+      for (const [from, to, every] of kd.headways) {
+        for (let t0 = parseHM(from) + (run.offset || 0), end = parseHM(to) + (parseHM(to) < parseHM(from) ? 1440 : 0); t0 < end; t0 += every) {
+          const dwell = kd.dwell || 0.5;
+          estTrains.push({
+            id: `K${ln.id}${dir === 'down' ? 'D' : 'U'}${String(++n).padStart(3, '0')}`, no: '', name: `普通（${kd.line}・${kd.car || '103系'}）`, type: 'local', typeLabel: '普通', car: 'shonan', dir, lineIds: [ln.id],
+            origin: (D.stations[pat[0].st] || {}).label || pat[0].st, dest: run.destLabel || (D.stations[pat[pat.length - 1].st] || {}).label || pat[pat.length - 1].st,
+            note: kd.note || '', real: false, est: true,
+            stops: pat.map((p, i) => ({ st: p.st, arr: Math.round((t0 + p.t) * 10) / 10, dep: Math.round((t0 + p.t + (i && i < pat.length - 1 ? dwell : 0)) * 10) / 10, pass: false })),
+          });
+        }
+      }
+    }
+  }
+}
 const coverage = [...covered.entries()].map(([k, s]) => { const [lineId, dir] = k.split('|'); return { lineId: +lineId, dir, hubs: [...s] }; });
 for (const c of localCov.values()) coverage.push({ lineId: c.lineId, dir: c.dir, hubs: [...c.hubs], from: c.from, to: c.to });
 
@@ -335,18 +380,23 @@ const report = [];
 report.push('# 本物の時刻表（1980年10月号）取り込みの進捗', '');
 report.push(`自動生成：${new Date().toISOString().slice(0, 10)}　CSV ${files.length} ファイル、取り込めた列車 ${out.length} 本`, '');
 if (problems.length) { report.push('## 直すところ', ''); problems.slice(0, 300).forEach((p) => report.push(`- ${p}`)); report.push(''); }
-report.push('## 路線ごと（ゲームの全路線）', '', '| 地域 | 路線 | 下り | 上り | ゲームの列車（参考） |', '|---|---|---|---|---|');
+report.push('普通列車と特急・急行を分けて数えます。「特急・急行」の「作り物」は、まだ本物の時刻表から書き写していないゲーム用の列車の本数です（0になれば完了）。', '');
+report.push('## 路線ごと（ゲームの全路線）', '', '| 地域 | 路線 | 普通 下り | 普通 上り | 特急・急行 本物 | 特急・急行 作り物（残り） | ゲームの列車（参考） |', '|---|---|---|---|---|---|---|');
 for (const l of D.lines) {
-  const cnt = (dir) => out.filter((t) => t.lineIds.includes(l.id) && t.dir === dir).length;
+  const isNamed = (t) => NAMED_TYPES.has(t.type) || t.type === 'shinkansen';
+  const cnt = (dir) => out.filter((t) => t.lineIds.includes(l.id) && t.dir === dir && !isNamed(t)).length;
   const g = gameTrains.filter((t) => (t.lineIds || []).includes(l.id)).length;
   const d = cnt('down'), u = cnt('up');
-  report.push(`| ${l.region || ''} | ${l.name} | ${d ? `✅ ${d}本` : '—'} | ${u ? `✅ ${u}本` : '—'} | ${g}本 |`);
+  const nReal = out.filter((t) => t.lineIds.includes(l.id) && isNamed(t)).length;
+  const replacedIds = new Set(out.map((t) => t.replaces).filter(Boolean).concat(dropIds));
+  const nFake = gameTrains.filter((t) => (t.lineIds || []).includes(l.id) && isNamed(t) && !replacedIds.has(t.id)).length;
+  report.push(`| ${l.region || ''} | ${l.name} | ${d ? `✅ ${d}本` : '—'} | ${u ? `✅ ${u}本` : '—'} | ${nReal ? `${nReal}本` : '—'} | ${nFake ? `⚠ ${nFake}本` : '✅ 0'} | ${g}本 |`);
 }
 
 if (!CHECK_ONLY) {
   const pack = {
     meta: { areaId: 'real_1981_timetable', areaName: '本物の時刻表（交通公社の時刻表 1980年10月号）から取り込んだ列車', trainCount: out.length, coverage, dropIds },
-    lines: [], trains: out,
+    lines: [], trains: out, estTrains,
   };
   fs.writeFileSync(OUT, `// 自動生成：scripts/import_real_timetable.js（手で編集しない）\n// 出典：交通公社の時刻表 1980年10月号（timetable_src/ の書き写し）\nwindow.JNR_V15_REAL_SCHEDULE = ${JSON.stringify(pack)};\n`);
   fs.writeFileSync(REPORT, report.join('\n') + '\n');

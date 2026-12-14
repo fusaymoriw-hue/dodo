@@ -122,13 +122,15 @@
         for (const tr of (pk.trains || [])) { if (replaced.has(tr.id) || coveredLocal(tr)) { dropped++; continue; } trains.push(tr); }
       }
       for (const tr of realTrains) trains.push(tr);
+      // 国電（山手線など）：時刻表の所要時間と運転間隔から組んだ電車（推定、📖なし）
+      for (const tr of ((real && real.estTrains) || [])) trains.push(tr);
       this.realTimetableStats = { real: realTrains.length, dropped };
       return {
         meta: {
           areaId: 'all_japan_v14_complete', areaName: '1981年国鉄 全国248路線・全5,330駅＋全特急100%＆無人駅乗換検索完全統合版',
           era: '1981年（昭和56年）10月1日 石勝線開業＆特定地交83線廃止ゼロ・史上最長2万キロ完全ダイヤ',
           diagramLabel: `1981年10月 全国全${lines.length}路線・全5,330駅・計${trains.length.toLocaleString()}本（全特急100%＆伝説夜行・無人駅乗降＆乗換検索統合）`,
-          diagramNotice: '※路線・全5,330駅（中間小駅4,717駅含む）・名列車・全4連絡船は1981年10月当時の実在データです。各駅の発着時刻は当時の運行本数・表定速度をもとに24時間整合構築・距離補間したゲーム用ダイヤです。',
+          diagramNotice: `※路線・全5,330駅・名列車・全4連絡船は1981年10月当時の実在データです。${realTrains.length.toLocaleString()}本は交通公社の時刻表（1980年10月号）から書き写した本物の時刻（📖）、残り${(trains.length - realTrains.length).toLocaleString()}本は当時の本数・表定速度から組んだゲーム用ダイヤです。中間の小駅の時刻は距離で補間しています。`,
           trainCount: trains.length,
         }, lines, trains,
       };
@@ -1408,7 +1410,7 @@
         const cpStr = lc.checkpoints.length > 0 ? lc.checkpoints.map((c) => `${lc.collectedCPs.has(c) ? '✅' : '🚩'}${this.data.stations[c].label}`).join(' / ') + ` ➔ 🏁${this.data.stations[lc.goalHub].label}` : `⏱️ ${fmtMin(lc.endAbsMin)} まで耐久逃走`;
         html += `<div class="lr-riding-card" style="border-color:${lc.finished ? (lc.outcome === 'clear' ? '#34d399' : '#fb7185') : '#ef4444'};"><div class="lr-rc-head"><strong>🚨 ${lc.stage.title}</strong></div>${lc.finished ? `<div class="lr-conn ${lc.outcome === 'clear' ? 'ok' : 'bad'}">${lc.outcome === 'clear' ? '🎊 脱出・逃走クリア！' : '🚨 追跡班に確保されました…'}（時刻表トリック ${lc.trickEscapes}回）</div>` : ''}<div class="lr-rc-note">目標：<strong>${cpStr}</strong><br/>状態：<strong>${spotted ? '🚨 特急・急行で位置バレ中' : '🕵️ 普通・隠密中'}</strong>${lc.stealthShield > 0 ? ' ／ 🌲秘境シールドON' : ''}<br/>追跡班：<strong>${lc.hunter.statusText}</strong>（距離 <strong>${lc.dangerDistKm}km</strong>）<br/>時刻表トリック成功：<strong>${lc.trickEscapes}回</strong></div><div class="lr-home-tools">${!lc.finished ? `<button type="button" class="tour-btn primary" id="btnLcDecoy">🎭 偽電報(¥600)</button>` : ''}<button type="button" class="tour-btn" id="btnLcGoHome">🚉 ホームへ戻る</button><button type="button" class="tour-btn" id="btnLcStop">🛑 終了</button></div></div>`;
       } else {
-        html += `<div class="lr-station-bar"><div class="lr-stop-title">🚨 24時間実列車「時刻表トリック鬼ごっこ」（試作）</div><p class="lr-rc-note">鬼も同じ6,436本の実ダイヤ列車に乗って追跡！普通列車は隠密、L特急・急行は高速だが位置バレ。1本差で先発列車に飛び乗り、鬼をホームに置き去りにしよう！</p>${lc.getStages().map((s) => `<div class="lr-arr-card"><div class="lr-arr-top"><span class="lr-type-pill" style="background:#dc2626;">${s.diff}</span><strong class="lr-arr-name">${s.title}</strong></div><div class="lr-rc-note">${s.desc}</div><div class="lr-arr-btns"><button type="button" class="lr-board-now-btn" data-lcstart="${s.id}">🚨 この舞台で開始（資金¥${s.budget.toLocaleString()}）▶</button></div></div>`).join('')}</div>`;
+        html += `<div class="lr-station-bar"><div class="lr-stop-title">🚨 24時間実列車「時刻表トリック鬼ごっこ」（試作）</div><p class="lr-rc-note">鬼も同じ${this.schedule.trains.length.toLocaleString()}本のダイヤ列車に乗って追跡！普通列車は隠密、L特急・急行は高速だが位置バレ。1本差で先発列車に飛び乗り、鬼をホームに置き去りにしよう！</p>${lc.getStages().map((s) => `<div class="lr-arr-card"><div class="lr-arr-top"><span class="lr-type-pill" style="background:#dc2626;">${s.diff}</span><strong class="lr-arr-name">${s.title}</strong></div><div class="lr-rc-note">${s.desc}</div><div class="lr-arr-btns"><button type="button" class="lr-board-now-btn" data-lcstart="${s.id}">🚨 この舞台で開始（資金¥${s.budget.toLocaleString()}）▶</button></div></div>`).join('')}</div>`;
       }
       const ld = this.ledger;
       html += `<div class="lr-station-bar"><div class="lr-st-head"><strong>🍱 昭和56年 旅帳・収支</strong><strong style="color:#6ee7b7;">残 ¥${ld.money.toLocaleString()}</strong></div><div class="lr-rc-note">総乗距離：<strong>${ld.totalKm.toFixed(1)}km</strong>（運賃¥${ld.spentBaseFare.toLocaleString()}／特急料金¥${ld.spentSurcharge.toLocaleString()}／飲食¥${ld.spentFood.toLocaleString()}）<br/>収集：🍱駅弁 <strong>${ld.boughtEkiben.size}/79</strong> ／ 🍜そば <strong>${ld.eatenNoodles.size}</strong> ／ 💮駅スタンプ <strong>${ld.stampedHubs.size}</strong></div><div class="lr-home-tools"><button type="button" class="lr-mini-btn" id="btnLedgerRefill">💴 旅費補充(+¥10,000)</button><button type="button" class="lr-mini-btn" id="btnLedgerReset">🔄 旅帳リセット</button></div><div class="lr-ledger-log">${ld.history.length === 0 ? '<div class="lr-empty">まだ乗車・購入履歴はありません。</div>' : ld.history.slice(0, 12).map((h) => `<div class="lr-log-row"><span>${h.time} ${h.text}</span><strong>${h.deltaYen < 0 ? `−¥${Math.abs(h.deltaYen).toLocaleString()}` : '無料'}</strong></div>`).join('')}</div></div>`;

@@ -1808,7 +1808,7 @@
         </div>
 
         <details class="adv-collapse">
-          <summary><span>🏡 自分の好きな駅・地元駅から逃走を始める（全5,327駅）</span><span>▼ 開く</span></summary>
+          <summary><span>🏡 自分の好きな駅・地元駅から逃走を始める（全5,330駅）</span><span>▼ 開く</span></summary>
           <div class="adv-collapse-body">
             <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
               <input type="search" id="chCustomSearch" class="ht-search-input" value="${sName}" placeholder="スタート駅を検索（例：尾道、新潟、鹿児島…）" />

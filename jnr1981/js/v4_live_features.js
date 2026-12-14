@@ -349,7 +349,7 @@
       id: 'lc_fuji', diff: '初級', title: '🗻 東海道・身延線 時刻表トリック脱出',
       startHub: '東京', startMin: 7 * 60 + 48, checkpoints: ['静岡', '甲府'], goalHub: '名古屋',
       hunterStartHub: '東京', headStartMin: 25, budget: 8500,
-      desc: '07:48東京発！静岡と甲府を経由して名古屋へ逃げ切れ。鬼も同じ6,436本の実列車に乗って追ってくる！急行「富士川」や「踊り子」の発車時刻を読み切り、鬼をホームに置き去りにせよ！',
+      desc: '07:48東京発！静岡と甲府を経由して名古屋へ逃げ切れ。鬼も同じ24時間ダイヤの列車に乗って追ってくる！急行「富士川」や「踊り子」の発車時刻を読み切り、鬼をホームに置き去りにせよ！',
     },
     {
       id: 'lc_chubu_surv', diff: '中級・6時間耐久', title: '🌲 中部ローカル＆特定地交 6時間耐久逃走',
@@ -643,7 +643,7 @@
       this.dangerDistKm = Math.round(Math.hypot((pSt.lat - hSt.lat) * 111, (pSt.lon - hSt.lon) * 89));
       this.lr.setTimeRate(60); this.lr._updateAllSnapshots();
       this.lr.viewer.flyTo(pSt.lat, pSt.lon, 118);
-      if (this.lr.viewer.setLiveTicker) this.lr.viewer.setLiveTicker('🚨 実ダイヤ鬼ごっこ開始！', `${stg.title}｜鬼も同じ6,436本の実列車で追跡！普通は隠密・特急は位置バレ！`, 'ticker-danger', '#dc2626', 6.5);
+      if (this.lr.viewer.setLiveTicker) this.lr.viewer.setLiveTicker('🚨 実ダイヤ鬼ごっこ開始！', `${stg.title}｜鬼も同じ${this.lr.schedule.trains.length.toLocaleString()}本の列車で追跡！普通は隠密・特急は位置バレ！`, 'ticker-danger', '#dc2626', 6.5);
       this.lr._lastRenderedBoardSig = ''; this.lr.renderPanel(); this.lr.refreshHud();
     }
     stopChase() { this.active = false; this.finished = false; this.hunter = null; this.lr._lastRenderedBoardSig = ''; this.lr.renderPanel(); }

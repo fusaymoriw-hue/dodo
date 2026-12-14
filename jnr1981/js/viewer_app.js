@@ -974,6 +974,15 @@
       this.quest = window.QuestModeController ? new window.QuestModeController(this) : null;
       this.chase = window.ChaseModeController ? new window.ChaseModeController(this) : null;
       this.liveRail = window.LiveRailController ? new window.LiveRailController(this) : null;
+      // 起動画面の本数表示を実際のダイヤから（古い固定の数字を出さない）
+      try {
+        const sc = this.liveRail && this.liveRail.schedule;
+        if (sc) {
+          const realN = sc.trains.filter((t) => t.real).length;
+          document.querySelectorAll('.js-train-count').forEach((el) => { el.textContent = sc.trains.length.toLocaleString(); });
+          document.querySelectorAll('.js-real-count').forEach((el) => { el.textContent = realN.toLocaleString(); });
+        }
+      } catch (_e) { /* ignore */ }
 
       this.lastTs = performance.now();
       this.simClock = 0;
@@ -2480,7 +2489,7 @@
       const dirs = this.tour ? this.tour.getStationDirections(stIdx) : [];
       const lineNames = dirs.length > 0 ? dirs.map((d) => d.line.name).join('・') : (this.selectedLine ? this.selectedLine.name : '国鉄在来線');
       const badgesEl = document.getElementById('inspBadges');
-      badgesEl.innerHTML = `<span class="badge bg-regional">🚉 1981年 国鉄駅（全5,327駅）</span>`;
+      badgesEl.innerHTML = `<span class="badge bg-regional">🚉 1981年 国鉄駅（全5,330駅）</span>`;
       if (this.selectedLine) {
         const b = this._getLineBadgeInfo(this.selectedLine);
         badgesEl.insertAdjacentHTML('beforeend', `<span class="badge ${b.fateCls}">${b.fateLabel}</span>`);
@@ -3782,7 +3791,7 @@
         } else {
           this.setLiveTicker(
             '🗺️ 昭和56年解説',
-            '国鉄史上最長ピーク 21,057km（全246線・5,327駅）＋名列車20本が走行中｜気になる路線・駅・列車をタップして楽しめます',
+            '国鉄史上最長ピーク 21,057km（在来線・連絡船246線＋新幹線2線・5,330駅）＋名列車22本が走行中｜気になる路線・駅・列車をタップして楽しめます',
             'ticker-viewer', '#0369a1', 0
           );
         }

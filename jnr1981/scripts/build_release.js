@@ -42,15 +42,19 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js'))) {
   const [, head, varName, json] = m;
   const obj = JSON.parse(json);
   if (!Array.isArray(obj.trains)) throw new Error(`trains がないため分割できません: ${f}`);
-  const trains = obj.trains; obj.trains = [];
+  // trains と estTrains（国電の推定ダイヤ）を、上限未満の塊に分けて push する
+  const keys = ['trains', 'estTrains'].filter((k) => Array.isArray(obj[k]));
+  const arrs = {}; for (const k of keys) { arrs[k] = obj[k]; obj[k] = []; }
   const parts = [`${head}window.${varName} = ${JSON.stringify(obj)};\n`];
-  let buf = [];
-  const flush = () => { if (buf.length) parts.push(`window.${varName}.trains.push(...${JSON.stringify(buf)});\n`); buf = []; };
-  for (const t of trains) {
-    buf.push(t);
-    if (Buffer.byteLength(JSON.stringify(buf)) > LIMIT - 1024) { buf.pop(); flush(); buf.push(t); }
+  for (const k of keys) {
+    let buf = [];
+    const flush = () => { if (buf.length) parts.push(`window.${varName}.${k}.push(...${JSON.stringify(buf)});\n`); buf = []; };
+    for (const t of arrs[k]) {
+      buf.push(t);
+      if (Buffer.byteLength(JSON.stringify(buf)) > LIMIT - 1024) { buf.pop(); flush(); buf.push(t); }
+    }
+    flush();
   }
-  flush();
   // 先頭パート（メタ＋路線）は小さいので2つ目に結合
   // （結合すると上限を超える場合は結合しない）
   const merged = parts.length > 1 && Buffer.byteLength(parts[0] + parts[1]) < LIMIT ? [parts[0] + parts[1], ...parts.slice(2)] : parts;

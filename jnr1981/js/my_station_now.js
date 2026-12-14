@@ -8,6 +8,8 @@
   const MAX = 5;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hm = (m) => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  // 分→「○時間○分」（切り上げてから時と分に分けるので「4時間60分」にならない）
+  const hmDur = (min, sp, rnd = Math.ceil) => { const t = rnd(min); const h = Math.floor(t / 60), m = t % 60; return h ? `${h}${sp}時間${sp}${m}${sp}分` : `${m}${sp}分`; };
   const ahead = (t, now) => ((t - now) % 1440 + 1440) % 1440;
   const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
   const plainName = (tr) => String(tr.name || '').replace(/[「」『』]/g, '').replace(/（.*?）/g, '');
@@ -210,6 +212,7 @@
       return {
         total: deps.length,
         real: deps.filter((d) => d.tr.real).length,
+        est: deps.filter((d) => d.tr.est).length,
         fast: deps.filter((d) => /特急|急行/.test(d.tr.typeLabel || '')).length,
         first: sorted[0], last: sorted[sorted.length - 1],
         justLeft: past[0] || null, nHour,
@@ -222,7 +225,7 @@
       if (!this.mini) return;
       if (s && !this.miniClosed && this.panel.classList.contains('hidden')) {
         const nx = depsOf(s.idx).map((d) => Object.assign({}, d, { wait: ahead(d.dep, now) })).sort((a, b) => a.wait - b.wait)[0];
-        const body = nx ? `つぎは <span class="ms-t">${hm(nx.dep)}</span> ${esc(nx.tr.typeLabel || '普通')}${shortName(nx.tr) ? ' ' + esc(shortName(nx.tr)) : ''} ${esc(nx.tr.dest)}行　${nx.wait < 1 ? 'まもなく' : nx.wait < 60 ? `あと${Math.ceil(nx.wait)}分` : `あと${Math.floor(nx.wait / 60)}時間${Math.ceil(nx.wait % 60)}分`}` : '発車する列車のデータがありません';
+        const body = nx ? `つぎは <span class="ms-t">${hm(nx.dep)}</span> ${esc(nx.tr.typeLabel || '普通')}${shortName(nx.tr) ? ' ' + esc(shortName(nx.tr)) : ''} ${esc(nx.tr.dest)}行　${nx.wait < 1 ? 'まもなく' : `あと${hmDur(nx.wait, '')}`}` : '発車する列車のデータがありません';
         this.mini.innerHTML = `<span class="ms-h">🏠 ${esc(s.name)}　1981</span><span class="ms-body">${body}</span><button class="ms-x" title="かくす">✕</button>`;
         this.mini.classList.remove('hidden');
       } else this.mini.classList.add('hidden');
@@ -282,7 +285,7 @@
       const colHtml = cols.map((c) => `<div class="ms-col"><h4 class="${c.up ? '' : 'dn'}">${c.up ? '上り' : '下り'}　${esc(c.key)} 方面</h4>${c.items.map((x) => {
         ids.push(x.tr.id);
         const soon = x.wait < 1.5;
-        const wt = x.wait < 1 ? 'まもなく発車します' : x.wait < 60 ? `あと ${Math.ceil(x.wait)} 分` : `あと ${Math.floor(x.wait / 60)} 時間 ${Math.ceil(x.wait % 60)} 分`;
+        const wt = x.wait < 1 ? 'まもなく発車します' : `あと ${hmDur(x.wait, ' ')}`;
         return `<div class="ms-row ${soon ? 'soon' : ''} ${prevIds.size && !prevIds.has(x.tr.id) ? 'flip' : ''}" data-tr="${esc(x.tr.id)}">
           <span class="tm">${hm(x.dep)}</span><span class="ty ${TYPE_CLASS(x.tr)}">${esc((x.tr.typeLabel || '普通').replace('寝台特急', '寝台特'))}</span>
           <span class="ds">${esc(x.tr.dest)}<small>${esc(shortName(x.tr))}${x.tr.real ? ' 📖' : ''}</small></span><span class="tk">${x.track != null ? esc(x.track) + '<small>番</small>' : ''}</span>
@@ -293,7 +296,7 @@
           <div class="ms-card">🕰️ <b>さっき</b>：${st.justLeft ? `${hm(st.justLeft.d.dep)}発の ${esc(st.justLeft.d.tr.typeLabel || '普通')}${shortName(st.justLeft.d.tr) ? '「' + esc(shortName(st.justLeft.d.tr)) + '」' : ''} ${esc(st.justLeft.d.tr.dest)}行が、${Math.max(1, Math.round(st.justLeft.ago))}分前に出ていきました` : 'この1時間、発車した列車はありません'}</div>
           <div class="ms-card">📅 <b>1日</b> ${st.total}本の発車（特急・急行 ${st.fast}本）。いまの${Math.floor(now / 60)}時台は${st.nHour}本</div>
           <div class="ms-card">🌅 <b>始発</b> ${hm(st.first.dep)} ${esc(st.first.tr.dest)}行　🌙 <b>終電</b> ${hm(st.last.dep)} ${esc(st.last.tr.dest)}行</div>
-          <div class="ms-card">📖 本物の時刻表どおりの列車：${st.real}本／${st.total}本</div>
+          <div class="ms-card">📖 本物の時刻表どおりの列車：${st.real}本／${st.total}本${st.est ? `（うち山手線など国電${st.est}本は、時刻表の所要時間と運転間隔からの推定）` : ''}</div>
         </div>` : '';
       m.innerHTML = `<div class="ms-board">
           <div class="ms-head"><div><div class="ms-stn">${esc(s.name)}<small>${esc(lines.slice(0, 3).join('・'))}</small></div>${s.memo ? `<div class="ms-memo">📝 ${esc(s.memo)}</div>` : ''}</div>
@@ -348,7 +351,7 @@
       const m = this.panel.querySelector('.ms-main');
       m.innerHTML = `<div class="ms-dlg">
         <h3>${esc(tr.typeLabel || '普通')}${shortName(tr) ? ' ' + esc(shortName(tr)) : ''} <small class="sub">${esc(tr.no || '')}</small> ${tr.real ? '📖' : ''}</h3>
-        <div class="sub">${esc(s.name)} ${hm(d.dep)}発 → ${esc(tr.dest)} ${hm(last.arr)}着（${esc(s.name)}から約${Math.floor(dur / 60)}時間${Math.round(dur % 60)}分）　発車まで ${wait < 1 ? 'まもなく' : `あと${Math.ceil(wait)}分`}${d.track != null ? `　${esc(d.track)}番線` : ''}</div>
+        <div class="sub">${esc(s.name)} ${hm(d.dep)}発 → ${esc(tr.dest)} ${hm(last.arr)}着（${esc(s.name)}から約${hmDur(dur, '', Math.round)}）　発車まで ${wait < 1 ? 'まもなく' : `あと${hmDur(wait, '')}`}${d.track != null ? `　${esc(d.track)}番線` : ''}</div>
         <div class="ms-stops">${rows.join('')}</div>
         <div class="sub">主な停車駅だけを出しています（中間の小さな駅は省略）。</div>
         <div class="ms-tools">
