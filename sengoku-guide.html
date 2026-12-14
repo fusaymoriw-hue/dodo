@@ -1,0 +1,527 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta property="og:image" content="https://iroiro-seisaku.com/sengoku-images/title.webp"><meta property="og:url" content="https://iroiro-seisaku.com/sengoku-guide.html"><meta property="og:site_name" content="いろんなもの制作"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://iroiro-seisaku.com/sengoku-guide.html"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="description" content="『戦国群雄・采配の陣太鼓』の大帳面（マニュアル）。画面の見方、内政・軍事・人事・外交謀略の全命令、合戦の采配、7つの時代シナリオと大名家・家風の一覧、天下統一の条件まで。"><meta property="og:type" content="article"><meta property="og:title" content="大帳面（遊び方とデータ帳）｜戦国群雄・采配の陣太鼓"><meta property="og:description" content="画面の見方、全命令、合戦の采配、シナリオ別の大名家と家風、天下統一の条件までをまとめた大帳面。"><title>大帳面（遊び方とデータ帳）｜戦国群雄・采配の陣太鼓 | いろんなもの制作</title><style>
+:root{--bg:#101015;--panel:#1b1c24;--panel2:#232431;--line:#383846;--text:#f3f0f3;--muted:#b4b2c0;--pink:#f45b91;--pink2:#ff9bb8;--gold:#eec982;--green:#86d7b5;--blue:#9cc3f5;--max:1120px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;line-height:1.85;overflow-wrap:anywhere}
+body:before{content:"";position:absolute;inset:0 0 auto;height:560px;background:radial-gradient(ellipse at 68% 5%,rgba(217,63,109,.20),transparent 65%),linear-gradient(180deg,#231524 0,#101015 100%);z-index:-1;pointer-events:none}
+a{color:var(--pink2);text-underline-offset:3px}a:hover{color:#fff}a:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.wrap{width:min(var(--max),calc(100% - 38px));margin:auto}.topbar{background:rgba(16,16,21,.78);border-bottom:1px solid #ffffff16;backdrop-filter:blur(10px)}.topbar .wrap{min-height:68px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.brand{color:#fff;text-decoration:none;letter-spacing:.04em;font-weight:900}.brand span{color:var(--pink)}nav.top{display:flex;flex-wrap:wrap;gap:16px;font-size:.87rem}nav.top a{color:#d8d3df;text-decoration:none}
+h1,h2,h3,h4,p{margin-top:0}.hero{padding:52px 0 34px}.eyebrow{color:var(--pink2);font-weight:850;font-size:.76rem;letter-spacing:.17em}.hero h1{font-size:clamp(1.9rem,4.6vw,3.3rem);line-height:1.35;margin:14px 0 16px}.hero h1 span{color:var(--gold)}.lead{font-size:1.06rem;color:#e0dbe4;max-width:820px}
+.buttons{display:flex;flex-wrap:wrap;gap:11px;margin:20px 0 0}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 17px;text-decoration:none;border-radius:9px;background:linear-gradient(110deg,#f26799,#f5a180);color:#1c1420;font-weight:850}.btn:hover{color:#211222;filter:brightness(1.08)}.btn.secondary{border:1px solid #555062;background:#282733;color:#f4ecf3}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:34px;align-items:start}
+.toc{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;font-size:.84rem;max-height:calc(100vh - 32px);overflow:auto}.toc b{display:block;color:var(--gold);font-size:.78rem;letter-spacing:.12em;margin-bottom:6px}.toc ol{margin:0;padding-left:1.3em}.toc li{margin:3px 0}.toc a{color:#ddd6e3;text-decoration:none}.toc a:hover{color:#fff}
+.section{padding:8px 0 40px}.section-head{border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:14px;margin-bottom:18px;padding-bottom:11px}.section-head small{color:var(--pink2);font-weight:850;font-size:.74rem;white-space:nowrap}.section-head h2{font-size:clamp(1.3rem,2.7vw,1.8rem);margin:0}
+h3{font-size:1.14rem;margin:26px 0 10px;color:#fff;border-left:4px solid var(--gold);padding-left:10px}h4{font-size:1rem;margin:16px 0 6px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}.box{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px 18px}.box h4{margin-top:0}.box p:last-child,.box ul:last-child{margin-bottom:0}
+.tablewrap{background:#1b1c24;border:1px solid #444150;border-radius:12px;padding:6px 12px;overflow:auto;margin:8px 0 14px}table{width:100%;border-collapse:collapse;min-width:520px}th,td{border-bottom:1px solid #3a3642;padding:8px 8px;text-align:left;font-size:.88rem;vertical-align:top}th{color:var(--gold);font-size:.77rem;white-space:nowrap}tr:last-child td{border-bottom:0}td.num{text-align:right;white-space:nowrap}td.cost{white-space:nowrap;color:var(--blue);font-size:.82rem}td b{color:#fff}
+.note{border-left:3px solid var(--pink);background:#262130;border-radius:0 11px 11px 0;padding:12px 16px;margin:16px 0}.note b{color:var(--pink2)}.tip{border-left:3px solid var(--green);background:#1d2a27;border-radius:0 11px 11px 0;padding:12px 16px;margin:16px 0}.tip b{color:var(--green)}
+.photo{margin:14px 0 22px;border:1px solid var(--line);background:#22222c;border-radius:14px;overflow:hidden}.photo img{width:100%;height:auto;display:block}.photo figcaption{font-size:.79rem;color:#bcb8c4;padding:9px 14px}
+.steps{counter-reset:st;list-style:none;padding:0;margin:0}.steps li{position:relative;padding:0 0 14px 46px}.steps li:before{counter-increment:st;content:counter(st);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--pink);color:#1c1420;font-weight:900;display:flex;align-items:center;justify-content:center}
+kbd{background:#2c2b38;border:1px solid #5a5668;border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:.82em;font-family:inherit}
+details.scen{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:0 14px}details.scen summary{cursor:pointer;padding:12px 0;font-weight:800;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}details.scen summary::-webkit-details-marker{display:none}details.scen summary:before{content:"▶";font-size:.7rem;color:var(--gold);transition:transform .15s}details.scen[open] summary:before{transform:rotate(90deg)}.scen-y{background:var(--gold);color:#1c1420;border-radius:6px;padding:0 8px;font-size:.8rem}details.scen summary small{color:var(--muted);font-weight:600;margin-left:auto}.scen-note{color:#e0dbe4;margin:0 0 6px}
+dl.glossary{display:grid;grid-template-columns:150px 1fr;gap:8px 16px;margin:0}dl.glossary dt{color:var(--gold);font-weight:800}dl.glossary dd{margin:0}
+.small{font-size:.8rem;color:var(--muted)}.muted{color:var(--muted)}.footer{border-top:1px solid #ffffff20;padding:23px 0 34px;color:var(--muted);font-size:.84rem;margin-top:30px}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.toc{position:static;max-height:none}.toc ol{columns:2;column-gap:20px}}
+@media(max-width:620px){table{min-width:0}details.scen table{min-width:520px}td.cost{white-space:normal}.grid,.grid3{grid-template-columns:1fr}.toc ol{columns:1}.hero{padding:34px 0 22px}.section-head{flex-direction:column;gap:4px}dl.glossary{grid-template-columns:1fr}dl.glossary dd{margin-bottom:8px}}
+</style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9999273492090839" crossorigin="anonymous"></script>
+</head>
+<body><header class="topbar"><div class="wrap"><a class="brand" href="index.html">いろんなもの<span>制作</span></a><nav class="top" aria-label="メインメニュー"><a href="index.html">ホーム</a><a href="index.html#works">作品</a><a href="sengoku.html">戦国群雄・采配の陣太鼓</a><a href="sengoku-guide.html">大帳面</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">SENGOKU GUNYU / OFFICIAL GUIDE</div><h1>采配の陣太鼓<br><span>大帳面</span>（遊び方とデータ帳）</h1><p class="lead">『戦国群雄・采配の陣太鼓』の遊び方を一冊にまとめた帳面です。画面の見方、内政・軍事・人事・外交謀略の命令ひとつひとつ、合戦の采配、7つの時代と大名家の顔ぶれ、天下統一の条件まで。迷ったときに開いてください。</p><p class="small">この帳面は v47 の内容にもとづいています。数値（行動力・金など）は版によって変わることがあります。</p><div class="buttons"><a href="sengoku.html" class="btn">🏯 作品紹介へ</a><a href="#start" class="btn secondary">はじめての方へ</a><a href="#commands" class="btn secondary">命令の一覧へ</a><a href="#clans" class="btn secondary">大名家の一覧へ</a></div></section>
+
+<div class="layout">
+<aside class="toc" aria-label="目次"><b>目次</b><ol>
+<li><a href="#start">はじめの5歩</a></li>
+<li><a href="#screen">画面の見方</a></li>
+<li><a href="#season">一年の流れ</a></li>
+<li><a href="#commands">命令の一覧</a></li>
+<li><a href="#topbar">忍び・茶の湯・朝廷</a></li>
+<li><a href="#march">出陣と行軍</a></li>
+<li><a href="#battle">合戦の采配</a></li>
+<li><a href="#defense">籠城と防衛</a></li>
+<li><a href="#officers">武将と家臣</a></li>
+<li><a href="#diplomacy">同盟・臣従・軍役</a></li>
+<li><a href="#kogi">天下の公儀と統一</a></li>
+<li><a href="#scenarios">7つの時代</a></li>
+<li><a href="#clans">大名家の一覧</a></li>
+<li><a href="#kafu">家風の一覧</a></li>
+<li><a href="#skills">武将の特技</a></li>
+<li><a href="#events">史実の合戦と出来事</a></li>
+<li><a href="#tips">勝つためのコツ</a></li>
+<li><a href="#faq">よくある質問</a></li>
+<li><a href="#words">ことば帳</a></li>
+</ol></aside>
+
+<div class="content">
+
+<!-- 1 -->
+<section class="section" id="start"><div class="section-head"><small>01 / START</small><h2>はじめの5歩</h2></div>
+<ol class="steps">
+<li><b>開幕の幕を開ける。</b>ゲームを開くと「▶ 開幕（音が出ます）」の幕が出ます。押すと序幕絵巻（オープニング）が始まります。「とばしてタイトルへ」か <kbd>Esc</kbd> で飛ばせます。</li>
+<li><b>時代と大名家を選ぶ。</b>タイトルの「一、時代シナリオを選ぶ」で年を選び、「二、大名家を選ぶ」で遊ぶ家を選びます。地図の国をクリックしても選べます。はじめてなら <b>1560年の織田家</b> がおすすめです。</li>
+<li><b>「天下統一へ出陣」を押す。</b>日本地図の画面（戦略画面）に移ります。</li>
+<li><b>自分の国を選んで命令する。</b>下の「内政・軍事・人事・外交謀略」から命令を押し、担当する武将を選びます。武将は1季に1回だけ働けます。</li>
+<li><b>「⏭ 次の季節」で時間を進める。</b>敵が近づくと知らせが出て止まります。これをくり返して国を広げ、天下統一を目指します。</li>
+</ol>
+<figure class="photo"><img src="sengoku-images/title.webp" width="1280" height="720" loading="lazy" decoding="async" alt="タイトル画面。時代シナリオと大名家を選ぶ"><figcaption>タイトル画面。左で時代、右で大名家を選びます。</figcaption></figure>
+<div class="tip"><b>困ったら：</b>上の帯の「遊び方」ボタンで、ゲームの中でも手引きを読めます。軍師のワンポイント手引き（画面のすみに出る短い助言）は、そこでオン・オフできます。</div>
+</section>
+
+<!-- 2 -->
+<section class="section" id="screen"><div class="section-head"><small>02 / SCREEN</small><h2>画面の見方</h2></div>
+<figure class="photo"><img src="sengoku-images/map.webp" width="1280" height="720" loading="lazy" decoding="async" alt="戦略画面。日本地図と国ごとの色分け"><figcaption>戦略画面。国ごとに大名家の色で塗り分けられています。</figcaption></figure>
+<h3>上の帯</h3>
+<div class="tablewrap"><table><thead><tr><th>表示・ボタン</th><th>意味</th></tr></thead><tbody>
+<tr><td><b>年・季節</b></td><td>今の年と季節。1季は90日です。</td></tr>
+<tr><td><b>家名</b></td><td>自分の大名家。指を乗せると家風（その家だけの強み）が出ます。</td></tr>
+<tr><td><b>行動</b></td><td>行動力。命令を出すたびに減り、季節が変わると全回復します。国が増えたり官位が上がると最大値が増えます（最大320）。</td></tr>
+<tr><td><b>金・糧</b></td><td>軍資金と兵糧。金は冬にまとめて入り、兵糧（米）は秋の年貢で入ります。</td></tr>
+<tr><td><b>領</b></td><td>持っている国の数／全国117。</td></tr>
+<tr><td><b>忍びの里・茶器・朝廷（公儀）</b></td><td>家全体で使う評定。<a href="#topbar">くわしくは05へ</a>。</td></tr>
+<tr><td><b>1年</b></td><td>平和なときに最大1年（4季）早送り。大きな出来事や敵襲で止まります。</td></tr>
+<tr><td><b>⏭ 次の季節</b></td><td>次の季節のはじめまで進めます。もう一度押すか <kbd>Space</kbd> で止まります。</td></tr>
+<tr><td><b>図鑑・保存・遊び方・音楽</b></td><td>武将名鑑と絵巻画廊／セーブとロード／手引き／交響音楽堂（BGM選び・音量）。</td></tr>
+</tbody></table></div>
+<h3>地図と時間の操作</h3>
+<div class="grid">
+<div class="box"><h4>時間のバー（左下）</h4><p>「⏸ 停止／+1日／▶ 等速／⏩ 倍速／⚡ 早送り」で、全国の軍勢が街道を1日ずつ進みます。<kbd>Space</kbd> でいつでも止めたり動かしたりできます。</p></div>
+<div class="box"><h4>地図の拡大</h4><p>右下の「🔍 詳細図」か <kbd>＋</kbd><kbd>－</kbd>、マウスのホイールで拡大できます。拡大すると山や川、街道、232の城がくわしく見えます。</p></div>
+<div class="box"><h4>地図の切り替え</h4><p>「領国」は大名家の色分け、「古地理」は1560年ごろの地形、「威光」は公儀（政権）の支配がどこまで届いているかを見る地図です。</p></div>
+<div class="box"><h4>目標の帯</h4><p>地図の上の帯に、今やるとよいこと（好機の城、次の狙い目、金の使い道など）が出ます。迷ったらここを見てください。</p></div>
+</div>
+<h3>国の特産</h3>
+<p>国によっては特産があり、地図や国の札に印が出ます。手に入れると家全体の得になります。</p>
+<div class="tablewrap"><table><thead><tr><th>特産</th><th>なにがよいか</th><th>おもな国</th></tr></thead><tbody>
+<tr><td><b>金山・銀山</b>（10）</td><td>金がたくさん入り、商業も高い。</td><td>石見大森銀山・佐渡・甲州黒川金山・但馬生野銀山・駿河など</td></tr>
+<tr><td><b>鉄砲どころ</b>（6）</td><td>鉄砲が安く、たくさん買える。</td><td>堺・雑賀・国友・種子島・長崎・府内</td></tr>
+<tr><td><b>名馬の牧</b>（7）</td><td>軍馬が安く、たくさん買える。</td><td>糠部・甲斐・木曽・阿蘇・相馬・秩父・都井</td></tr>
+<tr><td><b>天下の商都</b>（12）</td><td>商業の上限が高く、冬に交易の金が入る。</td><td>堺・博多・京・大坂・清洲・近江八幡・桑名・小田原・平戸・敦賀・山口など</td></tr>
+</tbody></table></div>
+<h3>そのほかのボタン</h3>
+<div class="grid">
+<div class="box"><h4>戦国年代記</h4><p>画面のすみに、これまでの出来事が並びます。大事な知らせには見出しがつきます。</p></div>
+<div class="box"><h4>図鑑・絵巻画廊</h4><p>881人の武将名鑑と、出来事の絵を集めた歴史絵巻画廊。</p></div>
+<div class="box"><h4>交響音楽堂</h4><p>ゲームの曲を選んで聴けます。音量もここで変えます。</p></div>
+<div class="box"><h4>序幕絵巻</h4><p>タイトルからいつでもオープニングを見直せます。</p></div>
+</div>
+<h3>下の命令パネル</h3>
+<p>国を選ぶと、下に命令のボタンと「在城武将」の表が出ます。命令は <b>内政・軍事・人事・外交謀略</b> の4つの札に分かれています。押せない命令に指を乗せると、なぜ押せないか（行動力が足りない、など）が出ます。</p>
+<p>自分の国でない国を選ぶと「他国を閲覧中」と出て、「この城へ攻め込む」「外交・調略・忍びへ」のボタンが使えます。</p>
+</section>
+
+<!-- 3 -->
+<section class="section" id="season"><div class="section-head"><small>03 / SEASONS</small><h2>一年の流れ</h2></div>
+<div class="tablewrap"><table><thead><tr><th>季節</th><th>おもなこと</th></tr></thead><tbody>
+<tr><td><b>春</b></td><td>新しい年の始まり。季節が変わるたびに行動力が全回復します。</td></tr>
+<tr><td><b>夏</b></td><td>「刈田」ができるのは夏だけ。長宗我部家などは春・夏に兵が集まりやすくなります。</td></tr>
+<tr><td><b>秋</b></td><td>年貢米（兵糧）が入ります。石高が高い国ほど多くとれます。</td></tr>
+<tr><td><b>冬</b></td><td>商業の金収入が入り、家臣の俸禄（給料）を払います。雪の山道は軍勢がつかれやすくなります。</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>1季＝90日。</b>その間、地図の上で軍勢がリアルタイムに進みます。</li>
+<li><b>武将は1季に1回だけ</b>命令をこなせます（1武将1季1行動）。武将が多い城ほど、1季にたくさんのことができます。</li>
+<li><b>若武者は史実の元服の年ごろから仕官してきます。</b>寿命と世代交代もあり、当主が亡くなると跡継ぎが家を継ぎます（オールスター特別編は寿命なし）。</li>
+<li><b>毎季、自動で保存</b>されます（巻ノ壱）。</li>
+<li><b>天気があります。</b>季節ごとに晴れ・雨・霧が変わります（夏は雨がち、春と秋は霧も）。雨だと焼討が弱く、桶狭間のように天気が合戦を左右することもあります。</li>
+<li><b>寿命・世代交代は切り替えられます。</b>タイトルの「寿命・世代交代：あり（史実）」ボタンで、武将が年を取らない遊び方にもできます。</li>
+</ul>
+</section>
+
+<!-- 4 -->
+<section class="section" id="commands"><div class="section-head"><small>04 / COMMANDS</small><h2>命令の一覧</h2></div>
+<p>表の「かかるもの」は、行動力（行動）・金・兵糧（糧）です。内政や徴兵・訓練などは、その国にまだ今季働いていない武将がいるときに出せます。</p>
+
+<h3 id="cmd-naisei">内政</h3>
+<div class="tablewrap"><table><thead><tr><th>命令</th><th>かかるもの</th><th>なにが起きるか</th></tr></thead><tbody>
+<tr><td><b>開墾</b></td><td class="cost">行動15・金120</td><td>新しい田を開き、石高（とれる米の量）を上げます。秋の年貢が増えます。</td></tr>
+<tr><td><b>商業</b></td><td class="cost">行動15・金120</td><td>城下町や楽市を育て、冬の金収入を上げます。</td></tr>
+<tr><td><b>築城</b></td><td class="cost">行動15・金150</td><td>石垣や堀を直して城防（城の守り）を上げます。合戦で壊れた門や櫓もこれで直ります。</td></tr>
+<tr><td><b>施し</b></td><td class="cost">行動10・糧200</td><td>領民に米を配り、民忠（領民のなつき）を戻します。</td></tr>
+<tr><td><b>蔵米換金</b></td><td class="cost">行動10・糧1500<br>（大売却は糧3000）</td><td>あまった兵糧を売って金にします。兵糧が4500以上あると大売却になります。</td></tr>
+<tr><td><b>検地・解体</b></td><td class="cost">行動20・金150</td><td>国衆（地元の小さな領主）の土地を調べ、直轄にします。国衆が残るあいだは守りに加勢してくれる面も。民忠52未満で強行すると一揆に注意。</td></tr>
+<tr><td><b>寺社寄進・保護</b></td><td class="cost">行動15・金180</td><td>寺社に寄進して民忠と朝廷の信頼を上げます（1国1季に1回）。本願寺家では「門徒講・御坊寄進」。</td></tr>
+<tr><td><b>寺社領接収</b></td><td class="cost">行動20（金+300）</td><td>寺社の土地を取り上げ、直轄領と金300を得ます。民忠・朝廷信頼・本願寺との仲が下がります。</td></tr>
+<tr><td><b>敵行列を迎撃・奇襲</b></td><td class="cost">行動20</td><td>敵の軍勢を見つけたときだけ出ます。進む道の途中で待ち伏せします。<a href="#march">06へ</a></td></tr>
+</tbody></table></div>
+
+<h3 id="cmd-gunji">軍事</h3>
+<div class="tablewrap"><table><thead><tr><th>命令</th><th>かかるもの</th><th>なにが起きるか</th></tr></thead><tbody>
+<tr><td><b>徴兵</b></td><td class="cost">行動15・金200</td><td>石高に合わせた上限まで兵を集めます（1回で最大1300人ほど）。無理に集めると民忠が下がり、民忠20未満では集められません。</td></tr>
+<tr><td><b>訓練</b></td><td class="cost">行動10</td><td>城にいる部隊の訓練度と士気を上げます。</td></tr>
+<tr><td><b>鉄砲を買う</b></td><td class="cost">行動15・金（家による）</td><td>鉄砲をまとめて買い、大名共通蔵に入れます。出陣のときに部隊へ配ります。家風で値段が変わります（織田家は安い）。</td></tr>
+<tr><td><b>軍馬を買う</b></td><td class="cost">行動15・金（家による）</td><td>軍馬を買って蔵に入れます。騎馬隊は突撃が強くなります。武田・南部家は安く買えます。</td></tr>
+<tr><td><b>⚓ 鉄甲船を造る</b></td><td class="cost">行動30・金8000</td><td>鉄板を張った大船（最大3隻）。水軍力が大きく上がり、海ぞいの城を攻めるとき海から砲撃できます。海城・港か島の城を持っていると造れます。</td></tr>
+<tr><td><b>💥 国崩し（大砲）を買う</b></td><td class="cost">行動20・金5000</td><td>南蛮の大砲（最大3門）。城へ着陣したとき「国崩しで砲撃」（1回 金300）で城防と守備兵を減らせます。</td></tr>
+<tr><td><b>兵站輸送</b></td><td class="cost">行動10</td><td>後ろの城から前線の城へ兵を送ります。自分の国が2つ以上あり、送り出す城に兵1100以上（700は残す）が必要。</td></tr>
+<tr><td><b>刈田</b></td><td class="cost">行動15・夏だけ</td><td>となりの敵国の稲を刈り取り、兵糧を奪って敵の秋の年貢を半分にします。城兵1500以上が必要。</td></tr>
+<tr><td><b>出陣・遠征</b></td><td class="cost">行動30・兵糧</td><td>となりや街道でつながる敵の城へ軍勢を出します。城兵800以上が必要。<a href="#march">06へ</a></td></tr>
+</tbody></table></div>
+
+<h3 id="cmd-jinji">人事</h3>
+<div class="tablewrap"><table><thead><tr><th>命令</th><th>かかるもの</th><th>なにが起きるか</th></tr></thead><tbody>
+<tr><td><b>探索・浪人発見</b></td><td class="cost">行動15</td><td>領内や近くの国から、仕官していない名将（浪人）や隠し金山・軍資金を探します。</td></tr>
+<tr><td><b>浪人登用</b></td><td class="cost">行動15・金90〜</td><td>見つけた浪人を比べて家臣にします。前もって捨扶持（手当）を出していると金90で成功しやすくなります。</td></tr>
+<tr><td><b>手紙・招聘・感状</b></td><td class="cost">行動10・金80〜</td><td>遠くの浪人へ招きの手紙、遠くの重臣へ感状（ほめる手紙）、京の公家とのやりとり。</td></tr>
+<tr><td><b>家臣団・役職・知行・賞罰</b></td><td class="cost">行動5〜</td><td>家臣の身分、役職（五役）、知行（領地）を与える・取り上げる、隠居させる、暇を出す、などをまとめて行います。</td></tr>
+<tr><td><b>褒美・加増</b></td><td class="cost">行動10・金100〜</td><td>金100の褒美、または金240の特別加増（忠誠+22、しばらく下がりにくい）。</td></tr>
+<tr><td><b>呼び寄せ・送り出し</b></td><td class="cost">行動10〜</td><td>ほかの自分の城から武将をまとめて呼ぶ、または送り出します。</td></tr>
+<tr><td><b>隠居・世継・家督</b></td><td class="cost">行動5〜</td><td>跡継ぎを前もって決める（行動5）、当主を隠居させて家督をゆずる（行動10）。隠居した当主は大御所になります。</td></tr>
+</tbody></table></div>
+
+<h3 id="cmd-gaiko">外交謀略</h3>
+<div class="tablewrap"><table><thead><tr><th>命令</th><th>かかるもの</th><th>なにが起きるか</th></tr></thead><tbody>
+<tr><td><b>忍び・広域索敵</b></td><td class="cost">行動10・金100</td><td>選んだ国ととなりの国の「霧」を晴らし、敵の兵や行軍を見つけます。</td></tr>
+<tr><td><b>忍者工作・暗殺・焼討</b></td><td class="cost">行動15〜</td><td>忍びを送って、敵国の調査（人間関係・野心）、風聞流布（民忠を下げる）、城下焼き討ち、要人暗殺を行います。</td></tr>
+<tr><td><b>調略・城寝返り・内応</b></td><td class="cost">行動20〜・金280〜</td><td>敵将に密書を送り、合戦中に寝返る約束（内応）や、城ごと寝返らせる工作をします。名物の茶器を添えると成功しやすくなります。</td></tr>
+<tr><td><b>国衆懐柔</b></td><td class="cost">行動15・金200</td><td>近くの国衆・支城の主を味方につけ、戦わずに城を開かせます。</td></tr>
+<tr><td><b>海賊衆・水軍警固</b></td><td class="cost">行動10・金150〜</td><td>各地の海賊衆・水軍衆と契約し、海の守りと海の商いを強くします。</td></tr>
+<tr><td><b>外交・親善・要請・勧告</b></td><td class="cost">行動10〜</td><td>ほかの大名と親善、同盟、婚姻、共同出兵、防衛の援軍、降伏勧告を行います。<a href="#diplomacy">10へ</a></td></tr>
+</tbody></table></div>
+
+<h3>遠くの国はまかせられる</h3>
+<p>国がふえたら、遠くの国を家臣にまかせられます。まかせ方は4つです。</p>
+<div class="tablewrap"><table><thead><tr><th>まかせ方</th><th>なにをするか</th></tr></thead><tbody>
+<tr><td><b>直轄操作</b></td><td>自分で命令します（はじめはこれ）。</td></tr>
+<tr><td><b>城代：内政開発</b></td><td>城代が開墾・商業などを進めます。後ろの国向け。</td></tr>
+<tr><td><b>城代：軍備＆前線送兵</b></td><td>兵を集めて前線へ送ります。前線のうしろの国向け。</td></tr>
+<tr><td><b>軍団長：攻略委任</b></td><td>兵が多い前線の国が、自分で敵を攻めます。</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 5 -->
+<section class="section" id="topbar"><div class="section-head"><small>05 / COUNCILS</small><h2>忍びの里・茶の湯・朝廷と公儀</h2></div>
+<div class="grid3 grid">
+<div class="box"><h4>🥷 忍びの里</h4><p>全国の忍びの里の一覧。近くの里に工作を頼む、扶持（手当）を払って契約する、腕のいい忍びを家臣にする、などができます。里と仲が良いと、敵の流言（うわさ工作）を防いでくれます。</p></div>
+<div class="box"><h4>🍵 茶器・歌会</h4><p>名物の茶器を堺の商人から買い、家臣に与えて忠誠を上げます。年に1度の大茶会（行動20）や連歌会（行動15・金260、茶器なしで可）で文化名声が上がります。</p></div>
+<div class="box"><h4>⛩ 朝廷・公儀</h4><p>朝廷への献金で官位を上げ、京を押さえたら政権（公儀）を開けます。天下統一への大事な道です。</p></div>
+</div>
+<h3>朝廷・公儀の評定でできること</h3>
+<div class="tablewrap"><table><thead><tr><th>評定</th><th>かかるもの・条件</th><th>なにが起きるか</th></tr></thead><tbody>
+<tr><td><b>朝廷献金・禁裏修築</b></td><td class="cost">行動15・金300（1季1回）</td><td>朝廷の信頼+12。信頼がたまると官位が上がります。ただし官位は献金だけでは上がりきらず、国の大きさと京の支配も要ります。</td></tr>
+<tr><td><b>天皇の威光・綸旨要請</b></td><td class="cost">行動20・朝廷信頼50〜</td><td>天皇の命令で政権のつかれ（体制疲労）を減らし、支配力を上げるなど。</td></tr>
+<tr><td><b>傀儡擁立</b></td><td class="cost">京を押さえる・行動20</td><td>将軍を立てて、その後ろから天下を動かします。</td></tr>
+<tr><td><b>将軍を退け、自らの公儀を開く</b></td><td class="cost">京を押さえる・行動30</td><td>傀儡の幕府をやめて、自分の政権を開きます。</td></tr>
+<tr><td><b>倒幕・新政権樹立</b></td><td class="cost">京を押さえる・行動30</td><td>今の政権をたおして、新しい政権を立てます。</td></tr>
+<tr><td><b>惣無事令発布</b></td><td class="cost">支配力25〜・行動20</td><td>大名どうしの私戦を禁じます。</td></tr>
+<tr><td><b>臣従勧告（外様大名化）</b></td><td class="cost">行動20・金300</td><td>石高の差、官位、距離、仲の良さで、ほかの大名を家来（臣従）にします。包囲網に入っている家や遠すぎる家にはできません。</td></tr>
+<tr><td><b>体制刷新・浪人統制</b></td><td class="cost">行動20・金350</td><td>政権のつかれ（体制疲労）をへらし、浪人のあふれをおさえます。</td></tr>
+<tr><td><b>一国一城令・参勤交代</b></td><td class="cost">支配力60〜・行動25・金400</td><td>大名の力をそぎ、天下の支配を固めます。</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 6 -->
+<section class="section" id="march"><div class="section-head"><small>06 / MARCH</small><h2>出陣と行軍</h2></div>
+<ol class="steps">
+<li><b>出陣する城と相手の城を選ぶ。</b>軍事の「出陣・遠征」、または敵の国を選んで「この城へ攻め込む」。</li>
+<li><b>武将と兵を選ぶ。</b>「⚔ 主力3名」「🛡 城代残し総出陣」で手早く選べます。鉄砲・軍馬は蔵から配ります（戦が終わると、なくした分をのぞいて蔵に戻ります）。</li>
+<li><b>道を選ぶ。</b>「🟢 平地進軍」はふつうの道、「🟡 間道進軍」はわき道です。「休み休み進む（兵糧+15%）」だと、つかれがたまりにくくなります。</li>
+<li><b>地図の上を進む。</b>時間を動かすと、軍勢が街道を1日ずつ進みます。途中で敵とぶつかると「街道会敵戦」になります。</li>
+<li><b>着陣する。</b>城に着くと着陣の小窓が出て、攻め方を選べます。</li>
+</ol>
+<h3>陣触れ（兵が集まるまで）</h3>
+<p>兵が1500人以上の出陣では、まず城の外で<b>陣触れ</b>をして、村々から兵を集めます。集まるまでの日数は次のとおりです。</p>
+<div class="tablewrap"><table><thead><tr><th>場合</th><th>集まるまで</th></tr></thead><tbody>
+<tr><td><b>春・秋</b>（田畑がいそがしい季節）</td><td>3日</td></tr>
+<tr><td><b>夏・冬</b></td><td>2日</td></tr>
+<tr><td><b>武将4人以上の総出陣</b></td><td>さらに+1日（いちばん長くて4日）</td></tr>
+</tbody></table></div>
+<ul>
+<li>初日は予定の半分ほど。日がたつにつれて集まり、そろうと<b>士気+5</b>で自動で進軍を始めます。</li>
+<li><b>集まっている途中で敵とぶつかると、そのときにそろっている兵だけで戦います。</b>まだ来ていない兵は城の留守居に戻ります（消えません）。</li>
+<li>地図の上の自軍の陣を押すと「強行発進」（そろった分だけで出る）や「陣触れ中止」（兵を城へ戻し、兵糧も返る）ができます。</li>
+<li>急ぐときは出陣画面の「即応出撃」。陣触れなしで0日で出られますが、常備兵の7割・3部隊までになります。</li>
+</ul>
+<h3>着陣したときの選び方</h3>
+<div class="tablewrap"><table><thead><tr><th>選び方</th><th>どうなるか</th></tr></thead><tbody>
+<tr><td><b>⚔ 戦場へズームして自分で指揮</b></td><td>そのまま合戦の画面へ。<a href="#battle">07へ</a></td></tr>
+<tr><td><b>⛺ 城下で陣を構えて休む</b></td><td>兵糧を使って、つかれをとってから戦います。</td></tr>
+<tr><td><b>⚡ マップ上で攻城交戦</b></td><td>地図のまま、日数がたつと決着します。</td></tr>
+<tr><td><b>🏯 包囲・兵糧攻めに切り替える</b></td><td>力ずくで攻めず、城を囲んで兵糧切れを待ちます。城を無傷で取れます。</td></tr>
+<tr><td><b>🚩 城下で待機し、別の城から第2陣を出す</b></td><td>もうひとつの軍勢を呼び、2方向から挟み撃ちにします（挟撃）。</td></tr>
+<tr><td><b>💥 国崩しで砲撃</b></td><td>大砲を持っていると出ます（金300）。城防と守備兵を減らします。城ごとに1季1回。</td></tr>
+<tr><td><b>⚓ 鉄甲船で海から砲撃</b></td><td>海ぞいの城で、鉄甲船を持っていると出ます（無料）。城ごとに1季1回。</td></tr>
+<tr><td><b>↩ 攻めずに退却</b></td><td>引き返します。</td></tr>
+</tbody></table></div>
+<h3>行軍の駆け引き</h3>
+<div class="grid">
+<div class="box"><h4>迎撃・途中奇襲</h4><p>忍びや物見で敵の行列を見つけたら、地図の上の敵の行列（または上の警報）を押すと、峠や森や川べりで待ち伏せできます。細長い行列は横から突かれると弱いものです。</p></div>
+<div class="box"><h4>つかれと兵糧</h4><p>けわしい山道や冬の雪道を急ぐと、合戦が始まったときの士気の上限が下がります。上杉家は雪の行軍でつかれにくい家風です。</p></div>
+<div class="box"><h4>後詰（援軍）</h4><p>城を囲んでいると、敵の援軍がやってくることがあります。迎え撃つか、囲みを解くか選べます。</p></div>
+<div class="box"><h4>着到（前線に集める）</h4><p>連合陣触れで、ほかの城や同盟国の兵を前線の城の外に集めてから攻められます。浪人衆を「客将」として呼び、いっしょに戦ってもらうこともできます。</p></div>
+<div class="box"><h4>行軍中の部隊に指示</h4><p>進んでいる部隊・囲んでいる陣は、地図や上のチップから押して、行き先の変更、迎撃、力攻めへの切り替え、撤退ができます。</p></div>
+</div>
+</section>
+
+<!-- 7 -->
+<section class="section" id="battle"><div class="section-head"><small>07 / BATTLE</small><h2>合戦の采配</h2></div>
+<figure class="photo"><img src="sengoku-images/battle.webp" width="1280" height="720" loading="lazy" decoding="async" alt="合戦の画面。マス目の上で部隊を動かす"><figcaption>合戦の画面。1刻（約4時間）ごとに部隊を動かします。</figcaption></figure>
+<h3>3つの采配のしかた</h3>
+<div class="grid3 grid">
+<div class="box"><h4>✋ 直轄</h4><p>すべての部隊を自分で動かします。</p></div>
+<div class="box"><h4>🪭 軍配（おすすめ）</h4><p>大将の部隊だけ自分で動かし、ほかは自動で戦います。</p></div>
+<div class="box"><h4>⚡ おまかせ</h4><p>軍師にまかせて、すぐに結果を出します。<b>2回押すと決着</b>します（1回目は「もう一度押すと決着」と光ります）。</p></div>
+</div>
+<h3>勝ち方</h3>
+<ul>
+<li><b>敵の総大将を崩す</b>か、<b>城攻めなら本丸を落とす</b>と勝ちです。</li>
+<li>1刻＝約4時間、6刻で1日。刻には上限があります。</li>
+<li>2つ以上の部隊で敵をはさむ「挟撃」は、守りをくずして士気を大きく下げます。</li>
+<li>近くの支城の兵や、戦場の外を進んでいた味方・敵が、途中から援軍として加わることがあります。</li>
+</ul>
+<h3>合戦の命令</h3>
+<div class="tablewrap"><table><thead><tr><th>命令</th><th>なにをするか</th></tr></thead><tbody>
+<tr><td><b>移動</b></td><td>青いマスへ動きます。動いた直後なら「↩ 移動戻し」（右クリック・<kbd>Esc</kbd>）でやり直せます。</td></tr>
+<tr><td><b>攻撃</b></td><td>届く敵の部隊や城門をいちばん良い方法で攻めます。</td></tr>
+<tr><td><b>突撃</b></td><td>騎馬隊でとなりの敵へ突っこみます。平地だと強く、士気も大きく下げます。</td></tr>
+<tr><td><b>斉射</b></td><td>鉄砲・弓で撃ちます。撃ち返されません。</td></tr>
+<tr><td><b>待機</b></td><td>この刻はその場で待ちます。</td></tr>
+<tr><td><b>索敵</b></td><td>まわり5マスを見通し、かくれている伏兵を見破ります。</td></tr>
+<tr><td><b>伏兵</b></td><td>森・急な坂・沼にひそみ、次の一撃を奇襲にします。</td></tr>
+<tr><td><b>一喝</b></td><td>まわり3マスの味方の士気を上げ、混乱や足止めを解きます。</td></tr>
+<tr><td><b>混乱</b></td><td>知略で敵を混乱させ、2刻のあいだ動きと反撃を止めます（策を1つ使う）。</td></tr>
+<tr><td><b>焼討</b></td><td>火で敵の部隊とまわり、城門を焼きます（策を1つ使う、雨だと弱い）。</td></tr>
+<tr><td><b>水攻め</b></td><td>水辺・川べりの敵を水で1刻足止めします（策を1つ使う）。</td></tr>
+<tr><td><b>夜襲</b></td><td>夜に敵を急に襲い、動揺や混乱をねらいます（策を1つ使う）。</td></tr>
+<tr><td><b>寝返り</b></td><td>前もって「調略」で内応の約束をした敵将を、戦場で味方にします。</td></tr>
+<tr><td><b>刻を終了</b></td><td>この刻を終えて次へ。</td></tr>
+<tr><td><b>退却</b></td><td>戦場から引き上げます。</td></tr>
+</tbody></table></div>
+<h3>城攻めの定石</h3>
+<ol>
+<li>鉄砲や弓で城門・隅櫓を撃つと「🎯狭間制圧」。2刻のあいだ、城からの射撃と門の上からの反撃が止まります（門そのものは削れません）。</li>
+<li>そのすきに足軽の近接攻撃や焼討で門を割ります。門の裏に守りの兵がいると、割れにくく反撃もあります。</li>
+<li>隅櫓を壊すほど、毎刻の城からの射撃が弱くなります。</li>
+<li>国崩し（大砲）だけは遠くから門を削れます。</li>
+<li>壊した門や櫓のぶん、戦のあと城防が下がります。退いても残るので、何度かに分けて攻めるのも手です。無傷で取りたいなら兵糧攻めや調略を。</li>
+</ol>
+<div class="tip"><b>操作のコツ：</b><kbd>Tab</kbd> でまだ動いていない部隊へ順に切り替え。<kbd>＋</kbd><kbd>－</kbd> やホイールで戦場を拡大・縮小、「中央」でカメラを戻せます。スマホでは味方を中心に始まり、「中央」で全体を見られます。</div>
+</section>
+
+<!-- 8 -->
+<section class="section" id="defense"><div class="section-head"><small>08 / DEFENSE</small><h2>籠城と防衛</h2></div>
+<p>敵が自分の城に迫ると「敵軍襲来・籠城迎撃評定」が開きます。敵の兵数、先鋒の武将、自分の守備兵と城防が出るので、見くらべて決めます。</p>
+<div class="tablewrap"><table><thead><tr><th>選び方</th><th>どうなるか</th></tr></thead><tbody>
+<tr><td><b>籠城</b></td><td>城の守り・城門・矢倉に守られて戦います。<b>20刻守りぬく</b>か、<b>敵の大将を倒せば</b>勝ち。</td></tr>
+<tr><td><b>城を出て決戦（打って出る）</b></td><td>城の外で野戦をします。</td></tr>
+<tr><td><b>行列を奇襲</b></td><td>敵が細長い行列で来るときだけ。城を出て待ち伏せ、総大将を討てば大勝利。しくじっても、残った兵でもう一度籠城できます。桶狭間のような史実の好機では「史実の絶好機！」と出ます。</td></tr>
+</tbody></table></div>
+<p>城を守って勝つと、その敵はしばらく同じ国へ攻めてこなくなります。三河武士（徳川家）・能登畠山家・伊東家・真田家などは籠城に強い家風です。</p>
+</section>
+
+<!-- 9 -->
+<section class="section" id="officers"><div class="section-head"><small>09 / OFFICERS</small><h2>武将と家臣</h2></div>
+<h3>能力の見方</h3>
+<div class="tablewrap"><table><thead><tr><th>表示</th><th>意味</th><th>よく効く場面</th></tr></thead><tbody>
+<tr><td><b>政</b>（政治）</td><td>国を治める力</td><td>内政の命令</td></tr>
+<tr><td><b>武</b>（武勇）</td><td>戦う力</td><td>軍事の命令・合戦</td></tr>
+<tr><td><b>智</b>（知略）</td><td>かしこさ</td><td>合戦の策（混乱・焼討など）、調略</td></tr>
+<tr><td><b>魅</b>（魅力）</td><td>人をひきつける力</td><td>人事・外交</td></tr>
+<tr><td><b>計</b></td><td>四つの能力の合計</td><td>大まかな強さの目安</td></tr>
+<tr><td><b>忠</b>（忠誠）</td><td>主君への忠誠</td><td>低いと寝返りや独立の心配</td></tr>
+<tr><td><b>兵</b>・<b>特技</b></td><td>率いる兵の数／その武将だけの技</td><td><a href="#skills">特技の一覧へ</a></td></tr>
+</tbody></table></div>
+<p>命令を押すと、その命令に向く能力の高い順に武将が並ぶので、上から選べば大丈夫です。「📋 一覧表」で、城の武将・家の全武将・諸国の武将を大きな表で並べ替えて見られます。</p>
+<h3>忠誠と野心</h3>
+<ul>
+<li>忠誠が低く野心が高い武将は、寝返ったり独立したりします。褒美・加増、茶器、知行で忠誠を保ちましょう。</li>
+<li>捕らえた敵将は、登用・解放・処断を選べます。敵の大名を捕らえると「捕縛談判」で、停戦を呑ませて解放するなどもできます。</li>
+<li>家臣の数が多いほど冬の俸禄（給料）もかかります。</li>
+<li>城主の忠誠が低いと、城ごと<b>独立の旗揚げ</b>をすることがあります。</li>
+</ul>
+</section>
+
+<!-- 10 -->
+<section class="section" id="diplomacy"><div class="section-head"><small>10 / DIPLOMACY</small><h2>同盟・臣従・軍役</h2></div>
+<div class="tablewrap"><table><thead><tr><th>手</th><th>なにが起きるか</th></tr></thead><tbody>
+<tr><td><b>親善</b></td><td>贈り物で仲（友好）を上げます。</td></tr>
+<tr><td><b>同盟</b></td><td>決まった季節のあいだ、たがいに攻めません。延長（+8季）もできます。</td></tr>
+<tr><td><b>婚姻</b></td><td>同盟を婚姻でかためます。</td></tr>
+<tr><td><b>共同出兵要請</b>（行動15・金300）</td><td>同盟国にいっしょに攻めてもらいます。</td></tr>
+<tr><td><b>防衛援軍の約定</b></td><td>攻められたとき助けに来てもらいます。</td></tr>
+<tr><td><b>同盟破棄</b></td><td>同盟をやめます。評判に注意。</td></tr>
+<tr><td><b>降伏勧告</b></td><td>国力が4.5倍ほど離れた、となりの1〜2か国の小さな大名を、戦わずに取りこみます。</td></tr>
+<tr><td><b>臣従勧告</b></td><td>公儀（政権）を開いたあと、大きな大名を家来（臣従）にします。<a href="#kogi">11へ</a></td></tr>
+<tr><td><b>⚔ 軍役を命じる</b></td><td>臣従している家に兵を出させ、自分の戦に使います。</td></tr>
+</tbody></table></div>
+<div class="note"><b>AIの大名も手ごわい：</b>コンピュータの大名も、挟み撃ち、調略、臣従を使って広がります。大きな家ほど一度にたくさん出陣してきます。</div>
+<p>自分が他家に臣従しているあいだ、主君にそむくと謀反あつかいになります（自分の国の中に残った他家の城を攻めるのは大丈夫です）。</p>
+</section>
+
+<!-- 11 -->
+<section class="section" id="kogi"><div class="section-head"><small>11 / UNIFICATION</small><h2>天下の公儀と統一</h2></div>
+<h3>天下統一の条件</h3>
+<div class="grid3 grid">
+<div class="box"><h4>① 支配力95以上</h4><p>公儀（政権）の全国支配力。朝廷の評定ボタンに指を乗せると見られます。</p></div>
+<div class="box"><h4>② 全国の75%以上</h4><p>直轄の国と臣従している家の国を合わせて、117か国の75%以上。</p></div>
+<div class="box"><h4>③ 大きな家がみな従う</h4><p>5か国以上の大名が残っていたら、臣従させるか滅ぼします。</p></div>
+</div>
+<p>天下統一のあとも「体制維持モードで続ける」で遊びつづけられます。</p>
+<h3>負けになるとき・あぶないとき</h3>
+<ul>
+<li><b>自分の城がひとつもなくなると「家名断絶」</b>で、その家の物語はおしまいです。保存した記録から再開できます。</li>
+<li><b>一揆：</b>民忠が低いまま検地を強行したり、寺社の多い国で寺社領を取り上げると、一揆が起きることがあります。</li>
+<li><b>包囲網：</b>急に大きくなると、まわりの大名が手を組んで攻めてきます。</li>
+<li><b>謀反・独立：</b>忠誠の低い城主や、臣従させた家がそむくことがあります。</li>
+</ul>
+<h3>政権と不和</h3>
+<ul>
+<li>京と畿内を押さえて政権を開くと、臣従勧告や停戦の命令が出せます。</li>
+<li>外征や処断で「不和」がたまると家臣団が割れ、東西に分かれる関ヶ原の引き金になります。</li>
+<li>関ヶ原のあとは「豊臣の公儀」と「徳川の実権」が並び立ち、大坂の陣へ。</li>
+<li>江戸幕府の世に改易（取りつぶし）を重ねすぎると浪人があふれ、島原の乱や慶安の変（浪人の一揆）を招きます。</li>
+</ul>
+<div class="tip"><b>天下統一への近道：</b>兵站輸送で内側の兵を前線に集める／「残る強敵」の家を先に攻める／体制刷新で政権のつかれを0にする／臣従勧告と軍役で臣従した家を使う。</div>
+</section>
+
+<!-- 12 -->
+<section class="section" id="scenarios"><div class="section-head"><small>12 / SCENARIOS</small><h2>7つの時代</h2></div>
+<div class="tablewrap"><table><thead><tr><th>時代</th><th>あらすじ</th><th>こんな人に</th></tr></thead><tbody>
+<tr><td><b>1560年</b><br>桶狭間と群雄割拠</td><td>甲相駿三国同盟、三河の松平は今川に従う。若武者は史実の元服年に次々と仕官。</td><td>はじめての方。小さな家から天下へ。</td></tr>
+<tr><td><b>1570年</b><br>信長上洛と包囲網</td><td>岐阜城の織田・徳川同盟と、浅井・朝倉・三好・本願寺の包囲網がぶつかる。</td><td>包囲網を破る緊張感を味わいたい方。</td></tr>
+<tr><td><b>1582年</b><br>夢幻の如く</td><td>本能寺前夜。織田の五つの方面軍と毛利・上杉・北条・長宗我部・島津・伊達が競う。</td><td>本能寺の変と、その後を遊びたい方。</td></tr>
+<tr><td><b>1585年</b><br>太閤誕生</td><td>関白となった羽柴秀吉の天下に、徳川・北条・島津・伊達はどう向き合うか。</td><td>臣従か征伐かの駆け引きを楽しみたい方。</td></tr>
+<tr><td><b>1600年</b><br>関ヶ原前夜</td><td>太閤亡きあと、大坂の家康と会津の上杉・佐和山の三成がにらみ合う。</td><td>関ヶ原を東軍・西軍で戦いたい方。</td></tr>
+<tr><td><b>1614年</b><br>大坂の陣</td><td>江戸幕府と大坂の豊臣家、二つの公儀が並ぶ天下に方広寺の鐘が鳴る。真田幸村ら浪人衆が集まる。</td><td>大坂の陣をどちら側でも。</td></tr>
+<tr><td><b>特別編</b><br>群雄集結オールスター</td><td>時代を超えた881人が1560年に一斉に登場。羽柴・明智・真田・津軽も一国の大名として旗揚げ。</td><td>推しの武将を好きに率いたい方。</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 13 -->
+<section class="section" id="clans"><div class="section-head"><small>13 / CLANS</small><h2>大名家の一覧（時代別）</h2></div>
+<p>時代を押すと、その時代に選べる大名家が開きます。「国数」はその家で始めたときの国の数です。</p>
+<details class="scen" open><summary><span class="scen-y">1560</span>1560年 永禄三年・桶狭間と群雄割拠<small>34家</small></summary>
+<p class="scen-note">桶狭間の年。小さな織田家から始める王道の国盗り。どの家でも始めやすい時代です。</p>
+<div class="tablewrap"><table><thead><tr><th>大名家</th><th>当主</th><th>国数</th><th>おもな領地</th><th>家風</th></tr></thead><tbody>
+<tr><td><b>織田家</b></td><td>織田信長</td><td class='num'>2</td><td>下尾張・清洲、上尾張・犬山</td><td>楽市楽座・鉄砲量産</td></tr><tr><td><b>今川家</b></td><td>今川義元</td><td class='num'>4</td><td>駿河、東遠江、西遠江・井伊谷…</td><td>海道一の公家文化</td></tr><tr><td><b>松平家(今川傘下)</b></td><td>松平元康</td><td class='num'>1</td><td>西三河・岡崎</td><td>三河武士の結束</td></tr><tr><td><b>斎藤家</b></td><td>斎藤義龍</td><td class='num'>2</td><td>西美濃・稲葉山、東美濃</td><td>美濃国盗り・堅城術</td></tr><tr><td><b>武田家</b></td><td>武田信玄</td><td class='num'>5</td><td>甲斐、北信濃・川中島、東信濃・佐久…</td><td>甲州法度・赤備騎馬</td></tr><tr><td><b>長尾家</b></td><td>長尾景虎</td><td class='num'>4</td><td>西上野・箕輪、上越・春日山、中越・長岡…</td><td>毘沙門天・義の軍勢</td></tr><tr><td><b>北条家</b></td><td>北条氏康</td><td class='num'>7</td><td>東上野・新田、古河・関宿、下総・佐倉…</td><td>四公六民・禄寿応穏</td></tr><tr><td><b>伊達家</b></td><td>伊達晴宗</td><td class='num'>3</td><td>宮城・国分、伊達・信夫、置賜・米沢</td><td>奥州王・騎馬鉄砲</td></tr><tr><td><b>最上家</b></td><td>最上義光</td><td class='num'>1</td><td>村山・最上</td><td>出羽の調略・紅花商</td></tr><tr><td><b>南部家</b></td><td>南部晴政</td><td class='num'>2</td><td>津軽、糠部・三戸</td><td>奥州名馬・糠部牧</td></tr><tr><td><b>蘆名家</b></td><td>蘆名盛氏</td><td class='num'>1</td><td>会津</td><td>会津黒川の名門</td></tr><tr><td><b>佐竹家</b></td><td>佐竹義昭</td><td class='num'>1</td><td>北常陸・太田</td><td>坂東太郎・鬼佐竹</td></tr><tr><td><b>朝倉家</b></td><td>朝倉義景</td><td class='num'>2</td><td>越前・一乗谷、敦賀</td><td>一乗谷の文治栄華</td></tr><tr><td><b>浅井家</b></td><td>浅井賢政</td><td class='num'>1</td><td>北近江</td><td>湖北の義勇結束</td></tr><tr><td><b>六角家</b></td><td>六角義賢</td><td class='num'>1</td><td>南近江</td><td>近江守護・観音寺楽市</td></tr><tr><td><b>三好家</b></td><td>三好長慶</td><td class='num'>7</td><td>山城・京洛、大和、摂津…</td><td>畿内覇権・堺豪商連携</td></tr><tr><td><b>尼子家</b></td><td>尼子晴久</td><td class='num'>4</td><td>美作、伯耆、東出雲・月山富田…</td><td>山陰の麒麟児・新宮党</td></tr><tr><td><b>毛利家</b></td><td>毛利元就</td><td class='num'>7</td><td>備中、備後、東石見・銀山…</td><td>百万一心・瀬戸内水軍</td></tr><tr><td><b>長宗我部家</b></td><td>長宗我部国親</td><td class='num'>1</td><td>中土佐・岡豊</td><td>一領具足</td></tr><tr><td><b>大友家</b></td><td>大友義鎮</td><td class='num'>5</td><td>豊前、筑前、筑後…</td><td>南蛮貿易・国崩し</td></tr><tr><td><b>龍造寺家</b></td><td>龍造寺隆信</td><td class='num'>1</td><td>東肥前・佐嘉</td><td>五州二島の剛腕</td></tr><tr><td><b>島津家</b></td><td>島津貴久</td><td class='num'>2</td><td>北薩摩・出水、南薩摩・鹿児島</td><td>薩摩隼人・捨て奸</td></tr><tr><td><b>伊東家</b></td><td>伊東義祐</td><td class='num'>2</td><td>中日向・佐土原、南日向・飫肥</td><td>日向四十八城</td></tr><tr><td><b>里見家</b></td><td>里見義堯</td><td class='num'>2</td><td>上総、安房</td><td>房総水軍</td></tr><tr><td><b>北畠家</b></td><td>北畠具教</td><td class='num'>1</td><td>南伊勢・北畠</td><td>伊勢国司の権威</td></tr><tr><td><b>浦上家</b></td><td>浦上宗景</td><td class='num'>1</td><td>備前</td><td>備前の謀将</td></tr><tr><td><b>河野家</b></td><td>河野通宣</td><td class='num'>1</td><td>中伊予・湯築</td><td>伊予水軍衆</td></tr><tr><td><b>本願寺（一向一揆）</b></td><td>本願寺顕如</td><td class='num'>2</td><td>北加賀・金沢、南加賀・小松</td><td>一向一揆・門徒の結束</td></tr><tr><td><b>能登畠山家</b></td><td>畠山義綱</td><td class='num'>1</td><td>能登</td><td>七尾城・能登守護</td></tr><tr><td><b>山名家</b></td><td>山名祐豊</td><td class='num'>1</td><td>但馬</td><td>六分一殿・生野銀山</td></tr><tr><td><b>土佐一条家</b></td><td>一条兼定</td><td class='num'>1</td><td>西土佐・幡多</td><td>土佐の御所</td></tr><tr><td><b>相良家</b></td><td>相良義陽</td><td class='num'>1</td><td>南肥後・球磨</td><td>相良法度・球磨の守り</td></tr><tr><td><b>有馬家</b></td><td>有馬晴純</td><td class='num'>1</td><td>南肥前・島原</td><td>南蛮貿易・キリシタン</td></tr><tr><td><b>安東家</b></td><td>安東愛季</td><td class='num'>2</td><td>北秋田・檜山、湊・由利</td><td>日之本将軍・北の湊</td></tr>
+</tbody></table></div></details>
+<details class="scen"><summary><span class="scen-y">1570</span>1570年 元亀元年・信長上洛と包囲網<small>30家</small></summary>
+<p class="scen-note">織田家は岐阜から上洛ずみ。浅井・朝倉・三好・本願寺の包囲網との戦いから始まります。</p>
+<div class="tablewrap"><table><thead><tr><th>大名家</th><th>当主</th><th>国数</th><th>おもな領地</th><th>家風</th></tr></thead><tbody>
+<tr><td><b>織田家</b></td><td>織田信長</td><td class='num'>8</td><td>下尾張・清洲、上尾張・犬山、西美濃・稲葉山…</td><td>楽市楽座・鉄砲量産</td></tr><tr><td><b>徳川家</b></td><td>徳川家康</td><td class='num'>4</td><td>東遠江、西遠江・井伊谷、東三河…</td><td>三河武士の結束</td></tr><tr><td><b>武田家</b></td><td>武田信玄</td><td class='num'>7</td><td>西上野・箕輪、甲斐、北信濃・川中島…</td><td>甲州法度・赤備騎馬</td></tr><tr><td><b>上杉家</b></td><td>上杉謙信</td><td class='num'>3</td><td>上越・春日山、中越・長岡、下越・揚北</td><td>毘沙門天・義の軍勢</td></tr><tr><td><b>北条家</b></td><td>北条氏康</td><td class='num'>7</td><td>東上野・新田、古河・関宿、下総・佐倉…</td><td>四公六民・禄寿応穏</td></tr><tr><td><b>伊達家</b></td><td>伊達輝宗</td><td class='num'>3</td><td>宮城・国分、伊達・信夫、置賜・米沢</td><td>奥州王・騎馬鉄砲</td></tr><tr><td><b>最上家</b></td><td>最上義光</td><td class='num'>1</td><td>村山・最上</td><td>出羽の調略・紅花商</td></tr><tr><td><b>南部家</b></td><td>南部晴政</td><td class='num'>2</td><td>津軽、糠部・三戸</td><td>奥州名馬・糠部牧</td></tr><tr><td><b>蘆名家</b></td><td>蘆名盛氏</td><td class='num'>1</td><td>会津</td><td>会津黒川の名門</td></tr><tr><td><b>佐竹家</b></td><td>佐竹義重</td><td class='num'>1</td><td>北常陸・太田</td><td>坂東太郎・鬼佐竹</td></tr><tr><td><b>朝倉家</b></td><td>朝倉義景</td><td class='num'>2</td><td>越前・一乗谷、敦賀</td><td>一乗谷の文治栄華</td></tr><tr><td><b>浅井家</b></td><td>浅井長政</td><td class='num'>1</td><td>北近江</td><td>湖北の義勇結束</td></tr><tr><td><b>三好家</b></td><td>三好長逸</td><td class='num'>5</td><td>摂津、河内・和泉、淡路…</td><td>畿内覇権・堺豪商連携</td></tr><tr><td><b>尼子家</b></td><td>尼子勝久</td><td class='num'>5</td><td>美作、因幡、伯耆…</td><td>山陰の麒麟児・新宮党</td></tr><tr><td><b>毛利家</b></td><td>毛利元就</td><td class='num'>11</td><td>美作、備中、備後…</td><td>百万一心・瀬戸内水軍</td></tr><tr><td><b>長宗我部家</b></td><td>長宗我部元親</td><td class='num'>2</td><td>東土佐・安芸、中土佐・岡豊</td><td>一領具足</td></tr><tr><td><b>大友家</b></td><td>大友宗麟</td><td class='num'>5</td><td>豊前、筑前、筑後…</td><td>南蛮貿易・国崩し</td></tr><tr><td><b>龍造寺家</b></td><td>龍造寺隆信</td><td class='num'>1</td><td>東肥前・佐嘉</td><td>五州二島の剛腕</td></tr><tr><td><b>島津家</b></td><td>島津義久</td><td class='num'>2</td><td>北薩摩・出水、南薩摩・鹿児島</td><td>薩摩隼人・捨て奸</td></tr><tr><td><b>伊東家</b></td><td>伊東義祐</td><td class='num'>2</td><td>中日向・佐土原、南日向・飫肥</td><td>日向四十八城</td></tr><tr><td><b>里見家</b></td><td>里見義弘</td><td class='num'>2</td><td>上総、安房</td><td>房総水軍</td></tr><tr><td><b>浦上家</b></td><td>浦上宗景</td><td class='num'>1</td><td>備前</td><td>備前の謀将</td></tr><tr><td><b>河野家</b></td><td>河野通宣</td><td class='num'>1</td><td>中伊予・湯築</td><td>伊予水軍衆</td></tr><tr><td><b>本願寺（一向一揆）</b></td><td>本願寺顕如</td><td class='num'>2</td><td>北加賀・金沢、南加賀・小松</td><td>一向一揆・門徒の結束</td></tr><tr><td><b>能登畠山家</b></td><td>畠山義慶</td><td class='num'>1</td><td>能登</td><td>七尾城・能登守護</td></tr><tr><td><b>山名家</b></td><td>山名祐豊</td><td class='num'>1</td><td>但馬</td><td>六分一殿・生野銀山</td></tr><tr><td><b>土佐一条家</b></td><td>一条兼定</td><td class='num'>1</td><td>西土佐・幡多</td><td>土佐の御所</td></tr><tr><td><b>相良家</b></td><td>相良義陽</td><td class='num'>1</td><td>南肥後・球磨</td><td>相良法度・球磨の守り</td></tr><tr><td><b>有馬家</b></td><td>有馬義貞</td><td class='num'>1</td><td>南肥前・島原</td><td>南蛮貿易・キリシタン</td></tr><tr><td><b>安東家</b></td><td>安東愛季</td><td class='num'>2</td><td>北秋田・檜山、湊・由利</td><td>日之本将軍・北の湊</td></tr>
+</tbody></table></div></details>
+<details class="scen"><summary><span class="scen-y">1582</span>1582年 天正十年・夢幻の如く<small>20家</small></summary>
+<p class="scen-note">本能寺の変の直前。織田家は33か国の巨大勢力。本能寺のあと羽柴家へ移って遊ぶこともできます。</p>
+<div class="tablewrap"><table><thead><tr><th>大名家</th><th>当主</th><th>国数</th><th>おもな領地</th><th>家風</th></tr></thead><tbody>
+<tr><td><b>織田家</b></td><td>織田信長</td><td class='num'>33</td><td>西上野・箕輪、西越中・富山、能登…</td><td>楽市楽座・鉄砲量産</td></tr><tr><td><b>徳川家</b></td><td>徳川家康</td><td class='num'>5</td><td>駿河、東遠江、西遠江・井伊谷…</td><td>三河武士の結束</td></tr><tr><td><b>上杉家</b></td><td>上杉景勝</td><td class='num'>5</td><td>上越・春日山、中越・長岡、下越・揚北…</td><td>毘沙門天・義の軍勢</td></tr><tr><td><b>北条家</b></td><td>北条氏政</td><td class='num'>8</td><td>唐沢山・小山、東上野・新田、古河・関宿…</td><td>四公六民・禄寿応穏</td></tr><tr><td><b>伊達家</b></td><td>伊達政宗</td><td class='num'>3</td><td>宮城・国分、伊達・信夫、置賜・米沢</td><td>奥州王・騎馬鉄砲</td></tr><tr><td><b>最上家</b></td><td>最上義光</td><td class='num'>1</td><td>村山・最上</td><td>出羽の調略・紅花商</td></tr><tr><td><b>南部家</b></td><td>南部信直</td><td class='num'>1</td><td>糠部・三戸</td><td>奥州名馬・糠部牧</td></tr><tr><td><b>蘆名家</b></td><td>蘆名盛隆</td><td class='num'>1</td><td>会津</td><td>会津黒川の名門</td></tr><tr><td><b>佐竹家</b></td><td>佐竹義重</td><td class='num'>3</td><td>北常陸・太田、中常陸・水戸、南常陸・小田</td><td>坂東太郎・鬼佐竹</td></tr><tr><td><b>毛利家</b></td><td>毛利輝元</td><td class='num'>10</td><td>備中、備後、伯耆…</td><td>百万一心・瀬戸内水軍</td></tr><tr><td><b>長宗我部家</b></td><td>長宗我部元親</td><td class='num'>5</td><td>阿波、讃岐、東土佐・安芸…</td><td>一領具足</td></tr><tr><td><b>大友家</b></td><td>大友宗麟</td><td class='num'>3</td><td>豊前、北豊後・府内、南豊後・岡</td><td>南蛮貿易・国崩し</td></tr><tr><td><b>龍造寺家</b></td><td>龍造寺隆信</td><td class='num'>6</td><td>筑前、筑後、東肥前・佐嘉…</td><td>五州二島の剛腕</td></tr><tr><td><b>島津家</b></td><td>島津義久</td><td class='num'>7</td><td>南肥後・球磨、北日向・県、中日向・佐土原…</td><td>薩摩隼人・捨て奸</td></tr><tr><td><b>里見家</b></td><td>里見義頼</td><td class='num'>2</td><td>上総、安房</td><td>房総水軍</td></tr><tr><td><b>宇喜多家</b></td><td>宇喜多秀家</td><td class='num'>2</td><td>美作、備前</td><td>備前の謀将</td></tr><tr><td><b>河野家</b></td><td>河野通直</td><td class='num'>1</td><td>中伊予・湯築</td><td>伊予水軍衆</td></tr><tr><td><b>安東家</b></td><td>安東愛季</td><td class='num'>2</td><td>北秋田・檜山、湊・由利</td><td>日之本将軍・北の湊</td></tr><tr><td><b>真田家</b></td><td>真田昌幸</td><td class='num'>1</td><td>東信濃・佐久</td><td>表裏比興・六文銭</td></tr><tr><td><b>津軽家</b></td><td>津軽為信</td><td class='num'>1</td><td>津軽</td><td>津軽の独り立ち</td></tr>
+</tbody></table></div></details>
+<details class="scen"><summary><span class="scen-y">1585</span>1585年 天正十三年・太閤誕生<small>21家</small></summary>
+<p class="scen-note">羽柴秀吉が関白になる年。秀吉の天下に、臣従するか、戦うか。</p>
+<div class="tablewrap"><table><thead><tr><th>大名家</th><th>当主</th><th>国数</th><th>おもな領地</th><th>家風</th></tr></thead><tbody>
+<tr><td><b>羽柴家</b></td><td>羽柴秀吉</td><td class='num'>25</td><td>西越中・富山、能登、北加賀・金沢…</td><td>千成瓢箪・天下惣無事</td></tr><tr><td><b>徳川家</b></td><td>徳川家康</td><td class='num'>8</td><td>甲斐、中信濃・筑摩、南信濃・諏訪伊那…</td><td>三河武士の結束</td></tr><tr><td><b>北条家</b></td><td>北条氏政</td><td class='num'>9</td><td>唐沢山・小山、西上野・箕輪、東上野・新田…</td><td>四公六民・禄寿応穏</td></tr><tr><td><b>上杉家</b></td><td>上杉景勝</td><td class='num'>6</td><td>上越・春日山、中越・長岡、下越・揚北…</td><td>毘沙門天・義の軍勢</td></tr><tr><td><b>毛利家</b></td><td>毛利輝元</td><td class='num'>10</td><td>備中、備後、伯耆…</td><td>百万一心・瀬戸内水軍</td></tr><tr><td><b>宇喜多家</b></td><td>宇喜多秀家</td><td class='num'>2</td><td>美作、備前</td><td>備前の謀将</td></tr><tr><td><b>織田信雄家</b></td><td>織田信雄</td><td class='num'>4</td><td>下尾張・清洲、上尾張・犬山、北伊勢…</td><td>清洲後嗣・尾張楽市</td></tr><tr><td><b>長宗我部家</b></td><td>長宗我部元親</td><td class='num'>5</td><td>阿波、讃岐、東土佐・安芸…</td><td>一領具足</td></tr><tr><td><b>河野家</b></td><td>河野通直</td><td class='num'>1</td><td>中伊予・湯築</td><td>伊予水軍衆</td></tr><tr><td><b>大友家</b></td><td>大友宗麟</td><td class='num'>4</td><td>豊前、筑前、北豊後・府内…</td><td>南蛮貿易・国崩し</td></tr><tr><td><b>龍造寺家</b></td><td>龍造寺政家</td><td class='num'>3</td><td>筑後、東肥前・佐嘉、北肥前・松浦</td><td>五州二島の剛腕</td></tr><tr><td><b>島津家</b></td><td>島津義久</td><td class='num'>9</td><td>南肥前・島原、北肥後・隈本、南肥後・球磨…</td><td>薩摩隼人・捨て奸</td></tr><tr><td><b>伊達家</b></td><td>伊達政宗</td><td class='num'>3</td><td>宮城・国分、伊達・信夫、置賜・米沢</td><td>奥州王・騎馬鉄砲</td></tr><tr><td><b>最上家</b></td><td>最上義光</td><td class='num'>1</td><td>村山・最上</td><td>出羽の調略・紅花商</td></tr><tr><td><b>南部家</b></td><td>南部信直</td><td class='num'>1</td><td>糠部・三戸</td><td>奥州名馬・糠部牧</td></tr><tr><td><b>津軽家</b></td><td>津軽為信</td><td class='num'>1</td><td>津軽</td><td>津軽の独り立ち</td></tr><tr><td><b>安東家</b></td><td>安東愛季</td><td class='num'>2</td><td>北秋田・檜山、湊・由利</td><td>日之本将軍・北の湊</td></tr><tr><td><b>蘆名家</b></td><td>蘆名盛隆</td><td class='num'>1</td><td>会津</td><td>会津黒川の名門</td></tr><tr><td><b>佐竹家</b></td><td>佐竹義重</td><td class='num'>3</td><td>北常陸・太田、中常陸・水戸、南常陸・小田</td><td>坂東太郎・鬼佐竹</td></tr><tr><td><b>里見家</b></td><td>里見義頼</td><td class='num'>2</td><td>上総、安房</td><td>房総水軍</td></tr><tr><td><b>真田家</b></td><td>真田昌幸</td><td class='num'>1</td><td>東信濃・佐久</td><td>表裏比興・六文銭</td></tr>
+</tbody></table></div></details>
+<details class="scen"><summary><span class="scen-y">1600</span>1600年 慶長五年・関ヶ原前夜<small>26家</small></summary>
+<p class="scen-note">関ヶ原の前夜。豊臣家で西軍を率いるか、徳川家で東軍を率いるか。</p>
+<div class="tablewrap"><table><thead><tr><th>大名家</th><th>当主</th><th>国数</th><th>おもな領地</th><th>家風</th></tr></thead><tbody>
+<tr><td><b>豊臣家</b></td><td>豊臣秀頼</td><td class='num'>61</td><td>宇都宮、上越・春日山、中越・長岡…</td><td>千成瓢箪・天下惣無事</td></tr><tr><td><b>石田家</b></td><td>石田三成</td><td class='num'>1</td><td>北近江</td><td>奉行の算用・兵站</td></tr><tr><td><b>徳川家</b></td><td>徳川家康</td><td class='num'>10</td><td>唐沢山・小山、西上野・箕輪、東上野・新田…</td><td>三河武士の結束</td></tr><tr><td><b>上杉家</b></td><td>上杉景勝</td><td class='num'>7</td><td>伊達・信夫、置賜・米沢、仙道・二本松…</td><td>毘沙門天・義の軍勢</td></tr><tr><td><b>毛利家</b></td><td>毛利輝元</td><td class='num'>10</td><td>備中、備後、伯耆…</td><td>百万一心・瀬戸内水軍</td></tr><tr><td><b>宇喜多家</b></td><td>宇喜多秀家</td><td class='num'>2</td><td>美作、備前</td><td>備前の謀将</td></tr><tr><td><b>伊達家</b></td><td>伊達政宗</td><td class='num'>4</td><td>遠野・気仙、葛西・登米、大崎…</td><td>奥州王・騎馬鉄砲</td></tr><tr><td><b>最上家</b></td><td>最上義光</td><td class='num'>1</td><td>村山・最上</td><td>出羽の調略・紅花商</td></tr><tr><td><b>佐竹家</b></td><td>佐竹義宣</td><td class='num'>3</td><td>北常陸・太田、中常陸・水戸、南常陸・小田</td><td>坂東太郎・鬼佐竹</td></tr><tr><td><b>南部家</b></td><td>南部利直</td><td class='num'>2</td><td>糠部・三戸、斯波・和賀</td><td>奥州名馬・糠部牧</td></tr><tr><td><b>島津家</b></td><td>島津義久</td><td class='num'>4</td><td>中日向・佐土原、北薩摩・出水、南薩摩・鹿児島…</td><td>薩摩隼人・捨て奸</td></tr><tr><td><b>真田家</b></td><td>真田昌幸</td><td class='num'>1</td><td>東信濃・佐久</td><td>表裏比興・六文銭</td></tr><tr><td><b>長宗我部家</b></td><td>長宗我部盛親</td><td class='num'>3</td><td>東土佐・安芸、中土佐・岡豊、西土佐・幡多</td><td>一領具足</td></tr><tr><td><b>龍造寺家（鍋島）</b></td><td>鍋島直茂</td><td class='num'>1</td><td>東肥前・佐嘉</td><td>五州二島の剛腕</td></tr><tr><td><b>秋田家</b></td><td>秋田実季</td><td class='num'>2</td><td>北秋田・檜山、湊・由利</td><td>日之本将軍・北の湊</td></tr><tr><td><b>里見家</b></td><td>里見義康</td><td class='num'>1</td><td>安房</td><td>房総水軍</td></tr><tr><td><b>津軽家</b></td><td>津軽為信</td><td class='num'>1</td><td>津軽</td><td>津軽の独り立ち</td></tr><tr><td><b>黒田家</b></td><td>黒田長政</td><td class='num'>1</td><td>豊前</td><td>如水の軍略</td></tr><tr><td><b>前田家</b></td><td>前田利長</td><td class='num'>4</td><td>東越中・魚津、西越中・富山、能登…</td><td>加賀百万石</td></tr><tr><td><b>福島家</b></td><td>福島正則</td><td class='num'>2</td><td>下尾張・清洲、上尾張・犬山</td><td>賤ヶ岳の猛将</td></tr><tr><td><b>加藤家</b></td><td>加藤清正</td><td class='num'>2</td><td>北肥後・隈本、阿蘇</td><td>築城の名手・熊本城</td></tr><tr><td><b>細川家</b></td><td>細川忠興</td><td class='num'>1</td><td>丹後</td><td>文武両道・古今伝授</td></tr><tr><td><b>池田家</b></td><td>池田輝政</td><td class='num'>1</td><td>東三河</td><td>姫路の大城</td></tr><tr><td><b>浅野家</b></td><td>浅野幸長</td><td class='num'>1</td><td>甲斐</td><td>奉行の家・紀州</td></tr><tr><td><b>藤堂家</b></td><td>藤堂高虎</td><td class='num'>1</td><td>南伊予・宇和</td><td>築城と処世の名人</td></tr><tr><td><b>蜂須賀家</b></td><td>蜂須賀家政</td><td class='num'>1</td><td>阿波</td><td>阿波の藍と水軍</td></tr>
+</tbody></table></div></details>
+<details class="scen"><summary><span class="scen-y">1614</span>1614年 慶長十九年・大坂の陣<small>21家</small></summary>
+<p class="scen-note">大坂の陣。徳川家は93か国の天下人、豊臣家は2か国の籠城から。</p>
+<div class="tablewrap"><table><thead><tr><th>大名家</th><th>当主</th><th>国数</th><th>おもな領地</th><th>家風</th></tr></thead><tbody>
+<tr><td><b>豊臣家</b></td><td>豊臣秀頼</td><td class='num'>2</td><td>摂津、河内・和泉</td><td>千成瓢箪・天下惣無事</td></tr><tr><td><b>徳川家</b></td><td>徳川家康</td><td class='num'>93</td><td>仙道・二本松、白河・須賀川、会津…</td><td>三河武士の結束</td></tr><tr><td><b>伊達家</b></td><td>伊達政宗</td><td class='num'>4</td><td>遠野・気仙、葛西・登米、大崎…</td><td>奥州王・騎馬鉄砲</td></tr><tr><td><b>上杉家</b></td><td>上杉景勝</td><td class='num'>2</td><td>伊達・信夫、置賜・米沢</td><td>毘沙門天・義の軍勢</td></tr><tr><td><b>最上家</b></td><td>最上家親</td><td class='num'>2</td><td>庄内、村山・最上</td><td>出羽の調略・紅花商</td></tr><tr><td><b>佐竹家</b></td><td>佐竹義宣</td><td class='num'>3</td><td>北秋田・檜山、湊・由利、仙北・横手</td><td>坂東太郎・鬼佐竹</td></tr><tr><td><b>南部家</b></td><td>南部利直</td><td class='num'>2</td><td>糠部・三戸、斯波・和賀</td><td>奥州名馬・糠部牧</td></tr><tr><td><b>真田家</b></td><td>真田信之</td><td class='num'>1</td><td>東信濃・佐久</td><td>表裏比興・六文銭</td></tr><tr><td><b>毛利家</b></td><td>毛利秀就</td><td class='num'>2</td><td>周防、長門</td><td>百万一心・瀬戸内水軍</td></tr><tr><td><b>黒田家</b></td><td>黒田長政</td><td class='num'>1</td><td>筑前</td><td>如水の軍略</td></tr><tr><td><b>鍋島家</b></td><td>鍋島勝茂</td><td class='num'>1</td><td>東肥前・佐嘉</td><td>五州二島の剛腕</td></tr><tr><td><b>島津家</b></td><td>島津忠恒</td><td class='num'>3</td><td>北薩摩・出水、南薩摩・鹿児島、大隅</td><td>薩摩隼人・捨て奸</td></tr><tr><td><b>津軽家</b></td><td>津軽信枚</td><td class='num'>1</td><td>津軽</td><td>津軽の独り立ち</td></tr><tr><td><b>前田家</b></td><td>前田利常</td><td class='num'>5</td><td>東越中・魚津、西越中・富山、能登…</td><td>加賀百万石</td></tr><tr><td><b>福島家</b></td><td>福島正則</td><td class='num'>2</td><td>備後、安芸</td><td>賤ヶ岳の猛将</td></tr><tr><td><b>加藤家</b></td><td>加藤忠広</td><td class='num'>2</td><td>北肥後・隈本、阿蘇</td><td>築城の名手・熊本城</td></tr><tr><td><b>細川家</b></td><td>細川忠興</td><td class='num'>2</td><td>豊前、北豊後・府内</td><td>文武両道・古今伝授</td></tr><tr><td><b>池田家</b></td><td>池田利隆</td><td class='num'>3</td><td>東播磨・三木、西播磨・姫路、備前</td><td>姫路の大城</td></tr><tr><td><b>浅野家</b></td><td>浅野長晟</td><td class='num'>2</td><td>紀北・雑賀、紀南・熊野</td><td>奉行の家・紀州</td></tr><tr><td><b>藤堂家</b></td><td>藤堂高虎</td><td class='num'>2</td><td>南伊勢・北畠、伊賀惣国</td><td>築城と処世の名人</td></tr><tr><td><b>蜂須賀家</b></td><td>蜂須賀至鎮</td><td class='num'>1</td><td>阿波</td><td>阿波の藍と水軍</td></tr>
+</tbody></table></div></details>
+<details class="scen"><summary><span class="scen-y">特別編</span>1560年 群雄集結オールスター（特別編）<small>38家</small></summary>
+<p class="scen-note">時代を超えた881人が1560年に一斉に登場するお祭り版。羽柴・明智・真田・津軽も最初から大名です（寿命なし）。</p>
+<div class="tablewrap"><table><thead><tr><th>大名家</th><th>当主</th><th>国数</th><th>おもな領地</th><th>家風</th></tr></thead><tbody>
+<tr><td><b>織田家</b></td><td>織田信長</td><td class='num'>2</td><td>下尾張・清洲、上尾張・犬山</td><td>楽市楽座・鉄砲量産</td></tr><tr><td><b>今川家</b></td><td>今川義元</td><td class='num'>4</td><td>駿河、東遠江、西遠江・井伊谷…</td><td>海道一の公家文化</td></tr><tr><td><b>徳川家</b></td><td>徳川家康</td><td class='num'>1</td><td>西三河・岡崎</td><td>三河武士の結束</td></tr><tr><td><b>斎藤家</b></td><td>斎藤義龍</td><td class='num'>2</td><td>西美濃・稲葉山、東美濃</td><td>美濃国盗り・堅城術</td></tr><tr><td><b>武田家</b></td><td>武田信玄</td><td class='num'>4</td><td>甲斐、北信濃・川中島、中信濃・筑摩…</td><td>甲州法度・赤備騎馬</td></tr><tr><td><b>上杉家</b></td><td>上杉謙信</td><td class='num'>4</td><td>西上野・箕輪、上越・春日山、中越・長岡…</td><td>毘沙門天・義の軍勢</td></tr><tr><td><b>北条家</b></td><td>北条氏康</td><td class='num'>7</td><td>東上野・新田、古河・関宿、下総・佐倉…</td><td>四公六民・禄寿応穏</td></tr><tr><td><b>伊達家</b></td><td>伊達政宗</td><td class='num'>3</td><td>宮城・国分、伊達・信夫、置賜・米沢</td><td>奥州王・騎馬鉄砲</td></tr><tr><td><b>最上家</b></td><td>最上義光</td><td class='num'>1</td><td>村山・最上</td><td>出羽の調略・紅花商</td></tr><tr><td><b>南部家</b></td><td>南部晴政</td><td class='num'>2</td><td>糠部・三戸、斯波・和賀</td><td>奥州名馬・糠部牧</td></tr><tr><td><b>蘆名家</b></td><td>蘆名盛氏</td><td class='num'>1</td><td>会津</td><td>会津黒川の名門</td></tr><tr><td><b>佐竹家</b></td><td>佐竹義重</td><td class='num'>1</td><td>北常陸・太田</td><td>坂東太郎・鬼佐竹</td></tr><tr><td><b>朝倉家</b></td><td>朝倉義景</td><td class='num'>2</td><td>越前・一乗谷、敦賀</td><td>一乗谷の文治栄華</td></tr><tr><td><b>浅井家</b></td><td>浅井長政</td><td class='num'>1</td><td>北近江</td><td>湖北の義勇結束</td></tr><tr><td><b>六角家</b></td><td>六角義賢</td><td class='num'>1</td><td>南近江</td><td>近江守護・観音寺楽市</td></tr><tr><td><b>三好家</b></td><td>三好長慶</td><td class='num'>7</td><td>山城・京洛、大和、摂津…</td><td>畿内覇権・堺豪商連携</td></tr><tr><td><b>尼子家</b></td><td>尼子晴久</td><td class='num'>5</td><td>美作、因幡、伯耆…</td><td>山陰の麒麟児・新宮党</td></tr><tr><td><b>毛利家</b></td><td>毛利元就</td><td class='num'>7</td><td>備中、備後、東石見・銀山…</td><td>百万一心・瀬戸内水軍</td></tr><tr><td><b>長宗我部家</b></td><td>長宗我部元親</td><td class='num'>1</td><td>中土佐・岡豊</td><td>一領具足</td></tr><tr><td><b>大友家</b></td><td>大友宗麟</td><td class='num'>5</td><td>豊前、筑前、筑後…</td><td>南蛮貿易・国崩し</td></tr><tr><td><b>龍造寺家</b></td><td>龍造寺隆信</td><td class='num'>1</td><td>東肥前・佐嘉</td><td>五州二島の剛腕</td></tr><tr><td><b>島津家</b></td><td>島津義久</td><td class='num'>2</td><td>北薩摩・出水、南薩摩・鹿児島</td><td>薩摩隼人・捨て奸</td></tr><tr><td><b>伊東家</b></td><td>伊東義祐</td><td class='num'>2</td><td>中日向・佐土原、南日向・飫肥</td><td>日向四十八城</td></tr><tr><td><b>里見家</b></td><td>里見義堯</td><td class='num'>2</td><td>上総、安房</td><td>房総水軍</td></tr><tr><td><b>北畠家</b></td><td>北畠具教</td><td class='num'>1</td><td>南伊勢・北畠</td><td>伊勢国司の権威</td></tr><tr><td><b>浦上家</b></td><td>浦上宗景</td><td class='num'>1</td><td>備前</td><td>備前の謀将</td></tr><tr><td><b>河野家</b></td><td>河野通宣</td><td class='num'>1</td><td>中伊予・湯築</td><td>伊予水軍衆</td></tr><tr><td><b>本願寺（一向一揆）</b></td><td>本願寺顕如</td><td class='num'>2</td><td>北加賀・金沢、南加賀・小松</td><td>一向一揆・門徒の結束</td></tr><tr><td><b>能登畠山家</b></td><td>畠山義綱</td><td class='num'>1</td><td>能登</td><td>七尾城・能登守護</td></tr><tr><td><b>山名家</b></td><td>山名祐豊</td><td class='num'>1</td><td>但馬</td><td>六分一殿・生野銀山</td></tr><tr><td><b>土佐一条家</b></td><td>一条兼定</td><td class='num'>1</td><td>西土佐・幡多</td><td>土佐の御所</td></tr><tr><td><b>相良家</b></td><td>相良義陽</td><td class='num'>1</td><td>南肥後・球磨</td><td>相良法度・球磨の守り</td></tr><tr><td><b>有馬家</b></td><td>有馬晴純</td><td class='num'>1</td><td>南肥前・島原</td><td>南蛮貿易・キリシタン</td></tr><tr><td><b>安東家</b></td><td>安東愛季</td><td class='num'>2</td><td>北秋田・檜山、湊・由利</td><td>日之本将軍・北の湊</td></tr><tr><td><b>羽柴家</b></td><td>羽柴秀吉</td><td class='num'>2</td><td>東播磨・三木、西播磨・姫路</td><td>千成瓢箪・天下惣無事</td></tr><tr><td><b>明智家</b></td><td>明智光秀</td><td class='num'>2</td><td>丹波、丹後</td><td>桔梗の旗・知勇兼備</td></tr><tr><td><b>真田家</b></td><td>真田昌幸</td><td class='num'>1</td><td>東信濃・佐久</td><td>表裏比興・六文銭</td></tr><tr><td><b>津軽家</b></td><td>津軽為信</td><td class='num'>1</td><td>津軽</td><td>津軽の独り立ち</td></tr>
+</tbody></table></div></details>
+<div class="tip"><b>えらび方の目安：</b>国が多い家は楽に広がれますが、まわりが敵だらけのことも。1〜2か国の家は苦しいぶん、国を取ったときの手ごたえがあります。</div>
+</section>
+
+<!-- 14 -->
+<section class="section" id="kafu"><div class="section-head"><small>14 / TRADITIONS</small><h2>家風の一覧（全49種）</h2></div>
+<p>家風は、その大名家だけが持つ生まれつきの強みです。ゲームの中ずっと効きます。</p>
+<div class="tablewrap"><table><thead><tr><th>家風</th><th>持っている家</th><th>効き目</th></tr></thead><tbody>
+<tr><td><b>楽市楽座・鉄砲量産</b></td><td>織田家</td><td>商業成長+30%・鉄砲購入費220金・鉄砲斉射威力+10%</td></tr><tr><td><b>海道一の公家文化</b></td><td>今川家</td><td>冬の商業税収+16%・朝廷工作信頼度+5・茶会忠誠効果+3</td></tr><tr><td><b>三河武士の結束</b></td><td>松平家(今川傘下)・徳川家</td><td>籠城・防衛時の被ダメージ12%軽減・家臣忠誠の自然低下防止</td></tr><tr><td><b>美濃国盗り・堅城術</b></td><td>斎藤家</td><td>築城成長+30%・忍者工作および調略の成功率+10%</td></tr><tr><td><b>甲州法度・赤備騎馬</b></td><td>武田家</td><td>軍馬購入費180金・騎馬突撃威力+12%・甲州金山特産ボーナス</td></tr><tr><td><b>毘沙門天・義の軍勢</b></td><td>長尾家・上杉家</td><td>訓練上昇+35%・出陣部隊の初期士気+8・雪国行軍疲労半減</td></tr><tr><td><b>四公六民・禄寿応穏</b></td><td>北条家</td><td>毎季領民忠誠+4自然回復・徴兵量+22%・築城成長+20%</td></tr><tr><td><b>奥州王・騎馬鉄砲</b></td><td>伊達家</td><td>鉄砲と軍馬の双方を配備した部隊の攻撃力+14%・開墾成長+20%</td></tr><tr><td><b>出羽の調略・紅花商</b></td><td>最上家</td><td>忍者・風聞流布・調略成功率+12%・商業成長+20%</td></tr><tr><td><b>奥州名馬・糠部牧</b></td><td>南部家</td><td>名馬産地により軍馬購入費170金・開墾成長+25%</td></tr><tr><td><b>会津黒川の名門</b></td><td>蘆名家</td><td>山岳・雪国での防御+10%・冬の会津特産金収入+90</td></tr><tr><td><b>坂東太郎・鬼佐竹</b></td><td>佐竹家</td><td>徴兵量+20%・鉄砲斉射威力+8%・金山特産収入ボーナス</td></tr><tr><td><b>一乗谷の文治栄華</b></td><td>朝倉家</td><td>商業成長+25%・籠城戦での城防補正+15%</td></tr><tr><td><b>湖北の義勇結束</b></td><td>浅井家</td><td>徴兵量+18%・同盟国と連携時の士気上昇・近接攻撃+8%</td></tr><tr><td><b>近江守護・観音寺楽市</b></td><td>六角家</td><td>商業成長+25%・国衆懐柔の効率強化・弓斉射+10%</td></tr><tr><td><b>畿内覇権・堺豪商連携</b></td><td>三好家</td><td>冬の商業税収+18%・鉄砲購入費240金</td></tr><tr><td><b>山陰の麒麟児・新宮党</b></td><td>尼子家</td><td>山岳・城攻めでの近接攻撃+10%・銀山特産ボーナス</td></tr><tr><td><b>百万一心・瀬戸内水軍</b></td><td>毛利家</td><td>調略成功率+12%・水辺/渡河の戦場防御ペナルティ無効</td></tr><tr><td><b>一領具足</b></td><td>長宗我部家</td><td>春・夏の徴兵量+35%・半農精兵により毎季の扶持兵糧15%節減</td></tr><tr><td><b>南蛮貿易・国崩し</b></td><td>大友家</td><td>鉄砲購入費230金・鉄砲斉射+10%・冬の南蛮貿易収入+130金</td></tr><tr><td><b>五州二島の剛腕</b></td><td>龍造寺家・龍造寺家（鍋島）・鍋島家</td><td>徴兵量+25%・近接白兵および突撃ダメージ+10%</td></tr><tr><td><b>薩摩隼人・捨て奸</b></td><td>島津家</td><td>伏兵・釣り野伏せ奇襲威力+15%・出陣初期士気+10</td></tr><tr><td><b>日向四十八城</b></td><td>伊東家</td><td>築城成長+32%・堅城防衛時の被ダメージ12%軽減</td></tr><tr><td><b>房総水軍</b></td><td>里見家</td><td>水辺・渡河の戦場で不利なし・冬の海上交易収入+90金</td></tr><tr><td><b>伊勢国司の権威</b></td><td>北畠家</td><td>朝廷工作信頼度+6・国衆懐柔の効率強化・剣術指南で近接攻撃+6%</td></tr><tr><td><b>備前の謀将</b></td><td>浦上家・宇喜多家</td><td>調略・忍者工作の成功率+14%・商業成長+15%</td></tr><tr><td><b>伊予水軍衆</b></td><td>河野家</td><td>水辺・渡河の戦場で不利なし・籠城時の被ダメージ8%軽減</td></tr><tr><td><b>一向一揆・門徒の結束</b></td><td>本願寺（一向一揆）</td><td>徴兵量+30%・出陣部隊の初期士気+8・毎季領民忠誠+3自然回復</td></tr><tr><td><b>七尾城・能登守護</b></td><td>能登畠山家</td><td>籠城・防衛時の被ダメージ12%軽減・朝廷工作信頼度+4</td></tr><tr><td><b>六分一殿・生野銀山</b></td><td>山名家</td><td>銀山特産収入ボーナス・商業成長+10%</td></tr><tr><td><b>土佐の御所</b></td><td>土佐一条家</td><td>朝廷工作信頼度+6・商業成長+12%</td></tr><tr><td><b>相良法度・球磨の守り</b></td><td>相良家</td><td>防衛時の被ダメージ10%軽減・開墾成長+15%</td></tr><tr><td><b>南蛮貿易・キリシタン</b></td><td>有馬家</td><td>鉄砲購入費230金・冬の南蛮貿易収入+80金</td></tr><tr><td><b>日之本将軍・北の湊</b></td><td>安東家・秋田家</td><td>水辺・渡河の戦場で不利なし・冬の湊交易収入+80金</td></tr><tr><td><b>表裏比興・六文銭</b></td><td>真田家</td><td>伏兵・奇襲威力+15%・籠城防衛時の被ダメージ12%軽減・調略+12</td></tr><tr><td><b>津軽の独り立ち</b></td><td>津軽家</td><td>調略+14・冬の湊の交易収入+80金</td></tr><tr><td><b>千成瓢箪・天下惣無事</b></td><td>羽柴家・豊臣家</td><td>調略成功率+12%・築城成長+20%・冬の商業税収+15%</td></tr><tr><td><b>清洲後嗣・尾張楽市</b></td><td>織田信雄家</td><td>商業成長+20%・朝廷工作信頼度+5</td></tr><tr><td><b>奉行の算用・兵站</b></td><td>石田家</td><td>開墾成長+15%・冬の算用収入+80金</td></tr><tr><td><b>如水の軍略</b></td><td>黒田家</td><td>調略+14・兵の士気+8</td></tr><tr><td><b>加賀百万石</b></td><td>前田家</td><td>冬の米と金の収入+16%・築城成長+15%</td></tr><tr><td><b>賤ヶ岳の猛将</b></td><td>福島家</td><td>白兵の攻撃+10%・兵の士気+8</td></tr><tr><td><b>築城の名手・熊本城</b></td><td>加藤家</td><td>築城成長+32%・堅城防衛時の被ダメージ10%軽減</td></tr><tr><td><b>文武両道・古今伝授</b></td><td>細川家</td><td>朝廷との仲+6・茶の湯+3</td></tr><tr><td><b>姫路の大城</b></td><td>池田家</td><td>築城成長+15%・鉄砲の撃ち合い+8%</td></tr><tr><td><b>奉行の家・紀州</b></td><td>浅野家</td><td>開墾成長+15%・冬の収入+80金</td></tr><tr><td><b>築城と処世の名人</b></td><td>藤堂家</td><td>築城成長+25%・調略+14</td></tr><tr><td><b>阿波の藍と水軍</b></td><td>蜂須賀家</td><td>水辺の戦で不利なし・冬の藍の収入+90金</td></tr><tr><td><b>桔梗の旗・知勇兼備</b></td><td>明智家</td><td>鉄砲の撃ち合い+8%・築城成長+15%・朝廷工作信頼度+5</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 15 -->
+<section class="section" id="skills"><div class="section-head"><small>15 / SKILLS</small><h2>武将の特技</h2></div>
+<p>武将はひとりひとつ特技を持っています。合戦でその場面になると力を発揮します。</p>
+<div class="tablewrap"><table><thead><tr><th>特技</th><th>どんな技か</th><th>おもな使い手</th></tr></thead><tbody>
+<tr><td><b>突撃</b></td><td>近づいて戦うときに強い。</td><td>朝倉宗滴・島左近・吉川元春 ほか多数</td></tr>
+<tr><td><b>騎馬突撃・赤備突撃</b></td><td>騎馬の突撃がとくに強い。</td><td>真田幸村・井伊直政・山内一豊</td></tr>
+<tr><td><b>雷切突撃・剣豪突撃・剣聖無双</b></td><td>白兵戦（切り合い）でとても強い。剣聖無双は敵の間もすり抜けて進めます。</td><td>立花道雪・立花宗茂・上泉信綱・宮本武蔵・柳生宗厳</td></tr>
+<tr><td><b>風林火山・車懸り</b></td><td>騎馬の名人。敵の足止めを受けずに進める。車懸りは守りをつらぬく攻め。</td><td>武田信玄・上杉謙信</td></tr>
+<tr><td><b>三段撃ち・一斉射撃・弓斉射</b></td><td>鉄砲・弓の撃ち合いに強い。</td><td>織田信長・雑賀孫市・明智光秀・滝川一益</td></tr>
+<tr><td><b>騎馬鉄砲</b></td><td>鉄砲と騎馬の両方を生かす。</td><td>伊達政宗・片倉重長</td></tr>
+<tr><td><b>鉄壁・一領具足</b></td><td>守りがかたい。</td><td>北条氏康・徳川家康・高橋紹運・長宗我部元親</td></tr>
+<tr><td><b>槍衾</b></td><td>守りに強く、とくに騎馬の突撃を受け止める。</td><td>宝蔵院胤栄・村上義清</td></tr>
+<tr><td><b>釣り野伏せ</b></td><td>伏兵からの奇襲と反撃がとても強い。</td><td>島津義弘・島津家久</td></tr>
+<tr><td><b>混乱・焼討・夜襲・調略・三本の矢</b></td><td>策が得意。合戦で使える策の数が多く、成功しやすい。</td><td>真田昌幸・服部半蔵・斎藤道三・宇喜多直家・毛利元就</td></tr>
+<tr><td><b>一喝</b></td><td>味方の士気を大きく立て直す。</td><td>武田信繁・直江兼続</td></tr>
+<tr><td><b>水軍戦法・水攻め</b></td><td>水辺・川・海の戦場に強い。</td><td>小早川隆景・来島通康・成田長親</td></tr>
+<tr><td><b>築城・一夜城</b></td><td>城を守る戦で強い。</td><td>藤堂高虎・加藤清正・羽柴秀吉</td></tr>
+<tr><td><b>不死鳥</b></td><td>くずれかけても一度だけ立ち直る。</td><td>山中鹿介・尼子勝久・小田氏治</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 16 -->
+<section class="section" id="events"><div class="section-head"><small>16 / EVENTS</small><h2>史実の合戦（30）と出来事（74）</h2></div>
+<p>史実の大事件が、プレイの流れに合わせて起こります。まず大名家ごとの史実の合戦、そのあとに天下の出来事を時代ごとにすべて並べました。年や季節は目安です。遊んでいる家、領地、それまでの選び方によって、起きるもの・起きないものがあります。</p>
+<div class="note"><b>ネタばれなし：</b>どんな選択肢があるか、その先どうなるかは書いていません。史実どおりになるとはかぎりません。この先は遊んでのお楽しみです。</div>
+<h3>大名家ごとの史実の合戦（30）<span class="small">　その家で遊んだときだけ</span></h3>
+<p>決まった大名家で遊び、その年ごろに相手の家が残っていると、史実の合戦が起こります。いつもの合戦とちがい、地形・天気・はじめの陣形が史実に合わせてあり、勝ち方も合戦ごとに決まっています。それぞれ1回きりです。</p>
+<div class="tablewrap"><table><thead><tr><th>合戦</th><th>ころ</th><th>遊ぶ家</th><th>相手</th><th>勝ち方</th></tr></thead><tbody><tr><td><b>桶狭間</b></td><td class='cost'>1560年</td><td>織田</td><td>今川</td><td>敵の大将を討つ<br><span class=small>雨の中、行列で進む今川本隊への奇襲</span></td></tr><tr><td><b>野良田</b></td><td class='cost'>1560年</td><td>浅井</td><td>六角</td><td>敵の大将を討つ</td></tr><tr><td><b>川中島</b></td><td class='cost'>1561年</td><td>上杉</td><td>武田</td><td>敵の大将を討つ<br><span class=small>霧の八幡原</span></td></tr><tr><td><b>三増峠</b></td><td class='cost'>1569年</td><td>武田</td><td>北条</td><td>敵の大将を討つ</td></tr><tr><td><b>金ヶ崎</b></td><td class='cost'>1570年</td><td>織田</td><td>朝倉</td><td>退き口まで逃げきる<br><span class=small>浅井の離反ではさみ撃ちに。7刻のうちに逃げる（1570年の時代のみ）</span></td></tr><tr><td><b>姉川</b></td><td class='cost'>1570年</td><td>織田・徳川</td><td>浅井</td><td>敵の大将を討つ</td></tr><tr><td><b>今山</b></td><td class='cost'>1570年</td><td>龍造寺</td><td>大友</td><td>敵の大将を討つ</td></tr><tr><td><b>三方ヶ原</b></td><td class='cost'>1572年</td><td>武田</td><td>徳川</td><td>敵の大将を討つ</td></tr><tr><td><b>木崎原</b></td><td class='cost'>1572年</td><td>島津</td><td>伊東</td><td>釣り出して伏兵で討つ</td></tr><tr><td><b>長篠</b></td><td class='cost'>1575年</td><td>織田・徳川</td><td>武田</td><td>柵の内で守り、撃ちかける<br><span class=small>馬防柵と鉄砲</span></td></tr><tr><td><b>四万十川</b></td><td class='cost'>1575年</td><td>長宗我部</td><td>土佐一条</td><td>川を渡る敵を討つ</td></tr><tr><td><b>手取川</b></td><td class='cost'>1577年</td><td>上杉</td><td>織田</td><td>川を渡る敵を討つ<br><span class=small>雨の手取川</span></td></tr><tr><td><b>耳川</b></td><td class='cost'>1578年</td><td>島津</td><td>大友</td><td>釣り出して伏兵で討つ</td></tr><tr><td><b>山崎</b></td><td class='cost'>本能寺のあと</td><td>織田</td><td>明智</td><td>敵の大将を討つ</td></tr><tr><td><b>賤ヶ岳</b></td><td class='cost'>清洲会議のあと</td><td>織田</td><td>羽柴</td><td>敵の大将を討つ</td></tr><tr><td><b>沖田畷</b></td><td class='cost'>1584年</td><td>島津</td><td>龍造寺</td><td>敵の大将を討つ</td></tr><tr><td><b>長久手</b></td><td class='cost'>1584年</td><td>徳川・織田</td><td>羽柴</td><td>敵の大将を討つ</td></tr><tr><td><b>人取橋</b></td><td class='cost'>1585年</td><td>伊達</td><td>佐竹</td><td>日暮れまで持ちこたえる<br><span class=small>6刻のあいだ持ちこたえる</span></td></tr><tr><td><b>第一次上田</b></td><td class='cost'>1585年</td><td>真田</td><td>徳川</td><td>釣り出して伏兵で討つ</td></tr><tr><td><b>戸次川</b></td><td class='cost'>1586年</td><td>島津</td><td>長宗我部</td><td>釣り出して伏兵で討つ</td></tr><tr><td><b>摺上原</b></td><td class='cost'>1589年</td><td>伊達</td><td>蘆名</td><td>敵の大将を討つ</td></tr><tr><td><b>関ヶ原（東軍）</b></td><td class='cost'>1600年</td><td>徳川</td><td>豊臣</td><td>敵の大将を討つ</td></tr><tr><td><b>関ヶ原（西軍）</b></td><td class='cost'>1600年</td><td>豊臣</td><td>徳川</td><td>敵の大将を討つ</td></tr><tr><td><b>関ヶ原（石田家）</b></td><td class='cost'>1600年</td><td>石田</td><td>徳川</td><td>敵の大将を討つ</td></tr><tr><td><b>第二次上田</b></td><td class='cost'>1600年</td><td>真田</td><td>徳川</td><td>釣り出して伏兵で討つ</td></tr><tr><td><b>長谷堂</b></td><td class='cost'>1600年</td><td>最上</td><td>上杉</td><td>日暮れまで持ちこたえる<br><span class=small>6刻のあいだ持ちこたえる</span></td></tr><tr><td><b>石垣原</b></td><td class='cost'>1600年</td><td>大友</td><td>徳川方</td><td>敵の大将を討つ</td></tr><tr><td><b>真田丸</b></td><td class='cost'>1614年</td><td>豊臣</td><td>徳川</td><td>釣り出して伏兵で討つ<br><span class=small>大坂冬の陣</span></td></tr><tr><td><b>天王寺・岡山</b></td><td class='cost'>1615年</td><td>豊臣</td><td>徳川</td><td>敵の大将を討つ<br><span class=small>大坂夏の陣</span></td></tr><tr><td><b>天王寺口</b></td><td class='cost'>1615年</td><td>徳川</td><td>豊臣</td><td>日暮れまで持ちこたえる<br><span class=small>大坂夏の陣。本陣を6刻守る</span></td></tr></tbody></table></div>
+<h3>一、群雄割拠<span class="small">　1560〜1581年・11件</span></h3>
+<div class="tablewrap"><table><thead><tr><th>出来事</th><th>起きるころ</th><th>かかわる家</th><th>ひとこと</th></tr></thead><tbody><tr><td><b>駿府動員急報</b></td><td class='cost'>1560年</td><td>織田・今川</td><td>今川の大軍が尾張へ向けて動き出したという知らせ。</td></tr><tr><td><b>桶狭間</b></td><td class='cost'>1560年</td><td>織田・今川</td><td>細長い行列で進む今川義元の本隊。待ち伏せの好機が訪れます。</td></tr><tr><td><b>海道一の弓取り、上洛へ</b></td><td class='cost'>1560年〜</td><td>今川</td><td>今川家で遊び、織田家に勝ったときだけ開く、もしもの道。</td></tr><tr><td><b>岡崎城帰還・今川からの独立</b></td><td class='cost'>1560年〜</td><td>松平（徳川）</td><td>桶狭間のあと、元康が岡崎で決断を迫られます。</td></tr><tr><td><b>長尾景虎、上杉謙信へ</b></td><td class='cost'>1561年〜</td><td>長尾（上杉）</td><td>関東管領を継ぎ、名を改めます。</td></tr><tr><td><b>甲相駿三国同盟の岐路</b></td><td class='cost'>1565年〜</td><td>武田</td><td>同盟を守るか、駿河を望むか。</td></tr><tr><td><b>三好家の内紛</b></td><td class='cost'>1565年ごろ〜</td><td>三好</td><td>大きくなりすぎた三好家の家中にひびが入ります。</td></tr><tr><td><b>稲葉山制圧・岐阜と天下布武</b></td><td class='cost'>美濃を取ったとき</td><td>織田</td><td>稲葉山を落とすと、新しい城の名と旗印が決まります。</td></tr><tr><td><b>悲願の上洛・天下公儀の選択</b></td><td class='cost'>京へのぼったとき</td><td>上洛した家</td><td>京を押さえた大名が、天下の治め方を選びます。</td></tr><tr><td><b>包囲網の結成</b></td><td class='cost'>大きくなったとき</td><td>どの家でも</td><td>力をつけすぎると、まわりの大名が手を組んで立ちはだかります。</td></tr><tr><td><b>独立旗揚げ</b></td><td class='cost'>いつでも</td><td>どの家でも</td><td>忠誠の低い城主が、自分の旗を揚げることがあります。</td></tr></tbody></table></div>
+<h3>二、本能寺への道<span class="small">　1582〜1584年・12件</span></h3>
+<div class="tablewrap"><table><thead><tr><th>出来事</th><th>起きるころ</th><th>かかわる家</th><th>ひとこと</th></tr></thead><tbody><tr><td><b>四国の方針転換</b></td><td class='cost'>1582年</td><td>織田</td><td>本能寺へつながる三つの兆しのひとつ。</td></tr><tr><td><b>家康饗応役の解任</b></td><td class='cost'>1582年</td><td>織田</td><td>三つの兆しのひとつ。明智光秀の役目が変わります。</td></tr><tr><td><b>中国出陣と国替えの噂</b></td><td class='cost'>1582年</td><td>織田</td><td>三つの兆しのひとつ。</td></tr><tr><td><b>備中高松城・軍師の進言</b></td><td class='cost'>1582年</td><td>織田・毛利</td><td>高松城を囲む羽柴勢から、ある進言が届きます。</td></tr><tr><td><b>本能寺の変</b></td><td class='cost'>1582年</td><td>織田・明智</td><td>「敵は本能寺にあり」。兆しへの答え方で、ゆくえが変わります。</td></tr><tr><td><b>山崎の戦い</b></td><td class='cost'>1582年</td><td>羽柴・明智</td><td>本能寺のあと、天下をかけた決戦。</td></tr><tr><td><b>清洲会議</b></td><td class='cost'>1582年</td><td>織田</td><td>織田家の跡目と領地の分け直し。</td></tr><tr><td><b>織田家、割れる</b></td><td class='cost'>1583年</td><td>織田・羽柴・柴田</td><td>家中がふたつに割れます。羽柴家に移って遊ぶ道も。</td></tr><tr><td><b>賤ヶ岳の決着</b></td><td class='cost'>1583年</td><td>織田・羽柴</td><td>割れた織田家の行方が決まる戦い。</td></tr><tr><td><b>羽柴からの和議</b></td><td class='cost'>1583年〜</td><td>織田</td><td>羽柴家から和議の使者が来ます。</td></tr><tr><td><b>小牧・長久手 ― どちらにつくか</b></td><td class='cost'>1584年</td><td>徳川・織田信雄</td><td>羽柴と信雄、どちらの側に立つか。</td></tr><tr><td><b>小牧・長久手 ― 羽柴との対決</b></td><td class='cost'>1584年</td><td>徳川</td><td>羽柴の大軍との決戦。</td></tr></tbody></table></div>
+<h3>三、豊臣の天下<span class="small">　1585〜1598年・19件</span></h3>
+<div class="tablewrap"><table><thead><tr><th>出来事</th><th>起きるころ</th><th>かかわる家</th><th>ひとこと</th></tr></thead><tbody><tr><td><b>関白就任</b></td><td class='cost'>1585年</td><td>羽柴</td><td>羽柴秀吉が関白に。天下の形が大きく変わります。</td></tr><tr><td><b>豊臣政権</b></td><td class='cost'>1586年ごろ</td><td>羽柴</td><td>羽柴家が豊臣の姓を受け、政権を開きます。</td></tr><tr><td><b>関白の命 ― 諸大名の返事</b></td><td class='cost'>1585年〜</td><td>豊臣・諸大名</td><td>関白に従うよう命じられた大名たちの答え。</td></tr><tr><td><b>公儀からの臣従勧告</b></td><td class='cost'>1585年〜</td><td>豊臣以外</td><td>自分の家に、天下の公儀から臣従の勧めが届きます。</td></tr><tr><td><b>紀州攻め・四国攻め</b></td><td class='cost'>1585年</td><td>豊臣・長宗我部ほか</td><td>天下統一へ、豊臣の大軍が動きます。</td></tr><tr><td><b>九州攻め</b></td><td class='cost'>1587年</td><td>豊臣・島津ほか</td><td>九州の大名たちの運命が決まります。</td></tr><tr><td><b>小田原攻め</b></td><td class='cost'>1590年</td><td>豊臣・北条</td><td>関東の雄、北条家との決戦。</td></tr><tr><td><b>奥州仕置</b></td><td class='cost'>1590年</td><td>豊臣・伊達ほか</td><td>奥羽の大名たちが関白に向き合います。</td></tr><tr><td><b>北条の旧領をどうするか</b></td><td class='cost'>1590年</td><td>豊臣</td><td>空いた関東の国々の行き先を決めます。</td></tr><tr><td><b>家康の関東移封</b></td><td class='cost'>1590年</td><td>徳川</td><td>東海の領地から関東への国替えを命じられます。</td></tr><tr><td><b>信雄への国替えの命</b></td><td class='cost'>1590年</td><td>織田信雄</td><td>信雄にも国替えの命が下ります。</td></tr><tr><td><b>太閤と関白秀次</b></td><td class='cost'>1591年</td><td>豊臣</td><td>秀吉が関白を秀次にゆずります。</td></tr><tr><td><b>太閤、唐入りを思い立つ</b></td><td class='cost'>1591年〜</td><td>豊臣</td><td>海の向こうへの出兵が持ち上がります。</td></tr><tr><td><b>文禄の役</b></td><td class='cost'>1592〜1593年</td><td>豊臣・諸大名</td><td>大軍が海を渡ります。</td></tr><tr><td><b>秀頼誕生</b></td><td class='cost'>1593年</td><td>豊臣</td><td>太閤に跡継ぎが生まれます。</td></tr><tr><td><b>秀次事件</b></td><td class='cost'>1595年</td><td>豊臣</td><td>関白秀次の処遇を決めます。</td></tr><tr><td><b>慶長の役</b></td><td class='cost'>1597年</td><td>豊臣・諸大名</td><td>ふたたび海を渡る大軍。</td></tr><tr><td><b>上杉の会津移封</b></td><td class='cost'>1598年</td><td>上杉</td><td>越後から会津への国替えを命じられます。</td></tr><tr><td><b>太閤の死</b></td><td class='cost'>1598年</td><td>豊臣</td><td>天下人の最期。ここから関ヶ原への道が始まります。</td></tr></tbody></table></div>
+<h3>四、関ヶ原<span class="small">　1599〜1600年・7件</span></h3>
+<div class="tablewrap"><table><thead><tr><th>出来事</th><th>起きるころ</th><th>かかわる家</th><th>ひとこと</th></tr></thead><tbody><tr><td><b>無断の縁組</b></td><td class='cost'>1599年</td><td>徳川・豊臣</td><td>太閤の定めにそむく縁組が問題になります。</td></tr><tr><td><b>利家の死と、七将の三成襲撃</b></td><td class='cost'>1599年</td><td>豊臣</td><td>重しが外れ、家中の対立が表に出ます。</td></tr><tr><td><b>家康、大坂城西の丸へ</b></td><td class='cost'>1599年</td><td>徳川</td><td>家康が大坂城に入ります。</td></tr><tr><td><b>直江状</b></td><td class='cost'>1600年</td><td>上杉・徳川</td><td>会津の上杉家から届く一通の書状。</td></tr><tr><td><b>小山評定</b></td><td class='cost'>1600年</td><td>徳川・諸大名</td><td>天下が東と西に割れます。</td></tr><tr><td><b>天下分け目 ― どちらにつくか</b></td><td class='cost'>1600年</td><td>諸大名</td><td>自分の家が東西どちらに立つかを選びます。</td></tr><tr><td><b>関ヶ原の戦い</b></td><td class='cost'>1600年</td><td>東軍・西軍</td><td>天下分け目の決戦。小早川秀秋の動きがかぎ。</td></tr></tbody></table></div>
+<h3>五、二つの公儀と大坂の陣<span class="small">　1601〜1615年・13件</span></h3>
+<div class="tablewrap"><table><thead><tr><th>出来事</th><th>起きるころ</th><th>かかわる家</th><th>ひとこと</th></tr></thead><tbody><tr><td><b>関ヶ原のあとの国割り</b></td><td class='cost'>1601年</td><td>勝った側</td><td>勝者による領地の分け直し。</td></tr><tr><td><b>家康、征夷大将軍となる</b></td><td class='cost'>1603年</td><td>徳川・豊臣</td><td>江戸に幕府を開くか。天下に二つの公儀が並びます。</td></tr><tr><td><b>秀頼と千姫の婚礼</b></td><td class='cost'>1603年</td><td>徳川・豊臣</td><td>両家を結ぶ婚礼。</td></tr><tr><td><b>年始の挨拶</b></td><td class='cost'>1604・1607・1610年</td><td>徳川に従う家</td><td>江戸の将軍だけでなく、大坂の秀頼にも挨拶に行くか。</td></tr><tr><td><b>大坂の方針</b></td><td class='cost'>1604〜1612年（4回）</td><td>豊臣</td><td>大坂の豊臣家がこれからの向き合い方を決めます。</td></tr><tr><td><b>秀忠、二代将軍となる</b></td><td class='cost'>1605年</td><td>徳川</td><td>将軍職が徳川家で受けつがれます。</td></tr><tr><td><b>二条城の会見</b></td><td class='cost'>1611年</td><td>徳川・豊臣</td><td>家康と秀頼が顔を合わせます。</td></tr><tr><td><b>方広寺の鐘</b></td><td class='cost'>1613年</td><td>徳川・豊臣</td><td>鐘に刻まれた文字が火種になります。</td></tr><tr><td><b>大坂攻めの陣触れ</b></td><td class='cost'>1614年</td><td>徳川</td><td>大坂城へ向けて全国の大名に動員がかかります。</td></tr><tr><td><b>大坂冬の陣</b></td><td class='cost'>1614年</td><td>徳川・豊臣</td><td>真田丸をはじめ、大坂城をめぐる攻防。</td></tr><tr><td><b>和議と、陣中の争い</b></td><td class='cost'>1614〜1615年</td><td>徳川・豊臣</td><td>冬の陣のあとの和議と、その中身をめぐる争い。</td></tr><tr><td><b>大坂夏の陣</b></td><td class='cost'>1615年</td><td>徳川・豊臣</td><td>最後の決戦。真田の突撃も。</td></tr><tr><td><b>大坂の陣のあとの決断</b></td><td class='cost'>1615年〜</td><td>徳川</td><td>戦のゆくえしだいで、徳川家に大きな決断が回ってきます。</td></tr></tbody></table></div>
+<h3>六、江戸幕府の世<span class="small">　1615〜1656年・12件</span></h3>
+<div class="tablewrap"><table><thead><tr><th>出来事</th><th>起きるころ</th><th>かかわる家</th><th>ひとこと</th></tr></thead><tbody><tr><td><b>武家諸法度・一国一城令</b></td><td class='cost'>1615年</td><td>徳川</td><td>大名を治めるきまりが出されます。</td></tr><tr><td><b>松平忠輝の改易</b></td><td class='cost'>1616年</td><td>徳川</td><td>将軍の弟の処分をどうするか。</td></tr><tr><td><b>幕府からの咎め</b></td><td class='cost'>1617・1625・1633年</td><td>徳川に従う家</td><td>幕府からの覚えが悪いと、自分の家にお咎めが来ることも。</td></tr><tr><td><b>福島正則の改易</b></td><td class='cost'>1619年</td><td>徳川・福島</td><td>城の修理をめぐる処分。</td></tr><tr><td><b>天下普請（大坂城の築き直し）</b></td><td class='cost'>1620年</td><td>徳川・諸大名</td><td>諸大名に大坂城の築き直しを命じます。</td></tr><tr><td><b>最上家の家中騒動</b></td><td class='cost'>1622年</td><td>最上</td><td>最上家の家中が揺れます。</td></tr><tr><td><b>本多正純の改易</b></td><td class='cost'>1622年</td><td>徳川</td><td>幕府の重臣の処分。</td></tr><tr><td><b>松平忠直の配流</b></td><td class='cost'>1623年</td><td>徳川</td><td>越前の大名の処分。</td></tr><tr><td><b>加藤家の改易</b></td><td class='cost'>1632年</td><td>加藤</td><td>熊本の加藤家の処分。</td></tr><tr><td><b>参勤交代</b></td><td class='cost'>1635年</td><td>徳川・諸大名</td><td>大名が江戸と国元を行き来するきまり。</td></tr><tr><td><b>島原の乱</b></td><td class='cost'>1637年</td><td>徳川・島原の領主</td><td>浪人と民が島原で立ち上がります。</td></tr><tr><td><b>慶安の変</b></td><td class='cost'>1651年〜</td><td>徳川</td><td>あふれた浪人が世をゆるがします。改易が多いほど大きくなります。</td></tr></tbody></table></div>
+</section>
+
+<!-- 17 -->
+<section class="section" id="tips"><div class="section-head"><small>17 / TIPS</small><h2>勝つためのコツ</h2></div>
+<div class="grid">
+<div class="box"><h4>はじめの数年</h4><ul><li>毎季、開墾・商業・徴兵・訓練をくり返す。</li><li>目標の帯に「好機」の城が出たら攻めどき。</li><li>となりの強い家とは同盟して背中を守る。</li></ul></div>
+<div class="box"><h4>攻めるとき</h4><ul><li>兵は相手の城兵の1.5倍以上を目安に。</li><li>2つの城から出して挟み撃ち。</li><li>守りのかたい城は兵糧攻めや調略で。</li></ul></div>
+<div class="box"><h4>金があまったら</h4><ul><li>鉄砲・軍馬を買って兵を強く。</li><li>朝廷への献金で官位を上げる。</li><li>茶器を家臣に与えて忠誠を保つ。</li><li>後半は鉄甲船・国崩しも。</li></ul></div>
+<div class="box"><h4>国が増えたら</h4><ul><li>遠くの国は城代や軍団長にまかせる。</li><li>兵站輸送で内側の兵を前線へ。</li><li>京を押さえて公儀を開き、臣従勧告。</li></ul></div>
+</div>
+</section>
+
+<!-- 18 -->
+<section class="section" id="faq"><div class="section-head"><small>18 / FAQ</small><h2>よくある質問</h2></div>
+<h4>セーブはどこにありますか？</h4><p>ブラウザの中（localStorage）に保存されます。毎季自動で保存され、「保存」ボタンから手動でも保存・読み込みができます。ブラウザのデータを消すとセーブも消えます。</p>
+<h4>スマホで遊べますか？</h4><p>はい。縦画面でも遊べます。合戦はスマホだと味方を中心に始まり、「中央」で全体を見られます。</p>
+<h4>インターネットがなくても動きますか？</h4><p>はい。外から何も読みこまずに動きます。</p>
+<h4>命令のボタンが押せません。</h4><p>指を乗せる（スマホは長押し）と理由が出ます。多いのは「行動力が足りない」「その国の武将がもう働いた」「自分の国ではない」です。</p>
+<h4>合戦の「おまかせ」がすぐ終わりません。</h4><p>おまかせは2回押すと決着します。1回目で「⚠もう一度押すと決着」が光ります。</p>
+<h4>音を消したい。</h4><p>上の帯の音のボタンで消せます。音量は「音楽」（交響音楽堂）で変えられます。</p>
+<h4>配信や動画にしてもいいですか？</h4><p>はい、配信・動画投稿OKです。</p>
+<h4>キーボードの操作は？</h4><p><kbd>Space</kbd> 時間の停止・再開／<kbd>Esc</kbd> 小窓を閉じる・前に戻る／<kbd>＋</kbd><kbd>－</kbd> 拡大・縮小／<kbd>Tab</kbd> 合戦で次の部隊へ。</p>
+</section>
+
+<!-- 19 -->
+<section class="section" id="words"><div class="section-head"><small>19 / WORDS</small><h2>ことば帳</h2></div>
+<dl class="glossary">
+<dt>石高</dt><dd>その国でとれる米の量。高いほど年貢と兵が多い。</dd>
+<dt>民忠</dt><dd>領民のなつき。低いと一揆や徴兵の不足が起きる。</dd>
+<dt>城防</dt><dd>城の守りの強さ。築城で上がり、合戦で門や櫓を壊されると下がる。</dd>
+<dt>国衆</dt><dd>その土地に根をはる小さな領主たち。検地で直轄にするか、懐柔で味方にする。</dd>
+<dt>大名共通蔵</dt><dd>鉄砲と軍馬をためておく家全体の蔵。出陣のとき部隊に配る。</dd>
+<dt>着到</dt><dd>出陣のとき、ほかの城の兵を前線に集めること。</dd>
+<dt>後詰</dt><dd>囲まれた城を助けに来る援軍。</dd>
+<dt>挟撃</dt><dd>2方向から敵をはさんで攻めること。</dd>
+<dt>調略・内応</dt><dd>敵将を寝返らせる工作。内応は合戦の最中に寝返る約束。</dd>
+<dt>臣従</dt><dd>ほかの家の家来になること。臣従した家には軍役を命じられる。</dd>
+<dt>軍役</dt><dd>臣従した家に兵を出させること。</dd>
+<dt>公儀</dt><dd>天下を治める政権。幕府や関白政権など。</dd>
+<dt>支配力</dt><dd>公儀が天下をどれだけ治めているかの数値。95以上が天下統一の条件のひとつ。</dd>
+<dt>体制疲労</dt><dd>政権のつかれ。たまると不和や反乱が起きやすい。体制刷新や綸旨でへらす。</dd>
+<dt>不和</dt><dd>政権の中の仲たがい。たまると関ヶ原のように割れる。</dd>
+<dt>家風</dt><dd>大名家ごとの生まれつきの強み。</dd>
+<dt>刻</dt><dd>合戦の時間の単位。1刻＝約4時間。</dd>
+<dt>狭間制圧</dt><dd>鉄砲・弓で城の射撃窓をおさえ、城からの反撃を止めること。</dd>
+</dl>
+</section>
+
+</div></div>
+</main>
+<footer class="footer"><div class="wrap">『戦国群雄・采配の陣太鼓』大帳面（v47版・試作）｜<a href="sengoku.html">作品紹介</a>｜<a href="index.html">いろんなもの制作</a></div></footer>
+</body></html>
