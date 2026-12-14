@@ -1374,7 +1374,7 @@
           const stopList = tr.stops.filter((x) => !x.pass), bStop = stopList.find((x) => x.st === leg.boardHub) || stopList[0], aStop = stopList.find((x) => x.st === leg.alightHub) || stopList[stopList.length - 1];
           const bIdxAll = tr.stops.indexOf(bStop), aIdxAll = tr.stops.indexOf(aStop);
           const km = (typeof leg.km === 'number' && leg.km > 0) ? leg.km : ((this.routeFinder && aIdxAll > bIdxAll) ? this.routeFinder.calcTrainSegmentKm(tr, bIdxAll, aIdxAll) : 0);
-          const sur = this.v4 ? this.v4.calcSurcharge1981(tr.type, km) : 0; sumKm += km; sumSur += sur;
+          const sur = this.v4 ? this.v4.calcSurcharge1981(tr.type, km) + (this.v4.hoverFee1980 ? this.v4.hoverFee1980(tr) : 0) : 0; sumKm += km; sumSur += sur;
           const stStyle = TYPE_STYLES[tr.type] || TYPE_STYLES.local, curBTok = hasMB ? `minor:${leg.boardMinorIdx}` : bStop.st, curATok = hasMA ? `minor:${leg.alightMinorIdx}` : aStop.st;
           const curDep = typeof leg.depMin === 'number' ? leg.depMin : bStop.dep, curArr = typeof leg.arrMin === 'number' ? leg.arrMin : aStop.arr;
           let connHtml = '';

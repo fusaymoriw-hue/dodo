@@ -25,7 +25,7 @@
   function ferryFare1980(tr) {
     if (!tr || tr.type !== 'ferry') return null;
     const s = `${tr.no || ''}${tr.name || ''}`;
-    if (/ホーバー/.test(s)) return null;
+    if (/ホーバー/.test(s)) return FERRY_FARE_1980['宇高'];
     for (const k of Object.keys(FERRY_FARE_1980)) if (s.includes(k)) return FERRY_FARE_1980[k];
     return null;
   }
@@ -34,6 +34,12 @@
   // 特急料金は指定席の額（表の下段）。[営業キロの上限, 円]
   const LTD_FEE_1980 = [[100, 1200], [200, 1600], [400, 2000], [600, 2400], [800, 2800], [Infinity, 3200]];
   const SHINKANSEN_FEE_1980 = [[100, 1600], [200, 1900], [300, 2500], [400, 3100], [500, 3700], [600, 4200], [700, 4700], [800, 5200], [900, 5700], [1000, 6200], [1100, 6600], [Infinity, 7000]];
+  const EXP_FEE_1980 = [[100, 500], [200, 700], [Infinity, 900]];
+  // 自由席特急料金（p.392）。九州内相互の自由席は別の表（50kmまで600円…）
+  const LTD_FREE_FEE_1980 = [[100, 1000], [200, 1400], [400, 1800], [600, 2200], [800, 2600], [Infinity, 3000]];
+  const LTD_FREE_FEE_KYUSHU_1980 = [[50, 600], [100, 700], [200, 1100], [400, 1500], [Infinity, 1900]];
+  // 宇高連絡船のホーバークラフトは運賃340円（p.381）＋急行料金1,000円（p.393）
+  const HOVER_EXP_FEE_1980 = 1000;
   const GREEN_FEE_1980 = [[100, 1000], [200, 2000], [400, 3000], [600, 4000], [800, 5000], [Infinity, 6000]];
   // 寝台料金（1段分）。A寝台 上段7,000・下段8,000・個室10,000、B寝台 客車三段式3,500・電車三段式4,000（下段4,500）・客車二段式4,500
   const SLEEPER_FEE_1980 = { A_upper: 7000, A_lower: 8000, A_room: 10000, B_3tier: 3500, B_emu: 4000, B_emu_lower: 4500, B_2tier: 4500 };
@@ -41,11 +47,9 @@
   function calcSurcharge1981(type, km) {
     if (km <= 0 || type === 'local' || type === 'rapid' || type === 'mixed' || type === 'ferry') return 0;
     if (type === 'exp') {
-      // 急行料金は今回の料金ページ（p.382〜387）に表がないので、これまでの近似のまま
-      if (km <= 50) return 400;
-      if (km <= 100) return 600;
-      if (km <= 200) return 800;
-      return 1000;
+      // 急行料金（時刻表 1980年10月号 p.393）：100kmまで500円・200kmまで700円・201km以上900円
+      // （北海道・四国・九州内の自由席50kmまでの400円の割引は、地域を判定していないので入れていない）
+      return band(EXP_FEE_1980, Math.ceil(km - 1e-9));
     }
     const k = Math.ceil(km - 1e-9);
     if (type === 'ltd') return band(LTD_FEE_1980, k);
@@ -63,6 +67,7 @@
   }
   // こどもの運賃・特急料金・急行料金はおとなの半額で5円の端数は切り捨て（グリーン・寝台・指定席料金は同額）
   function childFare1980(yen) { return Math.floor(yen / 2 / 10) * 10; }
+  function hoverFee1980(tr) { return tr && tr.type === 'ferry' && /ホーバー/.test(`${tr.no || ''}${tr.name || ''}`) ? HOVER_EXP_FEE_1980 : 0; }
   function calcGreenFee1980(km) { return km > 0 ? band(GREEN_FEE_1980, Math.ceil(km - 1e-9)) : 0; }
 
 
@@ -339,7 +344,7 @@
             if (sj.pass) continue;
             const arrAbs = sj.arr + shift, el = arrAbs - startMin;
             if (el > maxH) break;
-            const sur = calcSurcharge1981(tr.type, segKm), nSc = el + nTf * transferPenalty + sur * costWeight;
+            const sur = calcSurcharge1981(tr.type, segKm) + hoverFee1980(tr), nSc = el + nTf * transferPenalty + sur * costWeight;
             if (nSc < (bestScore[sj.st] ?? 1e18)) {
               bestScore[sj.st] = nSc;
               prev[sj.st] = { fromHub: cur.hub, train: tr, boardIdx: entry.stopIdx, alightIdx: j, boardHub: cur.hub, boardMinorIdx: null, boardFrac: 0, boardLabel: hubLbl(cur.hub), alightHub: sj.st, alightMinorIdx: null, alightFrac: 0, alightLabel: hubLbl(sj.st), depAbs: Math.round(depAbs), arrAbs: Math.round(arrAbs), km: Math.round(segKm * 10) / 10, surcharge: sur };
@@ -396,7 +401,7 @@
       this.totalKm = Math.round((this.totalKm + km) * 10) / 10;
       if (ferry == null) this.railKm = Math.round((this.railKm + km) * 10) / 10;
       const baseDiff = ferry != null ? ferry : Math.max(0, calcBaseFare1981(this.railKm) - prevBase);
-      const sur = calcSurcharge1981(tr.type, km);
+      const sur = calcSurcharge1981(tr.type, km) + hoverFee1980(tr);
       const total = baseDiff + sur;
       this.spentBaseFare += baseDiff; this.spentSurcharge += sur; this.money -= total;
       this.history.unshift({ time: clockStr, kind: 'ride', text: `${tr.no} ${tr.name}（${fromLbl}➔${toLbl} ${km.toFixed(1)}km）運賃¥${baseDiff}` + (sur > 0 ? `＋料金¥${sur}` : ''), deltaYen: -total });
@@ -651,7 +656,7 @@
   }
 
   window.JNR_V4_FEATURES = {
-    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, ticketValidDays1980, childFare1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
+    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, hoverFee1980, EXP_FEE_1980, LTD_FREE_FEE_1980, LTD_FREE_FEE_KYUSHU_1980, ticketValidDays1980, childFare1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
     TimetableRouteFinder, LiveTravelLedger, LiveTimetableChase,
   };
 })();
