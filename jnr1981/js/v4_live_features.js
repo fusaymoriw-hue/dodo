@@ -82,20 +82,87 @@
     if (!tr || tr.type !== 'bluetrain') return 0;
     return SLEEPER_FEE_1980[sleeperKind1980(tr).kind] - SLEEPER_FEE_1980.B_2tier;
   }
-  // 指定席・寝台の席番（p.415の座席配置図にならう）。きっぷに書く「○号車 ○番○席」
-  function seatNumber1980(tr, rnd = Math.random) {
-    const r = (n) => 1 + Math.floor(rnd() * n), pick = (a) => a[Math.floor(rnd() * a.length)];
-    if (!tr) return null;
-    if (tr.type === 'shinkansen') return `${pick([1, 2, 3, 4, 5, 6, 7, 10, 13, 14, 15, 16])}号車 ${r(20)}番${pick(['A', 'B', 'C', 'D', 'E'])}席`;
-    if (tr.type === 'ltd') return `${pick([1, 2, 3, 5, 6, 7, 8])}号車 ${r(18)}番${pick(['A', 'B', 'C', 'D'])}席`;
-    if (tr.type === 'exp') return `${pick([1, 2, 3])}号車 ${r(20)}番${pick(['A', 'B', 'C', 'D'])}席（指定席）`;
-    if (tr.type === 'bluetrain') {
-      const k = sleeperKind1980(tr);
-      if (k.kind === 'B_2tier') return `${r(11) + 2}号車 ${r(17)}番 ${pick(['上段', '下段'])}　${k.label}`;
-      return `${r(9) + 3}号車 ${r(16)}番 ${pick(['上段', '中段', '下段'])}　${k.label}`;
-    }
-    return null;
+  // 列車の編成（時刻表 1980年10月号 p.416〜419「列車の編成ご案内」）。号車1から順に。
+  // J=普通車自由席 S=普通車指定席 G=グリーン車 D=食堂車 B=ビュフェ A=A寝台 R=A寝台個室 2=B寝台客車二段式 E=B寝台電車三段式 3=B寝台客車三段式（電源車・荷物車は号車番号がないので省く）
+  const FORMATION_1980 = [
+    { re: /ひかり/, cars: 'JJJJJSSDBSSGGSSS' },
+    { re: /こだま/, cars: 'JJJJJJJJBJJGSSSS' },
+    { re: /さくら|みずほ|出雲[23]号|紀伊/, cars: '3A333D33333333' },
+    { re: /はやぶさ|富士|あさかぜ[14]号/, cars: 'R222222D22222' },
+    { re: /あさかぜ[23]号|瀬戸|あかつき/, cars: '2222222222222' },
+    { re: /出雲[14]号/, cars: 'R222222D222' },
+    { re: /銀河/, cars: 'A3333333333' },
+    { re: /金星|なは|明星[25]号|彗星[14]号/, cars: 'EEEEGDEEEEEE' },
+    { re: /明星[16]号|彗星[23]号/, cars: '222222222222' },
+    { re: /明星[34]号/, cars: '2222222222' },
+    { re: /あまぎ/, cars: 'SSSGGSSJJJ' },
+    { re: /伊豆/, cars: 'SSSGGSSJJJJJSSS' },
+    { re: /有明(3|9|32|36)号/, cars: 'SSSSGDJJJJJJ' },
+    { re: /有明/, cars: 'SSSGJJJJJ' },
+    { re: /にちりん(3|7|24|34)号/, cars: 'SSSSGDJJJJJJ' },
+    { re: /にちりん/, cars: 'SSSGJJJJJ' },
+    { re: /かもめ|みどり/, cars: 'SSSGJJJJJJSG' },
+    { re: /かいもん/, cars: 'JJJJS33' },
+    { re: /日南[34]号/, cars: 'JJJJJ33' },
+    { re: /日南|ゆのか/, cars: 'JJSGJJ' },
+    { re: /出島|弓張/, cars: 'JJGSJJJJJJGJ' },
+    { re: /まつかぜ[14]号/, cars: 'SGDSSJJJGSSSS' },
+    { re: /まつかぜ/, cars: 'SGSSJJ' },
+    { re: /やくも(1|12)号/, cars: 'JJJGDSSS' },
+    { re: /やくも/, cars: 'JJJGDSSSSSS' },
+    { re: /はまかぜ/, cars: 'SGSSJJ' },
+    { re: /あさしお/, cars: 'SGSSSSJJJ' },
+    { re: /おき[25]号/, cars: 'JJJSSS' },
+    { re: /おき/, cars: 'JJJGSS' },
+    { re: /だいせん[56]号/, cars: 'SSS333333' },
+    { re: /だいせん/, cars: 'JJJGSSJJJJJ' },
+    { re: /白兎|大社/, cars: 'SGJJJJJJ' },
+    { re: /さんべ/, cars: 'JJJS333' },
+    { re: /しおかぜ[38]号/, cars: 'SGSJJJ' },
+    { re: /しおかぜ/, cars: 'SGSSJJJ' },
+    { re: /南風/, cars: 'SGSJJJ' },
+    { re: /くろしお/, cars: 'SSSGSSJJJ' },
+    { re: /南紀/, cars: 'SGSSJJ' },
+    { re: /紀州[16]号/, cars: 'SGSJJJ' },
+    { re: /白鳥/, cars: 'JJJSSGDSSSSS' },
+    { re: /日本海[14]号/, cars: '22222222222' },
+    { re: /日本海[23]号/, cars: '3333333333' },
+    { re: /雷鳥(9|11|19|31|6|18|26|30)号/, cars: 'SSSSGDSSSJJJ' },
+    { re: /雷鳥/, cars: 'SSSGGDSSSJJJ' },
+    { re: /つるぎ/, cars: '22222222222' },
+    { re: /加越/, cars: 'SSSGJJJ' },
+    { re: /北越/, cars: 'SSSGGDSSSJJJ' },
+    { re: /きたぐに/, cars: 'JJJJJS33A33' },
+    { re: /立山/, cars: 'SSSGJJJJJJ' },
+  ];
+  const CAR_LABEL_1980 = { J: '自', S: '指', G: 'グ', D: '食', B: 'ビ', A: 'A', R: '個', 2: '寝', E: '寝', 3: '寝' };
+  function formation1980(tr) {
+    const s = `${tr && tr.name || ''}`;
+    const f = s && FORMATION_1980.find((x) => x.re.test(s));
+    return f ? f.cars : null;
   }
+  function formationText1980(tr, mark) {
+    const c = formation1980(tr); if (!c) return '';
+    return [...c].map((x, i) => `${i + 1 === mark ? '▶' : ''}${i + 1}${CAR_LABEL_1980[x]}`).join(' ');
+  }
+  // 指定席・寝台の席番（p.415の座席配置図、p.416〜419の編成にならう）。きっぷに書く「○号車 ○番○席」
+  function seatAssign1980(tr, rnd = Math.random) {
+    const r = (n) => 1 + Math.floor(rnd() * n), pick = (a) => a[Math.floor(rnd() * a.length)];
+    if (!tr || !/^(shinkansen|ltd|exp|bluetrain)$/.test(tr.type)) return null;
+    const cars = formation1980(tr);
+    const carsOf = (re, dflt) => { const a = cars ? [...cars].map((x, i) => (re.test(x) ? i + 1 : 0)).filter(Boolean) : []; return a.length ? a : dflt; };
+    if (tr.type === 'bluetrain') {
+      const c = pick(carsOf(/[23E]/, [3, 4, 5, 6, 7, 8, 9, 10])), code = cars ? cars[c - 1] : null;
+      const k = code === '2' ? SLEEPER_KIND_1980[0] : code === 'E' ? SLEEPER_KIND_1980[1] : code === '3' ? SLEEPER_KIND_1980[2] : sleeperKind1980(tr);
+      return { car: c, text: k.kind === 'B_2tier' ? `${c}号車 ${r(17)}番 ${pick(['上段', '下段'])}　${k.label}` : `${c}号車 ${r(16)}番 ${pick(['上段', '中段', '下段'])}　${k.label}` };
+    }
+    const sCars = carsOf(/S/, []);
+    if (!sCars.length && cars) { const c = pick(carsOf(/J/, [1])); return { car: c, text: `${c}号車 自由席` }; }
+    const c = pick(sCars.length ? sCars : tr.type === 'shinkansen' ? [6, 7, 10, 11, 13, 14, 15, 16] : [1, 2, 3]);
+    if (tr.type === 'shinkansen') return { car: c, text: `${c}号車 ${r(20)}番${pick(['A', 'B', 'C', 'D', 'E'])}席` };
+    return { car: c, text: `${c}号車 ${r(18)}番${pick(['A', 'B', 'C', 'D'])}席${tr.type === 'exp' ? '（指定席）' : ''}` };
+  }
+  function seatNumber1980(tr, rnd) { const a = seatAssign1980(tr, rnd); return a ? a.text : null; }
   function hoverFee1980(tr) { return (tr && tr.type === 'ferry' && /ホーバー/.test(`${tr.no || ''}${tr.name || ''}`) ? HOVER_EXP_FEE_1980 : 0) + sleeperAdjust1980(tr); }
   function calcGreenFee1980(km) { return km > 0 ? band(GREEN_FEE_1980, Math.ceil(km - 1e-9)) : 0; }
 
@@ -685,7 +752,7 @@
   }
 
   window.JNR_V4_FEATURES = {
-    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, hoverFee1980, sleeperKind1980, seatNumber1980, SLEEPER_KIND_1980, EXP_FEE_1980, LTD_FREE_FEE_1980, LTD_FREE_FEE_KYUSHU_1980, ticketValidDays1980, childFare1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
+    calcBaseFare1981, ferryFare1980, REAL_FARE_1980, FERRY_FARE_1980, calcSurcharge1981, calcGreenFee1980, hoverFee1980, sleeperKind1980, seatNumber1980, seatAssign1980, formation1980, formationText1980, FORMATION_1980, SLEEPER_KIND_1980, EXP_FEE_1980, LTD_FREE_FEE_1980, LTD_FREE_FEE_KYUSHU_1980, ticketValidDays1980, childFare1980, LTD_FEE_1980, SHINKANSEN_FEE_1980, GREEN_FEE_1980, SLEEPER_FEE_1980, C_AREA_EKIBEN, LIVE_CHASE_STAGES,
     TimetableRouteFinder, LiveTravelLedger, LiveTimetableChase,
   };
 })();

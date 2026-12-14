@@ -1071,7 +1071,7 @@
         else {
           SE.ticket();
           const fast = /特急|急行/.test(o.tr.typeLabel || '');
-          this._toast(`<div class="sw-kouken"><div>${esc(name)} から</div><div class="big">${esc(o.tr.dest)} ゆき</div><div>${fast ? `${esc(o.tr.typeLabel)}券　${esc(shortName(o.tr))}　` : '普通乗車券　'}${hm(o.dep)}発</div>${fast && window.JNR_V4_FEATURES && window.JNR_V4_FEATURES.seatNumber1980 && window.JNR_V4_FEATURES.seatNumber1980(o.tr) ? `<div>${esc(window.JNR_V4_FEATURES.seatNumber1980(o.tr))}</div>` : ''}<div>昭和56年10月　当日限り有効</div><div class="jnr">日本国有鉄道</div></div>`, 4500);
+          this._toast(`<div class="sw-kouken"><div>${esc(name)} から</div><div class="big">${esc(o.tr.dest)} ゆき</div><div>${fast ? `${esc(o.tr.typeLabel)}券　${esc(shortName(o.tr))}　` : '普通乗車券　'}${hm(o.dep)}発</div>${(() => { const V = window.JNR_V4_FEATURES; const seat = fast && V && V.seatAssign1980 ? V.seatAssign1980(o.tr) : null; if (!seat) return ''; const ft = V.formationText1980 ? V.formationText1980(o.tr, seat.car) : ''; return `<div>${esc(seat.text)}</div>${ft ? `<div style="font-size:10px;opacity:.8">編成 ${esc(ft)}</div>` : ''}`; })()}<div>昭和56年10月　当日限り有効</div><div class="jnr">日本国有鉄道</div></div>`, 4500);
         }
         this._setGoal(); this._refreshBoards(true);
       }));
