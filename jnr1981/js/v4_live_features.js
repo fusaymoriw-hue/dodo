@@ -191,6 +191,19 @@
     { re: /津軽[14]号/, cars: '--3ASJJJJJJ' },
     { re: /津軽[32]号/, cars: '333ASJJJJJJ' },
     { re: /おが[12]号/, cars: 'JJJSGJJJJ' },
+    // p.425（奥羽・北海道）
+    { re: /おが[34]号/, cars: 'SSSJJJJJJJ' },
+    { re: /出羽/, cars: 'SJJJGJJJJJJJ' },
+    { re: /北斗[16]号|オホーツク/, cars: 'JJSSDGS' },
+    { re: /おおぞら|北海|おおとり|北斗/, cars: 'JJSSDGSSSS' },
+    { re: /ライラック/, cars: 'JSJJJJ' },
+    { re: /宗谷/, cars: 'SGSJJJJJ' },
+    { re: /ニセコ/, cars: 'JJJSSGS' },
+    { re: /狩勝[78]号/, cars: 'JSGA333333' },
+    { re: /狩勝/, cars: 'SGJJJJJ' },
+    { re: /大雪[78]号/, cars: '333GSJJJ' },
+    { re: /大雪|紋別|はぼろ/, cars: 'SJ-JJ-JGSSJJJ' },
+    { re: /利尻/, cars: '333GSJJ' },
   ];
   const CAR_LABEL_1980 = { J: '自', S: '指', G: 'グ', D: '食', B: 'ビ', A: 'A', R: '個', 2: '寝', E: '寝', 3: '寝' };
   function formation1980(tr) {
