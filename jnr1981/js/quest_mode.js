@@ -695,6 +695,7 @@
       const renderSheet = () => {
         const remainWait = Math.max(0, Math.round(targetDepMin - this.simMin));
         const hasStamp = this.stampedStations.has(curStationName);
+        const stInfo = window.JNR_STAMP_1980 ? window.JNR_STAMP_1980.info(curStationName) : true;
         const hasSoba = this.eatenSobaStations.has(curStationName);
         const hasKiosk = this.kioskStations.has(curStationName);
         const verb = (nextLineArg && nextLineArg.cat === 'ferry') ? '出港' : '発車';
@@ -720,12 +721,12 @@
                 <div style="font-size:11px;color:#cbd5e1;">ホームに漂う熱いだし汁の香り！発車前の1杯で心も体もポカポカに。</div>
               </button>
 
-              <button id="btnActStamp" class="ht-card" style="text-align:left;cursor:pointer;border-color:rgba(167,139,250,0.6);background:rgba(76,29,149,0.30);padding:9px 11px;" ${hasStamp ? 'disabled' : ''}>
+              <button id="btnActStamp" class="ht-card" style="text-align:left;cursor:pointer;border-color:rgba(167,139,250,0.6);background:rgba(76,29,149,0.30);padding:9px 11px;${stInfo ? '' : 'opacity:0.55;'}" ${hasStamp || !stInfo ? 'disabled' : ''}>
                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:12.2px;font-weight:800;color:#ddd6fe;">
                   <span>💮 改札脇の『駅記念スタンプ』</span>
-                  <span style="white-space:nowrap;">${hasStamp ? '✅ 押印済' : '無料¥0・8分｜満足+65pt'}</span>
+                  <span style="white-space:nowrap;">${hasStamp ? '✅ 押印済' : !stInfo ? '設置なし' : '無料¥0・8分｜満足+65pt'}</span>
                 </div>
-                <div style="font-size:11px;color:#cbd5e1;">紫インクの大きな丸型ゴム印を旅の手帳にポン！（現在 ${this.stampedStations.size}駅収集）</div>
+                <div style="font-size:11px;color:#cbd5e1;">${stInfo ? `紫インクの大きな丸型ゴム印を旅の手帳にポン！${stInfo.lines ? `（${stInfo.lines[0]}の設置駅${stInfo.note ? `・${stInfo.note}` : ''}）` : ''}（現在 ${this.stampedStations.size}駅収集）` : 'この駅は1980年10月号「記念スタンプ設置駅一覧」にのっていません'}</div>
               </button>
 
               <button id="btnActKiosk" class="ht-card" style="text-align:left;cursor:pointer;border-color:rgba(56,189,248,0.55);background:rgba(12,74,110,0.34);padding:9px 11px;" ${hasKiosk ? 'disabled' : ''}>
@@ -790,7 +791,7 @@
         }
 
         const btnStamp = document.getElementById('btnActStamp');
-        if (btnStamp && !hasStamp) {
+        if (btnStamp && !hasStamp && stInfo) {
           btnStamp.addEventListener('click', () => {
             this.stampedStations.add(curStationName);
             this.satisfaction += 65;

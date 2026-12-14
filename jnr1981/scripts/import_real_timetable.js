@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 本物の時刻表（1981年10月号）の書き写しCSVを、ゲームのダイヤ形式に変換する。
+// 本物の時刻表（1980年10月号）の書き写しCSVを、ゲームのダイヤ形式に変換する。
 //   入力：timetable_src/*.csv（書式は timetable_src/README.md）
 //   出力：js/v15_real_timetable.js（window.JNR_V15_REAL_SCHEDULE）と timetable_src/進捗.md
 // 使い方：node scripts/import_real_timetable.js        （timetable_src/ を全部読む）
@@ -323,7 +323,7 @@ for (const c of localCov.values()) coverage.push({ lineId: c.lineId, dir: c.dir,
 
 // ---- 進捗表 ----
 const report = [];
-report.push('# 本物の時刻表（1981年10月号）取り込みの進捗', '');
+report.push('# 本物の時刻表（1980年10月号）取り込みの進捗', '');
 report.push(`自動生成：${new Date().toISOString().slice(0, 10)}　CSV ${files.length} ファイル、取り込めた列車 ${out.length} 本`, '');
 if (problems.length) { report.push('## 直すところ', ''); problems.slice(0, 300).forEach((p) => report.push(`- ${p}`)); report.push(''); }
 report.push('## 路線ごと（ゲームの全路線）', '', '| 地域 | 路線 | 下り | 上り | ゲームの列車（参考） |', '|---|---|---|---|---|');
@@ -336,10 +336,10 @@ for (const l of D.lines) {
 
 if (!CHECK_ONLY) {
   const pack = {
-    meta: { areaId: 'real_1981_timetable', areaName: '本物の時刻表（交通公社の時刻表 1981年10月号）から取り込んだ列車', trainCount: out.length, coverage, dropIds },
+    meta: { areaId: 'real_1981_timetable', areaName: '本物の時刻表（交通公社の時刻表 1980年10月号）から取り込んだ列車', trainCount: out.length, coverage, dropIds },
     lines: [], trains: out,
   };
-  fs.writeFileSync(OUT, `// 自動生成：scripts/import_real_timetable.js（手で編集しない）\n// 出典：交通公社の時刻表 1981年10月号（timetable_src/ の書き写し）\nwindow.JNR_V15_REAL_SCHEDULE = ${JSON.stringify(pack)};\n`);
+  fs.writeFileSync(OUT, `// 自動生成：scripts/import_real_timetable.js（手で編集しない）\n// 出典：交通公社の時刻表 1980年10月号（timetable_src/ の書き写し）\nwindow.JNR_V15_REAL_SCHEDULE = ${JSON.stringify(pack)};\n`);
   fs.writeFileSync(REPORT, report.join('\n') + '\n');
 }
 console.log(`CSV ${files.length} ファイル → 列車 ${out.length} 本（ゲーム側の入れ替え ${out.filter((t) => t.replaces).length + dropIds.length} 本）／カバー ${coverage.length} 線区・方向／要修正 ${problems.length} 件`);

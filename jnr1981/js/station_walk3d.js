@@ -1350,7 +1350,7 @@
       }
       if (L.gate && s.hasTicket && !s.punched && p.z > L.gate.z) {
         s.punched = true; SE.punch();
-        this._toast('✂️ パチン！ 駅員さんがきっぷに鋏を入れました', 2600);
+        { const si = window.JNR_STAMP_1980 && window.JNR_STAMP_1980.info(this.ctx.name); this._toast(`✂️ パチン！ 駅員さんがきっぷに鋏を入れました${si ? `<br>💮 改札脇に記念スタンプ台があります（${esc(si.lines[0])}の設置駅${si.note ? `・${esc(si.note)}` : ''}）` : ''}`, si ? 4200 : 2600); }
         this._setGoal();
       }
     }

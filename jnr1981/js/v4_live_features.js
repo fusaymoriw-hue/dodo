@@ -114,7 +114,7 @@
     { re: /あさしお/, cars: 'SGSSSSJJJ' },
     { re: /おき[25]号/, cars: 'JJJSSS' },
     { re: /おき/, cars: 'JJJGSS' },
-    { re: /だいせん[56]号/, cars: 'SSS333333' },
+    { re: /だいせん[56]号/, cars: 'SSS333333', note: '①〜⑧号車は米子〜大社間 自由席' },
     { re: /だいせん/, cars: 'JJJGSSJJJJJ' },
     { re: /白兎|大社/, cars: 'SGJJJJJJ' },
     { re: /さんべ/, cars: 'JJJS333' },
@@ -213,7 +213,9 @@
   }
   function formationText1980(tr, mark) {
     const c = formation1980(tr); if (!c) return '';
-    return [...c].map((x, i) => (x === '-' ? '' : `${i + 1 === mark ? '▶' : ''}${i + 1}${CAR_LABEL_1980[x]}`)).filter(Boolean).join(' ');
+    const t = [...c].map((x, i) => (x === '-' ? '' : `${i + 1 === mark ? '▶' : ''}${i + 1}${CAR_LABEL_1980[x]}`)).filter(Boolean).join(' ');
+    const f = FORMATION_1980.find((x) => x.re.test(`${tr && tr.name || ''}`));
+    return f && f.note ? `${t}（${f.note}）` : t;
   }
   // 指定席・寝台の席番（p.415の座席配置図、p.416〜419の編成にならう）。きっぷに書く「○号車 ○番○席」
   function seatAssign1980(tr, rnd = Math.random) {
@@ -595,10 +597,13 @@
     }
     stampStation(hubKey, clockStr) {
       if (this.stampedHubs.has(hubKey)) return { ok: false, msg: 'この駅の記念スタンプは押印済みです' };
-      this.stampedHubs.add(hubKey);
       const lbl = this.data.stations[hubKey] ? this.data.stations[hubKey].label : hubKey;
-      this.history.unshift({ time: clockStr, kind: 'stamp', text: `💮 ${lbl}駅 記念スタンプ押印`, deltaYen: 0 });
-      return { ok: true, msg: `💮 『${lbl}駅』の紫インク記念スタンプを旅帳へ押印！（計 ${this.stampedHubs.size}駅）` };
+      const SP = window.JNR_STAMP_1980, si = SP ? (SP.info(lbl) || SP.info(hubKey)) : null;
+      if (SP && !si) return { ok: false, msg: `${lbl}駅には記念スタンプがありません（1980年10月号「記念スタンプ設置駅一覧」にない駅）` };
+      this.stampedHubs.add(hubKey);
+      const realN = SP ? [...this.stampedHubs].filter((k) => SP.info(this.data.stations[k] ? this.data.stations[k].label : k) || SP.info(k)).length : this.stampedHubs.size;
+      this.history.unshift({ time: clockStr, kind: 'stamp', text: `💮 ${lbl}駅 記念スタンプ押印${si ? `（${si.lines[0]}）` : ''}`, deltaYen: 0 });
+      return { ok: true, msg: `💮 『${lbl}駅』の紫インク記念スタンプを旅帳へ押印！${si && si.note ? `（${si.note}）` : ''}（設置駅 ${realN}/${SP ? SP.total : '?'}駅）` };
     }
   }
 

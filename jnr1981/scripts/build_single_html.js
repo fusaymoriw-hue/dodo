@@ -13,6 +13,7 @@ const cssText = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
 const gridJson = fs.readFileSync(path.join(ROOT, 'assets', 'japan_grid.json'), 'utf8');
 const dataJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_data.js'), 'utf8');
 const allStJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_all_stations.js'), 'utf8');
+const stampJs = fs.readFileSync(path.join(ROOT, 'js', 'stamp_stations_1980.js'), 'utf8');
 const topoJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_topo.js'), 'utf8');
 const tourJs = fs.readFileSync(path.join(ROOT, 'js', 'tour_mode.js'), 'utf8');
 const winJs = fs.readFileSync(path.join(ROOT, 'js', 'window_view.js'), 'utf8');
@@ -98,6 +99,7 @@ single = single.replace(
   '<script src="./js/v3_tokaido_schedule.js"></script>',
   () => `<script>\n${v3SchedJs}\n</script>`
 );
+single = single.replace('<script src="./js/stamp_stations_1980.js"></script>', () => `<script>\n${stampJs}\n</script>`);
 single = single.replace('<script src="./js/v5_hokkaido_schedule.js"></script>', () => `<script>\n${v5HkSchedJs}\n</script>`);
 single = single.replace('<script src="./js/v6_chugoku_shikoku_schedule.js"></script>', () => `<script>\n${v6CsSchedJs}\n</script>`);
 single = single.replace('<script src="./js/v7_hokuriku_kansai_schedule.js"></script>', () => `<script>\n${v7HkcSchedJs}\n</script>`);
