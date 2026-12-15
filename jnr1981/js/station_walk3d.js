@@ -621,14 +621,22 @@
   const LIGHT = () => { if (LIGHTV == null) { try { LIGHTV = localStorage.getItem('jnr1981_sw_light') === '1'; } catch (_e) { LIGHTV = false; } } return LIGHTV; };
   // 空：上の色・地平の色・光の色（時刻ごと）
   const SKY = {
-    昼: { top: '#3f7fd0', hor: '#cfe2f0', sun: '#fff4e0', exp: 1.0 },
+    昼: { top: '#4f86c8', hor: '#d9e5ee', sun: '#fff4e0', exp: 1.0 },
     明け方: { top: '#33426e', hor: '#f0b088', sun: '#ffc08a', exp: 1.1 },
     夕方: { top: '#3c4a80', hor: '#f2a062', sun: '#ffb070', exp: 1.05 },
     日暮れ: { top: '#1a1d44', hor: '#a85a78', sun: '#ff9a70', exp: 1.15 },
     夜: { top: '#03071a', hor: '#1c2846', sun: '#9fb4ff', exp: 1.35 },
   };
-  const skyTex = (label) => { const S = SKY[label] || SKY.昼; const c = cv(32, 512), g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, S.top); gr.addColorStop(0.62, S.hor); gr.addColorStop(0.72, S.hor); gr.addColorStop(1, shade(S.hor, 0.7)); g.fillStyle = gr; g.fillRect(0, 0, 32, 512);
+  // v15.74s 空：グラデーションに雲の層（昼は白、夕方は下が茜色、夜はうす暗い雲）。シードを決めて毎回同じ空
+  const CLOUD = { 昼: ['#ffffff', '#c9d3de', 0.75], 明け方: ['#ffd9bf', '#8a6f86', 0.7], 夕方: ['#ffe0c0', '#c7826e', 0.75], 日暮れ: ['#e9a08e', '#4a3554', 0.65], 夜: ['#2c3552', '#0b1020', 0.45] };
+  const skyTex = (label) => { const S = SKY[label] || SKY.昼; const W = Q() ? 1024 : 32, c = cv(W, 512), g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, S.top); gr.addColorStop(0.62, S.hor); gr.addColorStop(0.72, S.hor); gr.addColorStop(1, shade(S.hor, 0.7)); g.fillStyle = gr; g.fillRect(0, 0, W, 512);
+    if (Q()) { const C = CLOUD[label] || CLOUD.昼; srnd = 4242; g.filter = 'blur(5px)';
+      for (let i = 0; i < 70; i++) { const y = 70 + rnd() * rnd() * 230, x = rnd() * W, w = 40 + rnd() * 140 * (1 - y / 400), h = w * (0.12 + rnd() * 0.12);
+        for (const dx of [0, -W, W]) { // 横につながるよう左右にも描く
+          const gg = g.createRadialGradient(x + dx, y - h * 0.3, 1, x + dx, y, w); gg.addColorStop(0, C[0]); gg.addColorStop(0.55, C[1]); gg.addColorStop(1, 'rgba(0,0,0,0)');
+          g.globalAlpha = C[2] * (0.35 + rnd() * 0.5) * Math.min(1, (330 - y) / 120); g.fillStyle = gg; g.beginPath(); g.ellipse(x + dx, y, w, h, 0, 0, 7); g.fill(); } }
+      g.filter = 'none'; g.globalAlpha = 1; }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; return t; };
   const starTex = () => { const c = cv(2048, 256), g = c.getContext('2d'); srnd = 99; for (let i = 0; i < 520; i++) { g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = rnd() < 0.2 ? '#ffe8c0' : '#ffffff'; const r = rnd() < 0.1 ? 1.6 : 1; g.beginPath(); g.arc(rnd() * 2048, rnd() * 230, r, 0, 7); g.fill(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.set(2, 1); return t; };
   // 明かりのたまり（床にうつる蛍光灯・街灯の光）。四角を1つの形にまとめて1回で描く
@@ -762,6 +770,52 @@
   };
 
   // ---------- 構内の組み立て ----------
+  // v15.74s 駅前広場：歩道・縁石・白線と横断歩道・マンホール・タクシー待ち・国鉄バス・電話ボックス・丸ポスト・植え込み
+  const plazaQ = (scene, P, type) => {
+      const cx = (P.x0 + P.x1) / 2;
+      const lineM = mat('#f1ece2'), curbM = mat('#d6d3d1');
+      box(scene, P.x1 - P.x0, 0.02, 4, cx, 0, P.z1 - 2, mat('#b8b2a7')); // 駅舎前の歩道（平板）
+      box(scene, P.x1 - P.x0, 0.14, 0.3, cx, 0, P.z0 + 0.15, curbM); for (const x of [P.x0 + 0.15, P.x1 - 0.15]) box(scene, 0.3, 0.14, P.z1 - P.z0, x, 0, (P.z0 + P.z1) / 2, curbM);
+      for (let i = 0; i < 7; i++) box(scene, 0.45, 0.012, 3.2, -3 + i * 1.0, 0, P.z0 + 2.2, lineM); // 横断歩道
+      for (let i = 0; i < 4; i++) box(scene, 0.12, 0.012, 3.2, P.x0 + 1.7 + i * 5.4, 0, P.z0 + 6.6, lineM); // タクシーのりばの区画
+      box(scene, 0.12, 0.012, (P.z1 - 4) - (P.z0 + 1), cx, 0, (P.z1 - 4 + P.z0 + 1) / 2, mat('#e2b33c')); // センターの黄線
+      const mhM = mat('#57534e'); [[cx + 4, P.z0 + 9], [P.x0 + 12, P.z1 - 9], [P.x1 - 10, P.z1 - 7]].forEach(([x, z]) => { const m = new T.Mesh(cyl(0.32, 0.32, 0.02, 14), mhM); m.position.set(x, 0.01, z); scene.add(m); });
+      for (let i = 0; i < (type === 'large' ? 3 : 2); i++) carQ(scene, P.x0 + 4.4 + i * 5.4, P.z0 + 6.6, Math.PI / 2, ['#f59e0b', '#1f2937', '#e7e0cc'][i], 'taxi');
+      if (type === 'large' || type === 'medium') { carQ(scene, cx + 9, P.z0 + 3.6, Math.PI, '#efe7d2', 'bus'); box(scene, 0.12, 2.2, 0.12, cx + 4.6, 0, P.z0 + 5.4, mat('#78716c')); sign(scene, signTex(['国鉄バス', { text: 'のりば', size: 30 }], { bg: '#1d4ed8', fg: '#fff', w: 256, h: 160 }), 0.8, 0.5, cx + 4.6, 2.3, P.z0 + 5.4, Math.PI, true); }
+      // 電話ボックス（クリーム色のわく＋ガラス、中に黄電話）
+      const bx = P.x1 - 3, bz = P.z0 + 6, fM = mat('#e9e4d8');
+      for (const [dx, dz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) box(scene, 0.07, 2.2, 0.07, bx + dx, 0, bz + dz, fM);
+      box(scene, 1.0, 0.14, 1.0, bx, 2.2, bz, fM); box(scene, 0.9, 0.25, 0.9, bx, 0, bz, fM);
+      const gl = matCache.boothGlass || (matCache.boothGlass = new T.MeshStandardMaterial({ color: '#cfe3ea', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.22 }));
+      const pane = new T.Mesh(boxGeo(0.86, 1.9, 0.86), gl); pane.position.set(bx, 0.25 + 0.95, bz); pane.userData.keep = true; scene.add(pane);
+      box(scene, 0.28, 0.32, 0.22, bx, 1.1, bz + 0.3, mat('#eab308'));
+      sign(scene, signTex(['電話'], { bg: '#dc2626', fg: '#fff', w: 256, h: 64 }), 0.8, 0.2, bx, 2.24, bz - 0.51, Math.PI, true);
+      // 丸ポスト
+      const pM = mat('#c81e1e'), pz = P.z1 - 5.2, ppx = P.x1 - 5;
+      const post = new T.Mesh(cyl(0.22, 0.22, 1.15, 14), pM); post.position.set(ppx, 0.575, pz); scene.add(post);
+      const cap = new T.Mesh(sph(0.235, 14, 6, Math.PI / 2), pM); cap.position.set(ppx, 1.15, pz); scene.add(cap);
+      box(scene, 0.22, 0.03, 0.02, ppx, 0.95, pz - 0.225, mat('#1c1917'));
+      // 植え込みと木
+      const tx = P.x1 - 9, tz = P.z0 + 10;
+      const ring = new T.Mesh(cyl(2.4, 2.4, 0.3, 20), curbM); ring.position.set(tx, 0.15, tz); scene.add(ring);
+      const soil = new T.Mesh(cyl(2.2, 2.2, 0.02, 20), mat('#6f7f50')); soil.position.set(tx, 0.31, tz); scene.add(soil);
+      const trunk = new T.Mesh(cyl(0.12, 0.18, 3.2, 8), mat('#5b4636')); trunk.position.set(tx, 1.9, tz); scene.add(trunk);
+      const leafM = matCache.leaf || (matCache.leaf = new T.MeshStandardMaterial({ color: '#35522e', roughness: 0.95, flatShading: true }));
+      [[0, 4.2, 0, 1.6], [0.9, 3.6, 0.4, 1.1], [-0.8, 3.7, -0.3, 1.15], [0.2, 3.4, -0.9, 1.0]].forEach(([dx, y, dz, r]) => { const m = new T.Mesh(sph(r, 7, 5), leafM); m.position.set(tx + dx, y, tz + dz); scene.add(m); });
+  };
+  // 車（タクシー・国鉄バス）。長さはx方向、rot で向きを変える
+  const carQ = (scene, x, z, rot, col, kind) => {
+      const g = new T.Group(), bM = mat(col), cgl = matCache.carGlass || (matCache.carGlass = new T.MeshStandardMaterial({ color: '#1d2730', roughness: 0.06, metalness: 0.7 })), tM = mat('#1c1917'), chM = matCache.chrome || (matCache.chrome = new T.MeshStandardMaterial({ color: '#d4d4d8', roughness: 0.2, metalness: 1 }));
+      const bus = kind === 'bus', Ln = bus ? 10.5 : 4.6, W = bus ? 2.45 : 1.7, wr = bus ? 0.48 : 0.32;
+      if (bus) { box(g, Ln, 2.5, W, 0, 0.35, 0, bM); box(g, Ln - 2.4, 0.95, W + 0.02, 0.6, 1.55, 0, cgl); box(g, 0.04, 1.0, W - 0.3, -Ln / 2 - 0.01, 1.5, 0, cgl); box(g, Ln + 0.02, 0.22, W + 0.03, 0, 1.05, 0, mat('#1d4ed8')); box(g, Ln + 0.02, 0.1, W + 0.03, 0, 0.75, 0, mat('#1d4ed8')); box(g, 0.9, 1.9, 0.04, -Ln / 2 + 1.6, 0.4, -W / 2 - 0.01, cgl); }
+      else { box(g, Ln, 0.62, W, 0, 0.3, 0, bM); box(g, 2.2, 0.44, W - 0.14, -0.2, 0.92, 0, cgl); box(g, 2.3, 0.07, W - 0.1, -0.2, 1.36, 0, bM); for (const sx of [-1, 1]) box(g, 0.1, 0.15, W, sx * Ln / 2, 0.36, 0, chM); if (kind === 'taxi') box(g, 0.42, 0.16, 0.16, -0.2, 1.43, 0, mat('#fef3c7')); }
+      const wg = cyl(wr, wr, bus ? 0.3 : 0.2, 12);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new T.Mesh(wg, tM); w.rotation.x = Math.PI / 2; w.position.set(sx * (Ln / 2 - (bus ? 1.9 : 0.78)), wr, sz * (W / 2 - 0.06)); g.add(w); }
+      const hl = matCache.headlamp || (matCache.headlamp = new T.MeshBasicMaterial({ color: '#fff7d6' }));
+      for (const sz of [-1, 1]) box(g, 0.03, 0.14, 0.22, -Ln / 2 - 0.02, bus ? 0.65 : 0.5, sz * (W / 2 - 0.3), hl);
+      g.position.set(x, 0, z); g.rotation.y = rot; g.updateMatrixWorld(true);
+      g.children.slice().forEach((c) => { c.applyMatrix4(g.matrixWorld); scene.add(c); }); // 広場の物とまとめて描けるよう場面の直下へ
+    };
   const buildScene = (ctx) => {
     const { L, type, name, dirs, electrified } = ctx;
     const scene = new T.Scene();
@@ -798,9 +852,10 @@
     // 駅前：街灯・赤電話・タクシー・バス停・ポスター
     const lampM = new T.MeshBasicMaterial({ color: '#9ca3af' }); ctx.nightMats.push(lampM);
     for (const x of [-12, 12]) { box(scene, 0.15, 4.5, 0.15, x, 0, plaza.z0 + 4, poleM); box(scene, 0.6, 0.15, 0.3, x, 4.5, plaza.z0 + 4, lampM); if (ctx.pools) ctx.pools.push({ x, y: 0.012, z: plaza.z0 + 4, w: 9, d: 9 }); }
-    box(scene, 0.6, 1.4, 0.5, plaza.x1 - 3, 0, plaza.z0 + 6, mat('#dc2626'));
-    sign(scene, signTex(['公衆電話'], { bg: '#dc2626', fg: '#fff', w: 256, h: 64 }), 0.7, 0.18, plaza.x1 - 3, 1.65, plaza.z0 + 5.74, Math.PI);
-    if (type !== 'small') {
+    if (!Q() || type === 'small') box(scene, 0.6, 1.4, 0.5, plaza.x1 - 3, 0, plaza.z0 + 6, mat('#dc2626'));
+    if (!Q() || type === 'small') sign(scene, signTex(['公衆電話'], { bg: '#dc2626', fg: '#fff', w: 256, h: 64 }), 0.7, 0.18, plaza.x1 - 3, 1.65, plaza.z0 + 5.74, Math.PI);
+    if (Q() && type !== 'small') plazaQ(scene, plaza, type);
+    else if (type !== 'small') {
       const taxi = new T.Group(); box(taxi, 4.4, 1.0, 1.7, 0, -0.6, 0, mat('#f59e0b')); box(taxi, 2.4, 0.6, 1.6, -0.2, 0.4, 0, mat('#fbbf24')); box(taxi, 0.5, 0.25, 0.3, -0.2, 1.0, 0, mat('#ffffff'));
       taxi.position.set(plaza.x0 + 7, 0.0, plaza.z0 + 8); scene.add(taxi);
       box(scene, 0.12, 2.2, 0.12, plaza.x0 + 4, 0, plaza.z1 - 3, poleM);
@@ -960,6 +1015,23 @@
       const winM = Q() ? glass('#94a3b8') : new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.winMat = winM;
       for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) box(scene, 1.6, 1.3, 0.05, x, 1.2, zf - 0.17, winM);
       if (!Bd.wood) for (let x = -hw + 2; x <= hw - 2; x += 3) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
+      if (Q()) { // v15.74s 窓わく・窓台・腰・ひさし・雨どい・ポスター（のっぺりした箱に見えないように）
+        const frM = mat(Bd.wood ? '#4a3524' : '#e9e4d8'), sillM = mat(Bd.wood ? '#3b2a1c' : '#b8b2a7'), z = zf - 0.21;
+        const frame = (x, y, w, h) => { box(scene, w + 0.24, 0.09, 0.09, x, y + h, z, frM); box(scene, w + 0.34, 0.07, 0.24, x, y - 0.07, zf - 0.26, sillM);
+          for (const sx of [-1, 1]) box(scene, 0.09, h, 0.09, x + sx * (w / 2 + 0.05), y, z, frM);
+          box(scene, 0.05, h, 0.06, x, y, z + 0.015, frM); box(scene, w, 0.05, 0.06, x, y + h * 0.6, z + 0.015, frM); };
+        for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) frame(x, 1.2, 1.6, 1.3);
+        if (!Bd.wood) for (let x = -hw + 2; x <= hw - 2; x += 3) frame(x, 4.6, 1.6, 1.1);
+        const kM = mat(Bd.wood ? '#3b2a1c' : '#6b625a');
+        for (const sx of [-1, 1]) box(scene, side, Bd.wood ? 0.9 : 0.65, 0.12, sx * (hw - side / 2), 0, zf - 0.2, kM);
+        const dpM = mat('#57534e');
+        for (const x of [-hw + 0.25, hw - 0.25]) box(scene, 0.12, H, 0.12, x, 0, zf - 0.3, dpM);
+        box(scene, Bd.w + 1.2, 0.14, 0.16, 0, H - 0.06, zf - 0.7, dpM);
+        if (!Bd.wood) { const cM = mat('#d6d3d1'), cw = Bd.doorW + 2.4; box(scene, cw, 0.2, 2.6, 0, 3.0, zf - 1.3, cM); box(scene, cw, 0.35, 0.08, 0, 2.85, zf - 2.6, mat('#e9e4d8')); tube(-cw / 4, 2.94, zf - 1.3, 1.2); tube(cw / 4, 2.94, zf - 1.3, 1.2); }
+        const px = Bd.doorW / 2 + 0.9;
+        sign(scene, signTex([{ text: 'いい日旅立ち', size: 44 }, { text: '日本国有鉄道', size: 24 }], { bg: '#b45309', fg: '#fff7ed', w: 256, h: 360 }), 0.75, 1.05, -px, 1.5, zf - 0.17, Math.PI);
+        sign(scene, signTex([{ text: 'フルムーン', size: 40 }, { text: '夫婦で旅を', size: 28 }], { bg: '#1e3a8a', fg: '#fde68a', w: 256, h: 360 }), 0.75, 1.05, px, 1.5, zf - 0.17, Math.PI);
+      }
       sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood }], { bg: Bd.wood ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), Math.min(Bd.w * 0.6, 9), 1.6, 0, H - 1.0, zf - 0.2, Math.PI);
       if (!Bd.wood) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
       const ceilH = Math.min(H, 4.2) - 0.1;
@@ -1014,11 +1086,24 @@
     }
 
     // 遠景
-    const hillM = Q() ? mat('#2a3d28', 'hill') : mat('#4d6b4a');
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2, r = 170 + (i % 3) * 15;
-      const m = new T.Mesh(Q() ? new T.CylinderGeometry(3 + (i % 3) * 2, 22 + (i % 4) * 7, 14 + (i % 5) * 6, 9) : new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM);
-      m.position.set(Math.cos(a) * r, 5, Math.sin(a) * r); scene.add(m);
+    if (Q()) { // v15.74s 山なみ：とがった山を並べるのをやめ、つながった尾根を2重に。遠いほど空の色に近づく（色は時刻で _applySkyQ が決める）
+      ctx.ridges = [];
+      const ridge = (R, base, amp, seed, k) => { const N = 240, ROWS = 4, P = [], Cc = [], I = [];
+        for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2;
+          let h = 0.5 + 0.3 * Math.sin(3 * a + seed) + 0.18 * Math.sin(7 * a + seed * 2) + 0.1 * Math.sin(17 * a + seed * 3) + 0.05 * Math.sin(41 * a + seed); h = base + amp * Math.max(0, h);
+          srnd = 1000 + i * 7 + seed * 13; const tone = 0.82 + rnd() * 0.18;
+          for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = -2 + Math.sqrt(t) * (h + 2);
+            P.push(Math.cos(a) * rr, y, Math.sin(a) * rr); const v = (0.62 + 0.38 * t) * tone; Cc.push(v, v, v); } }
+        for (let i = 0; i < N; i++) for (let r = 0; r < ROWS; r++) { const q = i * (ROWS + 1) + r, n = q + ROWS + 1; I.push(q, q + 1, n, n, q + 1, n + 1); }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(Cc), 3)); g.setIndex(I); g.computeBoundingSphere();
+        const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: T.DoubleSide }));
+        m.userData.keep = true; m.renderOrder = -1; scene.add(m); ctx.ridges.push({ m, k }); };
+      const big = type === 'large';
+      ridge(175, big ? 4 : 10, big ? 10 : 34, 1.3, 0.62);
+      ridge(150, big ? 1 : 3, big ? 5 : 20, 4.1, 0.34);
+    } else {
+      const hillM = mat('#4d6b4a');
+      for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, r = 170 + (i % 3) * 15; const m = new T.Mesh(new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM); m.position.set(Math.cos(a) * r, 5, Math.sin(a) * r); scene.add(m); }
     }
     const houseM = [mat('#9ca3af'), mat('#a16207'), mat('#e7e5e4'), mat('#78716c')], roofHM = [mat('#1f2937'), mat('#7f1d1d'), mat('#334155')];
     const hwinM = glass('#475569');
@@ -1363,6 +1448,8 @@
         if (this._envRT) this._envRT.dispose(); this._envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = nt ? 0.3 : 0.45;
         d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
       }
+      { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
+        (this.ctx.ridges || []).forEach(({ m, k }) => { m.material.color.set('#3b5a3c').multiplyScalar(lit).lerp(haze, k); }); }
       this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
     }
 
