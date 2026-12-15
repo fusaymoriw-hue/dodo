@@ -1018,7 +1018,8 @@
     box(scene, 260, 0.05, L.zMax - 4.5 + 6, 0, -1.0, (4.5 + L.zMax) / 2, mat('#6b6255'));
     const plaza = L.regions.find((r) => r.tag === 'plaza');
     box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat('#9ca3af'));
-    if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, mat('#a8a29e')); }
+    if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, mat('#a8a29e'));
+      box(scene, 0.1, 2.0, 0.1, p.x1 + 0.3, 0, p.z0 - 0.4, poleM); sign(scene, signTex(['⇧ のりば'], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 80 }), 1.0, 0.32, p.x1 + 0.3, 2.05, p.z0 - 0.46, Math.PI, true); } // v15.74z ホームへの坂道の入口
 
     // 駅前：街灯・赤電話・タクシー・バス停・ポスター
     const lampM = new T.MeshBasicMaterial({ color: '#9ca3af' }); ctx.nightMats.push(lampM);
@@ -1249,6 +1250,7 @@
         sign(scene, signTex([{ text: 'いい日旅立ち', size: 44 }, { text: '日本国有鉄道', size: 24 }], { bg: '#b45309', fg: '#fff7ed', w: 256, h: 360 }), 0.75, 1.05, -px, 1.5, zf - 0.17, Math.PI);
         sign(scene, signTex([{ text: 'フルムーン', size: 40 }, { text: '夫婦で旅を', size: 28 }], { bg: '#1e3a8a', fg: '#fde68a', w: 256, h: 360 }), 0.75, 1.05, px, 1.5, zf - 0.17, Math.PI);
       }
+      sign(scene, signTex(['出 入 口'], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 72 }), Math.min(1.6, Bd.doorW * 0.5 + 0.4), 0.42, 0, 2.62, zf - 0.32, Math.PI); // v15.74z 入口をはっきり
       const nmY = RF ? Math.min(H - 1.0, Math.max(3.05, eaveY - 1.05)) : H - 1.0, nmW = RF ? Math.min(Bd.w * 0.45, 6.5) : Math.min(Bd.w * 0.6, 9);
       if (!(LMk && (LMk.porchGable || LMk.modern))) sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood || !!LMk }], { bg: Bd.wood || LMk ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), nmW, RF ? nmW * 0.25 : 1.6, 0, nmY, zf - 0.22, Math.PI);
       if (!Bd.wood && !(LMk && LMk.modern)) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
@@ -1979,13 +1981,13 @@
       const now = new Date();
       this.ctx = { stIdx, name, dirs, deps, type, L, electrified, onlyHS: !deps.length && deps.excluded > 0 };
       this.clock = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-      const arv = opt && opt.arrive; if (arv && arv.clock != null) this.clock = arv.clock; // v15.74x 列車で着いた駅：その時刻のまま
+      const arv = opt && opt.arrive; if (arv && arv.clock != null) this.clock = arv.clock; else if (opt && opt.clock != null) this.clock = ((opt.clock % 1440) + 1440) % 1440; // v15.74z 地図の24hダイヤの時刻のまま入る // v15.74x 列車で着いた駅：その時刻のまま
       this.timeRate = 1 / 60;
       this.train = null; this.cine = null; this.auto = false; this.route = null; this.yawTarget = null; this._walkT = 0; this._bob = 0; this._ffTarget = null; this._boardMin = null; this._skyLabel = null;
       this.state = { hasTicket: type === 'small', punched: type === 'small', pick: null, waiting: false, boarded: false };
       this._ui();
       this._three();
-      this.open = true;
+      this.open = true; { const f = document.getElementById('swEnterFab'); if (f) f.style.display = 'none'; }
       this._applySky(true); this._liteBtn();
       this._spawnPeople();
       if (arv) this._arriveSetup(arv);
@@ -2305,9 +2307,9 @@
       const P = this._myPlatform();
       if (s.boarded) t = '';
       else if (s.arrived && !s.pick) t = `🚶 ${this.ctx.name}駅に着きました。改札を出て駅前へ（また乗るなら、ホームで「乗る列車を選ぶ」）`;
-      else if (!s.hasTicket) t = '🎫 きっぷうりばで、乗る列車を選んできっぷを買おう（左の壁ぎわ）';
+      else if (!s.hasTicket) t = this.ctx.L.building && this.pos.z < -this.ctx.L.building.d - 0.6 ? '🚪 正面の「出入口」（黄色い線の先のひらいた戸口）から駅舎に入ろう' : '🎫 きっぷうりばで、乗る列車を選んできっぷを買おう（左の壁ぎわ）';
       else if (!s.punched) t = '🚶 改札口へ。駅員さんがきっぷに鋏を入れます';
-      else if (!s.pick) t = type === 'small' ? '🚉 坂道をのぼってホームへ。乗る列車はホームで選び、きっぷは車内で買います' : '🚉 ホームへ';
+      else if (!s.pick) t = type === 'small' ? (this.pos.z < -6 ? '🚉 駅舎の右わき「⇧のりば」の坂道からホームへ。乗る列車はホームで選び、きっぷは車内で買います' : '🚉 坂道をのぼってホームへ。乗る列車はホームで選び、きっぷは車内で買います') : '🚉 ホームへ';
       else if (this.train && this.train.state === 'stopped') t = `🚃 ${plainName(s.pick.tr)} が到着！「乗車する」で乗りこもう`;
       else if (s.waiting) t = `⏱ ${s.pick.track}番線で ${hm(s.pick.dep)}発 ${plainName(s.pick.tr)} を待っています`;
       else t = `🚉 ${s.pick.track}番線へ（${hm(s.pick.dep)}発 ${plainName(s.pick.tr)} ${s.pick.tr.dest}行）。${P && P !== this.ctx.L.platforms[0] ? '跨線橋の階段をのぼって渡ろう。' : ''}`;
@@ -2772,7 +2774,7 @@
         this.renderer.render(this.scene, this.camera);
         this._perf(performance.now() - t0, dt);
         this._acc = (this._acc || 0) + dt;
-        if (this._acc > 0.25) { this._acc = 0; if (!this.cine) this._actions(); else this._rideUI(false); this._refreshBoards(false); this._applySky(false); if (!this.auto && !this.cine) this.route = this._route(); }
+        if (this._acc > 0.25) { this._acc = 0; { const out = this.pos.z < (this.ctx.L.building ? -this.ctx.L.building.d - 0.6 : -6); if (out !== this._outside) { this._outside = out; if (!this.cine) this._setGoal(); } } if (!this.cine) this._actions(); else this._rideUI(false); this._refreshBoards(false); this._applySky(false); if (!this.auto && !this.cine) this.route = this._route(); }
         this.raf = requestAnimationFrame(frame);
       };
       this.raf = requestAnimationFrame(frame);
@@ -2896,4 +2898,45 @@
     });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(hook, 0)); else setTimeout(hook, 0);
+
+  // ---------- v15.74z 地図の駅をタップ → その駅に3Dで入る（いちばん大きな入口）----------
+  const fab = el('button', { id: 'swEnterFab', textContent: '' });
+  fab.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;display:none;padding:12px 22px;border-radius:999px;border:0;background:#f59e0b;color:#111827;font-size:17px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  let fabIdx = null, fabClock = null;
+  const showFab = (idx, clock) => { const A = window.JNR_1981_ALL_STATIONS; if (idx == null || idx < 0 || !A || !A.all[idx]) return; fabIdx = idx; fabClock = clock; fab.textContent = `🚶 ${A.all[idx][0]}駅に入って列車に乗る（3D）`; fab.style.display = 'block'; };
+  const hideFab = () => { fab.style.display = 'none'; };
+  fab.addEventListener('click', () => { if (fabIdx == null) return; hideFab(); const L = window.jnrApp && window.jnrApp.liveRail, ck = fabClock != null && L && L.active ? L.simMin : fabClock; walk.start(fabIdx, ck != null ? { clock: ck } : undefined); });
+  const fabHook = () => {
+    const app = window.jnrApp; if (!app || typeof app.selectAnyStation !== 'function' || !document.body) { setTimeout(fabHook, 300); return; }
+    document.body.appendChild(fab);
+    const o = app.selectAnyStation.bind(app); app.selectAnyStation = (idx, zoom) => { o(idx, zoom); if (!walk.open) showFab(idx, null); };
+    ['selectLine', 'selectTrain'].forEach((m) => { if (typeof app[m] !== 'function') return; const f = app[m].bind(app); app[m] = (...a) => { const r = f(...a); hideFab(); return r; }; });
+    const wrapLive = () => { const L = app.liveRail; if (!L || typeof L.handleMapTap !== 'function') { setTimeout(wrapLive, 500); return; }
+      const h = L.handleMapTap.bind(L); L.handleMapTap = (hit) => { const r = h(hit); if (r && L.active && !L.ridingTrainId && hit && (hit.kind === 'liveHub' || hit.kind === 'allStation')) showFab(L.playerMinorIdx != null && L.minorMetaByIdx[L.playerMinorIdx] ? L.playerMinorIdx : hubIndex(L.playerHub), L.simMin); return r; }; };
+    wrapLive();
+    document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.app-mode-btn,[data-pickmode]')) hideFab(); }, true);
+    // 最初の画面に「駅に入って乗る」を一番上に
+    const grid = document.querySelector('#welcomeModal .welcome-mode-grid'), vb = document.querySelector('#welcomeModal [data-pickmode="viewer"]');
+    if (grid && vb && !document.getElementById('swWelcomeWalk')) {
+      const c = el('button', { id: 'swWelcomeWalk', className: 'welcome-mode-card', type: 'button' }, '<div class="wmc-head"><strong>🚶 1981年の駅に入って、列車に乗る（3D）</strong><span class="wmc-play-pill viewer">▶ 地図で駅をえらぶ</span></div><p>地図の好きな駅をタップ → 下の「駅に入って列車に乗る」。駅舎に入り、きっぷを買い、ホームで待って、来た列車に乗り、席から車窓をながめます（線路のカーブは本物の形）。</p>');
+      c.style.borderColor = '#f59e0b';
+      c.addEventListener('click', () => { vb.click(); setTimeout(() => { if (app.setLiveTicker) app.setLiveTicker('🚶 駅をえらぶ', '地図の駅をタップすると、下に「駅に入って列車に乗る」ボタンが出ます', 'ticker-gold'); const lb = document.querySelector('.sw-hint-banner'); if (!lb) { const b = el('div', { className: 'sw-hint-banner', textContent: '🚶 地図の好きな駅をタップしてください' }); b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:899;padding:10px 18px;border-radius:999px;background:rgba(17,24,39,.88);color:#fde68a;font-weight:700;pointer-events:none'; document.body.appendChild(b); setTimeout(() => b.remove(), 6000); } }, 300); });
+      grid.parentNode.insertBefore(c, grid.previousElementSibling || grid);
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fabHook, 0)); else setTimeout(fabHook, 0);
+
+  // ---------- v15.74z 24hダイヤ：地図で駅をタップして立った駅に、3Dで入るボタン ----------
+  const liveHook = () => {
+    const pane = document.getElementById('paneLiveHome');
+    if (!pane) { setTimeout(liveHook, 500); return; }
+    const add = () => { const head = pane.querySelector('.lr-station-bar .lr-st-head'); if (!head || pane.querySelector('.sw-live-walk')) return;
+      const L = window.jnrApp && window.jnrApp.liveRail; if (!L || L.ridingTrainId) return;
+      const b = el('button', { className: 'sw-live-walk', textContent: '🚶 この駅に入る（3D）' });
+      b.style.cssText = 'margin:6px 0;padding:8px 10px;width:100%;border-radius:10px;border:0;background:#f59e0b;color:#111827;font-weight:700;cursor:pointer';
+      b.addEventListener('click', () => { const idx = L.playerMinorIdx != null && L.minorMetaByIdx[L.playerMinorIdx] ? L.playerMinorIdx : hubIndex(L.playerHub); if (idx >= 0) walk.start(idx, { clock: L.simMin }); });
+      head.insertAdjacentElement('afterend', b); };
+    new MutationObserver(add).observe(pane, { childList: true, subtree: true }); add();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(liveHook, 0)); else setTimeout(liveHook, 0);
 })();
