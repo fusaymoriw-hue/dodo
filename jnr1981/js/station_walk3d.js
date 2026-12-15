@@ -1891,14 +1891,14 @@
     for (const k in A.edgeSeq) { const [u, v] = k.split('|'), su = D.stations[u], sv = D.stations[v]; if (!su || !sv) continue;
       const mids = A.edgeSeq[k].slice().sort((a, b) => a[0] - b[0]).map(([, i]) => [A.all[i][1], A.all[i][2], i]);
       const pts = [[su.lat, su.lon, -1], ...mids, [sv.lat, sv.lon, -1]]; let len = 0; for (let j = 1; j < pts.length; j++) len += llDist(pts[j - 1], pts[j]);
-      (adj[u] = adj[u] || []).push({ to: v, pts, len }); (adj[v] = adj[v] || []).push({ to: u, pts: pts.slice().reverse(), len }); }
+      (adj[u] = adj[u] || []).push({ to: v, pts, len, key: k, rev: false }); (adj[v] = adj[v] || []).push({ to: u, pts: pts.slice().reverse(), len, key: k, rev: true }); }
     return (EDGE_G = adj); };
   const hubPath = (from, to) => { const adj = edgeGraph(); if (!adj[from] || !adj[to] || from === to) return null;
     const dist = { [from]: 0 }, prev = {}, done = new Set();
     for (let it = 0; it < 500; it++) { let u = null, best = Infinity; for (const k in dist) if (!done.has(k) && dist[k] < best) { best = dist[k]; u = k; } if (u == null || u === to || best > 500000) break; done.add(u);
       for (const e of adj[u]) { const nd = best + e.len; if (nd < (dist[e.to] == null ? Infinity : dist[e.to])) { dist[e.to] = nd; prev[e.to] = { u, e }; } } }
     if (!prev[to]) return null; const seq = []; let c = to; while (c !== from) { seq.unshift(prev[c].e); c = prev[c].u; }
-    const pts = []; seq.forEach((e) => e.pts.forEach((q) => pts.push(q))); return pts; };
+    const pts = []; seq.forEach((e) => e.pts.forEach((q) => pts.push(q))); pts.edges = seq; return pts; };
   const routePts = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row) return null;
     if (row[5] === -1) return hubPath(row[4], toHub);
     const lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[stIdx]; if (!m) return null;
@@ -1907,6 +1907,34 @@
     const viaV = m.v === toHub ? towardV : (hubPath(m.v, toHub) ? towardV.concat(hubPath(m.v, toHub)) : null), viaU = m.u === toHub ? towardU : (hubPath(m.u, toHub) ? towardU.concat(hubPath(m.u, toHub)) : null);
     const L = (P) => { let s = 0; if (P) for (let j = 1; j < P.length; j++) s += llDist(P[j - 1], P[j]); return P ? s : Infinity; };
     return L(viaV) <= L(viaU) ? viaV : viaU; };
+  // ---------- v15.74z 本物の線路の曲がり（国土数値情報 N05 の1981年の国鉄線から、区間ごとのカーブを取り出したもの：js/jnr1981_curves.js） ----------
+  const N05C = {};
+  const n05Edge = (key) => { if (key in N05C) return N05C[key]; const raw = window.JNR_1981_CURVES && window.JNR_1981_CURVES[key]; if (!raw) return (N05C[key] = null);
+    const parts = raw.split(';'), L = +parts[0] * 10, stops = [0, ...(parts[1] ? parts[1].split(' ').map((x) => +x * 10) : []), L], cur = []; let pos = 0;
+    for (let j = 2; j < parts.length; j++) { if (!parts[j]) continue; const [g, l, a] = parts[j].split(',').map(Number); const st = pos + g * 10; cur.push([st, l * 10, a / 2]); pos = st + l * 10; }
+    return (N05C[key] = { L, stops, cur }); };
+  // 区間 e を向き（e.rev）どおりに：{L, stops(e.pts と同じ並び), cur[[始まり,長さ,角度]]}
+  const n05Dir = (e) => { const d = n05Edge(e.key); if (!d) return null; if (!e.rev) return d;
+    return { L: d.L, stops: d.stops.map((x) => d.L - x).reverse(), cur: d.cur.map(([st, l, a]) => [d.L - st - l, l, -a]).reverse() }; };
+  // 区間の a〜b(m) の部分を切り出し、向きを rev で
+  const n05Cut = (d, a, b) => { const out = []; if (b >= a) { for (const [st, l, ang] of d.cur) { const s0 = Math.max(st, a), s1 = Math.min(st + l, b); if (s1 - s0 > 5) out.push([s0 - a, s1 - s0, ang * (s1 - s0) / l]); } return { L: b - a, cur: out }; }
+    for (const [st, l, ang] of d.cur) { const s0 = Math.max(st, b), s1 = Math.min(st + l, a); if (s1 - s0 > 5) out.push([a - s1, s1 - s0, -ang * (s1 - s0) / l]); } out.reverse(); return { L: a - b, cur: out }; };
+  const n05Join = (list) => { if (list.some((x) => !x)) return null; let off = 0; const cur = []; for (const x of list) { x.cur.forEach(([st, l, a]) => cur.push([st + off, l, a])); off += x.L; } return { L: off, cur }; };
+  const n05Hubs = (from, to) => { const P = hubPath(from, to); if (!P || !P.edges) return null; return n05Join(P.edges.map((e) => { const d = n05Dir(e); return d && { L: d.L, cur: d.cur }; })); };
+  // 駅 stIdx から toHub までの本物の線路のカーブ（データのない区間があれば null）
+  const n05Route = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row || !window.JNR_1981_CURVES) return null;
+    if (row[5] === -1) return n05Hubs(row[4], toHub);
+    const lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[stIdx]; if (!m) return null;
+    const e = (edgeGraph()[m.u] || []).find((x) => x.to === m.v); if (!e) return null; const d = n05Dir(e); if (!d || d.stops.length !== e.pts.length) return null;
+    const k = e.pts.findIndex((q) => q[2] === stIdx); if (k < 0) return null; const x = d.stops[k];
+    const viaV = m.v === toHub ? n05Join([n05Cut(d, x, d.L)]) : n05Join([n05Cut(d, x, d.L), n05Hubs(m.v, toHub)]);
+    const viaU = m.u === toHub ? n05Join([n05Cut(d, x, 0)]) : n05Join([n05Cut(d, x, 0), n05Hubs(m.u, toHub)]);
+    return !viaU ? viaV : !viaV ? viaU : viaV.L <= viaU.L ? viaV : viaU; };
+  // 本物の長さ L の線路のカーブを、ゲームで走る距離 Dtot に合わせる（縮めすぎて半径150mより急にはしない）
+  const n05Curves = (rt, Dtot) => { const sc = Dtot / rt.L, out = []; let last = 0;
+    for (const [st, l, ang] of rt.cur) { const th = ang * Math.PI / 180; let a = st * sc, len = l * sc; const need = Math.abs(th) * 150; if (len < need) { a -= (need - len) / 2; len = need; }
+      a = Math.max(a, last); if (a >= Dtot) break; out.push({ a, b: a + len, k: th / len }); last = a + len; }
+    return out; };
   // 曲がり（左回りが＋）を、走る距離 Dtot に引きのばした区間 {a,b,k} にする
   const curvesFrom = (pts, Dtot, start) => { if (!pts || pts.length < 3) return [];
     const o = pts[0], k0 = Math.PI / 180, P0 = pts.map((q) => [(q[1] - o[1]) * k0 * Math.cos(o[0] * k0) * 6371000, (q[0] - o[0]) * k0 * 6371000]);
@@ -2502,8 +2530,9 @@
       const c = this.cine, R = c.R; if (!stop) return;
       const T0 = ahead(((stop.arr % 1440) + 1440) % 1440, depMin) * 60, Dtot = Math.max(500, R.vmax * T0 * 0.92 - R.vmax * R.vmax / R.a);
       const s0 = Math.max(R.Fmax() + 20, ((this.train.x + c.carX) - R.uDep) * this.train.dirSign + startPad);
-      const cv = curvesFrom(routePts(fromStIdx, stop.st), Dtot, 0).map((q) => ({ a: q.a + s0, b: q.b + s0, k: q.k }));
-      R.curv.push(...cv); R.dist0 = s0; R.Dtot = Dtot;
+      const rt = n05Route(fromStIdx, stop.st); // 本物の線路の形（なければ駅の位置からの大きな曲がり）
+      const cv = (rt && rt.L > 200 ? n05Curves(rt, Dtot) : curvesFrom(routePts(fromStIdx, stop.st), Dtot, 0)).map((q) => ({ a: q.a + s0, b: q.b + s0, k: q.k }));
+      R.curv.push(...cv); R.dist0 = s0; R.Dtot = Dtot; R.n05 = (R.n05 || 0) + (rt ? 1 : 0); R.realL = rt ? Math.round(rt.L) : null;
       R.turns = (R.turns || 0) + cv.length;
     }
 

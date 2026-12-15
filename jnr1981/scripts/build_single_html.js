@@ -36,6 +36,7 @@ const appJs = fs.readFileSync(path.join(ROOT, 'js', 'viewer_app.js'), 'utf8');
 const quizJs = fs.readFileSync(path.join(ROOT, 'js', 'quiz_mode.js'), 'utf8');
 const threeJs = fs.readFileSync(path.join(ROOT, 'js', 'vendor_three_r170_min.js'), 'utf8');
 const walkJs = fs.readFileSync(path.join(ROOT, 'js', 'station_walk3d.js'), 'utf8');
+const curvesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_curves.js'), 'utf8');
 const myStJs = fs.readFileSync(path.join(ROOT, 'js', 'my_station_now.js'), 'utf8');
 
 // PLiCy個別ファイルサイズ上限チェック (< 500 KB)
@@ -51,6 +52,7 @@ const checkFiles = [
   'js/quest_mode.js',
   'js/chase_mode.js',
   'js/viewer_app.js',
+  'js/jnr1981_curves.js',
 ];
 
 console.log('=== PLiCy 個別ファイルサイズ検証 (< 500 KB) ===');
@@ -130,6 +132,10 @@ single = single.replace(
 single = single.replace(
   '<script src="./js/vendor_three_r170_min.js"></script>',
   () => `<script>\n${threeJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/jnr1981_curves.js"></script>',
+  () => `<script>\n${curvesJs}\n</script>`
 );
 single = single.replace(
   '<script src="./js/station_walk3d.js"></script>',
