@@ -1082,8 +1082,13 @@
     async _loadAndRenderTerrain() {
       let gridData = window.EMBEDDED_JAPAN_GRID || null;
       if (!gridData) {
-        const res = await fetch('./assets/japan_grid.json');
-        gridData = await res.json();
+        try {
+          const res = await fetch('./assets/japan_grid.json');
+          gridData = await res.json();
+        } catch (e) {
+          console.warn('地形グリッドを読みこめませんでした（地形なしで続けます）', e);
+          return;
+        }
       }
       const sp = gridData.gridSpec;
       this.gridSpec = sp;
