@@ -1,4 +1,4 @@
-// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74s〜t で山なみ・雲・駅前広場・売店・駅舎の内装・ラッシュ・道床など（自己評価のくり返し）、v15.74r で人・列車・線路まわりの実在感、v15.74u で駅舎を地域・駅名ごとに変え史実の駅舎8つ）
+// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74s〜t で山なみ・雲・駅前広場・売店・駅舎の内装・ラッシュ・道床など（自己評価のくり返し）、v15.74r で人・列車・線路まわりの実在感、v15.74u で駅舎を地域・駅名ごとに変え史実の駅舎8つ、v15.74v で5つ追加）
 // いまの時刻の「1981年10月の駅」に入り、24hダイヤの本物の列車を見て、きっぷを買い、改札を抜け、
 // 跨線橋を渡ってホームで待ち、その列車に乗ってそのまま24hダイヤの旅へ出る。
 // 構内配置は駅の規模（大・中・小）からつくった再現。ただし PROFILES の主要14駅は1981年ごろの番線・ホームの並びを資料にもとづいて再現（推定をふくむ）。
@@ -871,10 +871,17 @@
     門司港: { wall: ['#d9c9a8', 'stucco'], roof: ['#3f5a50', 'corrugated'], kind: 'hip', rise: 0.45, floors: 2, dormer: true, H: 8.0, note: '1914年の駅舎（ネオ・ルネサンス様式・左右対称）' },
     鎌倉: { wall: ['#f1ece2', 'stucco'], roof: ['#a8452e', 'kawara'], kind: 'gable', axis: 'z', rise: 1.0, clockGable: true, H: 4.6, note: '1916年の駅舎（三角屋根の時計台）' },
     二条: { wall: ['#6e4a2e', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'irimoya', rise: 0.55, over: 1.0, floors: 2, H: 6.8, note: '1904年の木造2階建て駅舎（京都らしい入母屋）' },
+    // v15.74v ユーザーの「写真で調べては」を受けて、資料で建築年と形の特徴が確かめられた駅（出典は引き継ぎ書）
+    長野: { wall: ['#e9e4d8', 'stucco'], roof: ['#3f4a4f', 'kawara'], kind: 'irimoya', rise: 0.6, over: 1.2, floors: 2, porchGable: true, H: 7.6, note: '1936年の仏閣型駅舎（大屋根と唐破風の玄関）' },
+    琴平: { lat: 34.2, wall: ['#f1ece2', 'stucco'], roof: ['#7a3a2a', 'kawara'], kind: 'hip', rise: 0.42, frontGable: true, timber: true, H: 5.2, note: '1936年の洋風木造駅舎（正面の大きな妻と白壁）' },
+    両国: { wall: ['#d8d0bd', 'stucco'], roof: ['#9ca3af', 'stucco'], kind: 'flat', floors: 2, archWin: true, H: 10, note: '1929年の鉄筋コンクリート2階建て駅舎（正面の大きなアーチ窓と時計）' },
+    下関: { wall: ['#efe8d8', 'stucco'], roof: ['#2b4a7a', 'corrugated'], kind: 'gable', axis: 'z', rise: 0.5, H: 4.8, note: '1942年の木造駅舎（青い三角屋根）' },
+    小樽: { wall: ['#cfc8b6', 'stucco'], roof: ['#9ca3af', 'stucco'], kind: 'flat', floors: 2, tallWins: true, H: 9, note: '1934年の鉄筋コンクリート駅舎（左右対称・正面に高い窓6つ）' },
   };
+  const landmarkOf = (name, lat) => { const m = LANDMARKS[name]; return m && (!m.lat || Math.abs(m.lat - lat) < 1) ? m : null; };
   const stationLook = (name, lat, lon, type) => {
     const h = hashName(name), pick = (a, k) => a[(h >>> k) % a.length], ch = (k) => ((h >>> k) & 255) / 255;
-    const rg = regionOf(lat, lon), R0 = REGION_LOOK[rg], LM = LANDMARKS[name];
+    const rg = regionOf(lat, lon), R0 = REGION_LOOK[rg], LM = landmarkOf(name, lat);
     const lk = { region: rg, seed: h, wall: pick(R0.walls, 3), roof: pick(R0.roofs, 7), kind: ch(11) < 0.6 ? 'gable' : 'hip', axis: 'x', rise: R0.rise * (0.9 + ch(13) * 0.25), over: 0.7,
       chimney: ch(15) < R0.chimney, windbreak: ch(17) < R0.windbreak, porch: ch(19) < R0.porch, palm: rg === 'south' && lat < 32.9 && ch(21) < 0.6, pine: rg === 'mild' && ch(23) < 0.35,
       H: 4.0 + ch(5) * 0.8, annex: ch(27) < 0.55 ? (ch(29) < 0.5 ? -1 : 1) : 0, label: R0.label, small: type === 'small' && ch(25) < 0.55 };
@@ -1152,16 +1159,17 @@
       }
       const winM = Q() ? glass('#94a3b8') : new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.winMat = winM;
       for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) box(scene, 1.6, 1.3, 0.05, x, 1.2, zf - 0.17, winM);
-      if (twoF) for (let x = -hw + 2; x <= hw - 2; x += 3) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
-      if (H >= 9.5) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > 5.5) box(scene, 1.6, 1.1, 0.05, x, 8.0, zf - 0.17, winM);
+      const midGap = LMk && LMk.tallWins ? 7.6 : LMk && LMk.archWin ? 3.2 : 0;
+      if (twoF) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > midGap) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
+      if (H >= 9.5 && !LMk) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > 5.5) box(scene, 1.6, 1.1, 0.05, x, 8.0, zf - 0.17, winM);
       if (Q()) { // v15.74s 窓わく・窓台・腰・ひさし・雨どい・ポスター（のっぺりした箱に見えないように）
         const frM = mat(Bd.wood ? '#4a3524' : '#e9e4d8'), sillM = mat(Bd.wood ? '#3b2a1c' : '#b8b2a7'), z = zf - 0.21;
         const frame = (x, y, w, h) => { box(scene, w + 0.24, 0.09, 0.09, x, y + h, z, frM); box(scene, w + 0.34, 0.07, 0.24, x, y - 0.07, zf - 0.26, sillM);
           for (const sx of [-1, 1]) box(scene, 0.09, h, 0.09, x + sx * (w / 2 + 0.05), y, z, frM);
           box(scene, 0.05, h, 0.06, x, y, z + 0.015, frM); box(scene, w, 0.05, 0.06, x, y + h * 0.6, z + 0.015, frM); };
         for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) frame(x, 1.2, 1.6, 1.3);
-        if (twoF) for (let x = -hw + 2; x <= hw - 2; x += 3) frame(x, 4.6, 1.6, 1.1);
-        if (H >= 9.5) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > 5.5) frame(x, 8.0, 1.6, 1.1);
+        if (twoF) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > midGap) frame(x, 4.6, 1.6, 1.1);
+        if (H >= 9.5 && !LMk) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > 5.5) frame(x, 8.0, 1.6, 1.1);
         const kM = mat(Bd.wood ? '#3b2a1c' : '#6b625a');
         for (const sx of [-1, 1]) box(scene, side, Bd.wood ? 0.9 : 0.65, 0.12, sx * (hw - side / 2), 0, zf - 0.2, kM);
         const dpM = mat('#57534e');
@@ -1173,7 +1181,7 @@
         sign(scene, signTex([{ text: 'フルムーン', size: 40 }, { text: '夫婦で旅を', size: 28 }], { bg: '#1e3a8a', fg: '#fde68a', w: 256, h: 360 }), 0.75, 1.05, px, 1.5, zf - 0.17, Math.PI);
       }
       const nmY = RF ? Math.min(H - 1.0, Math.max(3.05, eaveY - 1.05)) : H - 1.0, nmW = RF ? Math.min(Bd.w * 0.45, 6.5) : Math.min(Bd.w * 0.6, 9);
-      sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood || !!LMk }], { bg: Bd.wood || LMk ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), nmW, RF ? nmW * 0.25 : 1.6, 0, nmY, zf - 0.22, Math.PI);
+      if (!(LMk && LMk.porchGable)) sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood || !!LMk }], { bg: Bd.wood || LMk ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), nmW, RF ? nmW * 0.25 : 1.6, 0, nmY, zf - 0.22, Math.PI);
       if (!Bd.wood) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
       const ceilH = Math.min(H, 4.2) - 0.1;
       box(scene, Bd.w, 0.1, Bd.d, 0, ceilH, (zf + zb) / 2, Q() ? (matCache.ceil || (matCache.ceil = new T.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.85, emissive: '#4a4740', emissiveIntensity: 0.6 }))) : mat('#f5f5f4'));
@@ -1298,12 +1306,24 @@
         if (LMx.porchGable) { const pw = dW + 5, pd = 4.2; // 大社：正面の大きな唐破風ふうの車寄せ
           for (const sx of [-1, 1]) for (const zz of [zf - pd + 0.4, zf - 0.4]) box(scene, 0.4, 3.4, 0.4, sx * (pw / 2 - 0.6), 0, zz, dk);
           box(scene, pw, 0.35, 0.35, 0, 3.3, zf - pd + 0.4, dk);
-          putRoof(scene, { kind: 'gable', axis: 'z', rise: 0.55, over: 0.6 }, pw, pd, 0, 3.6, zf - pd / 2, mat(LK.roof[0], LK.roof[1]), dk); }
+          putRoof(scene, { kind: 'gable', axis: 'z', rise: 0.55, over: 0.6 }, pw, pd, 0, 3.6, zf - pd / 2, mat(LK.roof[0], LK.roof[1]), dk);
+          sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 3.2, 0.8, 0, 4.3, zf - pd - 0.06, Math.PI); } // 名札は車寄せの妻に
         if (LMx.dormer && RF) { const bM = mat(LK.roof[0], LK.roof[1]); // 門司港：中央の張り出しと屋根窓
           box(scene, 11, 1.5, 0.6, 0, RF.eave - 0.3, zf - 0.35, wallM); box(scene, 11.4, 0.25, 0.8, 0, RF.eave + 1.2, zf - 0.35, white); // 中央の屋上の飾り壁
           for (const x of [-7, 7]) { box(scene, 1.4, 1.3, 1.6, x, RF.eave + RF.rise * 0.25, zf + 1.2, white); box(scene, 0.9, 0.8, 0.05, x, RF.eave + RF.rise * 0.25 + 0.25, zf + 0.38, winM);
             putRoof(scene, { kind: 'gable', axis: 'z', rise: 0.5, over: 0.15 }, 1.4, 1.6, x, RF.eave + RF.rise * 0.25 + 1.3, zf + 1.2, bM, white); }
           for (const x of [-dW / 2 - 0.5, dW / 2 + 0.5, -5.2, 5.2]) box(scene, 0.5, H, 0.14, x, 0, zf - 0.25, white); } // 付け柱
+        if (LMx.frontGable && RF) { const gw = LK.axis === 'z' ? 6 : 7.5; // 正面の妻（屋根から張り出す三角）
+          putRoof(scene, { kind: 'gable', axis: 'z', rise: LK.axis === 'z' ? 0.5 : 0.75, over: 0.3 }, gw, 3.2, LK.axis === 'z' ? hw - 4 : 0, eaveY - 0.2, zf + 1.0, mat(LK.roof[0], LK.roof[1]), wallM);
+          if (LK.axis !== 'z') box(scene, gw, 0.6, 0.3, 0, eaveY - 0.8, zf - 0.45, wallM); }
+        if (LMx.archWin) { const gl = winM, aw = 4.6, y0 = 3.3, y1 = y0 + 2.4; // 正面の大きなアーチ窓と時計
+          box(scene, aw + 0.5, y1 - y0 + 0.3, 0.12, 0, y0 - 0.15, zf - 0.2, white); box(scene, aw, y1 - y0, 0.05, 0, y0, zf - 0.28, gl);
+          const ar = new T.Mesh(cyl(aw / 2 + 0.25, aw / 2 + 0.25, 0.12, 24), white); ar.rotation.x = Math.PI / 2; ar.position.set(0, y1, zf - 0.2); scene.add(ar);
+          const ag = new T.Mesh(cyl(aw / 2, aw / 2, 0.06, 24), gl); ag.rotation.x = Math.PI / 2; ag.position.set(0, y1, zf - 0.29); scene.add(ag);
+          for (let k = -1; k <= 1; k++) box(scene, 0.08, y1 - y0 + aw / 2, 0.06, k * aw / 4, y0, zf - 0.32, white);
+          if (ctx.clockTex) { const fr = new T.Mesh(cyl(0.75, 0.75, 0.1, 24), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(aw / 2 + 2.6, H - 1.6, zf - 0.2); scene.add(fr); sign(scene, ctx.clockTex, 1.3, 1.3, aw / 2 + 2.6, H - 1.6, zf - 0.27, Math.PI); } }
+        if (LMx.tallWins) for (let i = 0; i < 6; i++) { const x = -6.25 + i * 2.5, y0 = 3.2, h = H - 5.2; // 正面の高い窓6つ
+          box(scene, 1.5, h + 0.2, 0.1, x, y0 - 0.1, zf - 0.2, white); box(scene, 1.2, h, 0.05, x, y0, zf - 0.27, winM); for (let k = 1; k < 4; k++) box(scene, 1.2, 0.05, 0.06, x, y0 + h * k / 4, zf - 0.3, white); }
         if (LMx.porch && Bd.wood === false) { const pw = dW + 2.4; for (const sx of [-1, 1]) box(scene, 0.3, 3.0, 0.3, sx * pw / 2, 0, zf - 2.5, white); }
       }
     } else {
@@ -1526,7 +1546,7 @@
       if (prof) deps = deps.filter((d) => profileTrack(prof, d.tr) != null);
       let type = prof ? 'large' : classify(stIdx, deps);
       const row = allSt.all[stIdx];
-      if (!prof && LANDMARKS[name]) type = 'medium'; // 史実の駅舎は木造駅舎の大きさの型で（大きな駅ビルの型だと形がくずれる）
+      if (!prof && landmarkOf(name, row[1])) type = 'medium'; // 史実の駅舎は木造駅舎の大きさの型で（大きな駅ビルの型だと形がくずれる）
       const L = prof ? buildLayoutProfile(prof) : buildLayout(type);
       if (!prof) L.look = stationLook(name, row[1], row[2], type);
       const electrified = deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited');
