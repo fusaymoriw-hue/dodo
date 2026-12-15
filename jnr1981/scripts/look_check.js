@@ -60,10 +60,18 @@ const jobs = args.length ? args.reduce((a, x, i) => (i % 2 ? a : a.concat([[x, a
       await sim(10); await shot('席から');
       await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yawTarget = null; w.yaw = w.cine.seat.look; w.pitch = 0.0; });
       await sim(4); await shot('発車');
-      await sim(50); await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = w.cine.view > 0 ? 0.1 : Math.PI - 0.1; w.pitch = -0.08; w.yawTarget = null; }); await shot('車窓');
-      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = w.cine.view > 0 ? 0.9 * w.train.dirSign : Math.PI - 0.9 * w.train.dirSign; w.pitch = -0.04; }); await shot('車窓ななめ');
-      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = w.train.dirSign > 0 ? Math.PI / 2 : -Math.PI / 2; w.pitch = -0.05; }); await shot('車内の前');
-      console.log('ride', await p.evaluate(() => { const w = window.JNR_STATION_WALK, R = w.cine.R; return { v: R.v.toFixed(1), stop: R.stop && R.stop.st, chunks: R.chunks.size, hidden: R.hidden, style: w.cine.I.style, calls: w.renderer.info.render.calls }; }));
+      await sim(50); await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = (w.cine.view > 0 ? 0.1 : Math.PI - 0.1) + (w.cine.theta || 0); w.pitch = -0.08; w.yawTarget = null; }); await shot('車窓');
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = (w.cine.view > 0 ? 0.9 * w.train.dirSign : Math.PI - 0.9 * w.train.dirSign) + (w.cine.theta || 0); w.pitch = -0.04; }); await shot('車窓ななめ');
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = (w.train.dirSign > 0 ? Math.PI / 2 : -Math.PI / 2) + (w.cine.theta || 0); w.pitch = -0.05; }); await shot('車内の前');
+      if (process.env.CURVE) { const shots = await p.evaluate(() => { const w = window.JNR_STATION_WALK, R = w.cine.R; const q = R.curv.find((c) => Math.abs(c.k * (c.b - c.a)) > 0.25) || R.curv[0]; return q ? q : null; });
+        if (shots) { await p.evaluate((q) => { const w = window.JNR_STATION_WALK, t = w.train, c = w.cine; t.x = c.R.uDep + t.train_dummy0 || t.x; const target = (q.a + (q.b - q.a) * 0.5); t.x = c.R.uDep + t.dirSign * target - c.carX; for (const [k, ch] of c.R.chunks) { w.rw.remove(ch.g); c.R.chunks.delete(k); } }, shots);
+          for (let k = 0; k < 40; k++) await sim(0.05);
+          await p.evaluate(() => { const w = window.JNR_STATION_WALK, c = w.cine, t = w.train, k = Math.round(c.carX / 20.5), cg = t.carsG[k], f = { x: cg.position.x, z: cg.position.z }, ph = cg.rotation.y, d = t.dirSign;
+            const fx = Math.cos(ph) * d, fz = -Math.sin(ph) * d; window.__swCam = [f.x - fx * 70 + fz * 25, 45, f.z - fz * 70 - fx * 25, f.x + fx * 90, 0, f.z + fz * 90]; });
+          await shot('カーブ上から'); await p.evaluate(() => { window.__swCam = null; });
+          await p.evaluate(() => { const w = window.JNR_STATION_WALK, t = w.train; w.yaw = (t.dirSign > 0 ? Math.PI / 2 : -Math.PI / 2) + w.cine.theta + (w.cine.view > 0 ? -0.55 : 0.55) * t.dirSign; w.pitch = -0.06; w.yawTarget = null; }); await shot('カーブ前方');
+          await p.evaluate(() => { const w = window.JNR_STATION_WALK, t = w.train; w.yaw = (t.dirSign > 0 ? -Math.PI / 2 : Math.PI / 2) + w.cine.theta + (w.cine.view > 0 ? 0.55 : -0.55) * t.dirSign; }); await shot('カーブ後方'); } }
+      console.log('ride', await p.evaluate(() => { const w = window.JNR_STATION_WALK, R = w.cine.R; return { v: R.v.toFixed(1), stop: R.stop && R.stop.st, chunks: R.chunks.size, hidden: R.hidden, style: w.cine.I.style, turns: R.turns, curv: R.curv.slice(0, 4).map((q) => [q.a | 0, q.b | 0, (q.k * 57.3 * (q.b - q.a)).toFixed(0) + '°']), theta: (w.cine.theta * 57.3).toFixed(1), calls: w.renderer.info.render.calls }; }));
       await p.evaluate(() => { const w = window.JNR_STATION_WALK; w._rideDo('ff'); });
       for (let k = 0; k < 40; k++) { await sim(5); const m = await p.evaluate(() => window.JNR_STATION_WALK.cine && window.JNR_STATION_WALK.cine.R.mode); if (m === 'stopped') break; }
       await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = w.cine.view > 0 ? 0.3 : Math.PI - 0.3; w.pitch = -0.02; }); await shot('着いた駅');
