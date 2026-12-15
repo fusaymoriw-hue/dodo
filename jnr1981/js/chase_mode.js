@@ -106,6 +106,8 @@
     '東京', '上野', '新宿', '名古屋', '京都', '大阪', '天王寺', '岡山', '広島', '博多',
   ]);
 
+  window.JNR_CHASE_RULES = { CHECKPOINT_STAGES, SURVIVAL_STAGES, MEGA_TERMINAL_PATROL, CHASE_CAR_RATES }; // 3D鬼ごっこ（oni_walk3d.js）も同じステージと決まりを使う
+
   class ChaseModeController {
     constructor(viewer) {
       this.viewer = viewer;

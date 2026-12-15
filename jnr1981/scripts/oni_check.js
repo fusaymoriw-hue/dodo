@@ -22,7 +22,7 @@ const ST = process.argv[2] || '沼津';
   // 描かずに時間だけ進める（ヘッドレスの描画はおそいので）。鬼の動きは _stepPeople から
   const run = (ms) => p.evaluate((sec) => { const w = window.JNR_STATION_WALK; for (let i = 0; i < sec / 0.05 && w.open; i++) { w._step(0.05); if (!w.open) break; w._trainTick(0.05); w._stepPeople(0.05); } }, ms / 1000);
   // 1 はじめ
-  console.log(await p.evaluate((st) => { window.JNR_ONI3D.begin(st, 'normal', 10 * 60); const G = window.JNR_ONI3D.state; return G && { goal: G.goal, onis: G.onis.map((o) => o.hub) }; }, ST));
+  console.log(await p.evaluate((st) => { window.JNR_ONI3D.begin({ id: 'free_t', rule: 'checkpoint', title: 'テスト', startHub: st, checkpoints: [], goalHub: '静岡', hunters: 2, headStartMin: 35, budget: 6000 }, 10 * 60); const G = window.JNR_ONI3D.state; return G && { goal: G.goal, onis: G.onis.map((o) => o.hub) }; }, ST));
   await run(1500); await shot('1_start');
   // 2 駅で追ってくる鬼：プレイヤーをホームへ、鬼をこの駅へ
   await p.evaluate(() => { const w = window.JNR_STATION_WALK, G = window.JNR_ONI3D.state, L = w.ctx.L, P = L.platforms[0], e = P.edgeZ[P.tracks[0]];
@@ -47,7 +47,7 @@ const ST = process.argv[2] || '沼津';
   // 3 次の駅に鬼が待ちぶせ
   console.log('ride', await p.evaluate(() => { const w = window.JNR_STATION_WALK, G = window.JNR_ONI3D.state, R = w.cine.R; const o = G.onis[0]; o.hub = R.stop.st; o.state = 'idle'; o.leg = null; o.queue = []; o.wait = null; G.release = 0;
     G.onis.forEach((q) => { q.plan = 0; }); window.__noPlan = true; return R.stop.st; }));
-  await p.evaluate(() => { const G = window.JNR_ONI3D.state; G.onis.forEach((o, i) => { if (i) o.hub = 'zz'; }); G.player.mode = 'none'; });
+  await p.evaluate(() => { const G = window.JNR_ONI3D.state; G.onis.forEach((o, i) => { if (i) { o.hub = 'zz'; o.state = 'foot'; } }); G.player.tr.car = 'limited'; window.JNR_ONI3D._t.replanAll(); });  // 確かめのため：位置バレの列車にして、追跡1号を次の駅で待たせる
   await p.evaluate(() => window.JNR_STATION_WALK._rideDo('ff'));
   for (let i = 0; i < 400; i++) { const m = await p.evaluate(() => window.JNR_STATION_WALK.cine.R.mode); if (m === 'brake' || m === 'stopped') break; await run(1000); }
   console.log('plat', await p.evaluate(() => !!window.JNR_ONI3D.state.plat));

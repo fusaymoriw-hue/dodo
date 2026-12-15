@@ -3,18 +3,25 @@
 //  ・ホームに着くと、鬼が待っていることがある（降りる？ 乗ったままやり過ごす？）
 //  ・乗ったままだと、鬼が乗りこんで車内を1両ずつ探しに来る（席で新聞で顔をかくす／となりの車両へ逃げる／次の駅で降りる）
 //  ・駅にいると、鬼が後ろから追ってくる（あなたの歩いた道をたどる）。列車に乗って振り切れ
-//  ・ゴール駅で改札を出て駅前に出たら勝ち
+//  ・ルールは地図の『逃走鬼ごっこ』（chase_mode.js）と同じ：同じステージ表（🅰️チェックポイント脱出／🅱️時間サバイバル）、
+//    鈍行は隠密・急行/特急/寝台は位置バレ、90分ごとの定時エリア通報、秘境シールド、10大ターミナルの公安官検問、予算と運賃（破産で負け）、
+//    鬼の数・待機時間・速さ（時速53/58/62km）。つかまり方だけ3D（同じホーム・同じ車両で目の前まで来たら）
 //  station_walk3d.js の中身は変えず、walk のメソッドを外から包んで足している（walk._k が部品の受けわたし口）
 (function () {
   'use strict';
 
-  const LEVELS = {
-    easy:   { label: 'やさしい', onis: 1, v: 550, foot: 2.6, car: 0.8, hide: 0.88, board: 0.6, note: '鬼1人・ゆっくり' },
-    normal: { label: 'ふつう',   onis: 2, v: 750, foot: 2.95, car: 0.95, hide: 0.75, board: 0.75, note: '鬼2人' },
-    hard:   { label: 'こわい',   onis: 3, v: 950, foot: 3.2, car: 1.1, hide: 0.6, board: 0.9, note: '鬼3人・速い' },
-  };
-  const ONI_NAMES = ['赤鬼', '青鬼', '黒鬼'];
-  const PRESETS = ['東京', '上野', '新宿', '名古屋', '大阪', '博多', '仙台', '札幌'];
+  const RULES = () => window.JNR_CHASE_RULES || {};
+  const P3D = { foot: 2.95, car: 0.95, hide: 0.75, board: 0.75 }; // 3Dでのつかまり方（駅で走る速さ・車内を探す速さ・新聞の見落とし・乗りこむ確率）
+  const hunterV = (n) => (n <= 1 ? 53 : n === 2 ? 58 : 62) * 1000 / 60; // 追跡班の速さ（地図の鬼ごっこと同じ時速、m/分）
+  const ONI_NAMES = ['追跡1号', '追跡2号', '追跡3号'];
+  const ROLES = ['direct', 'ambush', 'flank'];
+  const RATE = (tr) => { const R = RULES().CHASE_CAR_RATES || {}; return R[tr && tr.car] || R.kiha || { surPerKm: 0, stealth: true, label: '鈍行' }; };
+  const stealthy = (tr) => !!RATE(tr).stealth;
+  const fare = (km) => { if (km <= 0) return 0; const v4 = window.JNR_V4_FEATURES; if (v4 && v4.calcBaseFare1981) return v4.calcBaseFare1981(km);
+    const d1 = Math.min(km, 300), d2 = Math.max(0, Math.min(km - 300, 300)), d3 = Math.max(0, km - 600); return Math.max(120, Math.round((110 + d1 * 10.2 + d2 * 7.8 + d3 * 5.6) / 10) * 10); };
+  let SP83 = null; // 特定地方交通線（廃止対象83線）の駅間
+  const sp83 = () => { if (SP83) return SP83; SP83 = new Set(); for (const ln of (D().lines || [])) if (['sp1', 'sp2', 'sp3'].includes(ln.cat)) for (const seg of ln.segs || []) for (let i = 0; i + 1 < seg.length; i++) { SP83.add(`${seg[i]}|${seg[i + 1]}`); SP83.add(`${seg[i + 1]}|${seg[i]}`); } return SP83; };
+  const yen = (n) => `¥${Math.round(n).toLocaleString('ja-JP')}`;
 
   let G = null; // いまの鬼ごっこ（null＝していない）
 
@@ -106,81 +113,88 @@
       cand.forEach((o) => { o.n = k.departuresAt(o.i).length; }); cand = cand.filter((o) => o.n >= 20); if (cand.length) break; }
     if (!cand.length) return null;
     cand.sort((a, b) => b.n - a.n); return pick(cand.slice(0, 4)).h; }; // 列車の多い駅をゴールに
-  const chooseOniStarts = (hub, goal, n) => {
-    const dist = reach(hub, 50000), out = [];
-    for (const [lo, hi] of [[9000, 32000], [5000, 50000], [1000, 50000]]) {
-      const c = Object.keys(dist).filter((h) => h !== goal && dist[h] >= lo && dist[h] <= hi && !out.includes(h));
-      while (out.length < n && c.length) out.push(c.splice(Math.floor(Math.random() * c.length), 1)[0]);
-      if (out.length >= n) break; }
-    while (out.length < n) out.push(hub);
-    return out; };
-
+  // 地図の鬼ごっこと同じ置き方：1号はスタート駅、2・3号は110〜360km先の主要駅
+  const hunterBases = (startHub, count) => { const s = D().stations[startHub]; if (count <= 1 || !s) return [];
+    const c = Object.keys(D().stations).filter((k) => k !== startHub && D().stations[k].major).map((k) => { const t = D().stations[k]; return { k, d: Math.hypot((t.lat - s.lat) * 111, (t.lon - s.lon) * 89) }; })
+      .filter((x) => x.d >= 110 && x.d <= 360).sort((a, b) => a.d - b.d);
+    return [(c[0] || { k: '名古屋' }).k, (c[Math.min(c.length - 1, 2)] || { k: '広島' }).k]; };
   const openPicker = (stIdx, clock) => {
     addCss(); closeEnd();
     const old = document.getElementById('oniPick'); if (old) old.remove();
-    const el = K().el, box = el('div', { id: 'oniPick' });
+    const k = K(), el = k.el, box = el('div', { id: 'oniPick' }), RR = RULES();
     const name = stIdx != null && A().all[stIdx] ? A().all[stIdx][0] : null, hub = stIdx != null ? hubOfIdx(stIdx) : null;
-    const from = hub ? K().stationLabel(hub) : null;
+    const from = hub ? k.stationLabel(hub) : null;
+    const stg = (st, kind) => `<button data-stage="${st.id}"><b>${k.esc(st.title)}</b><small>${k.esc(st.diff)}・${kind === 'c' ? `${k.esc(st.startHub)} → ${st.checkpoints.map(k.esc).join('・')} → ${k.esc(st.goalHub)}` : `${k.esc(st.startHub)}から ${st.durationMin / 60}時間`}・鬼${st.hunters}部隊・待機${st.headStartMin}分・予算${yen(st.budget)}</small></button>`;
     box.innerHTML = `<div class="box"><h3>👹 3D鬼ごっこ（駅ウォーク）</h3>
-      <p>1981年の駅と列車の中で、鬼から逃げます。鬼は線路を時刻どおりに動き、<b>あなたの列車の先の駅に先回り</b>します。<br>
-      ・ホームに着いたら鬼が待っているかも。降りるか、乗ったままやり過ごすか<br>
-      ・鬼が乗ってきたら、席で<b>🗞新聞で顔をかくす</b>か、<b>となりの車両へ逃げる</b>か、次の駅で降りる<br>
-      ・駅では鬼が<b>あなたの歩いた道をたどって</b>追ってくる。列車に乗って振り切れ<br>
-      ・<b>ゴール駅で改札を出て駅前に出たら勝ち</b>（鬼ごっこ中はきっぷ不要）</p>
-      ${from ? `<p style="color:#fde68a">スタート：<b>${K().esc(from)}駅</b>${name && name !== from ? `（${K().esc(name)}駅のいちばん近い大きな駅）` : ''}</p>` : '<p style="color:#fde68a">スタートする駅をえらぶ</p>'}
-      ${from ? '' : `<div class="row">${PRESETS.map((p) => `<button data-st="${p}">${p}</button>`).join('')}</div><p style="font-size:11.5px">地図で駅をタップして「👹 ここから3D鬼ごっこ」からも始められます。</p>`}
-      <div class="lv">${Object.entries(LEVELS).map(([k, L]) => `<button data-lv="${k}"${from ? '' : ' disabled style="opacity:.45"'}>${L.label}<small>${L.note}・鬼の移動 時速${Math.round(L.v * 60 / 1000)}km・車内の見落とし${Math.round(L.hide * 100)}%</small></button>`).join('')}</div>
+      <p>ルールは地図の『逃走鬼ごっこ』と同じです。<b>鈍行は隠密、急行・特急・寝台は位置バレ</b>（追跡班が先回り）。<b>90分ごとの定時エリア通報</b>、特定地方交通線や盲腸線の終点で<b>秘境シールド</b>、10大ターミナルに10分いると<b>公安官の検問</b>。運賃と料金を払い、お金が尽きたら負け。<br>
+      3Dでは：ホームに着いたら追跡班が待っていることも／乗りこまれたら席で<b>🗞新聞で顔をかくす</b>か<b>となりの車両へ</b>／駅では<b>あなたの歩いた道をたどって</b>追ってくる。目の前まで来たら確保。</p>
+      <p style="color:#fde68a">🅰️ チェックポイント脱出</p>${(RR.CHECKPOINT_STAGES || []).map((x) => stg(x, 'c')).join('')}
+      <p style="color:#fde68a">🅱️ 時間サバイバル</p>${(RR.SURVIVAL_STAGES || []).map((x) => stg(x, 's')).join('')}
+      ${from ? `<p style="color:#fde68a">🆓 フリー</p><button data-free="1"><b>${k.esc(from)}駅から、近くのゴールへ</b><small>${name && name !== from ? `${k.esc(name)}駅のいちばん近い大きな駅から・` : ''}鬼2部隊・待機35分・予算${yen(6000)}</small></button>` : '<p style="font-size:11.5px">地図で駅をタップして「👹 ここから3D鬼ごっこ」で、その駅からのフリーも遊べます。</p>'}
       <button class="sub" data-x="1">やめる</button></div>`;
     document.body.appendChild(box);
-    let curHub = hub;
-    const lvBtns = box.querySelectorAll('[data-lv]');
-    box.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => {
-      const i = K().hubIndex(b.dataset.st); if (i < 0) { b.textContent = `${b.dataset.st}（なし）`; return; }
-      curHub = b.dataset.st; stIdx = i; box.querySelectorAll('[data-st]').forEach((x) => { x.style.outline = x === b ? '3px solid #f59e0b' : ''; });
-      lvBtns.forEach((x) => { x.disabled = false; x.style.opacity = ''; }); }));
-    lvBtns.forEach((b) => b.addEventListener('click', () => { if (!curHub) return; box.remove(); begin(curHub, b.dataset.lv, clock); }));
+    const all = [...(RR.CHECKPOINT_STAGES || []).map((x) => Object.assign({ rule: 'checkpoint' }, x)), ...(RR.SURVIVAL_STAGES || []).map((x) => Object.assign({ rule: 'survival' }, x))];
+    box.querySelectorAll('[data-stage]').forEach((b) => b.addEventListener('click', () => { const st = all.find((x) => x.id === b.dataset.stage); if (!st) return; box.remove(); begin(st, null); }));
+    const fb = box.querySelector('[data-free]'); if (fb) fb.addEventListener('click', () => { const goal = chooseGoal(hub); if (!goal) { fb.textContent = 'この駅のまわりではゴールが見つかりませんでした'; return; } box.remove();
+      begin({ id: `free_${hub}`, rule: 'checkpoint', title: `🆓 ${from}駅から${k.stationLabel(goal)}駅へ`, startHub: hub, checkpoints: [], goalHub: goal, hunters: 2, headStartMin: 35, budget: 6000 }, clock); });
     box.querySelector('[data-x]').addEventListener('click', () => box.remove());
   };
 
-  const begin = (hub, lv, clock) => {
-    const k = K(), w = W(); if (!k || !w) return;
-    const L = LEVELS[lv] || LEVELS.normal, goal = chooseGoal(hub);
-    if (!goal) { alert('この駅のまわりでは鬼ごっこのゴールが見つかりませんでした。別の駅でためしてください。'); return; }
-    const idx = k.hubIndex(hub); if (idx < 0) return;
-    let ck = clock != null ? mod(clock) : 17 * 60 + 40; if (ck >= 23 * 60 || ck < 5.5 * 60) ck = 17 * 60 + 40; // 列車のない深夜は夕方に
-    const starts = chooseOniStarts(hub, goal, L.onis);
-    G = { lv, L, goal, startHub: hub, onis: starts.map((h, i) => ({ id: i, name: ONI_NAMES[i], hub: h, leg: null, queue: [], state: 'idle', wait: null })),
-      t: 0, lastClock: null, release: 3, player: { mode: 'station', hub }, trail: [], foot: null, car: null, plat: null, pendingFoot: null,
+  const begin = (cfg, clock) => {
+    const k = K(), w = W(); if (!k || !w || !cfg) return;
+    const hub = cfg.startHub, idx = k.hubIndex(hub); if (idx < 0) { alert(`${hub}駅に入れませんでした`); return; }
+    let ck = clock != null ? mod(clock) : 8 * 60; if (ck >= 23 * 60 || ck < 5.5 * 60) ck = 8 * 60; // 地図の鬼ごっこと同じ朝8時から（深夜は列車がないので朝に）
+    const n = cfg.hunters || 2, starts = [hub, ...hunterBases(hub, n)].slice(0, n);
+    G = { cfg, rule: cfg.rule || 'checkpoint', goal: cfg.rule === 'survival' ? null : cfg.goalHub, cps: (cfg.checkpoints || []).slice(), got: new Set(), endT: cfg.durationMin || null,
+      L: Object.assign({ v: hunterV(n), label: cfg.diff || 'フリー' }, P3D),
+      onis: starts.map((h, i) => ({ id: i, name: ONI_NAMES[i], role: ROLES[i] || 'flank', hub: h, prev: null, leg: null, queue: [], state: 'idle', wait: null })),
+      t: 0, lastClock: null, release: cfg.headStartMin || 35, player: { mode: 'station', hub }, trail: [], foot: null, car: null, plat: null, pendingFoot: null,
+      lastKnown: hub, nextPing: 90, shield: 0, hideouts: new Set(), megaIdle: 0, megaHub: null,
+      money: cfg.budget || 6000, budget: cfg.budget || 6000, km: 0, spentBase: 0, spentSur: 0, bonus: 0,
       radarT: -99, radar: [], stats: { stations: [k.stationLabel(hub)], rides: 0, hides: 0, escapes: 0 }, transit: false, ended: false, hide: false, beatT: 0, replanT: 0 };
     w.start(idx, { clock: ck });
-    setTimeout(() => { if (G && w.open) { w._toast(`👹 鬼ごっこ開始！ ゴールは <b>${k.esc(k.stationLabel(goal))}駅</b>（${dir8(hubLL(hub), hubLL(goal))}へ約${Math.round(kmLL(hubLL(hub), hubLL(goal)))}km）<br>鬼は3分後に動き出す。ホームへ急げ`, 5200); sting(); } }, 500);
+    const what = G.rule === 'survival' ? `<b>${hm2(ck + G.endT)}まで逃げきれ</b>（${G.endT / 60}時間）` : G.cps.length ? `🚩 <b>${G.cps.map(k.esc).join('・')}</b> を通って <b>${k.esc(k.stationLabel(G.goal))}駅</b>へ` : `ゴールは <b>${k.esc(k.stationLabel(G.goal))}駅</b>（${dir8(hubLL(hub), hubLL(G.goal))}へ約${Math.round(kmLL(hubLL(hub), hubLL(G.goal)))}km）`;
+    setTimeout(() => { if (G && w.open) { w._toast(`👹 ${k.esc(cfg.title)}<br>${what}<br>追跡班${n}部隊は${G.release}分後に出動。鈍行なら隠密、急行・特急は位置バレ`, 6500); sting(); } }, 500);
   };
+  const hm2 = (m) => K().hm(mod(m));
 
   // ---------- 鬼の動き（線路の上・時刻どおり） ----------
   const onTrainStops = () => { const w = W(), c = w.cine, R = c && c.R, d = w.state && w.state.pick; if (!R || !d) return null; return { tr: d.tr, j: R.j, R }; };
+  const spotted = () => G.player.mode === 'train' && G.player.tr && !stealthy(G.player.tr);
+  const hereHub = () => { const T = onTrainStops(); return T && T.R.stop ? T.R.stop.st : G.player.hub; };
+  const reveal = (msg) => { G.lastKnown = hereHub() || G.lastKnown; replanAll(); if (msg) { W()._toast(msg, 3800); if (K()) K().beep(880, 0.12, 'square', 0.05); } };
+  const roam = (o, base) => { const adj = (K().edgeGraph()[base] || []); if (!adj.length) return []; const nb = adj.filter((e) => e.to !== o.prev); const pool = nb.length ? nb : adj; return [pool[Math.floor(Math.random() * pool.length)]]; };
+  // 追跡班の行き先：地図の鬼ごっこ（_chooseNextHunterLeg）と同じ考え方
+  //  位置バレ中 → 列車の先の駅へ先回り（間に合う駅で待ちぶせ）／隠密中 → 最後に通報された駅へ。着いたら（または待ちぶせ役は）残りのチェックポイントかゴールを張る
   const plan = (o) => {
     if (!G || o.state === 'foot' || o.state === 'car' || o.state === 'plat' || o.state === 'ride') return;
     if (G.t < G.release) return;
     const w = W(), base = o.leg ? o.leg.to : o.hub, baseT = o.leg ? o.leg.t1 : G.t, P = G.player;
     let target = null; o.wait = null;
-    if (P.mode === 'train' && P.tr) {
+    if (spotted()) {
       const S = P.tr.stops; let last = null;
       for (let j = Math.max(0, P.j); j < Math.min(S.length, P.j + 7); j++) {
         const st = S[j], ah = K().ahead(mod(st.arr), w.clock); if (ah > 1000) continue; if (ah > 300) break; const arrT = G.t + ah; last = st.st;
         const p = pathOf(base, st.st); if (!p) continue;
         const eta = baseT + p.len / G.L.v; if (eta <= arrT - 0.4) { target = st.st; o.wait = { hub: st.st, until: G.t + arrT + 3 }; break; } }
       if (!target) target = last;
-    } else target = P.hub;
-    if (!target) return;
-    const p = pathOf(base, target); o.queue = p ? p.edges.slice() : []; o.target = target;
+    } else {
+      target = G.lastKnown;
+      if (base === G.lastKnown || o.role === 'ambush') { const rem = G.cps.filter((c) => !G.got.has(c)); if (rem.length) target = rem[o.id % rem.length]; else if (G.goal) target = G.goal; }
+    }
+    if (!target || target === base) { if (o.wait) { o.queue = []; o.target = base; return; } o.queue = roam(o, base); o.target = o.queue[0] ? o.queue[0].to : base; return; }
+    const p = pathOf(base, target); o.queue = p ? p.edges.slice() : roam(o, base); o.target = target;
   };
   const replanAll = () => { if (G) G.onis.forEach(plan); };
+  const canMeet = (o) => { const w = W(); return !w.cine && !G.foot && G.player.mode === 'station' && o.hub === G.player.hub && !(G.cool > G.t) && G.t >= G.release; };
   const stepOnis = () => {
     for (const o of G.onis) {
       if (o.state === 'foot' || o.state === 'car' || o.state === 'plat') continue;
       if (G.t < G.release) continue;
-      if (o.leg && G.t >= o.leg.t1) { o.hub = o.leg.to; o.leg = null; if (o.state === 'ride') o.state = 'idle'; plan(o); }
-      if (!o.leg && o.queue.length) { const e = o.queue.shift(); o.leg = { from: o.hub, to: e.to, t0: G.t, t1: G.t + e.len / G.L.v }; }
+      if (o.leg && G.t >= o.leg.t1) { o.prev = o.leg.from; o.hub = o.leg.to; o.leg = null; if (o.state === 'ride') o.state = 'idle';
+        if (canMeet(o)) { spawnFoot(o, 'behind'); continue; }
+        plan(o); }
+      if (!o.leg && o.queue.length && !(o.wait && o.wait.hub === o.hub)) { const e = o.queue.shift(); o.leg = { from: o.hub, to: e.to, t0: G.t, t1: G.t + e.len / G.L.v }; }
     }
   };
   const oniLL = (o) => { if (!o.leg) return hubLL(o.hub); const a = hubLL(o.leg.from), b = hubLL(o.leg.to); if (!a || !b) return a || b; const f = Math.max(0, Math.min(1, (G.t - o.leg.t0) / Math.max(0.01, o.leg.t1 - o.leg.t0))); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
@@ -282,18 +296,20 @@
 
   // ---------- つかまった／勝った ----------
   const closeEnd = () => { const e = document.getElementById('oniEnd'); if (e) e.remove(); };
-  const finish = (win, where) => {
+  const finish = (win, where, why) => {
     if (!G || G.ended) return; G.ended = true; const k = K(), w = W(), st = G.stats, g = G;
     const mins = Math.round(G.t); addCss();
     const box = k.el('div', { id: 'oniEnd' });
-    box.innerHTML = `<div class="box"><div class="big">${win ? '🏁 逃げきった！' : '👹 つかまった！'}</div>
-      <p style="text-align:center">${win ? `${k.esc(k.stationLabel(g.goal))}駅の改札を出て、駅前へ。鬼ごっこ（${g.L.label}）クリア！` : `${k.esc(where || '')}${k.esc((g.foot || g.car || {}).o ? (g.foot || g.car).o.name : '鬼')}につかまりました。`}</p>
-      <p>⏱ 逃げた時間 ${Math.floor(mins / 60)}時間${mins % 60}分　🚃 乗った列車 ${st.rides}本　🗞 やり過ごし ${st.hides}回　🏃 振り切り ${st.escapes}回<br>🚉 ${st.stations.map(k.esc).join(' → ')}</p>
-      <button data-a="again">👹 もう一度（${k.esc(k.stationLabel(g.startHub))}から・${g.L.label}）</button>
-      <button data-a="pick">別の駅・むずかしさで</button>
+    const winTxt = g.rule === 'survival' ? `${hm2((g.startClock || 480) + g.endT)}まで逃げきった！` : `${k.esc(k.stationLabel(g.goal))}駅へ脱出成功！`;
+    const loseTxt = why === 'bankrupt' ? '所持金が尽きて、逃走を続けられなくなりました。' : `${k.esc(where || '')}${k.esc((g.foot || g.car || {}).o ? (g.foot || g.car).o.name : '追跡班')}に確保されました。`;
+    box.innerHTML = `<div class="box"><div class="big">${win ? '🏁 逃げきった！' : why === 'bankrupt' ? '💸 破産…' : '👹 確保された！'}</div>
+      <p style="text-align:center">${k.esc(g.cfg.title)}<br>${win ? winTxt : loseTxt}</p>
+      <p>⏱ 逃げた時間 ${Math.floor(mins / 60)}時間${mins % 60}分　🚃 乗った列車 ${st.rides}本　🗞 やり過ごし ${st.hides}回　🏃 振り切り ${st.escapes}回<br>💴 運賃 ${yen(g.spentBase)}・料金 ${yen(g.spentSur)}・残り ${yen(g.money)}（${Math.round(g.km)}km）${g.cps.length ? `<br>🚩 チェックポイント ${g.got.size}/${g.cps.length}` : ''}<br>🚉 ${st.stations.map(k.esc).join(' → ')}</p>
+      <button data-a="again">👹 もう一度（同じステージ）</button>
+      <button data-a="pick">別のステージで</button>
       <button class="sub" data-a="map">地図にもどる</button></div>`;
     document.body.appendChild(box);
-    box.querySelector('[data-a=again]').addEventListener('click', () => { closeEnd(); G = null; if (w.open) w.close(); begin(g.startHub, g.lv, null); });
+    box.querySelector('[data-a=again]').addEventListener('click', () => { closeEnd(); G = null; if (w.open) w.close(); begin(g.cfg, g.cfg.id.startsWith('free') ? g.startClock : null); });
     box.querySelector('[data-a=pick]').addEventListener('click', () => { closeEnd(); G = null; if (w.open) w.close(); openPicker(null, null); });
     box.querySelector('[data-a=map]').addEventListener('click', () => { closeEnd(); G = null; if (w.open) w.close(); });
     if (win) { [523, 659, 784, 1047].forEach((f, i) => k.beep(f, 0.3, 'square', 0.05, i * 0.13)); } else { sting(); k.beep(110, 1.2, 'sawtooth', 0.08, 0.3); }
@@ -307,16 +323,25 @@
     if (!h) { w.root.classList.add('oni-on'); h = k.el('div', { className: 'oni-hud' }); w.root.appendChild(h);
       w.root.appendChild(k.el('div', { className: 'oni-vig' })); const a = k.el('div', { className: 'oni-act' }); w.root.appendChild(a);
       a.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); act(b.dataset.o); }); }
-    const me = playerLL(), goalLL = hubLL(G.goal);
+    const me = playerLL();
     if (G.t - G.radarT >= 2 || !G.radar.length) { G.radarT = G.t; G.radar = G.onis.map((o) => ({ o, ll: oniLL(o), at: o.leg ? `${k.stationLabel(o.leg.from)}→${k.stationLabel(o.leg.to)}` : k.stationLabel(o.hub), ride: o.state === 'ride' })); }
     const left = G.release - G.t;
     const lines = G.radar.map((r) => { const o = r.o, km = kmLL(me, r.ll);
       const st = o.state === 'foot' ? '<span class="w">この駅であなたを追っている！</span>' : o.state === 'car' ? '<span class="w">この列車の中！</span>' : o.state === 'plat' ? '<span class="w">ホームで待っている！</span>'
-        : `${k.esc(r.at)}${r.ride ? '（列車で）' : ''}　${km < 1 ? '1km以内' : `約${Math.round(km)}km`}`;
-      return `<div><b>👹 ${o.name}</b>　${st}</div>`; }).join('');
-    const gk = kmLL(me, goalLL);
-    h.innerHTML = `<div class="g">🏁 ゴール ${k.esc(k.stationLabel(G.goal))}駅　${gk < 0.5 ? 'ここ！改札を出て駅前へ' : `${dir8(me, goalLL)}へ約${Math.max(1, Math.round(gk))}km`}</div>
-      ${left > 0 ? `<div>⏳ 鬼が動き出すまで あと${Math.ceil(left * 60)}秒</div>` : ''}${lines}<div style="opacity:.7;font-size:10.5px">鬼レーダー（2分ごと）・${G.L.label}</div>`;
+        : left > 0 ? `${k.esc(r.at)}で待機` : `${k.esc(r.at)}${r.ride ? '（列車で）' : ''}　${km < 1 ? '1km以内' : `約${Math.round(km)}km`}`;
+      return `<div><b>🚔 ${o.name}</b>　${st}</div>`; }).join('');
+    // 目標
+    let obj = '';
+    if (G.rule === 'survival') { const r = Math.max(0, G.endT - G.t); obj = `⏱ ${hm2((G.startClock || 480) + G.endT)}まで逃げきれ（あと${Math.floor(r / 60)}時間${Math.floor(r % 60)}分）`; }
+    else { const rem = G.cps.filter((c) => !G.got.has(c)), next = rem[0] || G.goal, ll = hubLL(next), gk = kmLL(me, ll);
+      obj = `${G.cps.length ? `🚩 ${G.cps.map((c) => (G.got.has(c) ? `<s>${k.esc(k.stationLabel(c))}</s>✓` : k.esc(k.stationLabel(c)))).join('・')} → ` : ''}🏁 ${k.esc(k.stationLabel(G.goal))}<br>　次は${k.esc(k.stationLabel(next))}駅：${gk < 0.5 ? 'ここ！' : `${dir8(me, ll)}へ約${Math.max(1, Math.round(gk))}km`}`; }
+    const T = onTrainStops(), rate = T ? RATE(T.tr) : null;
+    const hide = G.player.mode === 'train' && rate ? (rate.stealth ? `🕶 隠密中（${k.esc(rate.label)}）` : `<span class="w">⚠ 位置バレ中（${k.esc(rate.label)}）</span>`) : '🚉 駅で潜伏中';
+    const mega = G.megaHub && G.t >= G.release ? `<div>👮 公安官巡回中：検問まで あと${Math.max(0, Math.ceil(10 - G.megaIdle))}分</div>` : '';
+    h.innerHTML = `<div class="g">${obj}</div>
+      <div>💴 ${yen(G.money)}　${hide}${G.shield ? '　🏔️シールド' : ''}</div>
+      <div>📡 次の定時エリア通報まで ${Math.max(0, Math.ceil(G.nextPing - G.t))}分${G.lastKnown ? `（最後に知られた駅：${k.esc(k.stationLabel(G.lastKnown))}）` : ''}</div>${mega}
+      ${left > 0 ? `<div>⏳ 追跡班の出動まで あと${Math.ceil(left)}分</div>` : ''}${lines}<div style="opacity:.7;font-size:10.5px">追跡班レーダー（2分ごと）</div>`;
     // ボタン
     const a = w.root.querySelector('.oni-act'), c = w.cine; let html = '';
     if (G.car && c && c.stage === 'seated') html += `<button data-o="hide" class="${G.hide ? 'on' : ''}">${G.hide ? '🗞 新聞をおろす' : '🗞 新聞で顔をかくす'}</button>`;
@@ -347,16 +372,50 @@
     if (!w.cine) { const p = w.pos, tr = G.trail, l = tr[tr.length - 1]; if (!l || Math.hypot(p.x - l.x, p.z - l.z) > 0.6 || Math.abs(p.h - l.h) > 0.4) { tr.push({ x: p.x, z: p.z, h: p.h }); if (tr.length > 3000) { tr.splice(0, 500); if (G.foot) G.foot.k = Math.max(0, G.foot.k - 500); } } }
     stepOnis();
     G.replanT += dt; if (G.replanT > 4) { G.replanT = 0; G.onis.forEach((o) => { if (!o.leg && !o.queue.length) plan(o); }); }
-    if (G.t >= G.release && !G.released) { G.released = true; replanAll(); w._toast('👹 鬼が動き出した…', 2400); k.beep(98, 0.8, 'sawtooth', 0.06); }
+    if (G.t >= G.release && !G.released) { G.released = true; replanAll(); w._toast(`🚔 待機終了！ 追跡班（${G.onis.length}部隊）が一斉に追跡を開始しました！`, 3200); k.beep(98, 0.8, 'sawtooth', 0.06); }
     // 駅にいる時：鬼が着いたら追ってくる
     if (!w.cine && !G.foot && G.player.mode === 'station' && !(G.cool > G.t)) { const o = G.onis.find((q) => q.state === 'idle' && !q.leg && q.hub === G.player.hub && G.t >= G.release); if (o) spawnFoot(o, 'behind'); }
+    rules(w, d);
     stepFoot(dt); stepPlat(dt); stepCar(dt);
     if (G.ended) return;
-    // ゴール
-    if (!w.cine && G.player.mode === 'station' && G.player.hub === G.goal) { const B = w.ctx.L.building, out = w.pos.z < (B ? -B.d - 0.6 : -6); if (out) { finish(true); return; } }
+    // ゴール：着いた駅のホームに追跡班がいなければ脱出成功。待ちぶせされていたら改札を出て駅前まで逃げきる
+    if (G.rule !== 'survival' && G.goal && !w.cine && G.player.mode === 'station' && G.player.hub === G.goal) {
+      const left = G.cps.filter((c) => !G.got.has(c));
+      if (left.length) { if (!G.cpWarn) { G.cpWarn = true; w._toast(`🚩 まだチェックポイントが残っています：${left.map(K().stationLabel).join('・')}`, 3600); } }
+      else { const B = w.ctx.L.building, out = w.pos.z < (B ? -B.d - 0.6 : -6); if (!G.foot || out) { finish(true); return; } } }
+    if (G.rule === 'survival' && G.t >= G.endT) { finish(true); return; }
     // 心臓の音
     G.beatT -= dt; if (G.near < 30 && G.beatT <= 0) { const v = Math.max(0.25, 1 - G.near / 30); heart(v); G.beatT = 0.45 + G.near / 30 * 0.9; }
     G.hudT = (G.hudT || 0) + dt; if (G.hudT > 0.25) { G.hudT = 0; hud(); }
+  };
+
+  // ---------- 地図の鬼ごっこと同じ決まり（通報・検問・チェックポイント） ----------
+  const rules = (w, d) => {
+    const k = K();
+    // 位置バレ中は、追跡班が列車の行き先を知っている
+    if (spotted()) { const T = onTrainStops(); if (T && T.R.stop) G.lastKnown = T.R.stop.st; }
+    // 90分ごとの定時エリア通報（秘境シールドがあれば1回無効）
+    if (G.t >= G.nextPing) { G.nextPing += 90;
+      if (G.shield > 0) { G.shield = 0; w._toast(`🏔️ ${hm2(w.clock)} 秘境シールド発動！ 定時エリア通報を無効化しました`, 3600); k.beep(660, 0.4, 'sine', 0.06); }
+      else reveal(`📡 ${hm2(w.clock)} 定時エリア通報！ 現在地（${k.stationLabel(hereHub())}付近）が追跡班に知られました`); }
+    // 10大ターミナルの鉄道公安官：10分いると検問で通報
+    const M = RULES().MEGA_TERMINAL_PATROL; const atMega = M && G.player.mode === 'station' && M.has(G.player.hub);
+    if (atMega && G.t >= G.release) { if (G.megaHub !== G.player.hub) { G.megaHub = G.player.hub; G.megaIdle = 0; w._toast(`👮 大都会『${k.stationLabel(G.player.hub)}駅』は公安官巡回中！ 10分以内に発車しよう`, 3600); }
+      G.megaIdle += d; if (G.megaIdle >= 10) { G.megaIdle = 0; reveal(`👮 ${k.stationLabel(G.player.hub)}駅で鉄道公安官の検問に遭遇！ 現在地が通報されました`); } }
+    else if (!atMega) { G.megaHub = null; G.megaIdle = 0; }
+    // チェックポイント（駅から約3.5km以内を通れば突破）
+    if (G.rule !== 'survival') { const me = playerLL();
+      for (const cp of G.cps) { if (G.got.has(cp)) continue; if ((G.player.mode === 'station' && G.player.hub === cp) || kmLL(me, hubLL(cp)) <= 3.5) { G.got.add(cp); const left = G.cps.length - G.got.size;
+        w._toast(left ? `🚩 チェックポイント『${k.esc(k.stationLabel(cp))}駅』突破！（残り${left}駅）` : `🚩 全チェックポイント突破！ 最終脱出駅『${k.esc(k.stationLabel(G.goal))}駅』へ急げ！`, 3800);
+        [784, 988, 1175].forEach((f, i) => k.beep(f, 0.18, 'square', 0.05, i * 0.1)); replanAll(); } } }
+  };
+  // 運賃と料金（駅に着くたび。地図の鬼ごっこと同じ：通算距離の運賃＋急行・特急などの料金/km）と秘境シールド
+  const payRide = (fromHub, toHub, tr) => {
+    const p = pathOf(fromHub, toHub); if (!p) return; const km = p.len / 1000, prev = G.km; G.km += km;
+    const base = Math.max(0, fare(G.km) - fare(prev)), sur = Math.round(km * RATE(tr).surPerKm / 10) * 10;
+    G.spentBase += base; G.spentSur += sur; G.money = G.budget + G.bonus - G.spentBase - G.spentSur;
+    if (stealthy(tr) && !G.shield && p.edges.some((e) => sp83().has(e.key))) { G.shield = 1; W()._toast('🏔️ 特定地方交通線へ潜伏！『秘境シールド』獲得（次の定時エリア通報を1回無効化）', 3800); }
+    if (G.money < 0) { G.money = 0; finish(false, '', 'bankrupt'); }
   };
 
   // ---------- 駅ウォークのメソッドを包む ----------
@@ -370,6 +429,9 @@
       G.transit = false; const s = this.state; s.hasTicket = true; s.punched = true;
       const hub = hubOfIdx(stIdx); G.player = { mode: 'station', hub }; G.trail = []; G.foot = null; G.car = null; G.plat = null; G.lastClock = this.clock;
       if (G.stats.stations[G.stats.stations.length - 1] !== K().stationLabel(hub)) G.stats.stations.push(K().stationLabel(hub));
+      if (G.startClock == null) G.startClock = this.clock;
+      { const adj = K().edgeGraph()[hub] || []; if (adj.length === 1 && hub !== G.cfg.startHub && !G.hideouts.has(hub)) { G.hideouts.add(hub); G.shield = 1; G.bonus += 400; G.money += 400;
+        setTimeout(() => { if (G && this.open) this._toast(`🏔️ 盲腸線の終点『${K().esc(K().stationLabel(hub))}駅』に潜伏！ 秘境シールド＆潜伏ボーナス+¥400（袋のネズミに注意）`, 4200); }, 1200); } }
       replanAll(); this._setGoal();
       if (G.pendingFoot) { const o = G.pendingFoot.o, behind = G.pendingFoot.behind; G.pendingFoot = null; setTimeout(() => { if (G && !G.ended && this.open && !this.cine) { if (!spawnFoot(o, behind ? 'platform' : 'platform')) o.state = 'idle'; else if (behind) G.foot.grace = 0.3; } }, behind ? 300 : 900); }
       hud();
@@ -393,7 +455,12 @@
       orig('_rideContinue').call(this, auto);
       if (G && !G.ended && this.cine && this.cine.R) { G.player = { mode: 'train', tr: this.state.pick.tr, j: this.cine.R.j }; replanAll(); }
     };
-    w._rideArrive = function () { orig('_rideArrive').call(this); if (!G || G.ended) return; const R = this.cine.R; G.stats.stations.push(K().stationLabel(R.stop.st)); };
+    w._rideArrive = function () { orig('_rideArrive').call(this); if (!G || G.ended) return; const R = this.cine.R, tr = this.state.pick.tr, prev = tr.stops[R.j - 1];
+      G.stats.stations.push(K().stationLabel(R.stop.st)); payRide(prev ? prev.st : G.player.hub, R.stop.st, tr); };
+    // お金が¥1,200を切ったら、急行・特急（料金のかかる列車）には乗れない（地図の鬼ごっこでは鈍行に自動切替）
+    w._choose = function (o) { if (G && !G.ended && o && o.tr && !stealthy(o.tr) && G.money < 1200) { this._toast(`💸 所持金が¥1,200を切っているので、料金のかかる${K().esc(o.tr.typeLabel || '列車')}には乗れません。鈍行で逃げよう`, 3600); return; }
+      orig('_choose').call(this, o);
+      if (G && !G.ended && o && o.tr) this._toast(stealthy(o.tr) ? `🕶 ${K().esc(RATE(o.tr).label)}：隠密。追跡班にはどの列車かわからない` : `⚠ ${K().esc(RATE(o.tr).label)}：位置バレ！ 追跡班が先の駅へ先回りしてくる（料金 約${RATE(o.tr).surPerKm}円/km）`, 4200); };
     w._rideAlight = function () {
       if (G && !G.ended) { G.transit = true; const c = this.cine;
         if (G.plat) { G.pendingFoot = { o: G.plat.o, behind: false }; G.plat = null; }
@@ -410,7 +477,8 @@
     w._rideUI = function (force) { orig('_rideUI').call(this, force); if (!G || G.ended || !this.root) return; const bx = this.root.querySelector('.sw-act'); bx.querySelectorAll('[data-r="map"]').forEach((b) => b.remove()); if (G.car || G.plat) bx.querySelectorAll('[data-r="ff"]').forEach((b) => b.remove()); };
     w._handoffAt = function (stIdx, minute, tr) { if (G && !G.ended) { G = null; } return orig('_handoffAt').call(this, stIdx, minute, tr); };
     w._setGoal = function () { orig('_setGoal').call(this); if (!G || G.ended || !this.root) return; const s = this.state, gl = this.root.querySelector('.sw-goal'); if (!gl || s.boarded) return;
-      if (G.player.hub === G.goal) gl.textContent = '🏁 ゴールの駅！ 改札を出て駅前へ出たら勝ち'; else if (!s.pick) gl.textContent = `👹 鬼ごっこ中：ホームで「乗る列車を選ぶ」→ ゴール ${K().stationLabel(G.goal)}駅の方へ。きっぷはいりません`; };
+      if (G.goal && G.player.hub === G.goal) gl.textContent = G.foot ? '🏁 ゴールの駅！ 追跡班をかわして改札を出て、駅前へ！' : '🏁 ゴールの駅！';
+      else if (!s.pick) gl.textContent = G.rule === 'survival' ? '👹 時間サバイバル：ホームで「乗る列車を選ぶ」。鈍行は隠密、急行・特急は位置バレ' : `👹 鬼ごっこ中：ホームで「乗る列車を選ぶ」→ ${K().stationLabel(G.cps.find((c) => !G.got.has(c)) || G.goal)}駅の方へ。運賃は自動で払います`; };
     w.close = function () { orig('close').call(this); if (G && !G.transit && !G.ended) { G = null; } const f = document.getElementById('oniFab'); if (f) f.style.display = 'none'; };
   };
 
