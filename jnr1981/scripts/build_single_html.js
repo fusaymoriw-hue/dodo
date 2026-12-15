@@ -36,6 +36,8 @@ const appJs = fs.readFileSync(path.join(ROOT, 'js', 'viewer_app.js'), 'utf8');
 const quizJs = fs.readFileSync(path.join(ROOT, 'js', 'quiz_mode.js'), 'utf8');
 const threeJs = fs.readFileSync(path.join(ROOT, 'js', 'vendor_three_r170_min.js'), 'utf8');
 const walkJs = fs.readFileSync(path.join(ROOT, 'js', 'station_walk3d.js'), 'utf8');
+const oniJs = fs.readFileSync(path.join(ROOT, 'js', 'oni_walk3d.js'), 'utf8');
+const ferryJs = fs.readFileSync(path.join(ROOT, 'js', 'ferry_walk3d.js'), 'utf8');
 const curvesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_curves.js'), 'utf8');
 const myStJs = fs.readFileSync(path.join(ROOT, 'js', 'my_station_now.js'), 'utf8');
 
@@ -141,6 +143,8 @@ single = single.replace(
   '<script src="./js/station_walk3d.js"></script>',
   () => `<script>\n${walkJs}\n</script>`
 );
+single = single.replace('<script src="./js/oni_walk3d.js"></script>', () => `<script>\n${oniJs}\n</script>`);
+single = single.replace('<script src="./js/ferry_walk3d.js"></script>', () => `<script>\n${ferryJs}\n</script>`);
 single = single.replace(
   '<script src="./js/my_station_now.js"></script>',
   () => `<script>\n${myStJs}\n</script>`

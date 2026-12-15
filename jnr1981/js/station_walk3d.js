@@ -2895,6 +2895,7 @@
   window.JNR_STATION_WALK = walk;
   walk._depsFor = departuresAt;
   walk._profiles = PROFILES; walk._profileTrack = profileTrack;
+  walk._k = { T, CAR_LEN, EYE, esc, hm, ahead, el, beep, noise, SE, Speech, hubIndex, hubPath, edgeGraph, stationLabel, departuresAt, fab: () => ({ idx: fabIdx, clock: fabClock }) }; // 3D鬼ごっこ（oni_walk3d.js）が使う部品
 
   // ---------- 駅カルテに入口ボタン ----------
   const hook = () => {
