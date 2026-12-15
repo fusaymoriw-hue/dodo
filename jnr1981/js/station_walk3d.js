@@ -865,6 +865,53 @@
     if (lat < 33.95 && lon < 132.2) return 'south';
     return 'mild';
   };
+  // v15.74z8 まわりの土地を本物から：国土地理院の標高（ゲームに入っている JNR_1981_TOPO、2.5km目）と、近くの国鉄駅の数（町の密度）
+  let TOPOG = null;
+  const topoAt = (lat, lon) => {
+    const src = window.JNR_1981_TOPO; if (!src || !src.rle || !src.spec) return { sea: false, e: 30 };
+    const sp = src.spec;
+    if (!TOPOG) { const out = new Uint8Array(sp.w * sp.h); let i = 0; for (const tk of src.rle.split(',')) { if (!tk) continue; const c = tk.indexOf(':'); if (c < 0) out[i++] = +tk; else { const v = +tk.slice(0, c), n = parseInt(tk.slice(c + 1), 16); out.fill(v, i, Math.min(out.length, i + n)); i += n; } } TOPOG = out; }
+    const r = Math.floor((sp.latTop - lat) / sp.step), c = Math.floor((lon - sp.lonStart) / sp.step);
+    if (r < 0 || r >= sp.h || c < 0 || c >= sp.w) return { sea: true, e: 0 };
+    const v = TOPOG[r * sp.w + c]; if (v <= 1) return { sea: v === 0, lake: v === 1, e: 0 };
+    const n = (v - 2) / 253; return { sea: false, e: n * n * 3800 };
+  };
+  const llAt = (lat, lon, brg, km) => { const r = brg * Math.PI / 180; return [lat + Math.cos(r) * km / 111, lon + Math.sin(r) * km / (111 * Math.cos(lat * Math.PI / 180))]; };
+  const brgOf = (a, b) => Math.atan2((b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat) * 180 / Math.PI; // 北から時計まわり（度）
+  let STG = null;
+  const stationsNear = (lat, lon, km) => {
+    const A = window.JNR_1981_ALL_STATIONS.all;
+    if (!STG) { STG = new Map(); const seen = new Set(); for (const s of A) { const id = `${s[0]}|${s[1]}|${s[2]}`; if (seen.has(id)) continue; seen.add(id); const k = `${Math.floor(s[1] * 10)}|${Math.floor(s[2] * 10)}`; if (!STG.has(k)) STG.set(k, []); STG.get(k).push(s); } }
+    let n = 0; const cl = Math.cos(lat * Math.PI / 180), a0 = Math.floor(lat * 10), b0 = Math.floor(lon * 10);
+    for (let a = a0 - 1; a <= a0 + 1; a++) for (let b = b0 - 1; b <= b0 + 1; b++) for (const s of STG.get(`${a}|${b}`) || []) { const dy = (s[1] - lat) * 111, dx = (s[2] - lon) * 111 * cl; if (dx * dx + dy * dy < km * km) n++; }
+    return n;
+  };
+  // 大きな町の中心 [緯度, 経度, 半径km, 1981年に中心部の国鉄が高架か]。駅の数だけでは田舎の短い駅間と町の区別がつかないので
+  const METROS = [[35.681, 139.767, 24, true], [34.702, 135.496, 12, true], [35.171, 136.882, 8, true], [35.466, 139.622, 8, false], [34.986, 135.758, 6, false], [34.695, 135.195, 6, true], [33.59, 130.42, 6, true], [43.069, 141.351, 6, false], [38.26, 140.882, 5, false], [34.397, 132.475, 5, false], [33.886, 130.883, 4, false], [36.39, 139.06, 3, false], [34.67, 133.918, 4, false], [32.79, 130.69, 4, false], [36.578, 136.648, 4, false], [37.912, 139.06, 4, false], [35.61, 140.113, 5, false]];
+  // 町の密度 0〜1（東京・大阪の都心で1、地方の町で0.1前後）・起伏 0〜1・海の向き
+  const landAt = (lat, lon, beta) => {
+    const n = stationsNear(lat, lon, 6); let metro = 0, elev = false;
+    for (const [mla, mlo, r, ev] of METROS) { const d = Math.hypot((lat - mla) * 111, (lon - mlo) * 111 * Math.cos(lat * Math.PI / 180)), v = Math.max(0, Math.min(1, 1.15 * (1 - d / r))); if (v > metro) metro = v; if (ev && v > 0.62) elev = true; }
+    const urban = Math.max(metro, 0.6 * Math.max(0, Math.min(1, (n - 4) / 14)));
+    let lo = 1e9, hi = -1e9; for (let k = 0; k < 8; k++) for (const d of [3, 7]) { const [la, lo2] = llAt(lat, lon, k * 45, d), t = topoAt(la, lo2); if (t.sea || t.lake) continue; lo = Math.min(lo, t.e); hi = Math.max(hi, t.e); }
+    const e0 = topoAt(lat, lon).e; if (lo > hi) { lo = hi = e0; }
+    const hilly = Math.max(0, Math.min(1, (hi - lo) / 250));
+    const sea = {}; for (const sd of [-1, 1]) { let q = 0; for (const d of [0.8, 1.6, 3]) { const [la, lo2] = llAt(lat, lon, beta + sd * 90, d); if (topoAt(la, lo2).sea) q++; } sea[sd] = urban < 0.55 && q >= 2; } // +z（sd=1）は +x の右手（北から時計まわりに +90°）
+    return { n, urban, hilly, sea, elev };
+  };
+  // 山なみの高さ（場面の高さ）を本物の標高から。角度 a（場面の x→z の向き）は 北から β+a の方角。near=近い尾根（2.5〜15km）
+  const skyline = (lat, lon, beta, urban, near) => {
+    const N = 240, H = new Float32Array(N + 1), e0 = topoAt(lat, lon).e, D = near ? [2.5, 4, 6, 9, 12, 15] : [12, 16, 21, 27, 34, 42, 52, 63, 75];
+    for (let i = 0; i <= N; i++) { let best = 0, seaN = 0; for (const d of D) { const [la, lo] = llAt(lat, lon, beta + (i / N) * 360, d), t = topoAt(la, lo); if (t.sea || t.lake) seaN++; const th = (t.e - e0 - 15) / (d * 1000); if (th > best) best = th; } H[i] = seaN >= D.length - (near ? 1 : 2) && best < 0.002 ? -1.4 : Math.max(0, best * 175 * 1.8 - urban * 6); }
+    const S = Float32Array.from(H); for (let i = 0; i <= N; i++) { const a = H[(i + N - 1) % N], b = H[(i + 1) % N]; S[i] = H[i] < 0 && a < 0 && b < 0 ? H[i] : (Math.max(0, a) + 2 * Math.max(0, H[i]) + Math.max(0, b)) / 4 + (H[i] < 0 ? -0.6 : 0); }
+    S[N] = S[0]; return S;
+  };
+  // この駅の線路の向き（+x が下り列車の進む向き）を、北から時計まわりの度で
+  const lineBearing = (stIdx, deps) => {
+    const row = window.JNR_1981_ALL_STATIONS.all[stIdx], here = { lat: row[1], lon: row[2] }, ST = window.JNR_1981_DATA.stations;
+    for (const d of deps || []) { const nx = d.next && ST[d.next.st]; if (!nx || (nx.lat === here.lat && nx.lon === here.lon)) continue; const b = brgOf(here, nx); return d.tr.dir === 'up' ? b + 180 : b; }
+    return 90;
+  };
   const REGION_LOOK = { // 壁 [色, 絵]・屋根 [色, 絵]・屋根の勾配・煙突/風除室/車寄せの出やすさ
     hokkaido: { walls: [['#e8dfc4', 'siding'], ['#cfdcc8', 'siding'], ['#d8cdb0', 'siding'], ['#e9e4d8', 'stucco'], ['#c9d6dc', 'siding']], roofs: [['#8a2b22', 'corrugated'], ['#2b4a7a', 'corrugated'], ['#3c6a4a', 'corrugated'], ['#5a3a2a', 'corrugated']], rise: 0.55, chimney: 0.9, windbreak: 0.95, porch: 0.15, label: '北海道の駅舎（とたん屋根・風除室・ストーブの煙突）' },
     snow: { walls: [['#8b5a2b', 'siding'], ['#6e4a2e', 'siding'], ['#e9e4d8', 'stucco'], ['#d8cdb0', 'siding']], roofs: [['#7a2b22', 'corrugated'], ['#3a4a6a', 'corrugated'], ['#374151', 'kawara'], ['#4a5a3a', 'corrugated']], rise: 0.5, chimney: 0.5, windbreak: 0.3, porch: 0.35, label: '雪国の駅舎（急な屋根）' },
@@ -983,6 +1030,10 @@
     for (const [g, mm] of [[G2.roof, roofM], [G2.ends, wallM]]) if (g) { const m = new T.Mesh(g, mm); m.position.set(x, y0, z); if (ax) m.rotation.y = Math.PI / 2; scene.add(m); }
     return { rise, eave: ax ? y : y0, top: y0 + rise };
   };
+  // 山なみの形を高さの列 H で作りなおす（上の段ほど高く。H<0 は海の向きで、地平線の下にしずめる）
+  const setRidge = (e, H) => { const { m, R, N, ROWS } = e, P = m.geometry.attributes.position;
+    for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, h = H[i]; for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = h < 0 ? -2 + t * (h + 2) : -2 + Math.sqrt(t) * (h + 2.3); P.setXYZ(i * (ROWS + 1) + r, Math.cos(a) * rr, y, Math.sin(a) * rr); } }
+    P.needsUpdate = true; m.geometry.computeBoundingSphere(); };
   const buildScene = (ctx) => {
     const { L, type, name, dirs, electrified } = ctx;
     const scene = new T.Scene();
@@ -1519,19 +1570,16 @@
     // 遠景
     if (Q()) { // v15.74s 山なみ：とがった山を並べるのをやめ、つながった尾根を2重に。遠いほど空の色に近づく（色は時刻で _applySkyQ が決める）
       ctx.ridges = [];
-      const ridge = (R, base, amp, seed, k) => { const N = 240, ROWS = 4, P = [], Cc = [], I = [];
-        for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2;
-          let h = 0.5 + 0.3 * Math.sin(3 * a + seed) + 0.18 * Math.sin(7 * a + seed * 2) + 0.1 * Math.sin(17 * a + seed * 3) + 0.05 * Math.sin(41 * a + seed); h = base + amp * Math.max(0, h);
-          srnd = 1000 + i * 7 + seed * 13; const tone = 0.82 + rnd() * 0.18;
-          for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = -2 + Math.sqrt(t) * (h + 2);
-            P.push(Math.cos(a) * rr, y, Math.sin(a) * rr); const v = (0.62 + 0.38 * t) * tone; Cc.push(v, v, v); } }
+      const row0 = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx], beta0 = lineBearing(ctx.stIdx, ctx.deps), land0 = landAt(row0[1], row0[2], beta0);
+      ctx.land = land0; ctx.beta = beta0;
+      const ridge = (R, seed, k, near) => { const N = 240, ROWS = 4, Cc = [], I = [];
+        for (let i = 0; i <= N; i++) { srnd = 1000 + i * 7 + seed * 13; const tone = 0.82 + rnd() * 0.18; for (let r = 0; r <= ROWS; r++) { const v = (0.62 + 0.38 * (r / ROWS)) * tone; Cc.push(v, v, v); } }
         for (let i = 0; i < N; i++) for (let r = 0; r < ROWS; r++) { const q = i * (ROWS + 1) + r, n = q + ROWS + 1; I.push(q, q + 1, n, n, q + 1, n + 1); }
-        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(Cc), 3)); g.setIndex(I); g.computeBoundingSphere();
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 1) * (ROWS + 1) * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(Cc), 3)); g.setIndex(I);
         const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: T.DoubleSide }));
-        m.userData.keep = true; m.renderOrder = -1; scene.add(m); ctx.ridges.push({ m, k }); };
-      const big = type === 'large';
-      ridge(175, big ? 4 : 10, big ? 10 : 34, 1.3, 0.62);
-      ridge(150, big ? 1 : 3, big ? 5 : 20, 4.1, 0.34);
+        m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS }; ctx.ridges.push(e); setRidge(e, skyline(row0[1], row0[2], beta0, land0.urban, near)); };
+      ridge(175, 1.3, 0.62, false);
+      ridge(150, 4.1, 0.34, true);
     } else {
       const hillM = mat('#4d6b4a');
       for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, r = 170 + (i % 3) * 15; const m = new T.Mesh(new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM); m.position.set(Math.cos(a) * r, 5, Math.sin(a) * r); scene.add(m); }
@@ -2027,8 +2075,10 @@
     const stD = Math.abs(cx - R.stX);
     const inStation = stD < 260, trackOK = (x) => Math.abs(x - R.stX) > 132;
     const arr = R.arriveX != null && Math.abs(cx - R.arriveX) < 120;
-    const isRiver = !inStation && !arr && rnd() < 0.06, rx = x0 + 12 + rnd() * 26;
-    const isCross = !inStation && !isRiver && rnd() < (R.urban ? 0.22 : 0.12), crx = x0 + 6 + rnd() * 38;
+    // v15.74z8 都心（東京・大阪の中心など）は高架：線路の高さはそのままで、まわりの土地を EL だけ下げ、高架橋を足す。駅の近くは少しずつ
+    const EL = R.elev ? 7 * Math.max(0, Math.min(1, (Math.min(stD, R.arriveX != null ? Math.abs(cx - R.arriveX) : 1e9) - 240) / 160)) : 0;
+    const isRiver = !inStation && !arr && !EL && rnd() < 0.06, rx = x0 + 12 + rnd() * 26;
+    const isCross = !inStation && !isRiver && !EL && rnd() < (R.urban ? 0.22 : 0.12), crx = x0 + 6 + rnd() * 38;
     const solid = isRiver ? [[x0, rx - 12], [rx + 12, x0 + RIDE_CH]] : [[x0, x0 + RIDE_CH]];
     const tz = [zc].concat(R.double ? [zc + R.dz2] : []);
     const finish = () => { G.updateMatrixWorld(true); const ms = []; G.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => G.attach(o)); G.children.slice().forEach((o) => { if (!o.isMesh) G.remove(o); }); staticMerge(G); return G; };
@@ -2045,15 +2095,23 @@
           if (R.elec) { vb(10.1, 0.03, 0.03, qc, 4.6, z, RIDE_COL.wire); vb(10.1, 0.025, 0.025, qc, 5.45, z, RIDE_COL.wire); }
         }
         for (const [y, dz] of [[6.12, -0.7], [6.12, -0.25], [6.12, 0.25], [6.12, 0.7], [5.42, -0.5], [5.42, 0.5]]) vb(10.1, 0.02, 0.02, qc, y, pz + dz, RIDE_COL.wire);
+        if (EL > 0) { // 高架橋：床版・かべ（高欄）・橋脚と、その下の町の地面
+          const z0 = Math.min(...tz) - 2.3, z1 = Math.max(...tz) + 2.3, zw = z1 - z0, zmid = (z0 + z1) / 2;
+          vb(10.15, 0.75, zw, qc, -1.8, zmid, '#a8a49a'); for (const ez of [z0, z1]) vb(10.15, 1.05, 0.22, qc, -1.1, ez, '#b5b1a6', true);
+          if (q % 2 === 0) vb(1.3, EL - 0.7, zw - 1.2, qa + 1, -1.06 - EL, zmid, '#9c988e', true);
+          for (const sd of [-1, 1]) vb(14.5, 0.02, 170, qc, -1.06 - EL, zc + sd * 86.5, '#77756e');
+        } else {
         if (!inStation && !wet) for (const sd of [-1, 1]) vb(14.5, 0.02, 170, qc, -1.06, zc + sd * 86.5, RIDE_COL.grass[0]); // 土台の草地（曲がりのすき間が出ないよう重ねる）
         if (!inStation && !wet) vb(14.5, 0.02, 3, qc, -1.06, zc, RIDE_COL.grass[0]);
+        }
         if (R.elec && q === 0) { const zs = [Math.min(...tz) - 2.6, Math.max(...tz) + 2.6];
           zs.forEach((z) => vb(0.25, 7.0, 0.25, qa + 0.5, -1.0, z, '#8a8a84', true)); vb(0.15, 0.25, zs[1] - zs[0], qa + 0.5, 4.9, (zs[0] + zs[1]) / 2, '#8a8a84'); }
-        if (q === 1 || q === 3) { vb(0.22, 7.5, 0.22, qa + 2, -1.0, pz, RIDE_COL.pole, true); vb(0.1, 0.1, 1.6, qa + 2, 6.0, pz, RIDE_COL.pole); vb(0.1, 0.1, 1.2, qa + 2, 5.3, pz, RIDE_COL.pole); }
+        if ((q === 1 || q === 3) && !EL) { vb(0.22, 7.5, 0.22, qa + 2, -1.0, pz, RIDE_COL.pole, true); vb(0.1, 0.1, 1.6, qa + 2, 6.0, pz, RIDE_COL.pole); vb(0.1, 0.1, 1.2, qa + 2, 5.3, pz, RIDE_COL.pole); }
       });
     }
     if (inStation) return finish();
     piece(cx, () => {
+    if (EL > 0) { const lg = new T.Group(); lg.position.y = -EL; g.add(lg); g = lg; } // 高架の下の町は下げて置く
     if (isRiver) { // 川と鉄橋
       vb(24, 0.05, 340, rx, -2.6, zc, '#3c4a4c'); const w = box(g, 24, 0.04, 340, rx, -2.3, zc, M.water); w.receiveShadow = true;
       for (const sd of [-1, 1]) { vb(0.5, 1.7, 340, rx + sd * 12.2, -2.6, zc, '#8a8478'); }
@@ -2080,7 +2138,9 @@
       for (const [b0, b1] of [[0, 26], [26, 72], [72, 150]]) {
         const zA = near0 + s * b0, zB = near0 + s * b1, zm = (zA + zB) / 2, dz = Math.abs(zB - zA);
         const town = R.urban + (R.nearSt || 0), r = rnd();
-        const kind = b0 >= 72 && r < 0.25 ? 'hill' : r < 0.12 + town * 0.45 ? (R.urban > 0.6 && rnd() < 0.5 ? 'town' : 'village') : r < 0.2 + town * 0.45 ? 'grove' : r < 0.32 + town * 0.4 ? 'field' : 'paddy';
+        const sea = R.sea && R.sea[s] && b0 >= 26; // 海ぞい：その側の中・遠い帯は海
+        const kind = sea ? 'sea' : R.urban > 0.55 ? (r < 0.06 ? 'grove' : 'town') : b0 >= 72 && r < 0.4 * (R.hilly != null ? R.hilly : 0.6) ? 'hill' : r < 0.12 + town * 0.45 ? (R.urban > 0.4 && rnd() < 0.5 ? 'town' : 'village') : r < 0.2 + town * 0.45 ? 'grove' : r < 0.32 + town * 0.4 ? 'field' : 'paddy';
+        if (kind === 'sea') { box(g, RIDE_CH + 0.2, 0.02, dz + 0.2, cx, -1.22, zm, M.water); continue; }
         if (kind === 'paddy' || kind === 'field') {
           const n = 2 + Math.floor(rnd() * 2), wseg = RIDE_CH / n;
           for (let k = 0; k < n; k++) { const xa = x0 + k * wseg; const zz = zA + s * dz * 0.02, cut = rnd() < 0.45;
@@ -2092,8 +2152,9 @@
               for (let q = 0; q <= 4; q++) vb(0.08, 2.0, 0.08, hx - hl / 2 + q * hl / 4, -1.0, hz, '#6b5a40'); vb(hl, 0.9, 0.35, hx, 0.0, hz, RIDE_COL.haze, true); }
           }
         } else if (kind === 'village' || kind === 'town') {
-          const n = kind === 'town' ? 4 : 1 + Math.floor(rnd() * 3), step = RIDE_CH / n;
-          for (let k = 0; k < n; k++) { const hx = x0 + step * (k + 0.5) + (rnd() - 0.5) * step * 0.3, hz = zA + s * (5 + rnd() * Math.max(1, dz - 12)); house(g, vb, hx, hz, R, pick, kind === 'town' && rnd() < 0.18); }
+          const city = R.urban > 0.55, n = kind === 'town' ? (city ? 6 : 4) : 1 + Math.floor(rnd() * 3), step = RIDE_CH / n, tallP = city ? (b0 < 26 ? 0.06 : b0 < 72 ? 0.2 + (R.urban - 0.55) * 0.5 : 0.3 + (R.urban - 0.55) * 0.6) : 0.18; // 都心でも線路ぎわは低い家や店、ビルは奥に
+          for (let k = 0; k < n; k++) { const hx = x0 + step * (k + 0.5) + (rnd() - 0.5) * step * 0.3, hz = zA + s * (5 + rnd() * Math.max(1, dz - 12)); house(g, vb, hx, hz, R, pick, kind === 'town' && rnd() < tallP); }
+          if (city) vb(RIDE_CH, 0.03, dz - 1, cx, -1.04, zm, '#77756e'); // 町の地面（舗装・砂利）
           if (kind === 'village') { for (let k = 0; k < 2; k++) tree(g, vb, x0 + rnd() * RIDE_CH, zA + s * (2 + rnd() * (dz - 3)), R, pick); vb(RIDE_CH * 0.8, 0.03, 4, cx, -1.04, zA + s * 2.5, '#8a8274'); }
         } else if (kind === 'grove') { const n = 4 + Math.floor(rnd() * 5); vb(RIDE_CH - 2, 0.05, dz - 2, cx, -1.05, zm, '#4c5f3a'); for (let k = 0; k < n; k++) tree(g, vb, x0 + 2 + rnd() * (RIDE_CH - 4), zA + s * (2 + rnd() * (dz - 4)), R, pick); }
         else for (let q = 0; q < 3; q++) { const h = new T.Mesh(sph(1, 12, 6, Math.PI / 2), M.vc); h.userData.col = pick(['#3f5a36', '#46603a', '#3a5232', '#4a5a34']); h.scale.set(RIDE_CH * (0.5 + rnd() * 0.5), 4 + rnd() * 9, dz * (0.3 + rnd() * 0.3)); h.position.set(x0 + rnd() * RIDE_CH, -1.5, zm + s * (rnd() - 0.3) * dz * 0.5); h.receiveShadow = true; g.add(h); } // 低い丘（里山）
@@ -2105,7 +2166,7 @@
   // 景色の家（地域の屋根の色・壁の色）。夜は窓に明かり
   const house = (g, vb, x, z, R, pick, tall) => {
     const RL = REGION_LOOK[R.region] || REGION_LOOK.mild, M = rideMats();
-    if (tall) { const fl = 3 + Math.floor(rnd() * 2), w = 10 + rnd() * 8, d = 8, h = fl * 3.1; vb(w, h, d, x, -1.0, z, pick(['#b8b4a8', '#c8c2b2', '#a8a69e']), true);
+    if (tall) { const fl = 3 + Math.floor(rnd() * (R.urban > 0.75 ? 6 : R.urban > 0.55 ? 4 : 2)), w = 10 + rnd() * 8, d = 8, h = fl * 3.1; vb(w, h, d, x, -1.0, z, pick(['#b8b4a8', '#c8c2b2', '#a8a69e']), true);
       for (let f = 0; f < fl; f++) { const m = box(g, w - 1, 0.9, 0.05, x, -1.0 + f * 3.1 + 1.2, z - Math.sign(z - R.zc) * (d / 2 + 0.03), R.night && rnd() < 0.6 ? M.lit : M.vc); if (m.material === M.vc) m.userData.col = '#3a4250'; } return; }
     const w = 6.5 + rnd() * 4, d = 5.5 + rnd() * 2, two = rnd() < 0.45, h = two ? 5.4 : 2.8, wall = pick(RL.walls)[0], roof = pick(RL.roofs)[0];
     vb(w, h, d, x, -1.0, z, wall, true);
@@ -2792,10 +2853,14 @@
     _rideStart() {
       const c = this.cine, t = this.train, d = this.state.pick, { L } = this.ctx;
       const row = window.JNR_1981_ALL_STATIONS.all[this.ctx.stIdx], region = regionOf(row[1], row[2]);
-      const urban = L.type === 'large' ? 0.75 : L.type === 'medium' ? 0.25 : 0.05;
+      // v15.74z8 町の密度・起伏・海の向きは、この駅と次の駅のまん中あたりの本物の土地から
+      const ST = window.JNR_1981_DATA.stations, nx = d.next && ST[d.next.st], here = { lat: row[1], lon: row[2] };
+      const beta = nx ? brgOf(here, nx) + (t.dirSign > 0 ? 0 : 180) : (this.ctx.beta || 90), mlat = nx ? (here.lat * 2 + nx.lat) / 3 : here.lat, mlon = nx ? (here.lon * 2 + nx.lon) / 3 : here.lon;
+      const la = landAt(mlat, mlon, beta), lb = landAt(here.lat, here.lon, beta), urban = Math.max(la.urban, lb.urban * 0.8);
+      (this.ctx.ridges || []).forEach((e) => setRidge(e, skyline(mlat, mlon, beta, urban, e.near)));
       const idx = d.tr.stops.indexOf(d.next);
       const vmax = { limited: 30, bluetrain: 27, retro: 18, kiha: d.tr.type === 'local' ? 17 : 22, shonan: d.tr.type === 'local' ? 20 : 25 }[d.tr.car] || 20;
-      const R = { seed: hashName(`${this.ctx.name}|${d.tr.id}`) % 100000, zc: c.trk.zc, view: c.view, dz2: -c.view * 4.0, double: L.type !== 'small', elec: this.ctx.electrified || d.tr.car === 'shonan' || d.tr.car === 'limited', pc: L.type === 'large', region, urban, night: skyFor(this.clock).night >= 0.5, stX: 0, arriveX: null, cross: [], chunks: new Map(), v: 0, vmax, a: 0.75, jd: 0, j: idx >= 0 ? idx : -1, stop: d.next || null, hidden: false };
+      const R = { seed: hashName(`${this.ctx.name}|${d.tr.id}`) % 100000, zc: c.trk.zc, view: c.view, dz2: -c.view * 4.0, double: L.type !== 'small', elec: this.ctx.electrified || d.tr.car === 'shonan' || d.tr.car === 'limited', pc: L.type === 'large', region, urban, hilly: la.hilly, sea: la.sea, elev: la.elev || lb.elev, night: skyFor(this.clock).night >= 0.5, stX: 0, arriveX: null, cross: [], chunks: new Map(), v: 0, vmax, a: 0.75, jd: 0, j: idx >= 0 ? idx : -1, stop: d.next || null, hidden: false };
       c.R = R; c.stage = c.stage === 'walk' ? 'walk' : 'seated';
       this.rw = new T.Group(); this.scene.add(this.rw);
       // v15.74y 線路の形（駅の位置からわかる大きな曲がり）と、1両ずつ曲がりにそって走る列車
