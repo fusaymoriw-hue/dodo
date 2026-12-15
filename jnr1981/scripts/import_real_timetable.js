@@ -399,7 +399,7 @@ if (fs.existsSync(kokudenFile)) {
   const K = JSON.parse(fs.readFileSync(kokudenFile, 'utf8'));
   for (const kd of K.lines || []) {
     const ln = lineByName.get(kd.line); if (!ln) { problems.push(`_国電.json: 路線名「${kd.line}」がゲームにありません`); continue; }
-    for (const g of gameTrains) if ((g.lineIds || []).length === 1 && g.lineIds[0] === ln.id && /^(local|rapid)$/.test(g.type) && !dropIds.includes(g.id)) dropIds.push(g.id);
+    if (kd.dropGame !== false) for (const g of gameTrains) if ((g.lineIds || []).length === 1 && g.lineIds[0] === ln.id && /^(local|rapid)$/.test(g.type) && !dropIds.includes(g.id)) dropIds.push(g.id);
     for (const [dir, run] of Object.entries(kd.runs)) {
       const hubOf = (nm) => { const r = resolveStation(nm, { segs: ln.segs || [] }); return r && r.hub; };
       const pat = run.stops.map(([nm, t]) => ({ st: hubOf(nm), t }));
@@ -409,8 +409,8 @@ if (fs.existsSync(kokudenFile)) {
         for (let t0 = parseHM(from) + (run.offset || 0), end = parseHM(to) + (parseHM(to) < parseHM(from) ? 1440 : 0); t0 < end; t0 += every) {
           const dwell = kd.dwell || 0.5;
           estTrains.push({
-            id: `K${ln.id}${dir === 'down' ? 'D' : 'U'}${String(++n).padStart(3, '0')}`, no: '', name: `普通（${kd.line}・${kd.car || '103系'}）`, type: 'local', typeLabel: '普通', car: 'shonan', dir, lineIds: [ln.id],
-            origin: (D.stations[pat[0].st] || {}).label || pat[0].st, dest: run.destLabel || (D.stations[pat[pat.length - 1].st] || {}).label || pat[pat.length - 1].st,
+            id: `K${kd.idTag || ''}${ln.id}${dir === 'down' ? 'D' : 'U'}${String(++n).padStart(3, '0')}`, no: '', name: `普通（${kd.label || kd.line}・${kd.car || '103系'}）`, type: 'local', typeLabel: '普通', car: 'shonan', dir, lineIds: [ln.id],
+            origin: run.originLabel || (D.stations[pat[0].st] || {}).label || pat[0].st, dest: run.destLabel || (D.stations[pat[pat.length - 1].st] || {}).label || pat[pat.length - 1].st,
             note: kd.note || '', real: false, est: true,
             stops: pat.map((p, i) => ({ st: p.st, arr: Math.round((t0 + p.t) * 10) / 10, dep: Math.round((t0 + p.t + (i && i < pat.length - 1 ? dwell : 0)) * 10) / 10, pass: false })),
           });

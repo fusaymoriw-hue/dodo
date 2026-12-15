@@ -194,6 +194,12 @@
       this._initNormalizedEdgeSeq();
     }
 
+    // 小駅の行が「同じ名前のハブそのもの」か（湧網線の福島・大阪環状線の福島・七尾線の高松などは、名前が同じでも別の駅）
+    _hubSelf(row) {
+      const h = this.data.stations[row[0]];
+      return !!h && Math.hypot(row[1] - h.lat, (row[2] - h.lon) * 0.793) < 0.08;
+    }
+
     _initNormalizedEdgeSeq() {
       const allSt = window.JNR_1981_ALL_STATIONS;
       if (!allSt || !allSt.all || !allSt.edgeSeq) return;
@@ -212,7 +218,7 @@
         const items = [];
         for (let k = 0; k < rawSeq.length; k++) {
           const pmRaw = rawSeq[k][0], stIdx = rawSeq[k][1], row = all[stIdx];
-          if (!row || row[5] === -1 || row[0] === cU || row[0] === cV || this.data.stations[row[0]]) continue;
+          if (!row || row[5] === -1 || row[0] === cU || row[0] === cV || this._hubSelf(row)) continue;
           items.push({ permille: Math.max(5, Math.min(995, flipped ? (1000 - pmRaw) : pmRaw)), stIdx, name: row[0], lat: row[1], lon: row[2], lineId: row[3] });
           assigned.add(stIdx);
         }
@@ -225,7 +231,7 @@
       const activeEdgeKeys = Object.keys(this.edgeCache);
       for (let idx = 0; idx < all.length; idx++) {
         const row = all[idx];
-        if (!row || row[5] === -1 || assigned.has(idx) || this.data.stations[row[0]]) continue;
+        if (!row || row[5] === -1 || assigned.has(idx) || this._hubSelf(row)) continue;
         let bestKey = null, bestDist = 0.25, bestPm = 500;
         const lineMeta = this.lineMetaById[row[3]], candKeys = [];
         if (lineMeta && lineMeta.hubs && lineMeta.hubs.length >= 2) for (let i = 0; i < lineMeta.hubs.length - 1; i++) candKeys.push(canonEdge(lineMeta.hubs[i], lineMeta.hubs[i + 1]));
@@ -241,6 +247,38 @@
           this.normEdgeSeq[bestKey].push(it); this.normEdgeSeq[bestKey].sort((a, b) => a.permille - b.permille);
           this.minorMetaByIdx[idx] = { stIdx: idx, name: row[0], lat: row[1], lon: row[2], lineId: row[3], u: parts[0], v: parts[1], permille: bestPm };
         }
+      }
+      // 線区の途中にあとからハブ（新倉敷・新下関・三島・新横浜など）が入った区間では、
+      // 古い「倉敷|福山」のような区間に小駅がぶら下がったままになり、列車が1本も通らない。
+      // 普通列車の走る区間（u|X と X|v）のうち近いほうへ付けなおす。
+      const ll = (s) => [s.lat, s.lon];
+      const dist = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.793);
+      const used = new Set();
+      for (const tr of (this.schedule.trains || [])) {
+        if (tr.type !== 'local' && tr.type !== 'mixed') continue;
+        for (let i = 0; i + 1 < tr.stops.length; i++) used.add(canonEdge(tr.stops[i].st, tr.stops[i + 1].st));
+      }
+      const nbr = {};
+      for (const ek of used) { const [a, b] = ek.split('|'); (nbr[a] = nbr[a] || []).push(b); (nbr[b] = nbr[b] || []).push(a); }
+      for (const m of Object.values(this.minorMetaByIdx)) {
+        const key = canonEdge(m.u, m.v);
+        if (used.has(key)) continue;
+        let best = null;
+        for (const x of (nbr[m.u] || [])) {
+          if (!(nbr[x] || []).includes(m.v)) continue;
+          for (const [a, b] of [[m.u, x], [x, m.v]]) {
+            const sa = this.data.stations[a], sb = this.data.stations[b];
+            if (!sa || !sb) continue;
+            const p = [m.lat, m.lon], dA = dist(p, ll(sa)), dB = dist(p, ll(sb)), det = dA + dB - dist(ll(sa), ll(sb));
+            if (!best || det < best.det) best = { det, a, b, pm: Math.max(8, Math.min(992, Math.round(dA / Math.max(1e-5, dA + dB) * 1000))) };
+          }
+        }
+        if (!best) continue;
+        const nk = canonEdge(best.a, best.b), [cu, cv] = nk.split('|'), pm = cu === best.a ? best.pm : 1000 - best.pm;
+        if (this.normEdgeSeq[key]) { this.normEdgeSeq[key] = this.normEdgeSeq[key].filter((it) => it.stIdx !== m.stIdx); if (!this.normEdgeSeq[key].length) delete this.normEdgeSeq[key]; }
+        (this.normEdgeSeq[nk] = this.normEdgeSeq[nk] || []).push({ permille: pm, stIdx: m.stIdx, name: m.name, lat: m.lat, lon: m.lon, lineId: m.lineId });
+        this.normEdgeSeq[nk].sort((a, b) => a.permille - b.permille);
+        m.u = cu; m.v = cv; m.permille = pm;
       }
       this.famousMinors = [];
       for (const [lbl, nm] of [['🍀幸福','幸福'],['🌅下灘','下灘'],['🌉餘部','餘部'],['🚉小幌','小幌']]) {
@@ -277,8 +315,8 @@
       for (let idx = 0; idx < allSt.all.length; idx++) {
         const row = allSt.all[idx]; if (!row || !row[0].includes(q)) continue;
         if (allSt.retired && allSt.retired.includes(idx)) continue; // 主要駅と二重登録だった小駅
-        const isHub = (row[5] === -1 && !!this.data.stations[row[4]]) || !!this.data.stations[row[0]];
-        const hubKey = (row[5] === -1 && this.data.stations[row[4]]) ? row[4] : (this.data.stations[row[0]] ? row[0] : null);
+        const isHub = (row[5] === -1 && !!this.data.stations[row[4]]) || this._hubSelf(row);
+        const hubKey = (row[5] === -1 && this.data.stations[row[4]]) ? row[4] : (this._hubSelf(row) ? row[0] : null);
         if (!isHub && !this.minorMetaByIdx[idx]) continue;
         const lnObj = (row[3] > 0 && this.data.lines[row[3] - 1]) ? this.data.lines[row[3] - 1] : null;
         const entry = { stIdx: idx, name: hubKey ? this.data.stations[hubKey].label : row[0], isHub, hubKey, lineName: lnObj ? lnObj.name : '' };
