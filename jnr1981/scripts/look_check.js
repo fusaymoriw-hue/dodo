@@ -41,6 +41,12 @@ const jobs = args.length ? args.reduce((a, x, i) => (i % 2 ? a : a.concat([[x, a
     await p.evaluate(() => { const w = window.JNR_STATION_WALK; if (w.train) w.train.t = 14.97; w.yaw = Math.PI / 2 + 0.55; w.pitch = -0.02; w.yawTarget = null; });
     await p.clock.runFor(400); await p.waitForTimeout(500);
     await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_列車.png`) });
+    // 列車の顔（先頭の少し先のホームから）と、近くの人
+    const ok = await p.evaluate(() => { const w = window.JNR_STATION_WALK; if (!w.train) return false; const t = w.train, g = t.g, P = w._myPlatform(); const cars = t.cars, fx = t.dirSign < 0 ? g.position.x - 11 : g.position.x + (cars - 1) * 20.5 + 11;
+      const e = P.edgeZ[w.state.pick.track], z = e > (P.z0 + P.z1) / 2 ? e - 1.4 : e + 1.4; Object.assign(w.pos, { x: fx + (t.dirSign < 0 ? -9 : 9), z, h: 0 }); w.yaw = Math.atan2(fx - w.pos.x, g.position.z - z); w.pitch = -0.05; w.yawTarget = null; return true; });
+    if (ok) { await p.clock.runFor(300); await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_列車の顔.png`) }); }
+    const pp = await p.evaluate(() => { const w = window.JNR_STATION_WALK; const q = w.people.find((x) => !x.path) || w.people[0]; if (!q) return false; const g = q.g; const a = g.rotation.y; Object.assign(w.pos, { x: g.position.x + Math.sin(a) * 2.6 + 0.6, z: g.position.z + Math.cos(a) * 2.6, h: 0 }); w.yaw = Math.atan2(g.position.x - w.pos.x, g.position.z - w.pos.z); w.pitch = -0.12; w.yawTarget = null; return true; });
+    if (pp) { await p.clock.runFor(300); await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_人.png`) }); }
     const info = await p.evaluate(() => { const r = window.JNR_STATION_WALK.renderer; return { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs.length }; });
     console.log(`${st} ${hm}`, JSON.stringify(info), errs.length ? `エラー: ${errs.slice(0, 3).join(' | ')}` : 'エラーなし');
     await p.close();

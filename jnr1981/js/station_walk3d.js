@@ -1,4 +1,4 @@
-// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し）
+// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74r で人・列車・線路まわりの実在感）
 // いまの時刻の「1981年10月の駅」に入り、24hダイヤの本物の列車を見て、きっぷを買い、改札を抜け、
 // 跨線橋を渡ってホームで待ち、その列車に乗ってそのまま24hダイヤの旅へ出る。
 // 構内配置は駅の規模（大・中・小）からつくった再現。ただし PROFILES の主要14駅は1981年ごろの番線・ホームの並びを資料にもとづいて再現（推定をふくむ）。
@@ -545,6 +545,8 @@
     tile(g, w, h, b) { g.fillStyle = shade(b, 0.7); g.fillRect(0, 0, w, h); const n = 8, s = w / n; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { g.fillStyle = shade(b, 0.95 + rnd() * 0.1); g.fillRect(c * s + 1.5, r * s + 1.5, s - 3, s - 3); } blotch(g, w, h, 8, ['#5a4a3a'], 0.04, 0.08, 20, 60); },
     terrazzo(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 8, ['#3a3a3a', '#f4f0e8', '#8a6a5a', '#5a6a6a'], 0.25, 0.6, 1.5, 4); g.strokeStyle = '#6a6458'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); },
     steps(g, w, h, b) { PAINT.concrete(g, w, h, b); g.fillStyle = '#4a4036'; for (let y = 0; y < h; y += h / 8) g.fillRect(0, y, w, 3); },
+    cloth(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { g.globalAlpha = 0.06; g.fillStyle = y % 4 ? '#000' : '#fff'; g.fillRect(0, y, w, 1); } for (let x = 0; x < w; x += 3) { g.globalAlpha = 0.04; g.fillStyle = '#000'; g.fillRect(x, 0, 1, h); } g.globalAlpha = 1; blotch(g, w, h, 10, [shade(b, 0.8), shade(b, 1.15)], 0.05, 0.1, 10, 50); },
+    oilbed(g, w, h, b) { PAINT.ballast(g, w, h, b); g.fillStyle = '#120c06'; for (let i = 0; i < 40; i++) { g.globalAlpha = 0.08 + rnd() * 0.15; g.beginPath(); g.ellipse(rnd() * w, h / 2 + (rnd() - 0.5) * h * 0.5, 20 + rnd() * 60, 8 + rnd() * 20, 0, 0, 7); g.fill(); } g.globalAlpha = 1; },
     painted(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); blotch(g, w, h, 18, [shade(b, 0.8), '#6b3a1a'], 0.05, 0.12, 6, 30); specks(g, w, h, w * h / 20, ['#000', '#fff'], 0.02, 0.06, 1, 2); },
   };
   // 色 → 素材（[絵, 1枚の大きさm, つや(roughness), 金属]）。ここにない色はふつうの塗り
@@ -555,7 +557,7 @@
     '#4b5563': ['corrugated', 2.5, 0.55, 0.4], '#374151': ['kawara', 2, 0.6, 0.1], '#d6d3d1': ['concrete', 2.5, 0.9], '#cbd5e1': ['tile', 1.6, 0.3],
     '#7c5a3a': ['wood', 1.5, 0.55], '#78716c': ['painted', 2, 0.5, 0.35], '#f1ece2': ['stucco', 2, 0.85], '#3f4a4f': ['corrugated', 2, 0.5, 0.45],
     '#a16207': ['siding', 2.4, 0.85], '#f5f5f4': [null, 0, 0.75], '#4d6b4a': [null, 0, 1],
-    tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1],
+    tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1], cloth: ['cloth', 0.5, 0.95, 0], oilbed: ['oilbed', 1.6, 1],
   };
   const texCache = {};
   const surfTex = (kind, base) => { const k = `${kind}|${base}`; if (texCache[k]) return texCache[k]; srnd = 7 + k.length * 131; const c = cv(256, 256); PAINT[kind](c.getContext('2d'), 256, 256, base);
@@ -568,7 +570,7 @@
     const s = SURF[kind || color] || (PAINT[kind] ? [kind, 2, 0.55, 0.3] : [null, 0, 0.8, 0]);
     const o = { color: s[0] ? '#ffffff' : color, roughness: s[2], metalness: s[3] || 0 };
     if (s[0]) { const t = surfTex(s[0], color).clone(); t.repeat.set(1 / s[1], 1 / s[1]); t.needsUpdate = true; o.map = t; }
-    const m = new T.MeshStandardMaterial(o); if (color === '#4d6b4a' || kind === 'hill') m.flatShading = true;
+    const m = new T.MeshStandardMaterial(o); m.userData.base = color; if (color === '#4d6b4a' || kind === 'hill') m.flatShading = true;
     return (matCache[key] = m);
   };
   // 箱の面に 1m=1 の uv を貼る（どの大きさの箱でも絵の目の細かさが同じ）
@@ -583,27 +585,30 @@
   const staticMerge = (root) => {
     if (window.__SM === 0) return 0;
     root.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert(), M = new T.Matrix4();
     const B = new Map();
     root.children.slice().forEach((o) => {
       if (!o.isMesh || !o.geometry || Array.isArray(o.material) || o.userData.keep) return;
       const m = o.material; if (m.transparent || !m.colorWrite) return;
-      const A = o.geometry.attributes; if (!A.position || !A.normal || !A.uv) return;
+      const A = o.geometry.attributes; if (!A.position || !A.normal || !A.uv) return; if (m.vertexColors && !o.userData.col) return;
       const key = `${m.uuid}|${o.castShadow}|${o.receiveShadow}`; if (!B.has(key)) B.set(key, []); B.get(key).push(o);
     });
     let n = 0; const nm = new T.Matrix3(), v = new T.Vector3();
     for (const L of B.values()) {
       if (L.length < 2) continue;
       let nv = 0, ni = 0; for (const o of L) { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+      const vc = !!L[0].material.vertexColors, Cc = vc ? new Float32Array(nv * 3) : null, cc = new T.Color();
       const Pp = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), Uu = new Float32Array(nv * 2), I = new Uint32Array(ni); let vo = 0, io = 0;
       for (const o of L) {
-        const g = o.geometry, A = g.attributes, c = A.position.count, M = o.matrixWorld; nm.getNormalMatrix(M); const flip = M.determinant() < 0;
+        const g = o.geometry, A = g.attributes, c = A.position.count; M.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M); const flip = M.determinant() < 0;
         for (let i = 0; i < c; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(M); Pp[(vo + i) * 3] = v.x; Pp[(vo + i) * 3 + 1] = v.y; Pp[(vo + i) * 3 + 2] = v.z;
           v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); Nn[(vo + i) * 3] = v.x; Nn[(vo + i) * 3 + 1] = v.y; Nn[(vo + i) * 3 + 2] = v.z; Uu[(vo + i) * 2] = A.uv.getX(i); Uu[(vo + i) * 2 + 1] = A.uv.getY(i); }
+        if (vc) { cc.set(o.userData.col).convertSRGBToLinear(); for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = cc.r; Cc[(vo + i) * 3 + 1] = cc.g; Cc[(vo + i) * 3 + 2] = cc.b; } }
         const ix = g.index ? g.index.array : null, k = ix ? ix.length : c;
         for (let j = 0; j < k; j += 3) { const a = ix ? ix[j] : j, b = ix ? ix[j + 1] : j + 1, d = ix ? ix[j + 2] : j + 2; I[io++] = vo + a; I[io++] = vo + (flip ? d : b); I[io++] = vo + (flip ? b : d); }
         vo += c;
       }
-      const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.BufferAttribute(Pp, 3)); ng.setAttribute('normal', new T.BufferAttribute(Nn, 3)); ng.setAttribute('uv', new T.BufferAttribute(Uu, 2)); ng.setIndex(new T.BufferAttribute(I, 1));
+      const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.BufferAttribute(Pp, 3)); ng.setAttribute('normal', new T.BufferAttribute(Nn, 3)); ng.setAttribute('uv', new T.BufferAttribute(Uu, 2)); ng.setIndex(new T.BufferAttribute(I, 1)); if (vc) ng.setAttribute('color', new T.BufferAttribute(Cc, 3));
       ng.computeBoundingSphere(); ng.computeBoundingBox();
       const mm = new T.Mesh(ng, L[0].material); mm.castShadow = L[0].castShadow; mm.receiveShadow = L[0].receiveShadow; mm.name = 'merged'; root.add(mm);
       for (const o of L) root.remove(o); // 形は geoCache で使い回すので捨てない
@@ -644,15 +649,107 @@
   };
   const CLOTHES = ['#374151', '#1f2937', '#4b5563', '#1e3a5f', '#6b4f3a', '#7c2d12', '#334155', '#78350f', '#14532d', '#1e293b', '#9f1239', '#a16207'];
   const headGeo = new T.CylinderGeometry(0.15, 0.15, 0.27, 10), hairGeo = new T.CylinderGeometry(0.16, 0.16, 0.08, 10);
+  // v15.75 人：箱から人の形へ。1981年の駅にいそうな人（背広・学ラン・セーラー服・作業着・和装の年配・駅員）。手足は肩・腰を軸に振って歩く
+  const G = (k, mk) => (geoCache[k] || (geoCache[k] = mk()));
+  const cyl = (rt, rb, h, s) => G(`c|${rt}|${rb}|${h}|${s || 8}`, () => new T.CylinderGeometry(rt, rb, h, s || 8));
+  const sph = (r, ws, hs, ph) => G(`s|${r}|${ws}|${hs}|${ph || 0}`, () => (ph ? new T.SphereGeometry(r, ws, hs, 0, Math.PI * 2, 0, ph) : new T.SphereGeometry(r, ws, hs)));
+  const SKIN = ['#e8b98a', '#dca77a', '#f0c49a', '#c99068'];
+  const HAIR = ['#141414', '#1c1a18', '#2a2420', '#5a5550', '#8a8680'];
+  const ROLES = [ // [役, 出る割合]
+    ['salary', 34], ['ol', 16], ['gakuran', 10], ['sailor', 8], ['worker', 8], ['elder', 10], ['elderW', 8], ['casual', 6],
+  ];
+  const pickRole = () => { let r = Math.random() * 100; for (const [k, w] of ROLES) { if ((r -= w) < 0) return k; } return 'salary'; };
+  const LOOKP = {
+    salary: () => ({ top: ['#3a4250', '#2b2f36', '#4a4a48', '#2f3a4a', '#5a5246'][(Math.random() * 5) | 0], leg: null, shirt: '#f2f0ea', tie: ['#7a1f24', '#1f3a6a', '#4a3a20'][(Math.random() * 3) | 0], shoe: '#1a1714', bag: Math.random() < 0.6 ? 'brief' : Math.random() < 0.5 ? 'paper' : null, paper: Math.random() < 0.25 }),
+    ol: () => ({ top: ['#e8d8c0', '#c9d6e0', '#d8c0c8', '#f0ece0'][(Math.random() * 4) | 0], skirt: ['#3a3a52', '#6a5040', '#2a3a3a', '#7a6a5a'][(Math.random() * 4) | 0], shoe: '#3a2a20', bag: 'shoulder', longHair: true }),
+    gakuran: () => ({ top: '#16181c', leg: '#16181c', shoe: '#111', cap: 'gakusei', bag: 'school', buttons: true }),
+    sailor: () => ({ top: '#1c2438', skirt: '#1c2438', collar: '#1c2438', scarf: '#9a1c24', shoe: '#1a1410', bag: 'school', longHair: Math.random() < 0.6 }),
+    worker: () => ({ top: ['#4a5a3a', '#3a4a5a', '#6a6050'][(Math.random() * 3) | 0], leg: null, shoe: '#2a2420', cap: Math.random() < 0.6 ? 'work' : null, bag: Math.random() < 0.4 ? 'paper' : null }),
+    elder: () => ({ top: ['#8a7a60', '#6a6a60', '#7a6a58'][(Math.random() * 3) | 0], leg: '#4a4640', shoe: '#2a2420', cap: Math.random() < 0.5 ? 'hat' : null, gray: true, bend: 0.12 }),
+    elderW: () => ({ top: ['#6a4a5a', '#5a5a6a', '#7a5a40'][(Math.random() * 3) | 0], skirt: '#3a3a40', shoe: '#2a2420', gray: true, bend: 0.14, bag: 'furoshiki' }),
+    casual: () => ({ top: ['#b0602a', '#2a6a8a', '#d0c080', '#8a2a3a'][(Math.random() * 4) | 0], leg: '#2a3a5a', shoe: '#e8e4d8', bag: Math.random() < 0.5 ? 'shoulder' : null }),
+    staff: () => ({ top: '#1b2a44', leg: '#1b2a44', shirt: '#f2f0ea', tie: '#1b2a44', shoe: '#111', cap: 'staff' }),
+  };
+  const cloth = (c) => mat(c, 'cloth');
+  let personM = null; const PERSON_M = () => personM || (personM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
   const person = (parent, x, z, rotY, opt) => {
     opt = opt || {};
-    const g = new T.Group();
-    box(g, 0.42, 0.85, 0.26, 0, 0, 0, mat(opt.skirt ? '#1e3a5f' : '#1f2937'));
-    box(g, 0.52, 0.7, 0.32, 0, 0.85, 0, mat(opt.body || CLOTHES[Math.floor(Math.random() * CLOTHES.length)]));
-    const head = new T.Mesh(headGeo, mat('#e8b98a')); head.position.y = 1.7; g.add(head);
-    const hair = new T.Mesh(hairGeo, mat(opt.cap || '#111827')); hair.position.y = 1.86; g.add(hair);
-    if (opt.bag) box(g, 0.12, 0.35, 0.4, 0.32, 0.55, 0, mat('#3f2a1d'));
-    g.position.set(x, 0, z); g.rotation.y = rotY || 0; parent.add(g); return g;
+    if (!Q()) { // 前の見た目
+      const g = new T.Group();
+      box(g, 0.42, 0.85, 0.26, 0, 0, 0, mat(opt.skirt ? '#1e3a5f' : '#1f2937'));
+      box(g, 0.52, 0.7, 0.32, 0, 0.85, 0, mat(opt.body || CLOTHES[Math.floor(Math.random() * CLOTHES.length)]));
+      const head = new T.Mesh(headGeo, mat('#e8b98a')); head.position.y = 1.7; g.add(head);
+      const hair = new T.Mesh(hairGeo, mat(opt.cap || '#111827')); hair.position.y = 1.86; g.add(hair);
+      if (opt.bag) box(g, 0.12, 0.35, 0.4, 0.32, 0.55, 0, mat('#3f2a1d'));
+      g.position.set(x, 0, z); g.rotation.y = rotY || 0; parent.add(g); return g;
+    }
+    const role = opt.role || (opt.body === '#1e3a5f' ? 'staff' : pickRole());
+    const P = LOOKP[role](); const k = role === 'gakuran' || role === 'sailor' ? 0.93 : (0.96 + Math.random() * 0.1); // 背の高さ
+    const skin = mat(SKIN[(Math.random() * SKIN.length) | 0]), hair = mat(P.gray ? HAIR[3 + ((Math.random() * 2) | 0)] : HAIR[(Math.random() * 3) | 0]);
+    const g = new T.Group(), body = new T.Group(); g.add(body); body.scale.setScalar(k);
+    const M = (geo, m, px, py, pz, par) => { const ms = new T.Mesh(geo, PERSON_M()); ms.userData.col = m.userData.base || `#${m.color.getHexString()}`; ms.position.set(px, py, pz); (par || body).add(ms); return ms; };
+    const legM = P.leg ? cloth(P.leg) : cloth(P.top), shoeM = mat(P.shoe);
+    const limbs = {};
+    // 脚（腰を軸に振る）。スカートの人は脚が細く、ひざから下が見える
+    for (const s of [-1, 1]) {
+      const hip = new T.Group(); hip.position.set(s * 0.1, 0.86, 0); body.add(hip);
+      if (P.skirt) { M(cyl(0.055, 0.045, 0.5), skin, 0, -0.55, 0, hip); M(cyl(0.065, 0.06, 0.32), mat(role === 'sailor' ? '#1a1a1a' : '#c8a890'), 0, -0.62, 0, hip); }
+      else { M(cyl(0.08, 0.07, 0.44), legM, 0, -0.22, 0, hip); M(cyl(0.07, 0.06, 0.42), legM, 0, -0.62, 0, hip); }
+      const sh = M(G('shoe', () => new T.BoxGeometry(0.1, 0.07, 0.24)), shoeM, 0, -0.83, 0.04, hip);
+      limbs[s < 0 ? 'hl' : 'hr'] = hip; void sh;
+    }
+    // 胴（上着）とスカート
+    if (P.skirt) { const sk = M(cyl(0.16, 0.26, 0.48, 12), cloth(P.skirt), 0, 0.72, 0); sk.scale.z = 0.8; }
+    else M(cyl(0.17, 0.16, 0.18, 10), legM, 0, 0.9, 0).scale.z = 0.72;
+    const torso = new T.Group(); torso.position.y = 0.98; torso.rotation.x = P.bend || 0; body.add(torso);
+    const tM = cloth(P.top);
+    M(cyl(0.2, 0.165, 0.52, 12), tM, 0, 0.26, 0, torso).scale.z = 0.66;
+    M(sph(0.2, 12, 6, Math.PI / 2), tM, 0, 0.5, 0, torso).scale.set(1, 0.35, 0.66); // 肩の丸み
+    if (P.shirt) { M(G('shirtV', () => new T.BoxGeometry(0.1, 0.2, 0.02)), mat(P.shirt), 0, 0.42, 0.13, torso); if (P.tie) M(G('tie', () => new T.BoxGeometry(0.035, 0.2, 0.02)), mat(P.tie), 0, 0.4, 0.142, torso); }
+    if (P.buttons) for (let i = 0; i < 4; i++) M(sph(0.012, 6, 4), mat('#c8a040'), 0, 0.12 + i * 0.1, 0.135, torso);
+    if (P.collar) { M(G('collar', () => new T.BoxGeometry(0.36, 0.02, 0.2)), mat(P.collar), 0, 0.5, -0.06, torso); M(G('scarf', () => new T.BoxGeometry(0.08, 0.1, 0.03)), mat(P.scarf), 0, 0.38, 0.135, torso); M(G('collarW', () => new T.BoxGeometry(0.34, 0.012, 0.004)), mat('#f0f0f0'), 0, 0.485, 0.04, torso); }
+    // 腕（肩を軸に振る）
+    for (const s of [-1, 1]) {
+      const sh = new T.Group(); sh.position.set(s * 0.23, 0.46, 0); torso.add(sh);
+      M(cyl(0.055, 0.05, 0.3), tM, 0, -0.15, 0, sh); const fore = new T.Group(); fore.position.y = -0.3; sh.add(fore);
+      M(cyl(0.05, 0.045, 0.26), tM, 0, -0.13, 0, fore); M(sph(0.045, 8, 6), skin, 0, -0.29, 0, fore);
+      fore.rotation.x = -0.12; limbs[s < 0 ? 'sl' : 'sr'] = sh; limbs[s < 0 ? 'fl' : 'fr'] = fore;
+    }
+    // 首と頭
+    M(cyl(0.05, 0.055, 0.1), skin, 0, 0.56, 0, torso);
+    const head = new T.Group(); head.position.y = 0.72; torso.add(head);
+    M(sph(0.11, 14, 10), skin, 0, 0, 0, head).scale.set(0.92, 1.12, 1);
+    M(sph(0.022, 6, 4), skin, -0.1, 0, 0, head); M(sph(0.022, 6, 4), skin, 0.1, 0, 0, head); // 耳
+    const hm = M(sph(0.118, 14, 8, Math.PI * 0.55), hair, 0, 0.012, -0.01, head); hm.scale.set(0.95, 1.08, 1.04); hm.rotation.x = -0.25;
+    if (P.longHair) M(G('longhair', () => new T.BoxGeometry(0.22, 0.26, 0.06)), hair, 0, -0.1, -0.09, head);
+    const capM = (c) => mat(c);
+    if (P.cap === 'staff') { M(cyl(0.12, 0.115, 0.07, 14), capM('#1b2a44'), 0, 0.1, 0, head); M(cyl(0.13, 0.13, 0.02, 14), capM('#1b2a44'), 0, 0.14, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); M(G('badge', () => new T.BoxGeometry(0.035, 0.03, 0.01)), mat('#d4a640'), 0, 0.11, 0.12, head); }
+    if (P.cap === 'gakusei') { M(cyl(0.122, 0.118, 0.08, 14), capM('#101010'), 0, 0.1, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); }
+    if (P.cap === 'work') { M(sph(0.12, 12, 6, Math.PI / 2), capM('#4a5a3a'), 0, 0.03, 0, head); M(G('visor2', () => new T.BoxGeometry(0.18, 0.01, 0.1)), capM('#3a4a2a'), 0, 0.04, 0.11, head); }
+    if (P.cap === 'hat') { M(cyl(0.1, 0.11, 0.08, 14), capM('#5a5040'), 0, 0.11, 0, head); M(cyl(0.17, 0.17, 0.01, 16), capM('#5a5040'), 0, 0.07, 0, head); }
+    // 持ち物（右手）
+    const rh = limbs.fr;
+    if (P.bag === 'brief') M(G('brief', () => new T.BoxGeometry(0.08, 0.28, 0.4)), mat('#2a1a10', 'wood'), 0, -0.44, 0.04, rh);
+    if (P.bag === 'paper') M(G('paperbag', () => new T.BoxGeometry(0.12, 0.3, 0.26)), mat('#c8a878'), 0, -0.46, 0.02, rh);
+    if (P.bag === 'school') M(G('school', () => new T.BoxGeometry(0.09, 0.26, 0.36)), mat('#1a1410'), 0, -0.42, 0.04, rh);
+    if (P.bag === 'furoshiki') M(sph(0.12, 8, 6), mat('#6a2a3a'), 0, -0.42, 0, rh);
+    if (P.bag === 'shoulder') { const b = M(G('shbag', () => new T.BoxGeometry(0.08, 0.2, 0.24)), mat('#5a3a20'), -0.26, 0.22, 0, torso); void b; }
+    if (P.paper && !opt.walk) { // 新聞を読む（両手を前に）
+      limbs.sl.rotation.x = limbs.sr.rotation.x = -0.9; limbs.fl.rotation.x = limbs.fr.rotation.x = -0.7;
+      const np = M(G('news', () => new T.BoxGeometry(0.5, 0.36, 0.01)), mat('#e8e2d0'), 0, 0.42, 0.34, torso); np.rotation.x = -0.2; limbs.news = true;
+    }
+    g.userData.limbs = limbs; g.userData.k = k;
+    g.position.set(x, 0, z); g.rotation.y = rotY || 0; parent.add(g);
+    // 顔：目とまゆ（遠くからでも「人」に見える）
+    const eyeM = mat('#1a1410');
+    for (const sx of [-0.038, 0.038]) { M(sph(0.012, 6, 4), eyeM, sx, 0.01, 0.1, head); M(G('brow', () => new T.BoxGeometry(0.04, 0.008, 0.01)), hair, sx, 0.045, 0.1, head); }
+    M(G('mouth', () => new T.BoxGeometry(0.035, 0.006, 0.01)), mat('#8a4a3a'), 0, -0.055, 0.098, head);
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // 色は頂点に焼いて材質を1つにし、動く部分（腰・肩・ひじ・胴）ごとに1つの形へ。立っているだけの人はまるごと1つに
+    g.updateMatrixWorld(true);
+    if (!opt.walk) { const ms = []; g.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => g.attach(o)); g.userData.limbs = null; }
+    const piv = []; g.traverse((o) => { if (o.isGroup) piv.push(o); }); piv.forEach((q) => staticMerge(q));
+    return g;
   };
 
   const skyFor = (min) => {
@@ -681,7 +778,7 @@
       dome.position.y = 40; dome.renderOrder = -2; dome.userData.keep = true; scene.add(dome);
       const stars = new T.Mesh(new T.CylinderGeometry(235, 235, 120, 32, 1, true), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false, depthWrite: false, transparent: true, map: starTex(), opacity: 0 }));
       stars.position.y = 110; stars.renderOrder = -1; stars.userData.keep = true; scene.add(stars);
-      ctx.sky = { dome, stars };
+      ctx.sky = { dome, stars }; scene.fog.near = 30; scene.fog.far = 260; // 遠くほど空気でかすむ
       ctx.pools = [];
     }
     ctx.nightMats = []; ctx.glassMats = [];
@@ -720,8 +817,10 @@
       box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc - 0.53, railM);
       box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc + 0.53, railM);
       if (Q()) { box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc - 0.53, railTopM); box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc + 0.53, railTopM); }
-      for (let x = -120; x <= 120; x += 1.8) box(scene, 0.22, 0.08, 2.1, x, -1.0, t.zc, sleeperM);
+      for (let x = -120; x <= 120; x += Q() ? 0.9 : 1.8) box(scene, 0.22, 0.08, 2.1, x, -1.0, t.zc, sleeperM);
+      if (Q()) box(scene, 260, 0.004, 1.5, 0, -0.951, t.zc, mat('#4a4038', 'oilbed'));
       if (electrified) box(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
+      if (electrified && Q()) { box(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
     });
     if (electrified) {
       const zs = [L.tracks[0].zc - 2.4, L.zMax + 0.6];
@@ -767,8 +866,25 @@
         sign(scene, nmTex, 3.0, 1.0, x, 1.9, zc, 0, true);
         box(scene, 0.1, 1.4, 0.1, x - 1.4, 0, zc, poleM); box(scene, 0.1, 1.4, 0.1, x + 1.4, 0, zc, poleM);
       }
-      for (const x of [-16, 34]) box(scene, 2.2, 0.45, 0.5, x, 0, zc + (p.island ? 0 : -1.2), mat('#2563eb'));
-      box(scene, 0.5, 0.9, 0.5, 40, 0, zc + (p.island ? 0 : -1.4), mat('#16a34a'));
+      if (!Q()) {
+        for (const x of [-16, 34]) box(scene, 2.2, 0.45, 0.5, x, 0, zc + (p.island ? 0 : -1.2), mat('#2563eb'));
+        box(scene, 0.5, 0.9, 0.5, 40, 0, zc + (p.island ? 0 : -1.4), mat('#16a34a'));
+      } else { // ベンチ（板の座面・背もたれ・鉄の脚）、くず入れ、灰皿、時刻表、広告
+        const bz = zc + (p.island ? 0 : -1.2);
+        for (const x of [-16, 34, -44]) { if (Math.abs(x) > p.len / 2 - 3) continue;
+          for (const lx of [-0.9, 0.9]) box(scene, 0.06, 0.42, 0.42, x + lx, 0, bz, mat('#2a2a2a'));
+          for (let k = 0; k < 3; k++) box(scene, 2.2, 0.035, 0.12, x, 0.42, bz - 0.15 + k * 0.15, mat('#2563eb'));
+          if (!p.island) for (let k = 0; k < 2; k++) box(scene, 2.2, 0.1, 0.03, x, 0.62 + k * 0.16, bz - 0.24, mat('#2563eb'));
+        }
+        const bin = new T.Mesh(cyl(0.24, 0.22, 0.8, 14), mat('#2f6b3a')); bin.position.set(40, 0.4, zc + (p.island ? 0 : -1.4)); scene.add(bin);
+        const binTop = new T.Mesh(cyl(0.25, 0.25, 0.06, 14), mat('#78716c')); binTop.position.set(40, 0.82, bin.position.z); scene.add(binTop);
+        const ash = new T.Mesh(cyl(0.04, 0.04, 0.8, 8), mat('#78716c')); ash.position.set(-24, 0.4, zc + (p.island ? 0.6 : -1.5)); scene.add(ash);
+        const ashT = new T.Mesh(cyl(0.16, 0.12, 0.12, 14), mat('#c0c4c8')); ashT.position.set(-24, 0.86, ash.position.z); scene.add(ashT);
+        if (type !== 'small') {
+          sign(scene, signTex([{ text: '時 刻 表', size: 34 }, { text: '上り・下り　平日', size: 22 }, ...Array.from({ length: 5 }, (_, r) => ({ text: '５ ２０ ４０ ５５　６ ０８ ２５ ４４', size: 18, color: '#334155' }))], { bg: '#f8fafc', fg: '#111827', border: '#1e3a8a', w: 384, h: 420 }), 0.9, 1.0, 22, 1.6, zc + (p.island ? 0.0 : -1.75), 0, true);
+          box(scene, 0.08, 1.1, 0.08, 22, 0, zc + (p.island ? 0 : -1.75), mat('#78716c'));
+        }
+      }
       const boardTex = canvasTex(1024, 256, () => {}); boardTex.userData.lit = true;
       sign(scene, boardTex, 4.2, 1.05, type === 'small' ? 0 : -12, 2.75, zc, 0, true);
       p.board = { tex: boardTex };
@@ -974,6 +1090,18 @@
     g.fillStyle = '#111827'; g.font = `bold ${15 * u}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(`${shortName(tr) || (tr.typeLabel || '普通')} ${tr.dest}`, w * 0.44 + 42 * u, h * 0.68 + 12 * u, 80 * u);
   });
+  // 運転台の顔（前の窓・行先・前照灯・番号）。車体の端の面に貼る
+  const frontTex = (look, tr, night) => canvasTex(256, 280, (g, w, h) => {
+    g.fillStyle = look.body; g.fillRect(0, 0, w, h);
+    if (look.stripes) { g.fillStyle = '#f8fafc'; [0.78, 0.84, 0.9].forEach((y) => g.fillRect(0, h * y, w, 3)); }
+    else if (look.band !== look.body) { g.fillStyle = look.band; g.fillRect(0, h * 0.5, w, h * 0.22); }
+    const win = (x, y, ww, hh) => { g.fillStyle = '#8a9096'; g.fillRect(x - 3, y - 3, ww + 6, hh + 6); const gr = g.createLinearGradient(x, y, x + ww, y + hh); gr.addColorStop(0, night ? '#2a2a20' : '#6a7f96'); gr.addColorStop(0.5, '#1a222c'); gr.addColorStop(1, '#0c1014'); g.fillStyle = gr; g.fillRect(x, y, ww, hh); };
+    win(14, h * 0.2, 84, h * 0.24); win(w - 98, h * 0.2, 84, h * 0.24); if (!look.nose) { g.fillStyle = '#5a6066'; g.fillRect(w / 2 - 22, h * 0.16, 44, h * 0.72); win(w / 2 - 16, h * 0.2, 32, h * 0.2); }
+    g.fillStyle = night ? '#fffbe0' : '#f4f4f0'; g.fillRect(w / 2 - 60, h * 0.05, 120, 22); g.fillStyle = '#111'; g.font = `bold 15px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(`${shortName(tr) || ''} ${tr.dest || ''}`.trim(), w / 2, h * 0.05 + 11, 112);
+    g.fillStyle = '#d8d0b0'; for (const x of [34, w - 58]) { g.beginPath(); g.arc(x + 12, h * 0.62, 11, 0, 7); g.fill(); }
+    const gr = g.createLinearGradient(0, h * 0.8, 0, h); gr.addColorStop(0, 'rgba(40,30,20,0)'); gr.addColorStop(1, 'rgba(40,30,20,.5)'); g.fillStyle = gr; g.fillRect(0, h * 0.8, w, h * 0.2);
+  });
   const buildTrain = (tr, cars, night) => {
     const look = lookFor(tr);
     const g = new T.Group();
@@ -983,11 +1111,28 @@
     const bodyM = Q() ? (matCache[`car|${look.body}`] || (matCache[`car|${look.body}`] = new T.MeshStandardMaterial({ color: look.body, roughness: 0.38, metalness: 0.25 }))) : mat(look.body);
     const roofM = Q() ? mat(look.roof, 'corrugated') : mat(look.roof), underM = mat('#262626');
     const hlM = new T.MeshBasicMaterial({ color: night ? '#fff7c2' : '#e5e7eb' });
+    const frontM = Q() ? new T.MeshStandardMaterial({ map: frontTex(look, tr, night), roughness: 0.4, metalness: 0.2 }) : null;
+    const elec = tr.car === 'shonan' || tr.car === 'limited';
+    const bogieM = mat('#1c1c1c'), wheelM = Q() ? (matCache.wheel || (matCache.wheel = new T.MeshStandardMaterial({ color: '#3a3836', roughness: 0.45, metalness: 0.8 }))) : underM, panM = mat('#2a2a2a');
     for (let i = 0; i < cars; i++) {
       const x = i * CAR_LEN;
-      const car = new T.Mesh(rawBoxGeo(20, 3.1, 2.9), [bodyM, bodyM, roofM, underM, sideM, sideM]); car.castShadow = car.receiveShadow = true;
+      const ends = [bodyM, bodyM];
+      if (Q() && frontM) { if (i === 0) ends[1] = frontM; if (i === cars - 1) ends[0] = frontM; }
+      const car = new T.Mesh(rawBoxGeo(20, 3.1, 2.9), [ends[0], ends[1], roofM, underM, sideM, sideM]); car.castShadow = car.receiveShadow = true;
       car.position.set(x, 1.0, 0); g.add(car);
-      box(g, 18, 0.5, 2.4, x, -1.05, 0, underM);
+      if (!Q()) box(g, 18, 0.5, 2.4, x, -1.05, 0, underM);
+      else {
+        box(g, 9, 0.38, 2.3, x, -0.93, 0, underM); // 床下の機器
+        for (const bx of [-7, 7]) { box(g, 2.6, 0.32, 2.2, x + bx, -0.78, 0, bogieM); for (const wx of [-0.95, 0.95]) for (const wz of [-0.53, 0.53]) { const wh = new T.Mesh(wheelGeo, wheelM); wh.rotation.x = Math.PI / 2; wh.position.set(x + bx + wx, -0.42, wz); g.add(wh); } }
+        if (i < cars - 1) box(g, 0.7, 2.3, 1.2, x + 10.25, -0.3, 0, mat('#1a1a1a'));
+        if (elec && (i === Math.min(1, cars - 1) || (cars > 5 && i === cars - 2))) { // パンタグラフ
+          box(g, 1.6, 0.16, 1.6, x + 3, 2.55, 0, underM);
+          for (const sgn of [-1, 1]) { const arm = box(g, 1.15, 0.04, 0.04, x + 3 + sgn * 0.28, 2.95, -0.5, panM); arm.rotation.z = sgn * 0.75; const arm2 = box(g, 1.15, 0.04, 0.04, x + 3 + sgn * 0.28, 2.95, 0.5, panM); arm2.rotation.z = sgn * 0.75; }
+          box(g, 0.08, 0.05, 1.9, x + 3, 3.32, 0, panM);
+        }
+        if (look.nose || tr.car === 'bluetrain') for (const ax of [-5, 5]) box(g, 2.4, 0.35, 1.8, x + ax, 2.55, 0, mat('#b8bcc0')); // 屋根のクーラー
+        if (tr.car === 'kiha') box(g, 0.25, 0.4, 0.25, x + 6, 2.55, 0.6, mat('#2a2a2a'));
+      }
       if (i === 0 || i === cars - 1) {
         const front = (i === 0 ? -1 : 1);
         if (look.nose) { box(g, 1.6, 1.5, 2.7, x + front * 10.6, -0.55, 0, bodyM); box(g, 0.1, 0.3, 1.6, x + front * 11.45, 0.3, 0, mat(look.band)); }
@@ -999,6 +1144,7 @@
     g.userData = { label: look.label };
     return g;
   };
+  const wheelGeo = new T.CylinderGeometry(0.38, 0.38, 0.12, 16); geoCache.wheel = wheelGeo;
   const carsFor = (tr, L) => {
     const max = Math.max(1, Math.floor((L.len - 6) / CAR_LEN));
     const want = { limited: 9, bluetrain: 10, shonan: tr.type === 'local' ? 4 : 6, retro: 5, kiha: tr.type === 'local' ? 2 : 4 }[tr.car] || 3;
@@ -1045,7 +1191,7 @@
       const note = prof ? '※ホームの並びと番線は資料にもとづく再現（推定をふくむ。「📚 史実メモ」で出典）。' : '※構内は駅の規模からつくった再現です（実際の配置とは異なります）。';
       const root = el('div', { id: 'stWalk' });
       root.innerHTML = `
-        <canvas class="sw-cv"></canvas>
+        <canvas class="sw-cv"></canvas>${Q() ? '<div class="sw-film"></div>' : ''}
         <div class="sw-top">
           <div class="sw-title">🚶 ${esc(name)}駅 <span class="sw-clock"></span><small>${esc(sub)}</small></div>
           <button class="sw-x" title="閉じる">✕</button>
@@ -1068,6 +1214,12 @@
       this.root = root;
       this.cv = root.querySelector('.sw-cv');
       root.querySelector('.sw-x').addEventListener('click', () => this.close());
+      const film = root.querySelector('.sw-film');
+      if (film) { // 写真のような周辺減光と、ごく弱い粒子（1981年のカラー写真の手ざわり）
+        const c = document.createElement('canvas'); c.width = c.height = 128; const g2 = c.getContext('2d'); const im = g2.createImageData(128, 128);
+        for (let i = 0; i < im.data.length; i += 4) { const v = (Math.random() * 255) | 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 22; }
+        g2.putImageData(im, 0, 0); film.style.setProperty('--grain', `url(${c.toDataURL()})`);
+      }
       const lite = root.querySelector('.sw-lite'); if (lite) lite.addEventListener('click', (e) => { e.stopPropagation(); this._setLight(!LIGHT()); });
       if (prof) root.querySelector('.sw-memo').addEventListener('click', () => this._showMemo());
       root.querySelector('.sw-auto').addEventListener('click', () => { this.auto = !this.auto; this.route = this._route(); this._syncAuto(); });
@@ -1235,10 +1387,10 @@
           x = path[0].x; z = zz;
         } else {
           const tno = p.tracks[Math.floor(Math.random() * p.tracks.length)], e = p.edgeZ[tno];
-          x = -p.len / 2 + 8 + Math.random() * (p.len / 2 - 14);
+          for (let tries = 0; tries < 8; tries++) { x = -p.len / 2 + 8 + Math.random() * (p.len / 2 - 14); if (!this.people.some((q) => !q.path && Math.abs(q.g.position.x - x) < 1.4)) break; } // 人どうしが重ならないように
           z = e > (p.z0 + p.z1) / 2 ? e - 1.3 : e + 1.3;
         }
-        const g = person(this.scene, x, z, 0, { bag: Math.random() < 0.4, skirt: Math.random() < 0.3 });
+        const g = person(this.scene, x, z, 0, { bag: Math.random() < 0.4, skirt: Math.random() < 0.3, walk: !!path });
         if (!path) { const e = z > (p.z0 + p.z1) / 2 ? 0 : Math.PI; g.rotation.y = e; }
         this.people.push({ g, path, seg: 1, speed: 1.0 + Math.random() * 0.6, phase: Math.random() * 6 });
       }
@@ -1250,7 +1402,8 @@
         if (d < 0.3) { pp.seg++; if (pp.seg >= pp.path.length) { pp.path.reverse(); pp.seg = 1; } continue; }
         pp.g.position.x += (dx / d) * pp.speed * dt; pp.g.position.z += (dz / d) * pp.speed * dt;
         pp.g.rotation.y = Math.atan2(dx, dz);
-        pp.phase += dt * 9; pp.g.position.y = Math.abs(Math.sin(pp.phase)) * 0.05;
+        pp.phase += dt * 6.2 * pp.speed; pp.g.position.y = Math.abs(Math.sin(pp.phase)) * 0.025;
+        const lm = pp.g.userData.limbs; if (lm && lm.hl) { const a = Math.sin(pp.phase) * 0.5; lm.hl.rotation.x = a; lm.hr.rotation.x = -a; if (!lm.news) { lm.sl.rotation.x = -a * 0.7; lm.sr.rotation.x = a * 0.7; } }
       }
     }
 
@@ -1615,7 +1768,7 @@
       Ambience.stop(); Speech.stop();
       window.removeEventListener('resize', this._resize);
       window.removeEventListener('keydown', this._kd); window.removeEventListener('keyup', this._ku);
-      const keepGeo = new Set(Object.values(geoCache).concat([headGeo, hairGeo])), keepMat = new Set(Object.values(matCache));
+      const keepGeo = new Set(Object.values(geoCache).concat([headGeo, hairGeo])), keepMat = new Set(Object.values(matCache).concat(personM ? [personM] : []));
       const done = new Set();
       this.scene.traverse((o) => {
         if (o.geometry && !keepGeo.has(o.geometry) && !done.has(o.geometry)) { done.add(o.geometry); o.geometry.dispose(); }
@@ -1637,6 +1790,10 @@
   #stWalk .sw-title{background:rgba(15,23,42,.82);border:1px solid #facc15;border-radius:10px;padding:6px 10px;font-weight:800;font-size:15px}
   #stWalk .sw-clock{font-size:13px;color:#fde68a;margin-left:4px}
   #stWalk .sw-title small{display:block;font-weight:500;font-size:11px;color:#cbd5e1}
+  #stWalk .sw-film{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 55%,rgba(20,12,4,.38) 100%)}
+  #stWalk .sw-film::after{content:'';position:absolute;inset:0;background-image:var(--grain);opacity:.55;mix-blend-mode:overlay;animation:swGrain .5s steps(4) infinite}
+  @keyframes swGrain{0%{background-position:0 0}25%{background-position:-37px 21px}50%{background-position:43px -17px}75%{background-position:-11px -41px}}
+  @media (prefers-reduced-motion:reduce){#stWalk .sw-film::after{animation:none}}
   #stWalk .sw-lite{position:absolute;right:10px;bottom:100px;pointer-events:auto;background:rgba(15,23,42,.6);color:#e2e8f0;border:1px solid #64748b;border-radius:14px;font-size:12px;padding:4px 10px;cursor:pointer}
   #stWalk .sw-lite.warn{background:#fde68a;color:#1f2937;border-color:#f59e0b}
   #stWalk .sw-x{pointer-events:auto;background:rgba(15,23,42,.85);color:#fff;border:1px solid #64748b;border-radius:10px;font-size:18px;padding:6px 12px;cursor:pointer}
