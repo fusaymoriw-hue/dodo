@@ -1,4 +1,4 @@
-// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74s で山なみ・雲・駅前広場・ホームの売店（自己評価のくり返し）、v15.74r で人・列車・線路まわりの実在感）
+// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74s〜t で山なみ・雲・駅前広場・売店・駅舎の内装・ラッシュ・道床など（自己評価のくり返し）、v15.74r で人・列車・線路まわりの実在感）
 // いまの時刻の「1981年10月の駅」に入り、24hダイヤの本物の列車を見て、きっぷを買い、改札を抜け、
 // 跨線橋を渡ってホームで待ち、その列車に乗ってそのまま24hダイヤの旅へ出る。
 // 構内配置は駅の規模（大・中・小）からつくった再現。ただし PROFILES の主要14駅は1981年ごろの番線・ホームの並びを資料にもとづいて再現（推定をふくむ）。
@@ -844,7 +844,11 @@
       dome.position.y = 40; dome.renderOrder = -2; dome.userData.keep = true; scene.add(dome);
       const stars = new T.Mesh(new T.CylinderGeometry(235, 235, 120, 32, 1, true), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false, depthWrite: false, transparent: true, map: starTex(), opacity: 0 }));
       stars.position.y = 110; stars.renderOrder = -1; stars.userData.keep = true; scene.add(stars);
-      ctx.sky = { dome, stars }; scene.fog.near = 30; scene.fog.far = 260; // 遠くほど空気でかすむ
+      const gc = cv(128, 128), gg = gc.getContext('2d'), gr = gg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.08, 'rgba(255,255,255,.9)'); gr.addColorStop(0.25, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 128, 128);
+      const glowT = new T.CanvasTexture(gc); glowT.colorSpace = T.SRGBColorSpace; // 太陽のまわりの光のにじみ（朝夕は大きく橙色）
+      const glow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowT, transparent: true, blending: 2, depthWrite: false, fog: false, toneMapped: false, opacity: 0 }));
+      glow.userData.keep = true; scene.add(glow);
+      ctx.sky = { dome, stars, glow }; scene.fog.near = 30; scene.fog.far = 260; // 遠くほど空気でかすむ
       ctx.pools = [];
     }
     ctx.nightMats = []; ctx.glassMats = [];
@@ -878,7 +882,7 @@
     }
 
     // レール・枕木・架線
-    const railM = mat('#57534e'), sleeperM = Q() && type !== 'small' ? mat('#9a968c', 'concrete') : mat('#5b4636'); // 大きな駅の本線はPC（コンクリート）まくら木
+    const railM = mat('#57534e'), sleeperM = Q() && type !== 'small' ? mat('#7a756b', 'concrete') : mat('#5b4636'); // 大きな駅の本線はPC（コンクリート）まくら木
     const railTopM = Q() ? (matCache.railTop || (matCache.railTop = new T.MeshStandardMaterial({ color: '#b9b6b0', roughness: 0.32, metalness: 0.75 }))) : railM;
     L.tracks.forEach((t) => {
       box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc - 0.53, railM);
@@ -886,6 +890,13 @@
       if (Q()) { box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc - 0.53, railTopM); box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc + 0.53, railTopM); }
       for (let x = -120; x <= 120; x += Q() ? 0.9 : 1.8) box(scene, 0.22, 0.08, 2.1, x, -1.0, t.zc, sleeperM);
       if (Q()) box(scene, 260, 0.004, 1.5, 0, -0.951, t.zc, mat('#4a4038', 'oilbed'));
+      if (Q()) { // v15.74s 道床：線路ごとに砂利を台形に盛る（肩が斜めに落ちて、線路の列が見分けられる）
+        const P = [], U = [], sec = [[-1.95, -1.0], [-1.4, -0.958], [1.4, -0.958], [1.95, -1.0]];
+        for (let k = 0; k < 3; k++) { const [z0, y0] = sec[k], [z1, y1] = sec[k + 1], X0 = -130, X1 = 130, a = [X0, y0, t.zc + z0], b = [X1, y0, t.zc + z0], c = [X1, y1, t.zc + z1], d = [X0, y1, t.zc + z1];
+          P.push(...a, ...c, ...b, ...a, ...d, ...c); U.push(X0, z0, X1, z1, X1, z0, X0, z0, X0, z1, X1, z1); }
+        const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); bg.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); bg.computeVertexNormals();
+        scene.add(new T.Mesh(bg, mat('#6b6255')));
+      }
       if (electrified) box(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
       if (electrified && Q()) { box(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
     });
@@ -1104,6 +1115,16 @@
       sign(scene, ctx.hallBoardTex, type === 'large' ? 5.6 : 4.2, type === 'large' ? 2.1 : 1.58, gx0 - (type === 'large' ? 3.2 : 2.4), 2.75, zb - 0.2, Math.PI);
       if (!Q()) box(scene, 3.2, 0.45, 0.6, hw - 3, 0, -Bd.d / 2 - 1, mat('#7c5a3a'));
       if (!Bd.wood && !Q()) box(scene, 0.8, 0.8, 0.8, hw - 1.5, 0, -Bd.d / 2 + 2, mat('#78716c'));
+      if (Q()) { // v15.74s 駅舎の内壁：下はタイル（木造は腰板）、上はしっくい（外のれんがや下見板が中から見えないように）
+        const lowM = Bd.wood ? mat('#5b4636') : mat('#cbd5e1'), upM = mat('#e9e4d8'), lh = Bd.wood ? 1.0 : 1.2, t = 0.03, ch = ceilH;
+        const pan = (w, x0, z0, rot, y0, y1, m) => { if (w <= 0.05 || y1 - y0 <= 0.05) return; if (rot) box(scene, t, y1 - y0, w, x0, y0, z0, m); else box(scene, w, y1 - y0, t, x0, y0, z0, m); };
+        const zfI = zf + 0.17, zbI = zb - 0.17, dl = Bd.doorW / 2;
+        for (const [a, b] of [[-hw, -dl], [dl, hw]]) { pan(b - a, (a + b) / 2, zfI, false, 0, lh, lowM); }
+        pan(Bd.w, 0, zfI, false, 2.85, ch, upM);
+        for (const [a, b] of [[-hw, gx0], [gx1, hw]]) { pan(b - a, (a + b) / 2, zbI, false, 0, lh, lowM); pan(b - a, (a + b) / 2, zbI, false, lh, ch, upM); }
+        pan(gx1 - gx0, (gx0 + gx1) / 2, zbI, false, 2.85, ch, upM);
+        for (const sx of [-1, 1]) { const x = sx * (hw - 0.17), d = zb - zf; pan(d, x, (zf + zb) / 2, true, 0, lh, lowM); pan(d, x, (zf + zb) / 2, true, lh, ch, upM); }
+      }
       if (Q()) { // v15.74s 待合：背中合わせの木の長いす、コインロッカー、伝言板、くず入れと灰皿
         const wdM = mat('#7c5a3a'), irM = mat('#2a2a2a');
         for (const [bz, f] of [[zf + 2.3, 1], [zf + 3.0, -1]]) { const bx = hw - 3.6;
@@ -1188,6 +1209,16 @@
       // 影：光で色が変わる物（Standard）は影を落とす。地面・床は影を受ける
       scene.traverse((o) => { if (!o.isMesh || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent) o.castShadow = true; o.receiveShadow = true; });
       ground.castShadow = false;
+      { // v15.74s ホームの使いこみ：端ほどうす黒く、乗車口のあたりにガムのしみ、ところどころのよごれ（ホーム1本を1枚の絵でおおう）
+        const qs = L.platforms.filter((p) => p.tracks.length && !p.concourse).map((p) => ({ x: 0, y: 0.004, z: (p.z0 + p.z1) / 2, w: p.len, d: p.z1 - p.z0 }));
+        if (qs.length) { const c = cv(2048, 64), g = c.getContext('2d'); srnd = 777;
+          const eg = g.createLinearGradient(0, 0, 0, 64); eg.addColorStop(0, 'rgba(25,20,15,.55)'); eg.addColorStop(0.12, 'rgba(25,20,15,.12)'); eg.addColorStop(0.35, 'rgba(0,0,0,0)'); eg.addColorStop(0.65, 'rgba(0,0,0,0)'); eg.addColorStop(0.88, 'rgba(25,20,15,.12)'); eg.addColorStop(1, 'rgba(25,20,15,.55)'); g.fillStyle = eg; g.fillRect(0, 0, 2048, 64);
+          for (let i = 0; i < 160; i++) { g.globalAlpha = 0.05 + rnd() * 0.12; g.fillStyle = rnd() < 0.7 ? '#2a241c' : '#5a5040'; g.beginPath(); g.ellipse(rnd() * 2048, rnd() * 64, 8 + rnd() * 60, 2 + rnd() * 8, 0, 0, 7); g.fill(); }
+          for (let i = 0; i < 900; i++) { const y = rnd() < 0.5 ? 6 + rnd() * 14 : 44 + rnd() * 14; g.globalAlpha = 0.25 + rnd() * 0.35; g.fillStyle = '#1e1a16'; g.fillRect(rnd() * 2048, y, 1.5, 1.2); } // ガムのしみ
+          g.globalAlpha = 1; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+          const gm = new T.Mesh(quadsGeo(qs), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, opacity: 0.85 }));
+          gm.userData.keep = true; gm.renderOrder = 0; scene.add(gm); }
+      }
       { // v15.74s 接地の影（AO）：床に立つ物・壁の足元をうすく暗くして、物が浮いて見えないように。1つの形にまとめて1回で描く
         const floors = [0, DECK_H].concat(L.deckH ? [L.deckH] : []), qs = [];
         scene.updateMatrixWorld(true);
@@ -1247,6 +1278,11 @@
       else if (q) { const gr = g.createLinearGradient(wx, wy, wx + ww, wy + wh); gr.addColorStop(0, '#5b6f86'); gr.addColorStop(0.45, '#1f2937'); gr.addColorStop(0.55, '#334155'); gr.addColorStop(1, '#111827'); g.fillStyle = gr; }
       else g.fillStyle = '#1f2937';
       g.fillRect(wx, wy, ww, wh);
+      if (q && !night) { // v15.74s 昼の窓：向こう側の窓の明るさ、座席の背、乗っている人の頭、空の映り込み（中が見える窓に）
+        g.fillStyle = 'rgba(150,170,190,.35)'; g.fillRect(wx + ww * 0.12, wy + wh * 0.08, ww * 0.76, wh * 0.42);
+        g.fillStyle = tr.car === 'limited' || tr.car === 'bluetrain' ? 'rgba(70,90,150,.75)' : 'rgba(60,95,80,.7)'; g.fillRect(wx, wy + wh * 0.72, ww, wh * 0.28);
+        if (rnd() < 0.55) { g.fillStyle = 'rgba(20,18,16,.6)'; g.beginPath(); g.ellipse(wx + ww * (0.3 + rnd() * 0.4), wy + wh * 0.66, ww * 0.13, wh * 0.17, 0, 0, 7); g.fill(); }
+        g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.moveTo(wx, wy + wh * 0.6); g.lineTo(wx + ww * 0.55, wy); g.lineTo(wx + ww * 0.75, wy); g.lineTo(wx, wy + wh * 0.95); g.fill(); }
       if (q) { g.fillStyle = 'rgba(160,165,170,.9)'; g.fillRect(wx, wy + wh * 0.48, ww, 2 * u); if (night) { g.fillStyle = 'rgba(40,30,20,.55)'; g.beginPath(); g.ellipse(wx + ww * 0.5, wy + wh * 0.95, ww * 0.22, wh * 0.4, 0, 0, 7); g.fill(); } }
     }
     for (const dx of [0.18, 0.78]) { g.fillStyle = '#374151'; g.fillRect(w * dx, h * 0.25, 22 * u, h * 0.7); if (q) { g.fillStyle = night ? '#f6dc8a' : '#28323e'; g.fillRect(w * dx + 4 * u, h * 0.3, 14 * u, h * 0.22); g.strokeStyle = 'rgba(0,0,0,.5)'; g.strokeRect(w * dx, h * 0.25, 22 * u, h * 0.7); } }
@@ -1513,6 +1549,8 @@
       const h = (this.clock / 60) % 24, day = Math.max(0, Math.min(1, (h - 5.2) / 13.6)); // 5:12 日の出 → 18:48 日の入り
       const el = Math.max(0.12, Math.sin(day * Math.PI)) * 1.15, az = (day - 0.5) * Math.PI * 0.95;
       this._sunDir = new T.Vector3(Math.sin(az) * Math.cos(el) * -1, Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+      if (sky && sky.glow) { const G0 = { 昼: ['#fff3d6', 0.45, 60], 明け方: ['#ffb27a', 0.85, 150], 夕方: ['#ffb070', 0.85, 150], 日暮れ: ['#ff8a62', 0.6, 170], 夜: ['#000000', 0, 1] }[s.label] || ['#fff3d6', 0.45, 60];
+        sky.glow.material.color.set(G0[0]); sky.glow.material.opacity = G0[1]; sky.glow.scale.setScalar(G0[2]); }
       const nt = s.night >= 0.8;
       lights.sun.color.set(S.sun); lights.hemi.color.set(nt ? '#46598a' : new T.Color('#fff4e2').lerp(new T.Color(S.hor), 0.35)); lights.hemi.groundColor.set(nt ? '#2a2620' : '#6a5f50');
       lights.sun.intensity = nt ? 0.35 : s.sun * 1.9; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8;
@@ -1920,6 +1958,7 @@
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob + dir.y, p.z + dir.z);
         this.ctx.lights.lamp.position.set(p.x, p.h + 3.0, p.z);
         if (this.ctx.sky) { this.ctx.sky.dome.position.x = p.x; this.ctx.sky.dome.position.z = p.z; this.ctx.sky.stars.position.x = p.x; this.ctx.sky.stars.position.z = p.z; }
+        if (this._sunDir && this.ctx.sky && this.ctx.sky.glow) { const gl = this.ctx.sky.glow; gl.position.copy(this.camera.position).addScaledVector(this._sunDir, 220); gl.lookAt(this.camera.position); }
         if (this._sunDir) { const sn = this.ctx.lights.sun, sx = Math.round(p.x / 4) * 4, sz = Math.round(p.z / 4) * 4; sn.target.position.set(sx, 0, sz); sn.position.set(sx + this._sunDir.x * 100, this._sunDir.y * 100, sz + this._sunDir.z * 100); }
         const t0 = performance.now();
         this.renderer.render(this.scene, this.camera);
