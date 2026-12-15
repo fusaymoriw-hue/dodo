@@ -1731,8 +1731,8 @@
   const seatedPeople = (g, seats, mine, frac) => { const ppl = new T.Group();
     for (const s of seats) { if (s === mine || Math.random() > frac) continue; s.taken = true; const p = person(ppl, s.x, s.z, s.face, { sit: true }); p.position.y = 0.6 - 0.86 * (p.userData.k || 1); }
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); return ppl; };
-  const standingPeople = (g, n) => { const ppl = new T.Group();
-    for (let i = 0; i < n; i++) { const x = -9 + Math.random() * 18, z = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.4); if (Math.abs(x + 6) < 1.2) continue; person(ppl, x, z, Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2, {}).position.y = 0.15; }
+  const standingPeople = (g, n, freeX) => { const ppl = new T.Group();
+    for (let i = 0; i < n; i++) { const x = -9 + Math.random() * 18, z = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.4); if (Math.abs(x + 6) < 1.2 || (freeX != null && Math.abs(x - freeX) < 3.4)) continue; person(ppl, x, z, Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2, {}).position.y = 0.15; }
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); return ppl; };
 
   // ---------- v15.74x 車窓の景色：線路にそって 50m ごとの区画を前に作り、後ろを捨てる（同じ番号は同じ景色） ----------
@@ -2377,8 +2377,11 @@
       const seat = cand[Math.min(cand.length - 1, Math.floor(Math.random() * 3))] || I.seats[0]; seat.taken = true;
       const h = (this.clock / 60) % 24, rush = (h >= 7 && h < 9.5) || (h >= 17 && h < 19.5), late = h >= 21.5 || h < 6;
       let frac = rush ? 0.85 : late ? 0.25 : 0.42; if (d.tr.car === 'kiha' || d.tr.car === 'retro') frac *= 0.6; if (L.type === 'small') frac *= 0.7;
-      I.ppl = seatedPeople(I.g, I.seats.filter((q) => q !== seat), null, frac);
-      if (I.style === 'long' && rush && L.type !== 'small') standingPeople(I.g, 7);
+      // 自分の向かいと前は空けておく（窓の外がよく見えるように）
+      const clear = (q) => q === seat || (I.style === 'long' ? Math.abs(q.x - seat.x) < 3.2 && Math.sign(q.z) !== Math.sign(seat.z) : Math.abs(q.x - seat.x) < 1.0);
+      I.seats.forEach((q) => { if (clear(q) && q !== seat) q.keepFree = true; });
+      I.ppl = seatedPeople(I.g, I.seats.filter((q) => !clear(q)), null, frac);
+      if (I.style === 'long' && rush && L.type !== 'small') standingPeople(I.g, 7, seat.x);
       const doorZ = edge - side * 0.4 - trk.zc;
       this.cine = { stage: 'enter', t: 0, I, seat, side, view: side, carX, trk, wp: [
         { lx: -6, lz: doorZ, h: 0, world: true }, { lx: -6, lz: -side * 1.0, h: 0.15 }, { lx: -6, lz: 0, h: 0.15 }, { lx: seat.x, lz: 0, h: 0.15 }, { lx: seat.x, lz: seat.z * 0.92, h: -0.25, sit: true }] };
