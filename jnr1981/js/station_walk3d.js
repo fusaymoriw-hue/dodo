@@ -603,7 +603,7 @@
         const g = o.geometry, A = g.attributes, c = A.position.count; M.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M); const flip = M.determinant() < 0;
         for (let i = 0; i < c; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(M); Pp[(vo + i) * 3] = v.x; Pp[(vo + i) * 3 + 1] = v.y; Pp[(vo + i) * 3 + 2] = v.z;
           v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); Nn[(vo + i) * 3] = v.x; Nn[(vo + i) * 3 + 1] = v.y; Nn[(vo + i) * 3 + 2] = v.z; Uu[(vo + i) * 2] = A.uv.getX(i); Uu[(vo + i) * 2 + 1] = A.uv.getY(i); }
-        if (vc) { cc.set(o.userData.col).convertSRGBToLinear(); for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = cc.r; Cc[(vo + i) * 3 + 1] = cc.g; Cc[(vo + i) * 3 + 2] = cc.b; } }
+        if (vc) { cc.set(o.userData.col); /* set() が sRGB→線形にするので重ねて変換しない */ for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = cc.r; Cc[(vo + i) * 3 + 1] = cc.g; Cc[(vo + i) * 3 + 2] = cc.b; } }
         const ix = g.index ? g.index.array : null, k = ix ? ix.length : c;
         for (let j = 0; j < k; j += 3) { const a = ix ? ix[j] : j, b = ix ? ix[j + 1] : j + 1, d = ix ? ix[j + 2] : j + 2; I[io++] = vo + a; I[io++] = vo + (flip ? d : b); I[io++] = vo + (flip ? b : d); }
         vo += c;
@@ -641,6 +641,7 @@
   const starTex = () => { const c = cv(2048, 256), g = c.getContext('2d'); srnd = 99; for (let i = 0; i < 520; i++) { g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = rnd() < 0.2 ? '#ffe8c0' : '#ffffff'; const r = rnd() < 0.1 ? 1.6 : 1; g.beginPath(); g.arc(rnd() * 2048, rnd() * 230, r, 0, 7); g.fill(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.set(2, 1); return t; };
   // 明かりのたまり（床にうつる蛍光灯・街灯の光）。四角を1つの形にまとめて1回で描く
   const poolTex = (() => { let t = null; return () => { if (t) return t; const c = cv(128, 128), g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 2, 64, 64, 62); r.addColorStop(0, 'rgba(255,240,200,1)'); r.addColorStop(0.45, 'rgba(255,230,180,.45)'); r.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }; })();
+  const aoTex = (() => { let t = null; return () => { if (t) return t; const c = cv(64, 64), g = c.getContext('2d'); g.filter = 'blur(7px)'; g.fillStyle = 'rgba(0,0,0,1)'; g.fillRect(17, 17, 30, 30); t = new T.CanvasTexture(c); return t; }; })();
   const quadsGeo = (qs) => { const P = new Float32Array(qs.length * 12), U = new Float32Array(qs.length * 8), I = new Uint32Array(qs.length * 6);
     qs.forEach((q, i) => { const { x, y, z, w, d } = q; P.set([x - w / 2, y, z - d / 2, x + w / 2, y, z - d / 2, x + w / 2, y, z + d / 2, x - w / 2, y, z + d / 2], i * 12); U.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); I.set([i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2], i * 6); });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; };
@@ -714,7 +715,7 @@
     const tM = cloth(P.top);
     M(cyl(0.2, 0.165, 0.52, 12), tM, 0, 0.26, 0, torso).scale.z = 0.66;
     M(sph(0.2, 12, 6, Math.PI / 2), tM, 0, 0.5, 0, torso).scale.set(1, 0.35, 0.66); // 肩の丸み
-    if (P.shirt) { M(G('shirtV', () => new T.BoxGeometry(0.1, 0.2, 0.02)), mat(P.shirt), 0, 0.42, 0.13, torso); if (P.tie) M(G('tie', () => new T.BoxGeometry(0.035, 0.2, 0.02)), mat(P.tie), 0, 0.4, 0.142, torso); }
+    if (P.shirt) { M(cyl(0.07, 0.004, 0.22, 3), mat(P.shirt), 0, 0.41, 0.118, torso).scale.z = 0.3; if (P.tie) M(G('tie', () => new T.BoxGeometry(0.035, 0.2, 0.02)), mat(P.tie), 0, 0.4, 0.142, torso); }
     if (P.buttons) for (let i = 0; i < 4; i++) M(sph(0.012, 6, 4), mat('#c8a040'), 0, 0.12 + i * 0.1, 0.135, torso);
     if (P.collar) { M(G('collar', () => new T.BoxGeometry(0.36, 0.02, 0.2)), mat(P.collar), 0, 0.5, -0.06, torso); M(G('scarf', () => new T.BoxGeometry(0.08, 0.1, 0.03)), mat(P.scarf), 0, 0.38, 0.135, torso); M(G('collarW', () => new T.BoxGeometry(0.34, 0.012, 0.004)), mat('#f0f0f0'), 0, 0.485, 0.04, torso); }
     // 腕（肩を軸に振る）
@@ -746,6 +747,15 @@
     if (P.paper && !opt.walk) { // 新聞を読む（両手を前に）
       limbs.sl.rotation.x = limbs.sr.rotation.x = -0.9; limbs.fl.rotation.x = limbs.fr.rotation.x = -0.7;
       const np = M(G('news', () => new T.BoxGeometry(0.5, 0.36, 0.01)), mat('#e8e2d0'), 0, 0.42, 0.34, torso); np.rotation.x = -0.2; limbs.news = true;
+    }
+    if (!opt.walk && !limbs.news) { // 立ち方に個性：体重をかける脚・ポケットに手・腕時計を見る・腕を組む・よそ見
+      const r = Math.random(), sd = Math.random() < 0.5 ? -1 : 1;
+      body.rotation.z = sd * 0.035; limbs[sd < 0 ? 'hl' : 'hr'].rotation.z = -sd * 0.05; limbs[sd < 0 ? 'hr' : 'hl'].rotation.z = -sd * 0.09;
+      head.rotation.y = (Math.random() - 0.5) * 0.9; head.rotation.x = (Math.random() - 0.4) * 0.25;
+      const free = P.bag && P.bag !== 'shoulder' ? ['l'] : ['l', 'r'];
+      if (r < 0.3) { const a = free[(Math.random() * free.length) | 0]; limbs['s' + a].rotation.x = 0.22; limbs['s' + a].rotation.z = (a === 'l' ? -1 : 1) * 0.12; limbs['f' + a].rotation.x = -0.55; }
+      else if (r < 0.45) { limbs.sl.rotation.x = -0.75; limbs.sl.rotation.z = 0.35; limbs.fl.rotation.x = -1.55; head.rotation.x = 0.4; head.rotation.y = 0.15; }
+      else if (r < 0.6 && free.length === 2) { for (const a of ['l', 'r']) { const s2 = a === 'l' ? 1 : -1; limbs['s' + a].rotation.x = -0.35; limbs['s' + a].rotation.z = s2 * 0.32; limbs['f' + a].rotation.x = -1.7; limbs['f' + a].rotation.y = s2 * 0.9; } }
     }
     g.userData.limbs = limbs; g.userData.k = k;
     g.position.set(x, 0, z); g.rotation.y = rotY || 0; parent.add(g);
@@ -1011,7 +1021,7 @@
 
     // 駅舎
     if (L.building) {
-      const Bd = L.building, wallM = mat(Bd.wood ? '#8b5a2b' : ({ brick: '#9a3b2a', stone: '#d6cfc0', concrete: '#cfc8bb' }[Bd.style] || '#e7e5e4')), floorM = mat(Bd.wood ? '#a8a29e' : '#d6d3d1');
+      const Bd = L.building, wallM = mat(Bd.wood ? '#8b5a2b' : ({ brick: '#9a3b2a', stone: '#d6cfc0', concrete: '#cfc8bb' }[Bd.style] || '#e7e5e4')), floorM = Q() && !Bd.wood ? mat('#b8b0a2', 'tile') : mat(Bd.wood ? '#a8a29e' : '#d6d3d1');
       const zf = -Bd.d - 0.5, zb = -1.2, hw = Bd.w / 2, H = Bd.wood ? 4.2 : 7;
       box(scene, Bd.w, 0.05, Bd.d, 0, -0.04, (zf + zb) / 2, floorM);
       const side = (hw - Bd.doorW / 2);
@@ -1082,8 +1092,29 @@
       sign(scene, ctx.clockTex, 0.8, 0.8, gx1 + 1.2, 3.1, zb - 0.2, Math.PI);
       ctx.hallBoardTex = canvasTex(1024, 384, () => {}); ctx.hallBoardTex.userData.lit = true;
       sign(scene, ctx.hallBoardTex, type === 'large' ? 5.6 : 4.2, type === 'large' ? 2.1 : 1.58, gx0 - (type === 'large' ? 3.2 : 2.4), 2.75, zb - 0.2, Math.PI);
-      box(scene, 3.2, 0.45, 0.6, hw - 3, 0, -Bd.d / 2 - 1, mat('#7c5a3a'));
-      if (!Bd.wood) box(scene, 0.8, 0.8, 0.8, hw - 1.5, 0, -Bd.d / 2 + 2, mat('#78716c'));
+      if (!Q()) box(scene, 3.2, 0.45, 0.6, hw - 3, 0, -Bd.d / 2 - 1, mat('#7c5a3a'));
+      if (!Bd.wood && !Q()) box(scene, 0.8, 0.8, 0.8, hw - 1.5, 0, -Bd.d / 2 + 2, mat('#78716c'));
+      if (Q()) { // v15.74s 待合：背中合わせの木の長いす、コインロッカー、伝言板、くず入れと灰皿
+        const wdM = mat('#7c5a3a'), irM = mat('#2a2a2a');
+        for (const [bz, f] of [[zf + 2.3, 1], [zf + 3.0, -1]]) { const bx = hw - 3.6;
+          for (const lx of [-1.4, 0, 1.4]) box(scene, 0.06, 0.42, 0.4, bx + lx, 0, bz, irM);
+          for (let k = 0; k < 3; k++) box(scene, 3.2, 0.035, 0.12, bx, 0.42, bz - 0.14 + k * 0.14, wdM);
+          for (let k = 0; k < 2; k++) box(scene, 3.2, 0.11, 0.03, bx, 0.6 + k * 0.17, bz - f * 0.24, wdM); }
+        if (!ctx.lockerTex) ctx.lockerTex = canvasTex(256, 320, (g, w, h) => { g.fillStyle = '#c9ccc4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7a7d76'; g.lineWidth = 3;
+          for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const x = 6 + c * 82, y = 6 + r * 78; g.strokeRect(x, y, 78, 74); g.fillStyle = '#e8e4d8'; g.fillRect(x + 54, y + 30, 14, 10); g.fillStyle = '#b91c1c'; g.fillRect(x + 8, y + 8, 18, 8); g.fillStyle = '#3a3d38'; g.fillRect(x + 58, y + 33, 6, 4); } });
+        const lx = hw - 1.6; box(scene, 2.4, 1.85, 0.5, lx, 0, zf + 0.42, mat('#9ca3a0')); sign(scene, ctx.lockerTex, 2.36, 1.8, lx, 0.92, zf + 0.68, 0);
+        sign(scene, signTex(['コインロッカー', { text: '100円', size: 26 }], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 120 }), 1.4, 0.44, lx, 2.15, zf + 0.68, 0);
+        if (!ctx.dengonTex) ctx.dengonTex = canvasTex(512, 300, (g, w, h) => { g.fillStyle = '#5a3a20'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f3a2c'; g.fillRect(14, 50, w - 28, h - 64);
+          g.fillStyle = '#f5f0e1'; g.font = `bold 30px ${FONT}`; g.textAlign = 'center'; g.fillText('伝 言 板', w / 2, 38);
+          g.globalAlpha = 0.85; g.font = `24px ${FONT}`; g.textAlign = 'left'; const msg = ['ヨシコへ 先に行きます 9:40', '山田くん 喫茶店で待つ', '1時に駅前で ケン', 'みんなへ ごめん 次の列車で'];
+          msg.forEach((m, i) => { g.save(); g.translate(30 + (i % 2) * 18, 92 + i * 52); g.rotate((i % 2 ? -1 : 1) * 0.03); g.fillText(m, 0, 0); g.restore(); });
+          g.globalAlpha = 0.18; for (let i = 0; i < 30; i++) { g.fillStyle = '#fff'; g.fillRect(20 + Math.random() * (w - 60), 60 + Math.random() * (h - 80), 20 + Math.random() * 60, 2); } g.globalAlpha = 1;
+          g.fillStyle = '#f5f0e1'; g.font = `14px ${FONT}`; g.fillText('※ 伝言は24時間で消します　駅長', w - 250, h - 18); });
+        const dx = Math.min(hw - 1.6, gx1 + 3.4); sign(scene, ctx.dengonTex, 1.7, 1.0, dx, 1.55, zb - 0.2, Math.PI);
+        const bin = new T.Mesh(cyl(0.24, 0.22, 0.8, 14), mat('#2f6b3a')); bin.position.set(-hw + 1.2, 0.4, zb - 0.7); scene.add(bin);
+        const ash = new T.Mesh(cyl(0.04, 0.04, 0.8, 8), mat('#78716c')); ash.position.set(-hw + 1.9, 0.4, zb - 0.7); scene.add(ash);
+        const ashT = new T.Mesh(cyl(0.16, 0.12, 0.12, 14), mat('#c0c4c8')); ashT.position.set(-hw + 1.9, 0.86, zb - 0.7); scene.add(ashT);
+      }
       else { box(scene, 0.7, 1.0, 0.7, hw - 1.8, 0, -Bd.d / 2 + 2, mat('#1f2937')); box(scene, 0.12, 2.2, 0.12, hw - 1.8, 1.0, -Bd.d / 2 + 2, mat('#374151')); }
       if (L.profile) {
         const P = L.profile;
@@ -1091,8 +1122,13 @@
         sign(scene, signTex([{ text: 'ご 案 内', size: 40 }, ...P.notices.map((n) => ({ text: n, size: 22 }))], { bg: '#1e3a8a', fg: '#fff', w: 1024, h: 300 }), 5.0, 1.46, hw - 0.25, 3.0, -Bd.d / 2 + 2.6, -Math.PI / 2);
       }
       if (L.kiosk) {
-        box(scene, 2.6, 1.1, 1.4, L.kiosk.x, 0, L.kiosk.z, mat('#f97316'));
-        sign(scene, signTex(['KIOSK'], { bg: '#f97316', fg: '#fff', w: 256, h: 96 }), 2.2, 0.6, L.kiosk.x, 2.3, L.kiosk.z - 0.72, Math.PI);
+        if (!Q()) { box(scene, 2.6, 1.1, 1.4, L.kiosk.x, 0, L.kiosk.z, mat('#f97316'));
+        sign(scene, signTex(['KIOSK'], { bg: '#f97316', fg: '#fff', w: 256, h: 96 }), 2.2, 0.6, L.kiosk.x, 2.3, L.kiosk.z - 0.72, Math.PI); }
+        else { const kx = L.kiosk.x, kz = L.kiosk.z, kM = mat('#e9e4d8'); // ホームのキヨスクと同じ作り（入口の方を向く）
+          box(scene, 2.6, 1.0, 1.3, kx, 0, kz, kM); box(scene, 2.8, 0.06, 1.5, kx, 1.0, kz, mat('#78716c')); box(scene, 2.6, 0.9, 0.9, kx, 1.06, kz + 0.2, kM); box(scene, 2.9, 0.12, 1.6, kx, 2.2, kz, mat('#b91c1c'));
+          if (!ctx.kioskTex) ctx.kioskTex = signTex(['キヨスク', { text: '新聞・雑誌・たばこ・おみやげ', size: 20 }], { bg: '#b91c1c', fg: '#fff', w: 512, h: 112 });
+          sign(scene, ctx.kioskTex, 2.6, 0.55, kx, 1.95, kz - 0.66, Math.PI);
+          if (ctx.newsTex) sign(scene, ctx.newsTex, 2.4, 0.75, kx, 1.5, kz - 0.26, Math.PI); }
         sign(scene, signTex(['立ちそば・うどん'], { bg: '#7f1d1d', fg: '#fff', w: 384, h: 96 }), 2.4, 0.6, hw - 0.25, 2.4, -4, -Math.PI / 2);
       }
     } else {
@@ -1142,6 +1178,16 @@
       // 影：光で色が変わる物（Standard）は影を落とす。地面・床は影を受ける
       scene.traverse((o) => { if (!o.isMesh || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent) o.castShadow = true; o.receiveShadow = true; });
       ground.castShadow = false;
+      { // v15.74s 接地の影（AO）：床に立つ物・壁の足元をうすく暗くして、物が浮いて見えないように。1つの形にまとめて1回で描く
+        const floors = [0, DECK_H].concat(L.deckH ? [L.deckH] : []), qs = [];
+        scene.updateMatrixWorld(true);
+        scene.children.forEach((o) => { if (!o.isMesh || o.userData.keep || !o.geometry || !o.geometry.parameters) return; const m = o.material; if (!m || Array.isArray(m) || m.transparent || !m.isMeshStandardMaterial) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); const fy = floors.find((f) => Math.abs(bb.min.y - f) < 0.06); if (fy == null) return;
+          const w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y; if (h < 0.25 || w * d > 40 || w < 0.04 || d < 0.04) return;
+          const mg = Math.min(0.5, 0.18 + h * 0.08); qs.push({ x: (bb.min.x + bb.max.x) / 2, y: fy + 0.006, z: (bb.min.z + bb.max.z) / 2, w: w + mg * 2, d: d + mg * 2 }); });
+        if (qs.length) { const aoM = new T.MeshBasicMaterial({ map: aoTex(), transparent: true, opacity: 0.5, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1 });
+          const ao = new T.Mesh(quadsGeo(qs), aoM); ao.renderOrder = 0; ao.userData.keep = true; scene.add(ao); ctx.aoMat = aoM; }
+      }
       if (ctx.pools.length) { const pm = new T.MeshBasicMaterial({ map: poolTex(), transparent: true, opacity: 0, depthWrite: false, blending: 2, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }); const pool = new T.Mesh(quadsGeo(ctx.pools), pm); pool.renderOrder = 1; pool.userData.keep = true; scene.add(pool); ctx.poolMat = pm; }
       ctx.merged = staticMerge(scene);
     }
@@ -1460,6 +1506,7 @@
       lights.sun.intensity = nt ? 0.35 : s.sun * 1.9; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8;
       lights.lamp.intensity = s.night * 16; lights.lamp.distance = 26; lights.lamp.decay = 1.5;
       r.toneMappingExposure = S.exp;
+      if (this.ctx.aoMat) this.ctx.aoMat.opacity = nt ? 0.45 : 0.62;
       if (this.ctx.poolMat) this.ctx.poolMat.opacity = nt ? 0.95 : s.night >= 0.5 ? 0.5 : 0;
       (this.ctx.glassMats || []).forEach((m) => { m.emissive.set(s.night > 0.4 ? '#f6c766' : '#000000'); m.emissiveIntensity = s.night > 0.4 ? 1.3 : 0; });
       if (!LIGHT()) { // 映り込み：空のつつと地面だけの小さな場面から作る
