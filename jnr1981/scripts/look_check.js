@@ -38,7 +38,7 @@ const jobs = args.length ? args.reduce((a, x, i) => (i % 2 ? a : a.concat([[x, a
       await p.clock.runFor(300); await p.waitForTimeout(400);
       await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_${v.n}.png`) });
     }
-    if (ONLY) { await p.close(); continue; }
+    if (ONLY && !process.env.RIDE) { await p.close(); continue; }
     // 列車が入って止まったところ
     await p.evaluate(() => { const w = window.JNR_STATION_WALK; const o = w._upcoming(10).find((x) => x.wait > 3) || w._upcoming(10)[0]; if (!o) return; w._choose(o); w.state.punched = true;
       const P = w._myPlatform(); Object.assign(w.pos, { x: -30, z: (P.z0 + P.z1) / 2, h: 0 }); w._wait(); w._ffTarget = null; w.clock = (o.dep - 2 + 1440) % 1440; });
@@ -52,6 +52,27 @@ const jobs = args.length ? args.reduce((a, x, i) => (i % 2 ? a : a.concat([[x, a
     if (ok) { await p.clock.runFor(300); await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_列車の顔.png`) }); }
     const pp = await p.evaluate(() => { const w = window.JNR_STATION_WALK; const q = w.people.find((x) => !x.path) || w.people[0]; if (!q) return false; const g = q.g; const a = g.rotation.y; Object.assign(w.pos, { x: g.position.x + Math.sin(a) * 2.6 + 0.6, z: g.position.z + Math.cos(a) * 2.6, h: 0 }); w.yaw = Math.atan2(g.position.x - w.pos.x, g.position.z - w.pos.z); w.pitch = -0.12; w.yawTarget = null; return true; });
     if (pp) { await p.clock.runFor(300); await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_人.png`) }); }
+    if (process.env.RIDE) { // v15.74x 乗ってから：通路→席→車窓→次の駅→降りる
+      const shot = async (n) => { await p.clock.runFor(200); await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_${n}.png`) }); };
+      const sim = (sec, fn) => p.evaluate(([sec2, f]) => { const w = window.JNR_STATION_WALK; for (let i = 0; i < sec2 / 0.05 && w.open; i++) { w._step(0.05); if (!w.open) break; w._trainTick(0.05); } if (f) (0, eval)(f)(w); }, [sec, fn || null]);
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; const P = w._myPlatform(), e = P.edgeZ[w.state.pick.track]; Object.assign(w.pos, { x: w.train.stopX + 2, z: e > (P.z0 + P.z1) / 2 ? e - 1.2 : e + 1.2, h: 0 }); w._board(); });
+      await sim(3.2); await shot('車内_通路');
+      await sim(10); await shot('席から');
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yawTarget = null; w.yaw = w.cine.seat.look; w.pitch = 0.0; });
+      await sim(4); await shot('発車');
+      await sim(50); await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = w.cine.view > 0 ? 0.1 : Math.PI - 0.1; w.pitch = -0.08; w.yawTarget = null; }); await shot('車窓');
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = w.cine.view > 0 ? 0.9 * w.train.dirSign : Math.PI - 0.9 * w.train.dirSign; w.pitch = -0.04; }); await shot('車窓ななめ');
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = w.train.dirSign > 0 ? Math.PI / 2 : -Math.PI / 2; w.pitch = -0.05; }); await shot('車内の前');
+      console.log('ride', await p.evaluate(() => { const w = window.JNR_STATION_WALK, R = w.cine.R; return { v: R.v.toFixed(1), stop: R.stop && R.stop.st, chunks: R.chunks.size, hidden: R.hidden, style: w.cine.I.style, calls: w.renderer.info.render.calls }; }));
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w._rideDo('ff'); });
+      for (let k = 0; k < 40; k++) { await sim(5); const m = await p.evaluate(() => window.JNR_STATION_WALK.cine && window.JNR_STATION_WALK.cine.R.mode); if (m === 'stopped') break; }
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw = w.cine.view > 0 ? 0.3 : Math.PI - 0.3; w.pitch = -0.02; }); await shot('着いた駅');
+      console.log('arrive', await p.evaluate(() => { const w = window.JNR_STATION_WALK, R = w.cine && w.cine.R; return R ? { mode: R.mode, stop: R.stop.st, clock: w.clock.toFixed(1), btns: document.querySelector('#stWalk .sw-act').textContent } : null; }));
+      await p.evaluate(() => window.JNR_STATION_WALK._rideDo('alight')); await p.clock.runFor(1500); await p.waitForTimeout(1500);
+      await p.clock.runFor(2000); await shot('降りた駅');
+      await p.evaluate(() => { const w = window.JNR_STATION_WALK; w.yaw += Math.PI * 0.6; }); await p.clock.runFor(6000); await shot('見送り');
+      console.log('after', await p.evaluate(() => { const w = window.JNR_STATION_WALK; return w.open ? { name: w.ctx.name, goal: document.querySelector('#stWalk .sw-goal').textContent } : 'closed'; }));
+    }
     const info = await p.evaluate(() => { const r = window.JNR_STATION_WALK.renderer; return { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs.length }; });
     console.log(`${st} ${hm}`, JSON.stringify(info), errs.length ? `エラー: ${errs.slice(0, 3).join(' | ')}` : 'エラーなし');
     await p.close();
