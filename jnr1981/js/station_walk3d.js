@@ -1,4 +1,4 @@
-// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74s〜t で山なみ・雲・駅前広場・売店・駅舎の内装・ラッシュ・道床など（自己評価のくり返し）、v15.74r で人・列車・線路まわりの実在感、v15.74u で駅舎を地域・駅名ごとに変え史実の駅舎8つ、v15.74v で5つ追加）
+// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74s〜t で山なみ・雲・駅前広場・売店・駅舎の内装・ラッシュ・道床など（自己評価のくり返し）、v15.74r で人・列車・線路まわりの実在感、v15.74u で駅舎を地域・駅名ごとに変え史実の駅舎8つ、v15.74v で5つ追加、v15.74w でユーザーの写真の表から計70駅）
 // いまの時刻の「1981年10月の駅」に入り、24hダイヤの本物の列車を見て、きっぷを買い、改札を抜け、
 // 跨線橋を渡ってホームで待ち、その列車に乗ってそのまま24hダイヤの旅へ出る。
 // 構内配置は駅の規模（大・中・小）からつくった再現。ただし PROFILES の主要14駅は1981年ごろの番線・ホームの並びを資料にもとづいて再現（推定をふくむ）。
@@ -138,7 +138,7 @@
         }
       }
     }
-    return out.filter((d) => d.tr.type !== 'ferry' && d.tr.type !== 'shinkansen');
+    const f = out.filter((d) => d.tr.type !== 'ferry' && d.tr.type !== 'shinkansen'); f.excluded = out.length - f.length; return f; // 新幹線と連絡船は駅ウォークでは走らせない
   };
   const stationLabel = (hub) => { const s = window.JNR_1981_DATA.stations[hub]; return s ? s.label : String(hub || '').replace(/_.*/, ''); };
 
@@ -863,20 +863,78 @@
   };
   // 史実の駅舎（1981年に建っていたもの）。形の特徴をとらえた再現で、細部は推定
   const LANDMARKS = {
-    原宿: { wall: ['#efe8d8', 'stucco'], roof: ['#3f4a4f', 'corrugated'], kind: 'gable', axis: 'z', rise: 0.42, timber: true, spire: true, H: 4.6, note: '1924年の木造駅舎（英国風のハーフティンバー・とがった屋根）' },
-    国立: { wall: ['#f1ece2', 'stucco'], roof: ['#b5442e', 'kawara'], kind: 'gable', axis: 'z', rise: 1.05, roundWin: true, H: 4.4, note: '1926年の駅舎（赤い三角屋根と丸窓）' },
-    大社: { wall: ['#5a3a24', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'irimoya', rise: 0.62, over: 1.4, porchGable: true, H: 5.0, note: '1924年の駅舎（出雲大社を思わせる大きな入母屋の瓦屋根）' },
-    奈良: { wall: ['#f1ece2', 'stucco'], roof: ['#3f4448', 'kawara'], kind: 'pyramid', rise: 0.75, sorin: true, H: 6.0, note: '1934年の駅舎（寺院風の方形屋根と相輪）' },
-    日光: { wall: ['#f4f1ea', 'siding'], roof: ['#5f6f6c', 'corrugated'], kind: 'hip', rise: 0.42, floors: 2, porch: true, H: 7.2, note: '1912年の白い洋風木造駅舎' },
-    門司港: { wall: ['#d9c9a8', 'stucco'], roof: ['#3f5a50', 'corrugated'], kind: 'hip', rise: 0.45, floors: 2, dormer: true, H: 8.0, note: '1914年の駅舎（ネオ・ルネサンス様式・左右対称）' },
-    鎌倉: { wall: ['#f1ece2', 'stucco'], roof: ['#a8452e', 'kawara'], kind: 'gable', axis: 'z', rise: 1.0, clockGable: true, H: 4.6, note: '1916年の駅舎（三角屋根の時計台）' },
-    二条: { wall: ['#6e4a2e', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'irimoya', rise: 0.55, over: 1.0, floors: 2, H: 6.8, note: '1904年の木造2階建て駅舎（京都らしい入母屋）' },
-    // v15.74v ユーザーの「写真で調べては」を受けて、資料で建築年と形の特徴が確かめられた駅（出典は引き継ぎ書）
-    長野: { wall: ['#e9e4d8', 'stucco'], roof: ['#3f4a4f', 'kawara'], kind: 'irimoya', rise: 0.6, over: 1.2, floors: 2, porchGable: true, H: 7.6, note: '1936年の仏閣型駅舎（大屋根と唐破風の玄関）' },
-    琴平: { lat: 34.2, wall: ['#f1ece2', 'stucco'], roof: ['#7a3a2a', 'kawara'], kind: 'hip', rise: 0.42, frontGable: true, timber: true, H: 5.2, note: '1936年の洋風木造駅舎（正面の大きな妻と白壁）' },
+    原宿: { wall: ['#efe8d8', 'stucco'], roof: ['#3f4a4f', 'corrugated'], kind: 'gable', axis: 'z', rise: 0.42, timber: true, spire: 'center', H: 4.6, note: '1924年の木造駅舎（英国風のハーフティンバー・屋根の中央に時計付きの尖塔）' },
+    国立: { wall: ['#f1ece2', 'stucco'], roof: ['#b5442e', 'kawara'], kind: 'gable', axis: 'z', rise: 1.05, roundWin: 'half', H: 4.4, note: '1926年の駅舎（赤い大きな三角屋根と半円の窓）' },
+    大社: { wall: ['#5a3a24', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'irimoya', rise: 0.62, over: 1.4, porchGable: true, chigi: true, lower: ['#4a3524', 1.1], H: 5.0, note: '1924年の駅舎（出雲大社を思わせる入母屋の瓦屋根と千木）' },
+    奈良: { wall: ['#f1ece2', 'stucco'], roof: ['#3f4448', 'kawara'], kind: 'pyramid', rise: 0.75, sorin: true, porch: { pillars: 4, w: 7, d: 3.4, white: true }, H: 6.0, note: '1934年の駅舎（寺院風の方形屋根と相輪、4本柱の車寄せ）' },
+    日光: { wall: ['#f4f1ea', 'siding'], roof: ['#5f6f6c', 'corrugated'], kind: 'hip', rise: 0.42, floors: 2, porch: { pillars: 4, round: true, white: true, flat: true, w: 9, d: 3.2 }, fgs: [{ w: 4.5, rise: 0.6, clock: true, white: true }], H: 7.2, note: '1912年の白い洋風木造駅舎（屋根の上に時計の小さな三角、列柱の車寄せ）' },
+    門司港: { wall: ['#d9c9a8', 'stucco'], roof: ['#3f5a50', 'corrugated'], kind: 'hip', rise: 0.45, floors: 2, dormer: true, twinDomes: true, H: 8.0, note: '1914年の駅舎（左右対称、緑の角ドーム2つと中央の時計）' },
+    鎌倉: { wall: ['#f1ece2', 'stucco'], roof: ['#a8452e', 'kawara'], kind: 'gable', rise: 0.42, fgs: [{ x: -4.5, w: 6, rise: 0.9 }], clockTower: true, H: 4.6, note: '1916年の洋風木造駅舎（左に大きな三角の玄関、屋根の中央にとんがり帽子の時計塔）' },
+    二条: { wall: ['#efe8d8', 'stucco'], roof: ['#3f4448', 'kawara'], kind: 'irimoya', rise: 0.55, over: 1.0, floors: 2, timber: true, porchGable: true, H: 6.8, note: '1904年の木造2階建て駅舎（反りのある瓦の入母屋、寺社風の大きな車寄せ）' },
+    長野: { wall: ['#e9e4d8', 'stucco'], roof: ['#3f4a4f', 'kawara'], kind: 'irimoya', rise: 0.6, over: 1.2, floors: 2, porchGable: true, fgs: [{ w: 9, rise: 0.6, clock: true }], timber: true, H: 7.6, note: '1936年の仏閣型駅舎（善光寺を思わせる大屋根、大破風の丸時計、唐破風の玄関）' },
+    琴平: { lat: 34.2, wall: ['#f1ece2', 'stucco'], roof: ['#9a3a2a', 'kawara'], kind: 'hip', rise: 0.42, fgs: [{ w: 6, rise: 1.15, white: true }], porch: { pillars: 4, round: true, white: true, flat: true, w: 7, d: 3 }, H: 5.4, note: '1936年の洋風木造駅舎（赤い屋根から突き出る白い大三角、太い白柱4本の車寄せ）' },
     両国: { wall: ['#d8d0bd', 'stucco'], roof: ['#9ca3af', 'stucco'], kind: 'flat', floors: 2, archWin: true, H: 10, note: '1929年の鉄筋コンクリート2階建て駅舎（正面の大きなアーチ窓と時計）' },
-    下関: { wall: ['#efe8d8', 'stucco'], roof: ['#2b4a7a', 'corrugated'], kind: 'gable', axis: 'z', rise: 0.5, H: 4.8, note: '1942年の木造駅舎（青い三角屋根）' },
-    小樽: { wall: ['#cfc8b6', 'stucco'], roof: ['#9ca3af', 'stucco'], kind: 'flat', floors: 2, tallWins: true, H: 9, note: '1934年の鉄筋コンクリート駅舎（左右対称・正面に高い窓6つ）' },
+    下関: { wall: ['#efe8d8', 'stucco'], roof: ['#2563eb', 'corrugated'], kind: 'gable', axis: 'z', rise: 0.62, porch: { flat: true, w: 12, d: 2.6 }, H: 5.6, note: '1942年の駅舎（鮮やかな青い大三角屋根と白い妻壁）' },
+    小樽: { wall: ['#cfc8b6', 'stucco'], floors: 2, modern: { win: 'grid', center: { w: 13, extra: 2.6, clock: true }, canopy: 'deep' }, tallWins: 3, note: '1934年の鉄筋コンクリート駅舎（上野駅に似た左右対称、中央の3連の高い窓と丸時計）' },
+    // ---- 表（ユーザーが別のAIで集めた写真の説明、12/15）から。写真はこちらで開けないので形は説明から推定。x・side の左右は駅前から見た向き（コードで反転） ----
+    盛岡: { wall: ['#d6d3c4', 'stucco'], floors: 4, modern: { win: 'ribbon', band: '#e0b020', canopy: 'long', roofSign: '#1d4ed8' }, note: '1981年4月完成の高架一体の駅舎（屋上の縁の黄色い帯と連続窓）' },
+    秋田: { wall: ['#cfc8bb', 'stucco'], floors: 2, modern: { win: 'louver', canopy: 'long', roofSign: '#b91c1c' }, note: '1961年の民衆駅（2階の細かい縦ルーバー、屋上の看板）' },
+    山形: { wall: ['#8a4a35', 'stucco'], floors: 2, modern: { win: 'grid', frame: '#f4f1ea', tower: { side: -1, w: 5, extra: 3, white: true }, canopy: 'long', roofSign: '#1d4ed8' }, note: '1967年の民衆駅（赤茶のタイルと白い窓わく、左端の白い塔屋）' },
+    福島: { lat: 37.8, wall: ['#e9e6df', 'stucco'], floors: 2, modern: { win: 'grid', canopy: 'deep', roofSign: '#c81e1e' }, note: '1962年の駅舎（平たい箱型、深い庇、屋上の赤い駅名）' },
+    水戸: { wall: ['#c9c6bd', 'stucco'], floors: 2, modern: { win: 'ribbon', canopy: 'long', roofSign: '#1d4ed8' }, note: '1956年の駅舎（2階に観光デパート、横に続く窓）' },
+    宇都宮: { wall: ['#eeeeea', 'stucco'], floors: 3, modern: { win: 'ribbon', canopy: 'long', roofSign: '#15803d' }, note: '1980年完成の白く長い駅ビル（連続窓）' },
+    前橋: { wall: ['#f1ece2', 'stucco'], roof: ['#3f4a4f', 'kawara'], kind: 'gable', rise: 0.42, fgs: [{ x: -5, w: 4.5, rise: 1.3 }, { x: 5, w: 6, rise: 0.75, win: 'half' }], H: 4.8, note: '1927年の洋風木造駅舎（左に高い玄関の塔、右に半円窓の破風）' },
+    浦和: { wall: ['#f1f1ee', 'stucco'], floors: 2, modern: { win: 'grid', canopy: 'long', canopyColor: '#2f7a4a', roofSign: '#1d4ed8' }, note: '1967年の白い箱型2階建て駅舎（並んだ四角窓と緑の帯の庇）' },
+    千葉: { wall: ['#e9e6df', 'stucco'], floors: 6, modern: { win: 'ribbon', tower: { side: 1, w: 6, extra: 3.3, sign: true }, canopy: 'long' }, note: '1963年の駅ビル（右端の一段高い塔屋に動輪と駅名、各階の横連窓）' },
+    横浜: { wall: ['#ecebe6', 'stucco'], floors: 9, modern: { win: 'ribbon', canopy: 'long', roofSign: '#1d4ed8' }, note: '1980年11月開業の東口駅ビル（上の階の横連窓、下は白い壁）' },
+    新潟: { wall: ['#e9e6df', 'stucco'], floors: 4, modern: { win: 'grid', canopy: 'long', roofSign: '#1d4ed8', roofClock: true }, note: '1958年の万代口駅舎（横に長い箱型、細かい格子窓、屋上の駅名と時計）' },
+    富山: { wall: ['#d8cbb0', 'stucco'], floors: 2, modern: { win: 'few', canopy: 'long', roofSign: '#1d4ed8' }, note: '1952年の駅舎（窓の少ない横長のデパート駅舎）' },
+    金沢: { wall: ['#efede8', 'stucco'], floors: 2, modern: { win: 'ribbon', step: { side: 1, floors: 2 }, canopy: 'long', roofSign: '#1d4ed8', signX: -0.5 }, note: '1954年の駅舎（左2階・右4階の段ちがいの白いビル）' },
+    福井: { wall: ['#e2e0da', 'stucco'], floors: 3, modern: { win: 'ribbon', canopy: 'long', roofSign: '#1d4ed8' }, note: '1952年の駅舎（横長3階建て、各階の横連窓）' },
+    甲府: { wall: ['#e9e4d8', 'siding'], roof: ['#4b5563', 'kawara'], kind: 'gable', rise: 0.38, porch: { rise: 0.45 }, H: 4.4, note: '1928年ごろの木造平屋駅舎（中央の三角破風の車寄せ）' },
+    岐阜: { wall: ['#cfcac0', 'stucco'], floors: 2, modern: { win: 'ribbon', center: { w: 10, extra: 2.4, clock: true }, canopy: 'long' }, note: '1959年の民衆駅（中央の屋上が一段高く時計と駅名）' },
+    静岡: { wall: ['#e4e2dc', 'stucco'], floors: 7, modern: { win: 'grid', center: { w: 9, extra: 3 }, canopy: 'long' }, note: '1981年10月開業の7階建て駅ビル（屋上の塔屋）' },
+    津: { wall: ['#ece4cc', 'stucco'], floors: 3, modern: { win: 'grid', tower: { side: -1, w: 4, extra: 2.4 }, tower2: true, canopy: 'long', roofSign: '#1d4ed8' }, note: '1973年の民衆駅ビル（両端の塔屋と並んだ四角窓）' },
+    大津: { wall: ['#e8e0cc', 'stucco'], floors: 3, modern: { win: 'louver', canopy: 'long', roofSign: '#1d4ed8' }, note: '1975年の駅ビル（2・3階を縦格子でおおった箱型）' },
+    神戸: { wall: ['#7a4a32', 'stucco'], floors: 2, modern: { win: 'grid', frame: '#f4f1ea', center: { w: 14, extra: 3.4, clock: true }, canopy: 'deep' }, tallWins: 5, note: '1934年の駅舎（中央が高く立ち上がり、白い5連の縦長窓と丸時計）' },
+    三ノ宮: { wall: ['#ece6d6', 'stucco'], floors: 11, modern: { win: 'grid', tower: { side: -1, w: 4, extra: 3, white: true }, canopy: 'long', roofSign: '#1d4ed8' }, note: '1981年3月開業の高層駅ビル（左端の白い縦長の塔屋と並んだ小窓）' },
+    和歌山: { wall: ['#efede8', 'stucco'], floors: 5, modern: { win: 'few', ribs: true, canopy: 'long', roofSign: '#1d4ed8' }, note: '1968年の百貨店型駅ビル（窓の少ない白い箱、左半分の縦ストライプ）' },
+    鳥取: { wall: ['#ecebe6', 'stucco'], floors: 2, modern: { win: 'ribbon', frame: '#1f2937', canopy: 'long', roofSign: '#1d4ed8' }, note: '1978年の高架駅舎（白い2階建て、黒わくの帯窓）' },
+    松江: { wall: ['#f1f1ee', 'stucco'], floors: 2, modern: { win: 'ribbon', canopy: 'long', roofSign: '#1d4ed8' }, note: '1978年の高架駅舎（白い横長2階建て、全長の庇）' },
+    山口: { wall: ['#8a4a35', 'stucco'], floors: 2, modern: { win: 'few', glassCenter: true, canopy: 'thick', roofSign: '#7a2b22' }, note: '1978年の駅舎（赤茶タイルの壁と中央のガラスの玄関を厚い大屋根がおおう）' },
+    徳島: { wall: ['#f1f1ee', 'stucco'], floors: 2, modern: { win: 'few', canopy: 'long', roofSign: '#1d4ed8' }, note: '1936年の白い横長の低い駅舎' },
+    高松: { lat: 34.3, wall: ['#cfcfc8', 'stucco'], floors: 4, modern: { win: 'grid', frame: '#f4f1ea', canopy: 'long', roofSign: '#1d4ed8' }, note: '1959年の駅舎（宇高連絡船につながる、白い格子わくの横長4階建て）' },
+    松山: { wall: ['#9ec5d6', 'stucco'], floors: 2, modern: { win: 'slit', canopy: 'deep', roofSign: '#b91c1c' }, note: '1953年の駅舎（水色の壁、2階の縦長のすき間窓、深い庇。三角屋根はまだない）' },
+    高知: { wall: ['#efede8', 'stucco'], floors: 2, modern: { win: 'ribbon', step: { side: -1, floors: 1, w: 6 }, canopy: 'long', roofSign: '#1d4ed8' }, note: '1971年の駅舎（細長い白壁2階建て、左端だけ一段高い）' },
+    佐賀: { wall: ['#8a6a50', 'stucco'], floors: 2, modern: { win: 'ribbon', canopy: 'deep', roofSign: '#1d4ed8' }, note: '1976年の高架駅舎（2階の連続窓、前へ突き出た平屋根の車寄せ）' },
+    長崎: { wall: ['#f4f1ea', 'stucco'], roof: ['#5f6f6c', 'corrugated'], kind: 'gable', axis: 'z', rise: 0.55, clockGable: true, porch: { flat: true, w: 14, d: 2.4 }, H: 5.6, note: '1949年の駅舎（正面を向いた大きな白い三角屋根と丸時計）' },
+    熊本: { wall: ['#ece6d6', 'stucco'], floors: 3, modern: { win: 'grid', center: { w: 10, extra: 2.4, clock: true }, canopy: 'long' }, note: '1958年の駅舎（白い横長3階建て、中央の玄関の上が高く時計と駅名）' },
+    大分: { wall: ['#e6dcc0', 'stucco'], floors: 3, modern: { win: 'grid', canopy: 'long', roofSign: '#1d4ed8' }, note: '1958年の駅ビル（クリーム色の横長3階建て、並んだ四角窓）' },
+    宮崎: { wall: ['#f4f1ea', 'stucco'], floors: 1, modern: { win: 'grid', center: { w: 9, extra: 2.2, clock: true }, band: '#1d4ed8', canopy: 'long' }, note: '1938年の白い平屋駅舎（中央が一段高く駅名と時計、駅前のヤシ並木）' },
+    西鹿児島: { wall: ['#e9e4d8', 'stucco'], floors: 2, modern: { win: 'grid', center: { w: 10, extra: 3.2 }, canopy: 'deep' }, tallWins: 4, note: '1931年の駅舎（高く堂々とした中央の玄関棟に縦長窓、円形広場のヤシ）' },
+    鹿児島: { lat: 31.6, wall: ['#b89a5a', 'stucco'], floors: 2, modern: { win: 'ribbon', canopy: 'long', roofSign: '#1d4ed8' }, note: '1976年の駅舎（2階の大きな連続ガラス窓と黄土色のタイル）' },
+    室蘭: { wall: ['#f4f1ea', 'siding'], roof: ['#4a5a6a', 'corrugated'], kind: 'hip', rise: 0.42, floors: 2, dormer: true, porchGable: true, porchClock: true, H: 7.0, note: '1912年の木造2階建ての洋館（寄棟の三角ドーマー2つ、丸時計の破風の車寄せ）' },
+    函館: { wall: ['#f1ece2', 'stucco'], roof: ['#4b5563', 'corrugated'], kind: 'gable', rise: 0.38, floors: 2, fgs: [{ w: 11, rise: 0.55, clock: 'blue', white: true }], porch: { flat: true, w: 18, d: 2.6 }, H: 7.2, note: '1942年の大きな木造駅舎（中央の白い大三角に青い大時計、長い庇）' },
+    高尾: { wall: ['#3b2a1c', 'siding'], roof: ['#4f6658', 'corrugated'], kind: 'irimoya', rise: 0.55, over: 1.1, porchGable: true, fgs: [{ w: 7, rise: 0.6 }], H: 4.6, note: '1927年の社寺風の木造駅舎（二重の破風と銅板の屋根）' },
+    大磯: { wall: ['#f4f1ea', 'stucco'], roof: ['#a8452e', 'kawara'], kind: 'gable', rise: 0.38, fgs: [{ x: 5, w: 6, rise: 0.95, win: 'slits', white: true }], H: 4.4, note: '1925年の洋館風の木造駅舎（右に白い大三角と3本の細窓、赤い洋瓦）' },
+    南甲府: { wall: ['#efe6cf', 'stucco'], floors: 2, modern: { win: 'grid', center: { w: 8, extra: 2.2 }, canopy: 'deep' }, archWin: 'small', note: '1928年の旧身延鉄道本社をかねた駅舎（城館風の中央、アーチ窓）' },
+    姨捨: { wall: ['#f4f1ea', 'siding'], roof: ['#4b5563', 'corrugated'], kind: 'hip', rise: 0.5, fgs: [{ x: -4, w: 6, rise: 0.6 }], H: 3.9, note: '1934年の山腹の木造駅舎（半切妻の屋根の組み合わせ）' },
+    奈良井: { wall: ['#6e4a2e', 'siding'], roof: ['#8a2b22', 'corrugated'], kind: 'gable', rise: 0.38, porch: { rise: 0.5 }, H: 4.0, note: '1909年の宿場町の木造駅舎（赤い切妻屋根と三角の車寄せ）' },
+    高山: { wall: ['#e9dcbc', 'stucco'], floors: 2, modern: { win: 'tall', center: { w: 9, extra: 1.6 }, canopy: 'long' }, note: '1934年の大型木造2階建て（ビル風の箱型、2階の縦長窓、長い庇）' },
+    亀崎: { wall: ['#4a3524', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'hip', rise: 0.36, over: 1.0, porch: { rise: 0.3 }, H: 4.0, note: '明治の木造駅舎（国鉄最古級、瓦の寄棟と茶色の板張り）' },
+    香呂: { wall: ['#efe8d8', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'hip', rise: 0.34, porch: { rise: 0.45, w: 4 }, H: 4.0, note: '1894年の木造平屋（なだらかな瓦の寄棟と小さな三角の車寄せ）' },
+    美袋: { wall: ['#6e4a2e', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'gable', rise: 0.36, porch: { rise: 0.45, w: 4 }, H: 4.0, note: '1925年の大正の木造駅舎（瓦の切妻と茶色の板壁）' },
+    尾道: { wall: ['#f1ece2', 'stucco'], roof: ['#3f4448', 'kawara'], kind: 'hip', rise: 0.32, fgs: [{ w: 8, rise: 0.4 }], lower: ['#8a8378', 1.0], H: 4.2, note: '1928年の和洋折衷の木造駅舎（横に長い瓦屋根、中央が一段高い）' },
+    御来屋: { wall: ['#4a3524', 'siding'], roof: ['#8a4a30', 'kawara'], kind: 'gable', rise: 0.38, veranda: true, H: 4.0, note: '1902年の山陰最古の木造駅舎（赤茶の瓦の切妻、長い軒の庇）' },
+    善通寺: { wall: ['#efe6cf', 'stucco'], roof: ['#4b5563', 'kawara'], kind: 'gable', rise: 0.38, porchGable: true, fgs: [{ x: 6, w: 5, rise: 0.7, timber: true }], H: 4.4, note: '1922年の木造駅舎（中央の大きな三角の車寄せ、右の木骨の妻）' },
+    折尾: { wall: ['#e8cfc4', 'siding'], roof: ['#4b5563', 'corrugated'], kind: 'hip', rise: 0.4, floors: 2, fgs: [{ w: 5, rise: 0.5, clock: true, white: true }], porch: { round: true, white: true, flat: true, w: 6, d: 3 }, H: 7.0, note: '1916年の洋風木造2階建て（玄関の上の丸時計の破風、円柱の車寄せ）' },
+    直方: { wall: ['#f4f1ea', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'hip', rise: 0.42, floors: 2, clerestory: true, porch: { round: true, white: true, rise: 0.4, w: 6 }, H: 6.8, note: '1910年の大きな洋風木造駅舎（瓦の2段の寄棟、円柱の三角破風の車寄せ）' },
+    鳥栖: { wall: ['#efe6cf', 'siding'], roof: ['#4b5563', 'corrugated'], kind: 'hip', rise: 0.36, clerestory: true, porch: { rise: 0.38, w: 8, d: 3.2 }, H: 4.8, note: '1903年の大きな洋風木造駅舎（高窓のある2段の屋根、広い三角の車寄せ）' },
+    肥前浜: { wall: ['#f4f1ea', 'stucco'], roof: ['#4b5563', 'kawara'], kind: 'hip', rise: 0.5, lower: ['#a98c6a', 1.1], porch: { x: 4, rise: 0.45, w: 4 }, H: 4.0, note: '1930年の木造駅舎（大きな半切妻の屋根、右の2本柱の三角の車寄せ）' },
+    上熊本: { wall: ['#4a3524', 'siding'], roof: ['#4b5563', 'corrugated'], kind: 'hip', rise: 0.36, porch: { round: true, rise: 0.75, w: 5 }, H: 4.4, note: '1913年の木造駅舎（横長の寄棟と中央の急な三角の車寄せ）' },
+    三角: { wall: ['#f4f1ea', 'stucco'], roof: ['#3f4448', 'kawara'], kind: 'hip', rise: 0.38, fgs: [{ w: 5.5, rise: 1.25, white: true, finial: true }], timber: true, H: 4.6, note: '1903年の木造駅舎（瓦屋根の中央に教会風の急な白い三角と尖塔）' },
+    嘉例川: { wall: ['#3a2c22', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'gable', rise: 0.38, porch: { x: 4, rise: 0.3, w: 7, d: 3.4 }, H: 4.0, note: '1903年の鹿児島最古の木造駅舎（無塗装の杉板、瓦の切妻、右の深い車寄せ）' },
+    大隅横川: { wall: ['#4a3524', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'gable', rise: 0.38, porch: { x: 3, rise: 0.3, w: 6, d: 3 }, H: 4.0, note: '1903年の木造駅舎（嘉例川駅の兄弟、茶色の板壁と瓦の車寄せ）' },
   };
   const landmarkOf = (name, lat) => { const m = LANDMARKS[name]; return m && (!m.lat || Math.abs(m.lat - lat) < 1) ? m : null; };
   const stationLook = (name, lat, lon, type) => {
@@ -886,7 +944,8 @@
       chimney: ch(15) < R0.chimney, windbreak: ch(17) < R0.windbreak, porch: ch(19) < R0.porch, palm: rg === 'south' && lat < 32.9 && ch(21) < 0.6, pine: rg === 'mild' && ch(23) < 0.35,
       H: 4.0 + ch(5) * 0.8, annex: ch(27) < 0.55 ? (ch(29) < 0.5 ? -1 : 1) : 0, label: R0.label, small: type === 'small' && ch(25) < 0.55 };
     if (type === 'large') { lk.wall = pick([['#cfc8bb', 'stucco'], ['#d6d3c4', 'stucco'], ['#b8b0a2', 'stucco'], ['#e2ddd0', 'stucco'], ['#c9c2b0', 'stucco']], 3); lk.kind = 'flat'; lk.bigVar = h % 3; lk.annex = 0; lk.label = ['鉄筋コンクリートの駅ビル（民衆駅）', '時計の塔屋がある駅ビル', '3階建ての駅ビル（民衆駅）'][lk.bigVar]; }
-    if (LM) Object.assign(lk, { wall: LM.wall, roof: LM.roof, kind: LM.kind, axis: LM.axis || 'x', rise: LM.rise, over: LM.over || 0.7, H: LM.H, chimney: false, windbreak: false, porch: !!LM.porch, landmark: LM, label: LM.note });
+    if (LM) { const mod = !!LM.modern, nF = LM.floors || 1;
+      Object.assign(lk, { wall: LM.wall, roof: LM.roof || ['#9ca3af', 'stucco'], kind: mod ? 'flat' : LM.kind, axis: LM.axis || 'x', rise: LM.rise || 0.4, over: LM.over || 0.7, H: LM.H || (mod ? 3.6 + (nF - 1) * 3.3 + 0.6 : 4.6), chimney: false, windbreak: false, porch: !!LM.porch, annex: 0, bigVar: 0, palm: lk.palm, landmark: LM, label: LM.note }); }
     return lk;
   };
   // 屋根の形（軒の高さ y=0）。gable 切妻・hip 寄棟・pyramid 方形・irimoya 入母屋（寄棟＋上に小さな切妻）。裏からも見えるよう両面
@@ -1159,7 +1218,7 @@
       }
       const winM = Q() ? glass('#94a3b8') : new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.winMat = winM;
       for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) box(scene, 1.6, 1.3, 0.05, x, 1.2, zf - 0.17, winM);
-      const midGap = LMk && LMk.tallWins ? 7.6 : LMk && LMk.archWin ? 3.2 : 0;
+      const midGap = LMk && LMk.modern ? 999 : LMk && LMk.tallWins ? 7.6 : LMk && LMk.archWin ? 3.2 : 0;
       if (twoF) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > midGap) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
       if (H >= 9.5 && !LMk) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > 5.5) box(scene, 1.6, 1.1, 0.05, x, 8.0, zf - 0.17, winM);
       if (Q()) { // v15.74s 窓わく・窓台・腰・ひさし・雨どい・ポスター（のっぺりした箱に見えないように）
@@ -1181,8 +1240,8 @@
         sign(scene, signTex([{ text: 'フルムーン', size: 40 }, { text: '夫婦で旅を', size: 28 }], { bg: '#1e3a8a', fg: '#fde68a', w: 256, h: 360 }), 0.75, 1.05, px, 1.5, zf - 0.17, Math.PI);
       }
       const nmY = RF ? Math.min(H - 1.0, Math.max(3.05, eaveY - 1.05)) : H - 1.0, nmW = RF ? Math.min(Bd.w * 0.45, 6.5) : Math.min(Bd.w * 0.6, 9);
-      if (!(LMk && LMk.porchGable)) sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood || !!LMk }], { bg: Bd.wood || LMk ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), nmW, RF ? nmW * 0.25 : 1.6, 0, nmY, zf - 0.22, Math.PI);
-      if (!Bd.wood) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
+      if (!(LMk && (LMk.porchGable || LMk.modern))) sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood || !!LMk }], { bg: Bd.wood || LMk ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), nmW, RF ? nmW * 0.25 : 1.6, 0, nmY, zf - 0.22, Math.PI);
+      if (!Bd.wood && !(LMk && LMk.modern)) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
       const ceilH = Math.min(H, 4.2) - 0.1;
       box(scene, Bd.w, 0.1, Bd.d, 0, ceilH, (zf + zb) / 2, Q() ? (matCache.ceil || (matCache.ceil = new T.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.85, emissive: '#4a4740', emissiveIntensity: 0.6 }))) : mat('#f5f5f4'));
       for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) tube(x, ceilH - 0.08, zz, 1.4);
@@ -1268,11 +1327,13 @@
             const pa = new T.Mesh(boxGeo(0.04, 2.3, fd), gl); pa.position.set(sx * fw / 2, 1.25, zf - fd / 2); pa.userData.keep = true; scene.add(pa);
             const pf = new T.Mesh(boxGeo((fw - dW) / 2, 2.3, 0.04), gl); pf.position.set(sx * (fw + dW) / 4, 1.25, z0); pf.userData.keep = true; scene.add(pf); }
           box(scene, fw + 0.3, 0.18, fd + 0.3, 0, 2.5, zf - fd / 2, mat(LK.roof[0], LK.roof[1])); box(scene, dW, 0.3, 0.1, 0, 2.2, z0, fM);
-        } else if (LK.porch && Bd.wood) { // 車寄せ（2本柱の小さな切妻）
-          const pw = dW + 2.6, pd = 2.8, pz = zf - pd / 2 - 0.1;
-          for (const sx of [-1, 1]) box(scene, 0.22, 2.9, 0.22, sx * (pw / 2 - 0.4), 0, zf - pd + 0.3, dk);
-          box(scene, pw, 0.2, 0.2, 0, 2.8, zf - pd + 0.3, dk);
-          putRoof(scene, { kind: 'gable', axis: 'z', rise: LMk ? 0.28 : 0.42, over: 0.35 }, pw, pd, 0, 3.0, pz, mat(LK.roof[0], LK.roof[1]), wallM);
+        } else if (LK.porch && (Bd.wood || LMk)) { // 車寄せ（柱と小さな切妻、または平らな庇）。史実の駅舎は位置・幅・柱を指定
+          const PO = LMk && typeof LMk.porch === 'object' ? LMk.porch : {}, pw = PO.w || dW + 2.6, pd = PO.d || 2.8, px = -(PO.x || 0), ph = PO.h || 2.9, pz = zf - pd / 2 - 0.1, pm = PO.white ? white : dk, fz = zf - pd + 0.3;
+          const ks = PO.pillars === 4 ? [-1, -1 / 3, 1 / 3, 1] : [-1, 1];
+          for (const k of ks) { const x = px + k * (pw / 2 - 0.4); if (PO.round) { const c = new T.Mesh(cyl(0.17, 0.2, ph, 10), pm); c.position.set(x, ph / 2, fz); scene.add(c); } else box(scene, 0.22, ph, 0.22, x, 0, fz, pm); }
+          box(scene, pw, 0.2, 0.2, px, ph - 0.1, fz, pm);
+          if (PO.flat) { box(scene, pw + 0.5, 0.28, pd + 0.4, px, ph + 0.05, zf - pd / 2, PO.white ? white : mat(LK.roof[0], LK.roof[1])); box(scene, pw + 0.5, 0.35, 0.08, px, ph - 0.05, zf - pd - 0.15, white); }
+          else putRoof(scene, { kind: 'gable', axis: 'z', rise: PO.rise || (LMk ? 0.28 : 0.42), over: 0.35 }, pw, pd, px, ph + 0.1, pz, mat(LK.roof[0], LK.roof[1]), PO.white ? white : wallM);
         }
         if (LK.bigVar === 1 && !Bd.wood) { // 駅ビルの中央の塔屋と時計
           box(scene, 8, H + 5, 5, 0, 0, zc - 1, wallM); box(scene, 8.4, 0.3, 5.4, 0, H + 5, zc - 1, mat('#9ca3af'));
@@ -1284,6 +1345,43 @@
           putRoof(scene, Object.assign({}, LK, { axis: 'x', kind: 'hip', rise: 0.24, over: 0.4 }), aw, ad, ax, ah, az, mat(LK.roof[0], LK.roof[1]), wallM);
         }
         const LMx = LMk || {};
+        if (LMx.modern) { // 鉄筋の駅ビル（民衆駅など）：階ごとの窓の並び・帯・庇・塔屋・屋上の看板
+          const M = LMx.modern, nF = LMx.floors || 2, frM = mat(M.frame || '#e9e4d8'), fy = (k) => 3.6 + (k - 1) * 3.3, zW = zf - 0.17;
+          const row = (x0, x1, k, st, zz) => { const z = zz == null ? zW : zz, y = fy(k) + 0.8, w = x1 - x0, cx = (x0 + x1) / 2; if (w < 1) return;
+            if (st === 'ribbon') { box(scene, w, 1.45, 0.05, cx, y, z, winM); for (let x = x0; x <= x1 + 0.01; x += 1.6) box(scene, 0.08, 1.45, 0.07, x, y, z - 0.03, frM); box(scene, w + 0.2, 0.12, 0.25, cx, y - 0.12, z - 0.08, frM); }
+            else if (st === 'louver') { box(scene, w, 2.4, 0.05, cx, fy(k) + 0.45, z, winM); for (let x = x0; x <= x1 + 0.01; x += 0.5) box(scene, 0.1, 2.7, 0.35, x, fy(k) + 0.3, z - 0.18, frM); }
+            else if (st === 'slit') { for (let x = x0 + 0.4; x <= x1 - 0.3; x += 1.1) box(scene, 0.42, 2.2, 0.05, x, fy(k) + 0.5, z, winM); }
+            else if (st === 'few') { for (const x of [x0 + 1.6, x1 - 1.6]) box(scene, 1.4, 1.1, 0.05, x, y, z, winM); }
+            else if (st === 'tall') { for (let x = x0 + 1.0; x <= x1 - 0.8; x += 2.0) { box(scene, 0.95, 2.1, 0.05, x, fy(k) + 0.6, z, winM); box(scene, 1.1, 0.1, 0.14, x, fy(k) + 0.52, z - 0.06, frM); } }
+            else { for (let x = x0 + 1.2; x <= x1 - 1.0; x += 2.4) { box(scene, 1.5, 1.3, 0.05, x, y, z, winM); box(scene, 1.66, 0.1, 0.14, x, y - 0.08, z - 0.06, frM); } } };
+          const rx1 = M.ribs ? -0.6 : hw - 0.8; // 駅前から見て +x が左。縦の凹凸は左半分
+          for (let k = 2; k <= nF; k++) row(-hw + 0.8, rx1, k, M.win);
+          if (M.ribs) for (let x = 0.4; x < hw; x += 0.9) box(scene, 0.35, H - 3.4, 0.3, x, 3.2, zf - 0.3, frM); // 縦の凹凸の壁
+          if (M.stripes) for (let k = 2; k <= nF; k++) box(scene, Bd.w + 0.2, 0.45, 0.14, 0, fy(k) - 0.1, zf - 0.22, mat(M.stripes));
+          if (M.band) box(scene, Bd.w + 0.2, 0.7, 0.14, 0, H - 0.9, zf - 0.22, mat(M.band));
+          box(scene, Bd.w + 0.3, 0.3, 0.3, 0, H - 0.2, zf - 0.15, frM); // 屋上の縁
+          if (M.canopy) { const thick = M.canopy === 'thick', deep = M.canopy === 'deep' || thick, cl = M.canopy === 'long' || thick ? Bd.w + 1.2 : dW + 9, cd = deep ? 4.2 : 2.6, cM = mat(M.canopyColor || '#e5e2da');
+            box(scene, cl, thick ? 0.8 : 0.28, cd, 0, thick ? 3.0 : 3.1, zf - cd / 2, cM); if (M.canopyColor) box(scene, cl, 0.35, 0.06, 0, 3.05, zf - cd - 0.03, cM);
+            if (deep) for (const sx of [-1, 1]) for (const xx of [dW / 2 + 0.6, cl / 2 - 0.8]) if (xx < cl / 2) { const c = new T.Mesh(cyl(0.16, 0.16, 3.1, 10), frM); c.position.set(sx * xx, 1.55, zf - cd + 0.4); scene.add(c); } }
+          if (M.glassCenter) { const gw = dW + 4; box(scene, gw, 2.9, 0.05, 0, 0.1, zf - 0.26, winM); for (let x = -gw / 2; x <= gw / 2 + 0.01; x += 1.2) box(scene, 0.07, 2.9, 0.08, x, 0.1, zf - 0.3, frM); }
+          const tws = M.tower ? (M.tower2 ? [M.tower.side, -M.tower.side] : [M.tower.side]) : [];
+          for (const sd of tws) { const t = M.tower, tw = t.w || 5, tx = -sd * (hw - tw / 2), th = H + t.extra, tM = t.white ? mat('#f4f1ea', 'stucco') : wallM; // 塔屋
+            box(scene, tw, th - 4.15, 7, tx, 4.15, zf + 3.4, tM); box(scene, tw + 0.3, 0.3, 7.3, tx, th, zf + 3.4, frM);
+            for (let y = 4.4; y < th - 1.2; y += 3.3) box(scene, Math.min(1.4, tw - 1.4), 1.3, 0.05, tx, y, zf - 0.18, winM);
+            if (t.sign) sign(scene, signTex([`${name}駅`], { bg: '#ffffff', fg: '#1e3a8a', border: '#1e3a8a', w: 192, h: 640 }), Math.min(1.6, tw - 1.4), 5.3, tx, th - 3.4, zf - 0.2, Math.PI); }
+          if (M.step) { const sw = M.step.w || hw, sx = -M.step.side * (hw - sw / 2), ex = M.step.floors * 3.3; box(scene, sw, ex, Bd.d, sx, H - 0.6, zc, wallM); box(scene, sw + 0.3, 0.3, Bd.d + 0.3, sx, H - 0.6 + ex, zc, frM);
+            for (let k = nF + 1; k <= nF + M.step.floors; k++) row(sx - sw / 2 + 0.8, sx + sw / 2 - 0.8, k, M.win, zf - 0.17); }
+          const C = M.center;
+          if (C) { const cw = C.w || 10, cy = H + C.extra / 2; box(scene, cw, C.extra + 0.1, 7, 0, H - 0.1, zf + 3.4, wallM); box(scene, cw + 0.3, 0.3, 7.3, 0, H + C.extra, zf + 3.4, frM); // 中央の高い部分に駅名と時計
+            const nw = Math.min(cw - (C.clock ? 3.4 : 1.6), 8), nh = Math.min(nw / 4, C.extra * 0.7);
+            sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f8f6f0', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), nw, nh, C.clock ? -1.2 : 0, cy, zf - 0.17, Math.PI);
+            if (C.clock && ctx.clockTex) { const r = Math.min(0.85, C.extra * 0.32), cx = cw / 2 - 1.3; const fr = new T.Mesh(cyl(r + 0.1, r + 0.1, 0.1, 24), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(cx, cy, zf - 0.15); scene.add(fr); sign(scene, ctx.clockTex, r * 1.7, r * 1.7, cx, cy, zf - 0.22, Math.PI); } }
+          else if (M.roofSign) { const sw = Math.min(11, Bd.w * 0.42), sh = sw * 0.2, sx = -(M.signX || 0) * hw, ty = H + (M.step && sx * M.step.side < 0 ? M.step.floors * 3.3 : 0); // 屋上の駅名看板
+            for (const k of [-1, 1]) box(scene, 0.15, 0.7, 0.15, sx + k * sw * 0.35, ty, zf + 1.0, frM);
+            sign(scene, signTex([`${name}駅`], { bg: M.roofSign, fg: '#ffffff', w: 768, h: 154 }), sw, sh, sx, ty + 0.7 + sh / 2, zf + 1.0, Math.PI);
+            if (M.roofClock && ctx.clockTex) sign(scene, ctx.clockTex, sh * 1.1, sh * 1.1, sx + sw / 2 + sh, ty + 0.7 + sh / 2, zf + 1.0, Math.PI); }
+          else if (!M.tower || !M.tower.sign) sign(scene, signTex([`${name}駅`], { bg: '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), 6, 1.5, 0, H - 1.2, zf - 0.22, Math.PI);
+        }
         if (LMx.floors === 2) box(scene, Bd.w + 0.3, 0.3, 0.12, 0, 3.9, zf - 0.2, Bd.wood ? dk : white); // 1階と2階の間の帯
         if (LMx.timber) { // ハーフティンバー（白壁に黒い柱と筋かい）
           const tz = zf - 0.19;
@@ -1292,13 +1390,27 @@
           for (const sx of [-1, 1]) { const m = new T.Mesh(boxGeo(0.14, 2.6, 0.06), dk); m.position.set(sx * (hw - 2.2), 4.0 + (H - 4) / 2, tz); m.rotation.z = sx * 0.7; if (H > 4.5) scene.add(m); }
           if (RF) for (const k of [-1, 0, 1]) box(scene, 0.16, RF.rise * (1 - Math.abs(k) * 0.5) * 0.9, 0.06, k * (hw * 0.45), H, tz, dk);
         }
-        if (LMx.spire && RF) { const sx = -hw + 1.0, sz = zf + 1.0; const ty = H + RF.rise * 0.6; box(scene, 2.2, ty, 2.2, sx, 0, sz, wallM); // 角の塔ととがり屋根
+        if (LMx.spire === 'center' && RF) { const ty = RF.top - 0.6, sM = mat(LK.roof[0], LK.roof[1]); // 屋根の中央の八角の尖塔と時計
+          const b = new T.Mesh(cyl(1.0, 1.0, 2.6, 8), wallM); b.position.set(0, ty + 1.3, zc - 1); scene.add(b);
+          const c = new T.Mesh(cyl(0, 1.25, 3.4, 8), sM); c.position.set(0, ty + 2.6 + 1.7, zc - 1); scene.add(c); box(scene, 0.05, 0.9, 0.05, 0, ty + 6.0, zc - 1, mat('#2a2a2a'));
+          if (ctx.clockTex) sign(scene, ctx.clockTex, 1.1, 1.1, 0, ty + 1.5, zc - 2.02, Math.PI); }
+        if (LMx.clockTower && RF) { const ty = RF.top - 1.2, tw = 2.4; box(scene, tw, 3.0, tw, 0, ty, zc, wallM); // 屋根の中央の時計塔（とんがり帽子）
+          const c = new T.Mesh(cyl(0, 2.0, 2.6, 4), mat(LK.roof[0], LK.roof[1])); c.rotation.y = Math.PI / 4; c.position.set(0, ty + 3.0 + 1.3, zc); scene.add(c);
+          if (ctx.clockTex) { const fr = new T.Mesh(cyl(0.85, 0.85, 0.1, 24), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(0, ty + 1.9, zc - tw / 2 - 0.04); scene.add(fr); sign(scene, ctx.clockTex, 1.4, 1.4, 0, ty + 1.9, zc - tw / 2 - 0.11, Math.PI); } }
+        if (LMx.chigi && RF) { const r = Math.max(0.5, (Bd.w - (zb - zf)) / 2) + 0.4; for (const sx of [-1, 1]) for (const a of [-0.45, 0.45]) { const m = new T.Mesh(boxGeo(0.14, 2.0, 0.14), dk); m.position.set(sx * r, RF.top + 0.5, zc); m.rotation.x = a; scene.add(m); } } // 千木
+        if (LMx.porchClock && ctx.clockTex) { const pd = 4.2; const fr = new T.Mesh(cyl(0.6, 0.6, 0.1, 24), white); fr.rotation.x = Math.PI / 2; fr.position.set(0, 5.6, zf - pd - 0.08); scene.add(fr); sign(scene, ctx.clockTex, 1.0, 1.0, 0, 5.6, zf - pd - 0.15, Math.PI); }
+        if (LMx.veranda) { const vw = Bd.w * 0.85, vr = new T.Mesh(boxGeo(vw, 0.12, 2.6), mat(LK.roof[0], LK.roof[1])); vr.position.set(0, 2.75, zf - 1.25); vr.rotation.x = -0.14; scene.add(vr); // 前に長く出た片流れの軒
+          for (let x = -vw / 2 + 0.3; x <= vw / 2; x += 3.2) box(scene, 0.18, 2.55, 0.18, x, 0, zf - 2.4, dk); }
+        if (LMx.clerestory && RF) { const cw = Bd.w * 0.55, cd = (zb - zf) * 0.35, y = RF.top - 0.7; box(scene, cw, 1.2, cd, 0, y, zc, wallM); box(scene, cw - 0.8, 0.55, 0.05, 0, y + 0.4, zc - cd / 2 - 0.03, winM); // 高窓のある2段目の屋根
+          putRoof(scene, { kind: 'hip', axis: 'x', rise: 0.3, over: 0.4 }, cw, cd, 0, y + 1.2, zc, mat(LK.roof[0], LK.roof[1]), wallM); }
+        if (LMx.lower) box(scene, Bd.w + 0.04, LMx.lower[1], 0.06, 0, 0, zf - 0.19, mat(LMx.lower[0], 'siding')); // 腰壁
+        if (LMx.spire === true && RF) { const sx = -hw + 1.0, sz = zf + 1.0; const ty = H + RF.rise * 0.6; box(scene, 2.2, ty, 2.2, sx, 0, sz, wallM); // 角の塔ととがり屋根
           const c = new T.Mesh(cyl(0, 1.75, 3.6, 4), mat(LK.roof[0], LK.roof[1])); c.position.set(sx, ty + 1.8, sz); c.rotation.y = Math.PI / 4; scene.add(c);
           box(scene, 0.06, 1.0, 0.06, sx, ty + 3.5, sz, mat('#2a2a2a')); }
         if (LMx.roundWin && RF) { const y = H + RF.rise * 0.38, z = zf - 0.2; // 妻の丸窓
           const fr = new T.Mesh(cyl(0.78, 0.78, 0.08, 28), white); fr.rotation.x = Math.PI / 2; fr.position.set(0, y, z); scene.add(fr);
           const gw = new T.Mesh(cyl(0.62, 0.62, 0.1, 28), winM); gw.rotation.x = Math.PI / 2; gw.position.set(0, y, z - 0.02); scene.add(gw);
-          box(scene, 1.24, 0.06, 0.04, 0, y - 0.03, z - 0.08, white); box(scene, 0.06, 1.24, 0.04, 0, y - 0.62, z - 0.08, white); }
+          if (LMx.roundWin === 'half') box(scene, 1.9, 0.9, 0.06, 0, y - 0.9, z - 0.1, wallM); else { box(scene, 1.24, 0.06, 0.04, 0, y - 0.03, z - 0.08, white); box(scene, 0.06, 1.24, 0.04, 0, y - 0.62, z - 0.08, white); } }
         if (LMx.clockGable && RF && ctx.clockTex) { const y = H + RF.rise * 0.4; const fr = new T.Mesh(cyl(0.72, 0.72, 0.1, 28), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(0, y, zf - 0.2); scene.add(fr); sign(scene, ctx.clockTex, 1.2, 1.2, 0, y, zf - 0.27, Math.PI); }
         if (LMx.sorin && RF) { const bz = mat('#4a4a3e'); const ps = new T.Mesh(cyl(0.12, 0.16, 3.6, 10), bz); ps.position.set(0, RF.top + 1.8, zc); scene.add(ps); // 相輪
           for (let i = 0; i < 9; i++) { const r = new T.Mesh(cyl(0.48 - i * 0.03, 0.48 - i * 0.03, 0.08, 16), bz); r.position.set(0, RF.top + 0.7 + i * 0.28, zc); scene.add(r); }
@@ -1310,21 +1422,34 @@
           sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 3.2, 0.8, 0, 4.3, zf - pd - 0.06, Math.PI); } // 名札は車寄せの妻に
         if (LMx.dormer && RF) { const bM = mat(LK.roof[0], LK.roof[1]); // 門司港：中央の張り出しと屋根窓
           box(scene, 11, 1.5, 0.6, 0, RF.eave - 0.3, zf - 0.35, wallM); box(scene, 11.4, 0.25, 0.8, 0, RF.eave + 1.2, zf - 0.35, white); // 中央の屋上の飾り壁
-          for (const x of [-7, 7]) { box(scene, 1.4, 1.3, 1.6, x, RF.eave + RF.rise * 0.25, zf + 1.2, white); box(scene, 0.9, 0.8, 0.05, x, RF.eave + RF.rise * 0.25 + 0.25, zf + 0.38, winM);
+          for (const x of (LMx.twinDomes ? [] : [-7, 7])) { box(scene, 1.4, 1.3, 1.6, x, RF.eave + RF.rise * 0.25, zf + 1.2, white); box(scene, 0.9, 0.8, 0.05, x, RF.eave + RF.rise * 0.25 + 0.25, zf + 0.38, winM);
             putRoof(scene, { kind: 'gable', axis: 'z', rise: 0.5, over: 0.15 }, 1.4, 1.6, x, RF.eave + RF.rise * 0.25 + 1.3, zf + 1.2, bM, white); }
-          for (const x of [-dW / 2 - 0.5, dW / 2 + 0.5, -5.2, 5.2]) box(scene, 0.5, H, 0.14, x, 0, zf - 0.25, white); } // 付け柱
-        if (LMx.frontGable && RF) { const gw = LK.axis === 'z' ? 6 : 7.5; // 正面の妻（屋根から張り出す三角）
-          putRoof(scene, { kind: 'gable', axis: 'z', rise: LK.axis === 'z' ? 0.5 : 0.75, over: 0.3 }, gw, 3.2, LK.axis === 'z' ? hw - 4 : 0, eaveY - 0.2, zf + 1.0, mat(LK.roof[0], LK.roof[1]), wallM);
-          if (LK.axis !== 'z') box(scene, gw, 0.6, 0.3, 0, eaveY - 0.8, zf - 0.45, wallM); }
-        if (LMx.archWin) { const gl = winM, aw = 4.6, y0 = 3.3, y1 = y0 + 2.4; // 正面の大きなアーチ窓と時計
+          for (const x of [-dW / 2 - 0.5, dW / 2 + 0.5, -5.2, 5.2]) box(scene, 0.5, H, 0.14, x, 0, zf - 0.25, white);
+          if (LMx.twinDomes) { const gM = mat('#4f7f6a'); for (const sx of [-1, 1]) { const tx = sx * (hw - 2.0), th = RF.eave + 1.8; box(scene, 3.4, th, 3.4, tx, 0, zf + 1.4, wallM); box(scene, 3.7, 0.25, 3.7, tx, th, zf + 1.4, white); // 左右の角ドーム
+              const d = new T.Mesh(cyl(0.5, 2.3, 2.2, 4), gM); d.rotation.y = Math.PI / 4; d.position.set(tx, th + 1.35, zf + 1.4); scene.add(d); box(scene, 0.08, 1.0, 0.08, tx, th + 2.4, zf + 1.4, mat('#2a2a2a'));
+              for (const y of [1.2, 4.6]) box(scene, 1.2, 1.3, 0.05, tx, y, zf - 0.32, winM); }
+            if (ctx.clockTex) { const fr = new T.Mesh(cyl(0.7, 0.7, 0.1, 24), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(0, RF.eave + 0.45, zf - 0.68); scene.add(fr); sign(scene, ctx.clockTex, 1.2, 1.2, 0, RF.eave + 0.45, zf - 0.75, Math.PI); } } } // 付け柱
+        for (const g of (LMx.fgs || (LMx.frontGable ? [{}] : []))) if (RF) { // 正面の妻（屋根から張り出す三角）。時計・窓・木骨・尖塔を付けられる
+          const gw = g.w || (LK.axis === 'z' ? 6 : 7.5), gx = g.x != null ? -g.x : LK.axis === 'z' ? hw - 4 : 0, gr = g.rise || (LK.axis === 'z' ? 0.5 : 0.75), gm = g.white ? white : wallM, y0 = eaveY - 0.2, fz = zf - 0.6;
+          const gR = putRoof(scene, { kind: 'gable', axis: 'z', rise: gr, over: 0.3 }, gw, 3.2, gx, y0, zf + 1.0, mat(LK.roof[0], LK.roof[1]), gm);
+          if (LK.axis !== 'z') box(scene, gw, 0.6, 0.3, gx, eaveY - 0.8, zf - 0.45, gm);
+          const gy = y0 + gR.rise * 0.3;
+          if (g.clock && ctx.clockTex) { const r = Math.min(0.85, gw * 0.12); const fr = new T.Mesh(cyl(r + 0.12, r + 0.12, 0.1, 28), mat(g.clock === 'blue' ? '#1d4ed8' : '#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(gx, gy, fz - 0.05); scene.add(fr); sign(scene, ctx.clockTex, r * 1.7, r * 1.7, gx, gy, fz - 0.12, Math.PI); }
+          if (g.win === 'half') { const r = Math.min(1.1, gw * 0.17), wf = new T.Mesh(cyl(r + 0.12, r + 0.12, 0.08, 24), white); wf.rotation.x = Math.PI / 2; wf.position.set(gx, gy - 0.3, fz - 0.05); scene.add(wf);
+            const wg = new T.Mesh(cyl(r, r, 0.1, 24), winM); wg.rotation.x = Math.PI / 2; wg.position.set(gx, gy - 0.3, fz - 0.07); scene.add(wg); box(scene, 2 * r + 0.4, r + 0.2, 0.06, gx, gy - 0.3 - r - 0.2, fz - 0.14, gm); }
+          if (g.win === 'slits') for (const k of [-1, 0, 1]) { box(scene, 0.42, 1.8, 0.05, gx + k * 0.8, gy - 1.3, fz - 0.06, winM); box(scene, 0.56, 0.08, 0.12, gx + k * 0.8, gy - 1.36, fz - 0.08, white); }
+          if (g.timber) { box(scene, 0.16, gR.rise * 0.85, 0.06, gx, y0, fz - 0.06, dk); for (const sx of [-1, 1]) { const m = new T.Mesh(boxGeo(0.14, gR.rise * 0.8, 0.06), dk); m.position.set(gx + sx * gw * 0.2, y0 + gR.rise * 0.3, fz - 0.06); m.rotation.z = sx * 0.6; scene.add(m); } }
+          if (g.finial) { const c = new T.Mesh(cyl(0, 0.35, 2.2, 6), mat('#3f4448')); c.position.set(gx, y0 + gR.rise + 0.9, fz + 0.3); scene.add(c); box(scene, 0.5, 0.5, 0.5, gx, y0 + gR.rise - 0.4, fz + 0.3, white); }
+        }
+        if (LMx.archWin) { const gl = winM, aw = LMx.archWin === 'small' ? 2.6 : 4.6, y0 = 3.3, y1 = y0 + (LMx.archWin === 'small' ? 1.6 : 2.4); // 正面の大きなアーチ窓と時計
           box(scene, aw + 0.5, y1 - y0 + 0.3, 0.12, 0, y0 - 0.15, zf - 0.2, white); box(scene, aw, y1 - y0, 0.05, 0, y0, zf - 0.28, gl);
           const ar = new T.Mesh(cyl(aw / 2 + 0.25, aw / 2 + 0.25, 0.12, 24), white); ar.rotation.x = Math.PI / 2; ar.position.set(0, y1, zf - 0.2); scene.add(ar);
           const ag = new T.Mesh(cyl(aw / 2, aw / 2, 0.06, 24), gl); ag.rotation.x = Math.PI / 2; ag.position.set(0, y1, zf - 0.29); scene.add(ag);
           for (let k = -1; k <= 1; k++) box(scene, 0.08, y1 - y0 + aw / 2, 0.06, k * aw / 4, y0, zf - 0.32, white);
-          if (ctx.clockTex) { const fr = new T.Mesh(cyl(0.75, 0.75, 0.1, 24), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(aw / 2 + 2.6, H - 1.6, zf - 0.2); scene.add(fr); sign(scene, ctx.clockTex, 1.3, 1.3, aw / 2 + 2.6, H - 1.6, zf - 0.27, Math.PI); } }
-        if (LMx.tallWins) for (let i = 0; i < 6; i++) { const x = -6.25 + i * 2.5, y0 = 3.2, h = H - 5.2; // 正面の高い窓6つ
+          if (ctx.clockTex && !LMx.modern) { const fr = new T.Mesh(cyl(0.75, 0.75, 0.1, 24), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(aw / 2 + 2.6, H - 1.6, zf - 0.2); scene.add(fr); sign(scene, ctx.clockTex, 1.3, 1.3, aw / 2 + 2.6, H - 1.6, zf - 0.27, Math.PI); } }
+        const nTW = LMx.tallWins === true ? 6 : LMx.tallWins || 0;
+        for (let i = 0; i < nTW; i++) { const x = -(nTW - 1) * 1.25 + i * 2.5, y0 = 3.2, h = LMx.modern ? H - 3.8 : H - 5.2; // 正面の高い窓
           box(scene, 1.5, h + 0.2, 0.1, x, y0 - 0.1, zf - 0.2, white); box(scene, 1.2, h, 0.05, x, y0, zf - 0.27, winM); for (let k = 1; k < 4; k++) box(scene, 1.2, 0.05, 0.06, x, y0 + h * k / 4, zf - 0.3, white); }
-        if (LMx.porch && Bd.wood === false) { const pw = dW + 2.4; for (const sx of [-1, 1]) box(scene, 0.3, 3.0, 0.3, sx * pw / 2, 0, zf - 2.5, white); }
       }
     } else {
       const s = L.shelter;
@@ -1546,12 +1671,13 @@
       if (prof) deps = deps.filter((d) => profileTrack(prof, d.tr) != null);
       let type = prof ? 'large' : classify(stIdx, deps);
       const row = allSt.all[stIdx];
-      if (!prof && landmarkOf(name, row[1])) type = 'medium'; // 史実の駅舎は木造駅舎の大きさの型で（大きな駅ビルの型だと形がくずれる）
+      const LMs = !prof && landmarkOf(name, row[1]); if (LMs && !LMs.modern && LMs.kind !== 'flat') type = 'medium'; // 木造の史実駅舎は木造駅舎の大きさの型で（駅ビルの型だと形がくずれる）
       const L = prof ? buildLayoutProfile(prof) : buildLayout(type);
       if (!prof) L.look = stationLook(name, row[1], row[2], type);
+      if (LMs && (LMs.modern || LMs.kind === 'flat') && L.building) L.building.wood = false; // 鉄筋の駅舎
       const electrified = deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited');
       const now = new Date();
-      this.ctx = { stIdx, name, dirs, deps, type, L, electrified };
+      this.ctx = { stIdx, name, dirs, deps, type, L, electrified, onlyHS: !deps.length && deps.excluded > 0 };
       this.clock = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
       this.timeRate = 1 / 60;
       this.train = null; this.cine = null; this.auto = false; this.route = null; this.yawTarget = null; this._walkT = 0; this._bob = 0; this._ffTarget = null; this._boardMin = null; this._skyLabel = null;
@@ -1707,7 +1833,7 @@
       const bx = this.root.querySelector('.sw-deps');
       const mine = this.state.pick;
       bx.innerHTML = `<b>${esc(this.ctx.name)}駅　つぎの列車</b>` + (list.length ? list.slice(0, 3).map((d) =>
-        `<div class="${mine && mine.tr === d.tr ? 'me' : ''}"><span>${hm(d.dep)}</span> ${esc(d.tr.typeLabel || '普通')} ${esc(shortName(d.tr))} <em>${esc(d.tr.dest)}行</em> <i>${d.track}番線</i>${d.wait < 60 ? ` <small>あと${Math.max(0, Math.ceil(d.wait))}分</small>` : ''}</div>`).join('') : '<div>この駅の列車データがありません</div>');
+        `<div class="${mine && mine.tr === d.tr ? 'me' : ''}"><span>${hm(d.dep)}</span> ${esc(d.tr.typeLabel || '普通')} ${esc(shortName(d.tr))} <em>${esc(d.tr.dest)}行</em> <i>${d.track}番線</i>${d.wait < 60 ? ` <small>あと${Math.max(0, Math.ceil(d.wait))}分</small>` : ''}</div>`).join('') : (this.ctx.onlyHS ? '<div>新幹線・連絡船だけが止まる駅です（駅ウォークでは在来線の列車だけを走らせています）</div>' : '<div>この駅の列車データがありません</div>'));
       this.root.querySelector('.sw-clock').textContent = `🕘 ${hm(this.clock)}`;
     }
 
