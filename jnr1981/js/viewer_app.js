@@ -2207,8 +2207,10 @@
         let bestHubDist = 14.5;
         let bestSubIdx = -1;
         let bestSubDist = 9.5;
+        const retiredT = (allSt.retiredSet || (allSt.retiredSet = new Set(allSt.retired || []))); // 主要駅と二重登録だった小駅（地図・検索に出さない）
         for (let i = 0; i < allSt.all.length; i++) {
           const s = allSt.all[i];
+          if (retiredT.has(i)) continue;
           if (Math.abs(s[1] - tapLat) > degTol || Math.abs(s[2] - tapLon) > degTol * 1.4) continue;
           const isHub = s[5] === -1;
           if (this.zoom < 115 && !isHub) continue;
@@ -2417,7 +2419,9 @@
         // 1. 駅名一致（完全一致・旧字異体字一致を最優先で上位20件）
         const exact = [];
         const partial = [];
+        const retiredQ = (allSt.retiredSet || (allSt.retiredSet = new Set(allSt.retired || [])));
         for (let i = 0; i < allSt.all.length; i++) {
+          if (retiredQ.has(i)) continue;
           const nm = normKanji(allSt.all[i][0]);
           if (nm === q) exact.push(i);
           else if (nm.includes(q) && partial.length < 20) partial.push(i);
@@ -2700,8 +2704,10 @@
       // 検索ワード入力時は全5,327駅から一致する駅を最大16件ピックアップ！
       const matchedStations = [];
       if (q && allSt && allSt.all) {
+        const retiredD = (allSt.retiredSet || (allSt.retiredSet = new Set(allSt.retired || [])));
         for (let i = 0; i < allSt.all.length; i++) {
           const s = allSt.all[i];
+          if (retiredD.has(i)) continue;
           if (s[0].toLowerCase().includes(q)) {
             matchedStations.push(i);
             if (matchedStations.length >= 16) break;
@@ -3390,8 +3396,10 @@
         : null;
 
       if (allSt && allSt.all && (this.zoom >= 115 || selLineSeq || typeof this.selectedStationIdx === 'number')) {
+        const retiredM = (allSt.retiredSet || (allSt.retiredSet = new Set(allSt.retired || [])));
         for (let i = 0; i < allSt.all.length; i++) {
           const s = allSt.all[i];
+          if (retiredM.has(i)) continue;
           const isPickedSt = this.selectedStationIdx === i;
           const inSelLine = selLineSeq && selLineSeq.has(i);
           if (!isPickedSt && !inSelLine && (this.zoom < 115 || s[5] === -1)) continue;
@@ -3821,13 +3829,13 @@
         if (isMoving) {
           this.setLiveTicker(
             '🎫 旅番組実況',
-            `${carShort}で『${secTxt}』走行中${spotTxt} ➔ 🎯${destName}方面｜完乗 ${st.compLines}/246線(${pctStr}%)・駅弁${tour.gotEkiben.size}/26`,
+            `${carShort}で『${secTxt}』走行中${spotTxt} ➔ 🎯${destName}方面｜完乗 ${st.compLines}/${st.totalLines}線(${pctStr}%)・駅弁${tour.gotEkiben.size}/26`,
             'ticker-tour', '#0d9488', 0
           );
         } else {
           this.setLiveTicker(
             '🎫 旅番組実況',
-            `現在『${curSub}駅』ホームに停車中｜車窓下の乗換バー・地図タップ・『🎲近くの未乗路線へ出発』で全国2万キロ踏破へ！（完乗 ${st.compLines}/246線）`,
+            `現在『${curSub}駅』ホームに停車中｜車窓下の乗換バー・地図タップ・『🎲近くの未乗路線へ出発』で全国2万キロ踏破へ！（完乗 ${st.compLines}/${st.totalLines}線）`,
             'ticker-tour', '#0f766e', 0
           );
         }

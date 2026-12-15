@@ -1841,6 +1841,7 @@
         if (!q || !this.allSt) return;
         const hits = [];
         for (let i = 0; i < this.allSt.all.length && hits.length < 8; i++) {
+          if (this.allSt.retired && this.allSt.retired.includes(i)) continue;
           if (normK(this.allSt.all[i][0]).includes(q)) hits.push(i);
         }
         if (hits.length > 0) {

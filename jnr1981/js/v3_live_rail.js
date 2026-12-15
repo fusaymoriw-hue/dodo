@@ -124,6 +124,26 @@
       for (const tr of realTrains) trains.push(tr);
       // 国電（山手線など）：時刻表の所要時間と運転間隔から組んだ電車（推定、📖なし）
       for (const tr of ((real && real.estTrains) || [])) trains.push(tr);
+      // 始発・行先は1981年当時の駅名で出す（駅IDの「尻内」→八戸、「八戸」→本八戸、「トマム」→石勝高原 など）
+      const ST = (this.data && this.data.stations) || {};
+      const OLD = { 萩: '萩_長門市', 天橋立: '天橋立_峰山', 浜口: '浜口_口羽' }; // 以前の表示名（位置は長門市・峰山・口羽）
+      const lab = (txt, hub) => (ST[txt] && ST[txt].label) || (OLD[txt] && OLD[txt] === hub && ST[hub] ? ST[hub].label : txt);
+      // 位置を直した駅（国縫・登別など）を通るゲーム用ダイヤは、前後の駅との距離で通過・停車時刻を割り振り直す
+      const kmOf = (a, b) => { const p = ST[a], q = ST[b]; if (!p || !q) return 0; const r = Math.PI / 180; return 6371 * Math.hypot((q.lon - p.lon) * r * Math.cos(p.lat * r), (q.lat - p.lat) * r); };
+      for (const tr of trains) {
+        if (tr.real || tr.est) continue; // 本物の時刻表の列車は取り込み時に駅名にしてある
+        const ss = tr.stops || [];
+        if (ss.length) { tr.origin = lab(tr.origin, ss[0].st); tr.dest = lab(tr.dest, ss[ss.length - 1].st); }
+        if (tr.type === 'shinkansen' || tr.type === 'ferry') continue;
+        for (let i = 1; i < ss.length - 1; i++) {
+          const a = ss[i - 1], c = ss[i], b = ss[i + 1];
+          const d1 = kmOf(a.st, c.st), d2 = kmOf(c.st, b.st), t1 = c.arr - a.dep, t2 = b.arr - c.dep;
+          if (!(d1 > 0 && d2 > 0 && t1 >= 0 && t2 >= 0)) continue;
+          if (Math.max(d1 / Math.max(t1, 0.5), d2 / Math.max(t2, 0.5)) * 60 <= 125) continue;
+          const dwell = c.dep - c.arr, run = t1 + t2;
+          c.arr = Math.round((a.dep + run * d1 / (d1 + d2)) * 10) / 10; c.dep = c.arr + dwell;
+        }
+      }
       this.realTimetableStats = { real: realTrains.length, dropped };
       return {
         meta: {
@@ -256,6 +276,7 @@
       const exact = [], prefix = [], partial = [];
       for (let idx = 0; idx < allSt.all.length; idx++) {
         const row = allSt.all[idx]; if (!row || !row[0].includes(q)) continue;
+        if (allSt.retired && allSt.retired.includes(idx)) continue; // 主要駅と二重登録だった小駅
         const isHub = (row[5] === -1 && !!this.data.stations[row[4]]) || !!this.data.stations[row[0]];
         const hubKey = (row[5] === -1 && this.data.stations[row[4]]) ? row[4] : (this.data.stations[row[0]] ? row[0] : null);
         if (!isHub && !this.minorMetaByIdx[idx]) continue;

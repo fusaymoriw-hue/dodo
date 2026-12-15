@@ -1234,6 +1234,7 @@
           const exacts = [];
           const partials = [];
           for (let i = 0; i < this.allSt.all.length; i++) {
+            if (this.allSt.retired && this.allSt.retired.includes(i)) continue;
             const nm = normK(this.allSt.all[i][0]);
             if (nm === q) exacts.push(i);
             else if (nm.includes(q) && partials.length < 8) partials.push(i);

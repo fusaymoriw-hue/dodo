@@ -121,6 +121,23 @@
       this._recomputeCompletedLines(true);
     }
 
+    // 新幹線だけの区間（東京〜新横浜など）は0系、在来線の区間では0系に乗らない（自動で車両を合わせ、降りたら元の車両に戻す）
+    _syncCarForLeg(leg) {
+      const wv = this.viewer && this.viewer.windowView;
+      if (!leg || !wv || !wv.setCarriage) return;
+      if (!this._shinEdgeSet) {
+        this._shinEdgeSet = new Set(); this._railEdgeSet = new Set();
+        for (const ln of this.data.lines) for (const ek of (ln.edgeKeys || [])) (ln.cat === 'shinkansen' ? this._shinEdgeSet : this._railEdgeSet).add(ek);
+      }
+      const shinOnly = this._shinEdgeSet.has(leg.edgeKey) && !this._railEdgeSet.has(leg.edgeKey);
+      if (shinOnly && wv.carriage !== 'shinkansen_0') { this._carBeforeShin = wv.carriage; wv.setCarriage('shinkansen_0', true); if (this.pushToast) this.pushToast('🚅 ここは新幹線だけの線路なので、0系新幹線に乗りかえます', 'complete'); }
+      else if (!shinOnly && wv.carriage === 'shinkansen_0' && this._shinEdgeSet.size && !this._shinEdgeSet.has(leg.edgeKey)) {
+        wv.setCarriage(this._carBeforeShin && this._carBeforeShin !== 'shinkansen_0' ? this._carBeforeShin : 'limited', true);
+        this._carBeforeShin = null;
+        if (this.pushToast) this.pushToast('🚃 在来線の区間なので、0系新幹線から在来線の列車に乗りかえます', 'complete');
+      }
+    }
+
     _buildGraph() {
       for (const k of Object.keys(this.data.stations)) {
         this.adj[k] = [];
@@ -636,6 +653,7 @@
         const first = this.tripQueue[0];
         first.initProgress = first.totalDeg * Math.max(0, Math.min(0.99, startFrac));
         this.curLeg = this.tripQueue.shift();
+        this._syncCarForLeg(this.curLeg);
         this.legProgress = this.curLeg.initProgress;
         this.currentStation = this.curLeg.from;
         this.visitedStations.add(this.currentStation);
@@ -1398,6 +1416,7 @@
 
       if (!this.curLeg && this.tripQueue.length > 0) {
         this.curLeg = this.tripQueue.shift();
+        this._syncCarForLeg(this.curLeg);
         this.legProgress = this.curLeg.initProgress || 0;
         this._checkStationCollectibles(this.curLeg.from, true);
       }
@@ -1483,6 +1502,7 @@
 
         if (this.tripQueue.length > 0) {
           this.curLeg = this.tripQueue.shift();
+          this._syncCarForLeg(this.curLeg);
           this.legProgress = leftover;
           // 異路線・連絡船への乗り換え駅に到着した場合、1981年ダイヤの接続待ち（＆ホーム待合イベント）を発生！
           if (qCtrl && !qCtrl.finished) {

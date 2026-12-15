@@ -134,11 +134,14 @@ for (const f of files) {
 const resolveStation = (name, line) => {
   const nm = name.replace(/\s/g, '').replace(/[（(].*?[)）]/g, '');
   const hs = lineHubs(line);
+  // CSVはゲームの駅ID（尻内・八戸など）で書いてあるので、IDがそのまま路線上にあればそれを優先（表示名は1981年の名前に変えてある）
+  if (D.stations[nm] && hs.has(nm)) return { hub: nm };
   const hubs = (hubsByLabel.get(nm) || []);
   const onLine = hubs.find((h) => hs.has(h));
   if (onLine) return { hub: onLine };
   // ゲームの駅名が古い呼び名のもの（1971年に尻内→八戸と改称。ゲームの東北本線は「尻内」）
-  const ALIAS = { 八戸: ['尻内'] };
+  // 「萩」は長門市の位置の主要駅（萩_長門市）の旧表示名。CSVでは長門市の時刻を「萩」と書いてある
+  const ALIAS = { 八戸: ['尻内'], 萩: ['萩_長門市'] };
   for (const al of ALIAS[nm] || []) { const h = (hubsByLabel.get(al) || []).find((x) => hs.has(x)); if (h) return { hub: h }; }
   const mins = minorByName.get(nm) || [];
   const mOn = mins.find((i) => { const [u, v] = String(A.all[i][4]).split('|'); return hs.has(u) && hs.has(v); });
@@ -265,7 +268,7 @@ for (const T of byNo.values()) {
   const named = bare ? gameTrains.filter((g) => g.dir === T.dir && g.name && (g.name === bare || g.name.includes(`「${bare.replace(/\d+号$/, '')}`))) : [];
   const label0 = D.stations[hubs[0].hub] ? D.stations[hubs[0].hub].label : hubs[0].hub;
   const labelN = D.stations[hubs[hubs.length - 1].hub] ? D.stations[hubs[hubs.length - 1].hub].label : hubs[hubs.length - 1].hub;
-  const sameEnds = (g) => g.origin === label0 && g.dest === labelN;
+  const sameEnds = (g) => (g.origin === label0 || g.origin === hubs[0].hub) && (g.dest === labelN || g.dest === hubs[hubs.length - 1].hub);
   const twin = named.find((g) => (g.name === bare || g.name.includes(`「${bare}」`)) && sameEnds(g)) || named.find(sameEnds) || null;
   const same = twin || gameTrains.find((g) => g.no === T.no) || named[0];
   const electrified = gameTrains.some((g) => g.car === 'shonan' && (g.lineIds || []).some((id) => T.lines.has(id)));

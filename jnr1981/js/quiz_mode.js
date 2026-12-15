@@ -74,7 +74,7 @@
       const st = pick(ln.stations);
       const wrong = distractLines(ln, 3, (l) => !(l.stations || []).includes(st));
       return {
-        q: `「${st}」駅を通っていた路線はどれ？`,
+        q: `「${(DATA.stations[st] && DATA.stations[st].label) || st}」駅を通っていた路線はどれ？`,
         choices: shuffle([ln.name, ...wrong.map((l) => l.name)]),
         answer: ln.name, line: ln,
         note: `${ln.name}：${ln.section}`,
