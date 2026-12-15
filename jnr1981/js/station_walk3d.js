@@ -2268,6 +2268,7 @@
     _route() {
       const { L, type } = this.ctx, s = this.state, pts = [];
       if (s.waiting || s.boarded) return pts;
+      if (s.arrived && !s.pick) return this._exitRoute(); // v15.74z2 列車で着いた：ホーム→（階段・跨線橋）→改札→駅前
       if (type === 'small') {
         if (this.pos.z < -0.5) pts.push({ x: -12, z: -8 }, { x: -12, z: 1.5 });
         pts.push(s.pick ? Object.assign(this._waitPoint(), { goal: 'wait' }) : { x: -2, z: 3.0, goal: 'wait' });
@@ -2301,12 +2302,27 @@
       return pts;
     }
 
+    _exitRoute() {
+      const { L, type } = this.ctx, p = this.pos, pts = [];
+      if (type === 'small') { if (p.z > -0.5) pts.push({ x: -12, z: 1.5 }, { x: -12, z: -8 }); pts.push({ x: 0, z: -14, goal: 'exit', faceYaw: Math.PI }); return pts; }
+      const Bd = L.building, A = L.platforms[0], lane = L.gate.lanes[Math.floor(L.gate.lanes.length / 2)], zA = A.stair ? (A.stair.z0 + A.stair.z1) / 2 : 2;
+      const onAny = Math.abs(p.h) < 0.5 ? L.platforms.find((pl) => p.z > pl.z0 && p.z < pl.z1) : null;
+      if (p.z > 0.3 && onAny !== A) { // ほかのホーム、または跨線橋・地下通路の上
+        if (onAny && onAny.stair) { const zc = (onAny.stair.z0 + onAny.stair.z1) / 2; pts.push({ x: SX0 - 1.5, z: zc }, { x: SX1 + 1.2, z: zc }); }
+        pts.push({ x: SX1 + 1.2, z: zA }, { x: SX0 - 1.5, z: zA });
+      }
+      if (p.z > -1.9) pts.push({ x: lane, z: 1.2 }, { x: lane, z: -2.6 });
+      if (p.z > -Bd.d - 0.5) pts.push({ x: 0, z: -Bd.d + 1.5 }, { x: 0, z: -Bd.d - 2 });
+      pts.push({ x: 0, z: L.entry.z + 4, goal: 'exit', faceYaw: Math.PI });
+      return pts;
+    }
+
     _setGoal() {
       const s = this.state, { type } = this.ctx;
       let t;
       const P = this._myPlatform();
       if (s.boarded) t = '';
-      else if (s.arrived && !s.pick) t = `🚶 ${this.ctx.name}駅に着きました。改札を出て駅前へ（また乗るなら、ホームで「乗る列車を選ぶ」）`;
+      else if (s.arrived && !s.pick) t = this.pos.z < (this.ctx.L.building ? -this.ctx.L.building.d - 0.6 : -6) ? `🚉 ${this.ctx.name}駅前に出ました。また乗るなら駅に入って「乗る列車を選ぶ」` : `🚶 ${this.ctx.name}駅に着きました。右下「次へ自動で歩く」で改札を出て駅前へ（${this.ctx.type === 'small' ? '駅舎の横の坂道' : '階段・跨線橋 → 改札'}）。また乗るなら「乗る列車を選ぶ」`;
       else if (!s.hasTicket) t = this.ctx.L.building && this.pos.z < -this.ctx.L.building.d - 0.6 ? '🚪 正面の「出入口」（黄色い線の先のひらいた戸口）から駅舎に入ろう' : '🎫 きっぷうりばで、乗る列車を選んできっぷを買おう（左の壁ぎわ）';
       else if (!s.punched) t = '🚶 改札口へ。駅員さんがきっぷに鋏を入れます';
       else if (!s.pick) t = type === 'small' ? (this.pos.z < -6 ? '🚉 駅舎の右わき「⇧のりば」の坂道からホームへ。乗る列車はホームで選び、きっぷは車内で買います' : '🚉 坂道をのぼってホームへ。乗る列車はホームで選び、きっぷは車内で買います') : '🚉 ホームへ';
