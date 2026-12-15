@@ -28,7 +28,8 @@ const jobs = args.length ? args.reduce((a, x, i) => (i % 2 ? a : a.concat([[x, a
     await p.evaluate((i) => window.JNR_STATION_WALK.start(i), idx);
     await p.clock.runFor(1500); await p.waitForTimeout(800);
     const views = await p.evaluate(() => { const w = window.JNR_STATION_WALK, L = w.ctx.L, P = L.platforms[0], zc = (P.z0 + P.z1) / 2;
-      return [{ n: '駅前', x: L.entry.x, z: L.entry.z, yaw: w.yaw, pitch: 0.05 }, { n: 'ホーム', x: -12, z: zc, yaw: Math.PI / 2 + 0.35, pitch: -0.05 }, { n: 'ホーム逆', x: 8, z: zc, yaw: -Math.PI / 2 - 0.5, pitch: 0 }]; });
+      const Q = L.platforms.find((q) => !q.concourse && q.tracks.length && q.island) || L.platforms.find((q) => !q.concourse && q.tracks.length) || P, qc = (Q.z0 + Q.z1) / 2; // 小物は売店のあるホームで
+      return [{ n: '駅前', x: L.entry.x, z: L.entry.z, yaw: w.yaw, pitch: 0.05 }, { n: 'ホーム', x: -12, z: zc, yaw: Math.PI / 2 + 0.35, pitch: -0.05 }, { n: 'ホーム逆', x: 30, z: zc, yaw: -Math.PI / 2 + 0.45, pitch: -0.03 }, { n: 'ホームの小物', x: -7.5, z: (Q.island ? qc : qc - 1.3) + (Q.island ? 1.6 : 2.6), yaw: Math.PI - 0.95, pitch: -0.1 }]; });
     for (const v of views) {
       await p.evaluate((q) => { const w = window.JNR_STATION_WALK; w.auto = false; Object.assign(w.pos, { x: q.x, z: q.z, h: 0 }); w.yaw = q.yaw; w.pitch = q.pitch; w.yawTarget = null; }, v);
       await p.clock.runFor(300); await p.waitForTimeout(400);

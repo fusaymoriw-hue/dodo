@@ -647,8 +647,9 @@
   const box = (parent, w, h, d, x, y, z, m) => { const ms = new T.Mesh(boxGeo(w, h, d), m); ms.position.set(x, y + h / 2, z); parent.add(ms); return ms; };
   const sign = (parent, tex, w, h, x, y, z, rotY, both) => {
     const side = both ? T.FrontSide : T.DoubleSide;
-    const m = !Q() || tex.userData.lit ? new T.MeshBasicMaterial({ map: tex, side, toneMapped: !tex.userData.lit || !Q() })
-      : new T.MeshStandardMaterial({ map: tex, side, roughness: 0.6, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.18 });
+    const mc = tex.userData.mc || (tex.userData.mc = {}); // 同じ絵の看板は材質を1つにして、まとめて描けるように
+    const m = mc[side] || (mc[side] = !Q() || tex.userData.lit ? new T.MeshBasicMaterial({ map: tex, side, toneMapped: !tex.userData.lit || !Q() })
+      : new T.MeshStandardMaterial({ map: tex, side, roughness: 0.6, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.18 }));
     const geo = new T.PlaneGeometry(w, h);
     const ms = new T.Mesh(geo, m);
     ms.position.set(x, y, z); ms.rotation.y = rotY || 0; parent.add(ms);
@@ -935,7 +936,29 @@
         const binTop = new T.Mesh(cyl(0.25, 0.25, 0.06, 14), mat('#78716c')); binTop.position.set(40, 0.82, bin.position.z); scene.add(binTop);
         const ash = new T.Mesh(cyl(0.04, 0.04, 0.8, 8), mat('#78716c')); ash.position.set(-24, 0.4, zc + (p.island ? 0.6 : -1.5)); scene.add(ash);
         const ashT = new T.Mesh(cyl(0.16, 0.12, 0.12, 14), mat('#c0c4c8')); ashT.position.set(-24, 0.86, ash.position.z); scene.add(ashT);
-        if (type !== 'small') {
+        if (type !== 'small') { // v15.74s 自動販売機・キヨスク・消火器・水飲み（階段 x=4〜19.5 をよける）
+          const pm0 = rx - roofLen / 2 + 6, mid = (t) => { let m = pm0; while (m + 6 <= t + 3) m += 6; return Math.abs(m - t) <= Math.abs(m + 6 - t) || m + 6 + 1.4 > 4 ? m : m + 6; }; // 柱と柱のまん中（柱をよける）
+          const kx = mid(-3) + 1.4 > 4 ? mid(-3) - 6 : mid(-3); let vx = mid(1.2); if (Math.abs(vx - kx) < 2 || vx + 0.5 > 4) vx = kx - 6;
+          const vz = p.island ? zc : zc - 1.3;
+          box(scene, 1.0, 1.8, 0.7, vx, 0, vz, mat('#b91c1c')); box(scene, 1.04, 0.08, 0.74, vx, 1.8, vz, mat('#78716c'));
+          if (!ctx.vmTex) { ctx.vmTex = canvasTex(256, 460, (g, w, h) => { g.fillStyle = '#7f1d1d'; g.fillRect(0, 0, w, h); g.fillStyle = '#e5e7eb'; g.fillRect(14, 14, w - 28, 200);
+            const cans = ['#dc2626', '#f59e0b', '#16a34a', '#1d4ed8', '#7c2d12', '#e5e7eb', '#0f766e', '#ca8a04'];
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { g.fillStyle = cans[(r * 6 + c * 5) % cans.length]; g.fillRect(24 + c * 36, 26 + r * 64, 24, 44); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(27 + c * 36, 30 + r * 64, 4, 36); g.fillStyle = '#ef4444'; g.fillRect(28 + c * 36, 72 + r * 64, 16, 6); }
+            g.fillStyle = '#1d4ed8'; g.fillRect(14, 222, w - 28, 40); g.fillStyle = '#fff'; g.font = `bold 26px ${FONT}`; g.textAlign = 'center'; g.fillText('つめた〜い', w / 2, 252);
+            g.fillStyle = '#111'; g.fillRect(150, 290, 70, 26); g.fillRect(40, 380, w - 80, 46); g.fillStyle = '#d4d4d8'; g.fillRect(48, 388, w - 96, 30); }); ctx.vmTex.userData.lit = true; }
+          sign(scene, ctx.vmTex, 0.9, 1.62, vx, 0.95, vz + 0.36, 0);
+          if (type === 'large' || p.island) { // キヨスク（ホームの売店）
+            const kz = p.island ? zc : zc - 1.1, kM = mat('#e9e4d8');
+            box(scene, 2.6, 1.0, 1.3, kx, 0, kz, kM); box(scene, 2.8, 0.06, 1.5, kx, 1.0, kz, mat('#78716c')); box(scene, 2.6, 0.9, 0.9, kx, 1.06, kz - 0.2, kM); box(scene, 2.9, 0.12, 1.6, kx, 2.2, kz, mat('#b91c1c'));
+            if (!ctx.kioskTex) { ctx.kioskTex = signTex(['キヨスク', { text: '新聞・雑誌・たばこ・おみやげ', size: 20 }], { bg: '#b91c1c', fg: '#fff', w: 512, h: 112 }); }
+            if (!ctx.newsTex) { ctx.newsTex = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#f5f0e1'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { g.fillStyle = ['#fefce8', '#fff', '#fde68a', '#fecaca'][i % 4]; g.fillRect(8 + i * 56, 8, 50, 144); g.fillStyle = i % 3 ? '#111' : '#b91c1c'; g.font = `bold 24px ${FONT}`; g.fillText(['報', '知', '日', '刊', '週', '朝', '毎', '読', '夕'][i], 20 + i * 56, 40); g.fillStyle = '#6b7280'; for (let k = 0; k < 6; k++) g.fillRect(14 + i * 56, 56 + k * 14, 38, 4); } }); }
+            sign(scene, ctx.kioskTex, 2.6, 0.55, kx, 1.95, kz + 0.66, 0); sign(scene, ctx.newsTex, 2.4, 0.75, kx, 1.5, kz + 0.26, 0);
+          }
+          let fx = rx - roofLen / 2 + 3; while (fx + 6 <= -8) fx += 6; fx += 0.28; const fz = zc; // 柱の足元の消火器
+          const ext = new T.Mesh(cyl(0.075, 0.075, 0.44, 10), mat('#dc2626')); ext.position.set(fx, 0.22, fz); scene.add(ext);
+          box(scene, 0.03, 0.08, 0.03, fx, 0.44, fz, mat('#1c1917'));
+          const wx = -34, wz = p.island ? zc - 0.3 : zc - 1.6; // 水飲み
+          box(scene, 0.35, 0.8, 0.35, wx, 0, wz, mat('#d6d3d1')); box(scene, 0.6, 0.12, 0.45, wx, 0.8, wz, mat('#c0c4c8'));
           sign(scene, signTex([{ text: '時 刻 表', size: 34 }, { text: '上り・下り　平日', size: 22 }, ...Array.from({ length: 5 }, (_, r) => ({ text: '５ ２０ ４０ ５５　６ ０８ ２５ ４４', size: 18, color: '#334155' }))], { bg: '#f8fafc', fg: '#111827', border: '#1e3a8a', w: 384, h: 420 }), 0.9, 1.0, 22, 1.6, zc + (p.island ? 0.0 : -1.75), 0, true);
           box(scene, 0.08, 1.1, 0.08, 22, 0, zc + (p.island ? 0 : -1.75), mat('#78716c'));
         }
