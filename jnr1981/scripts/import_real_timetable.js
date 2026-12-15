@@ -324,9 +324,10 @@ for (const g of gameTrains.filter((g) => g.type === 'shinkansen')) {
 const series = new Map();
 for (const t of out) if (t.complete && (t.type === 'ltd' || t.type === 'exp') && t.bare) { const b = t.bare.replace(/\d+号$/, ''); series.set(`${b}|${t.dir}`, (series.get(`${b}|${t.dir}`) || new Set(t.lineIds))); t.lineIds.forEach((id) => series.get(`${b}|${t.dir}`).add(id)); }
 for (const g of gameTrains) {
-  if ((g.type !== 'ltd' && g.type !== 'exp') || g.type !== (out.find((t) => t.bare && t.bare.replace(/\d+号$/, '') === (/「([^」]+?)(\d+号)?」/.exec(g.name || '') || [])[1]) || {}).type || !g.name || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
-  const m = /「([^」]+?)(\d+号)?」/.exec(g.name);
-  if (!m) continue;
+  // 愛称の中の（室蘭）などの注記は外してくらべる（「ライラック（室蘭）3号」→ ライラック）
+  const m0 = /「([^」]+?)(\d+号)?」/.exec(g.name || '');
+  const m = m0 && [m0[0], m0[1].replace(/（[^）]*）/g, ''), m0[2]];
+  if ((g.type !== 'ltd' && g.type !== 'exp') || !m || g.type !== (out.find((t) => t.bare && t.bare.replace(/\d+号$/, '') === m[1]) || {}).type || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
   const ls = series.get(`${m[1]}|${g.dir}`);
   // 急行は、同じ愛称の本物（全区間）が始発か終着をゲーム側と同じくしている時だけ（米原〜大阪だけ写した夜行急行などで消さない）
   const endsOk = g.type !== 'exp' || out.some((t) => t.complete && t.type === 'exp' && t.dir === g.dir && t.bare && t.bare.replace(/\d+号$/, '') === m[1] && (t.origin === g.origin || t.dest === g.dest));
