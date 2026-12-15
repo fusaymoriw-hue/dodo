@@ -38,6 +38,7 @@ const threeJs = fs.readFileSync(path.join(ROOT, 'js', 'vendor_three_r170_min.js'
 const walkJs = fs.readFileSync(path.join(ROOT, 'js', 'station_walk3d.js'), 'utf8');
 const curvesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_curves.js'), 'utf8');
 const myStJs = fs.readFileSync(path.join(ROOT, 'js', 'my_station_now.js'), 'utf8');
+const main3dJs = fs.readFileSync(path.join(ROOT, 'js', 'main3d.js'), 'utf8');
 
 // PLiCy個別ファイルサイズ上限チェック (< 500 KB)
 const checkFiles = [
@@ -144,6 +145,10 @@ single = single.replace(
 single = single.replace(
   '<script src="./js/my_station_now.js"></script>',
   () => `<script>\n${myStJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/main3d.js"></script>',
+  () => `<script>\n${main3dJs}\n</script>`
 );
 
 const outFile = path.join(DIST, '1981年国鉄在来線_24時間完全ダイヤ再現マップ_v14.html');
