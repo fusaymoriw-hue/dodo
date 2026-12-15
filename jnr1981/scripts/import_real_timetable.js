@@ -328,10 +328,22 @@ for (const g of gameTrains) {
   const m0 = /「([^」]+?)(\d+号)?」/.exec(g.name || '');
   const m = m0 && [m0[0], m0[1].replace(/（[^）]*）/g, ''), m0[2]];
   if ((g.type !== 'ltd' && g.type !== 'exp') || !m || g.type !== (out.find((t) => t.bare && t.bare.replace(/\d+号$/, '') === m[1]) || {}).type || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
-  const ls = series.get(`${m[1]}|${g.dir}`);
+  // 時刻表とゲームで上り・下りの向きが逆の線区（釧網本線など）は、始発・終着が同じ本物があれば向きをまたいでくらべる
+  const odir = g.dir === 'down' ? 'up' : 'down';
+  const ls = series.get(`${m[1]}|${g.dir}`) || (out.some((t) => t.complete && t.dir === odir && t.bare && t.bare.replace(/\d+号$/, '') === m[1] && t.origin === g.origin && t.dest === g.dest) ? series.get(`${m[1]}|${odir}`) : null);
   // 急行は、同じ愛称の本物（全区間）が始発か終着をゲーム側と同じくしている時だけ（米原〜大阪だけ写した夜行急行などで消さない）
-  const endsOk = g.type !== 'exp' || out.some((t) => t.complete && t.type === 'exp' && t.dir === g.dir && t.bare && t.bare.replace(/\d+号$/, '') === m[1] && (t.origin === g.origin || t.dest === g.dest));
+  const endsOk = g.type !== 'exp' || out.some((t) => t.complete && t.type === 'exp' && t.dir === g.dir && t.bare && t.bare.replace(/\d+号$/, '') === m[1] && (t.origin === g.origin || t.dest === g.dest)) || out.some((t) => t.complete && t.type === 'exp' && t.bare && t.bare.replace(/\d+号$/, '') === m[1] && t.origin === g.origin && t.dest === g.dest);
   if (ls && endsOk && (g.lineIds || []).some((id) => ls.has(id))) dropIds.push(g.id);
+}
+// 同じ列車を名前を変えて作っていた作り物（本物の別名の列車と二重に走る）：本物が取りこまれていれば外す
+//   夜行急行「まりも」＝1980年の狩勝7・8号、夜行急行「大雪6号」（網走→札幌）＝大雪8号
+const ALIAS_DROP = [
+  { fake: /^夜行急行「まりも」/, real: /^狩勝[78]号$/ },
+  { fake: /^夜行急行「大雪6号」/, real: /^大雪8号$/ },
+];
+for (const a of ALIAS_DROP) {
+  if (!out.some((t) => t.complete && t.bare && a.real.test(t.bare))) continue;
+  for (const g of gameTrains) if (a.fake.test(g.name || '') && !out.some((t) => t.replaces === g.id) && !dropIds.includes(g.id)) dropIds.push(g.id);
 }
 // 新幹線：1980年10月号の新幹線ページ（p.45〜49）は定期列車を全部書き写したので、ゲーム側の新幹線は全部本物に置き換える
 if (out.some((t) => t.type === 'shinkansen' && t.complete)) {
