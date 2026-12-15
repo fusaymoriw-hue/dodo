@@ -1,4 +1,4 @@
-// 1981年 国鉄駅 一人称3Dウォーク（v14.4）
+// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し）
 // いまの時刻の「1981年10月の駅」に入り、24hダイヤの本物の列車を見て、きっぷを買い、改札を抜け、
 // 跨線橋を渡ってホームで待ち、その列車に乗ってそのまま24hダイヤの旅へ出る。
 // 構内配置は駅の規模（大・中・小）からつくった再現。ただし PROFILES の主要14駅は1981年ごろの番線・ホームの並びを資料にもとづいて再現（推定をふくむ）。
@@ -511,13 +511,131 @@
   };
 
   // ---------- 3D 部品 ----------
+  // v15.74 質感：メイド喫茶・純喫茶の店づくり（絵を手で描く素材・光と影・映り込み・まとめ描き）にならう。
+  //  ・素材は色ごとに「描いた絵（木目・コンクリ・砂利・れんが…）＋つや」を決め、箱の面には1m=1の座標を貼る（絵の大きさが箱の大きさに引っぱられない）
+  //  ・ACES の色調・やわらかい影・空から作った映り込み（PMREM）・時刻で動く太陽
+  //  ・止まっている物は同じ材質ごとに1つにまとめて描く回数をへらす（staticMerge）
+  //  ・重い端末むけ「かるく」（画面の細かさ1倍・影と映り込みなし）。window.__SWQ=0 で前の見た目（光らない単色）
+  const Q = () => window.__SWQ !== 0;
+  let srnd = 11; const rnd = () => { srnd = (srnd * 16807) % 2147483647; return (srnd & 0xffffff) / 0xffffff; };
+  const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const shade = (hex, k) => { const c = new T.Color(hex); c.multiplyScalar(k); return `#${c.getHexString()}`; };
+  const specks = (g, w, h, n, cols, a0, a1, s0, s1) => { for (let i = 0; i < n; i++) { g.globalAlpha = a0 + rnd() * (a1 - a0); g.fillStyle = cols[(rnd() * cols.length) | 0]; const s = s0 + rnd() * (s1 - s0); g.fillRect(rnd() * w, rnd() * h, s, s * (0.6 + rnd() * 0.8)); } g.globalAlpha = 1; };
+  const blotch = (g, w, h, n, cols, a0, a1, r0, r1) => { for (let i = 0; i < n; i++) { g.globalAlpha = a0 + rnd() * (a1 - a0); g.fillStyle = cols[(rnd() * cols.length) | 0]; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, r0 + rnd() * (r1 - r0), r0 + rnd() * (r1 - r0) * 0.7, rnd() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; };
+  // 絵：どれも「元の色」を土台に描く（色合いは前の版と変えない）
+  const PAINT = {
+    concrete(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 10, ['#000', '#fff', shade(b, 0.7)], 0.03, 0.12, 1, 3); blotch(g, w, h, 26, [shade(b, 0.75), shade(b, 1.12)], 0.04, 0.1, 20, 90);
+      g.strokeStyle = shade(b, 0.55); g.globalAlpha = 0.6; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); g.globalAlpha = 1; },
+    slab(g, w, h, b) { PAINT.concrete(g, w, h, b); g.strokeStyle = shade(b, 0.5); g.lineWidth = 3; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke(); g.globalAlpha = 1; blotch(g, w, h, 6, ['#3a3226'], 0.05, 0.1, 6, 26); },
+    ballast(g, w, h, b) { g.fillStyle = shade(b, 0.8); g.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 40; i++) { const x = rnd() * w, y = rnd() * h, r = 2 + rnd() * 4; const k = 0.6 + rnd() * 0.8; g.fillStyle = shade(rnd() < 0.3 ? '#8a6a4a' : '#8a8580', k); g.beginPath(); g.moveTo(x - r, y); g.lineTo(x - r * 0.3, y - r * 0.8); g.lineTo(x + r, y - r * 0.2); g.lineTo(x + r * 0.5, y + r * 0.8); g.closePath(); g.fill(); }
+      blotch(g, w, h, 10, ['#3a2a1a'], 0.12, 0.25, 10, 50); },
+    wood(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); const dk = shade(b, 0.45); for (let i = 0; i < 700; i++) { const y = rnd() * h, l = 40 + rnd() * 260, x = rnd() * w; g.strokeStyle = rnd() < 0.55 ? dk : shade(b, 1.4); g.globalAlpha = 0.04 + rnd() * 0.08; g.lineWidth = 0.6 + rnd() * 1.6; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l * 0.3, y + (rnd() - 0.5) * 6, x + l * 0.6, y + (rnd() - 0.5) * 6, x + l, y + (rnd() - 0.5) * 4); g.stroke(); }
+      for (let i = 0; i < 4; i++) { const x = rnd() * w, y = rnd() * h; g.strokeStyle = dk; g.globalAlpha = 0.12; for (let r = 3; r < 22; r += 4) { g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r * 2.2, r * 0.5, 0, 0, 7); g.stroke(); } } g.globalAlpha = 1; },
+    siding(g, w, h, b) { PAINT.wood(g, w, h, shade(b, 0.78)); specks(g, w, h, w * h / 12, ['#000', '#d8c8b0'], 0.03, 0.1, 1, 2); const n = 8, s = h / n; for (let i = 0; i < n; i++) { const y = i * s; const gr = g.createLinearGradient(0, y, 0, y + s); gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(0.18, 'rgba(0,0,0,.06)'); gr.addColorStop(0.85, 'rgba(255,240,210,.08)'); gr.addColorStop(1, 'rgba(255,240,210,.14)'); g.fillStyle = gr; g.fillRect(0, y, w, s); }
+      blotch(g, w, h, 12, ['#1a0e06'], 0.05, 0.12, 20, 70); },
+    brick(g, w, h, b) { g.fillStyle = '#cbbfae'; g.fillRect(0, 0, w, h); const rows = 16, bh = h / rows, bw = w / 4; for (let r = 0; r < rows; r++) for (let c = -1; c < 5; c++) { const x = c * bw + (r % 2 ? bw / 2 : 0); g.fillStyle = shade(b, 0.75 + rnd() * 0.45); g.fillRect(x + 1.5, r * bh + 1.5, bw - 3, bh - 3); }
+      specks(g, w, h, w * h / 14, ['#000', '#fff'], 0.03, 0.08, 1, 2); blotch(g, w, h, 14, ['#2a1408', '#fff4e0'], 0.04, 0.08, 20, 60); },
+    stucco(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 6, ['#000', '#fff'], 0.02, 0.07, 1, 3); blotch(g, w, h, 30, [shade(b, 0.8), shade(b, 1.08)], 0.04, 0.09, 16, 80);
+      for (let i = 0; i < 6; i++) { const x = rnd() * w; const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(40,30,20,.0)'); gr.addColorStop(1, 'rgba(40,30,20,.10)'); g.fillStyle = gr; g.fillRect(x, 0, 6 + rnd() * 18, h); } },
+    asphalt(g, w, h, b) { g.fillStyle = shade(b, 0.78); g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 3, ['#000', '#fff', '#8a8a8a'], 0.05, 0.18, 1, 2.2); blotch(g, w, h, 20, ['#1e1e1e', '#d0d0d0'], 0.04, 0.09, 20, 110);
+      g.strokeStyle = '#222'; g.globalAlpha = 0.25; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); } g.globalAlpha = 1; },
+    grass(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); blotch(g, w, h, 40, ['#7a6a48', shade(b, 0.7), shade(b, 1.2)], 0.12, 0.3, 14, 70); for (let i = 0; i < w * h / 5; i++) { g.globalAlpha = 0.1 + rnd() * 0.25; g.strokeStyle = shade(b, 0.55 + rnd() * 0.9); const x = rnd() * w, y = rnd() * h; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y - 2 - rnd() * 5); g.stroke(); } g.globalAlpha = 1; },
+    corrugated(g, w, h, b) { for (let x = 0; x < w; x++) { const k = 0.78 + 0.28 * Math.sin((x / w) * Math.PI * 2 * 16); g.fillStyle = shade(b, k); g.fillRect(x, 0, 1, h); } blotch(g, w, h, 14, ['#6b3a1a', '#000'], 0.06, 0.16, 8, 40); },
+    kawara(g, w, h, b) { g.fillStyle = shade(b, 0.7); g.fillRect(0, 0, w, h); const n = 8, s = w / n; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const gr = g.createLinearGradient(c * s, 0, c * s + s, 0); gr.addColorStop(0, shade(b, 0.7)); gr.addColorStop(0.5, shade(b, 1.25 + rnd() * 0.1)); gr.addColorStop(1, shade(b, 0.6)); g.fillStyle = gr; g.fillRect(c * s + 1, r * s + 2, s - 2, s - 3); } },
+    tile(g, w, h, b) { g.fillStyle = shade(b, 0.7); g.fillRect(0, 0, w, h); const n = 8, s = w / n; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { g.fillStyle = shade(b, 0.95 + rnd() * 0.1); g.fillRect(c * s + 1.5, r * s + 1.5, s - 3, s - 3); } blotch(g, w, h, 8, ['#5a4a3a'], 0.04, 0.08, 20, 60); },
+    terrazzo(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 8, ['#3a3a3a', '#f4f0e8', '#8a6a5a', '#5a6a6a'], 0.25, 0.6, 1.5, 4); g.strokeStyle = '#6a6458'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); },
+    steps(g, w, h, b) { PAINT.concrete(g, w, h, b); g.fillStyle = '#4a4036'; for (let y = 0; y < h; y += h / 8) g.fillRect(0, y, w, 3); },
+    painted(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); blotch(g, w, h, 18, [shade(b, 0.8), '#6b3a1a'], 0.05, 0.12, 6, 30); specks(g, w, h, w * h / 20, ['#000', '#fff'], 0.02, 0.06, 1, 2); },
+  };
+  // 色 → 素材（[絵, 1枚の大きさm, つや(roughness), 金属]）。ここにない色はふつうの塗り
+  const SURF = {
+    '#b8b2a7': ['slab', 3, 0.92], '#6b6255': ['ballast', 1.6, 1], '#5b4636': ['wood', 2, 0.9], '#57534e': [null, 0, 0.55, 0.6],
+    '#6f7f50': ['grass', 5, 1], '#9ca3af': ['asphalt', 4, 0.95], '#a8a29e': ['steps', 1.2, 0.9], '#8b5a2b': ['siding', 1.8, 0.85],
+    '#9a3b2a': ['brick', 1.6, 0.88], '#d6cfc0': ['stucco', 3, 0.85], '#cfc8bb': ['stucco', 3, 0.85], '#e7e5e4': ['stucco', 3, 0.85],
+    '#4b5563': ['corrugated', 2.5, 0.55, 0.4], '#374151': ['kawara', 2, 0.6, 0.1], '#d6d3d1': ['concrete', 2.5, 0.9], '#cbd5e1': ['tile', 1.6, 0.3],
+    '#7c5a3a': ['wood', 1.5, 0.55], '#78716c': ['painted', 2, 0.5, 0.35], '#f1ece2': ['stucco', 2, 0.85], '#3f4a4f': ['corrugated', 2, 0.5, 0.45],
+    '#a16207': ['siding', 2.4, 0.85], '#f5f5f4': [null, 0, 0.75], '#4d6b4a': [null, 0, 1],
+    tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1],
+  };
+  const texCache = {};
+  const surfTex = (kind, base) => { const k = `${kind}|${base}`; if (texCache[k]) return texCache[k]; srnd = 7 + k.length * 131; const c = cv(256, 256); PAINT[kind](c.getContext('2d'), 256, 256, base);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; texCache[k] = t; return t; };
   const matCache = {};
-  const mat = (color) => { if (!matCache[color]) matCache[color] = new T.MeshLambertMaterial({ color }); return matCache[color]; };
+  // mat(色, 素材名) … 素材名を省くと SURF の色の表から決まる
+  const mat = (color, kind) => {
+    const key = `${color}|${kind || ''}|${Q() ? 1 : 0}`; if (matCache[key]) return matCache[key];
+    if (!Q()) return (matCache[key] = new T.MeshLambertMaterial({ color }));
+    const s = SURF[kind || color] || (PAINT[kind] ? [kind, 2, 0.55, 0.3] : [null, 0, 0.8, 0]);
+    const o = { color: s[0] ? '#ffffff' : color, roughness: s[2], metalness: s[3] || 0 };
+    if (s[0]) { const t = surfTex(s[0], color).clone(); t.repeat.set(1 / s[1], 1 / s[1]); t.needsUpdate = true; o.map = t; }
+    const m = new T.MeshStandardMaterial(o); if (color === '#4d6b4a' || kind === 'hill') m.flatShading = true;
+    return (matCache[key] = m);
+  };
+  // 箱の面に 1m=1 の uv を貼る（どの大きさの箱でも絵の目の細かさが同じ）
+  const meterUV = (geo) => { const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), ax = Math.abs(N.getX(i)), ay = Math.abs(N.getY(i));
+      if (ax > 0.5) U.setXY(i, z * Math.sign(N.getX(i)), y); else if (ay > 0.5) U.setXY(i, x, z); else U.setXY(i, x * Math.sign(N.getZ(i)), y); }
+    U.needsUpdate = true; return geo; };
   const geoCache = {};
-  const boxGeo = (w, h, d) => { const k = `${w}|${h}|${d}`; if (!geoCache[k]) geoCache[k] = new T.BoxGeometry(w, h, d); return geoCache[k]; };
+  const boxGeo = (w, h, d) => { const k = `${w}|${h}|${d}`; if (!geoCache[k]) geoCache[k] = meterUV(new T.BoxGeometry(w, h, d)); return geoCache[k]; };
+  const rawBoxGeo = (w, h, d) => { const k = `raw|${w}|${h}|${d}`; if (!geoCache[k]) geoCache[k] = new T.BoxGeometry(w, h, d); return geoCache[k]; };
+  // 店の動かない物を、同じ材質ごとに1つの形にまとめる（メイド喫茶 _engine.js staticMerge の考え方。ここでは材質の物そのものを鍵にする）
+  const staticMerge = (root) => {
+    if (window.__SM === 0) return 0;
+    root.updateMatrixWorld(true);
+    const B = new Map();
+    root.children.slice().forEach((o) => {
+      if (!o.isMesh || !o.geometry || Array.isArray(o.material) || o.userData.keep) return;
+      const m = o.material; if (m.transparent || !m.colorWrite) return;
+      const A = o.geometry.attributes; if (!A.position || !A.normal || !A.uv) return;
+      const key = `${m.uuid}|${o.castShadow}|${o.receiveShadow}`; if (!B.has(key)) B.set(key, []); B.get(key).push(o);
+    });
+    let n = 0; const nm = new T.Matrix3(), v = new T.Vector3();
+    for (const L of B.values()) {
+      if (L.length < 2) continue;
+      let nv = 0, ni = 0; for (const o of L) { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+      const Pp = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), Uu = new Float32Array(nv * 2), I = new Uint32Array(ni); let vo = 0, io = 0;
+      for (const o of L) {
+        const g = o.geometry, A = g.attributes, c = A.position.count, M = o.matrixWorld; nm.getNormalMatrix(M); const flip = M.determinant() < 0;
+        for (let i = 0; i < c; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(M); Pp[(vo + i) * 3] = v.x; Pp[(vo + i) * 3 + 1] = v.y; Pp[(vo + i) * 3 + 2] = v.z;
+          v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); Nn[(vo + i) * 3] = v.x; Nn[(vo + i) * 3 + 1] = v.y; Nn[(vo + i) * 3 + 2] = v.z; Uu[(vo + i) * 2] = A.uv.getX(i); Uu[(vo + i) * 2 + 1] = A.uv.getY(i); }
+        const ix = g.index ? g.index.array : null, k = ix ? ix.length : c;
+        for (let j = 0; j < k; j += 3) { const a = ix ? ix[j] : j, b = ix ? ix[j + 1] : j + 1, d = ix ? ix[j + 2] : j + 2; I[io++] = vo + a; I[io++] = vo + (flip ? d : b); I[io++] = vo + (flip ? b : d); }
+        vo += c;
+      }
+      const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.BufferAttribute(Pp, 3)); ng.setAttribute('normal', new T.BufferAttribute(Nn, 3)); ng.setAttribute('uv', new T.BufferAttribute(Uu, 2)); ng.setIndex(new T.BufferAttribute(I, 1));
+      ng.computeBoundingSphere(); ng.computeBoundingBox();
+      const mm = new T.Mesh(ng, L[0].material); mm.castShadow = L[0].castShadow; mm.receiveShadow = L[0].receiveShadow; mm.name = 'merged'; root.add(mm);
+      for (const o of L) root.remove(o); // 形は geoCache で使い回すので捨てない
+      n += L.length;
+    }
+    return n;
+  };
+  // 重い端末むけ「かるく」
+  let LIGHTV = null;
+  const LIGHT = () => { if (LIGHTV == null) { try { LIGHTV = localStorage.getItem('jnr1981_sw_light') === '1'; } catch (_e) { LIGHTV = false; } } return LIGHTV; };
+  // 空：上の色・地平の色・光の色（時刻ごと）
+  const SKY = {
+    昼: { top: '#3f7fd0', hor: '#cfe2f0', sun: '#fff4e0', exp: 1.0 },
+    明け方: { top: '#33426e', hor: '#f0b088', sun: '#ffc08a', exp: 1.1 },
+    夕方: { top: '#3c4a80', hor: '#f2a062', sun: '#ffb070', exp: 1.05 },
+    日暮れ: { top: '#1a1d44', hor: '#a85a78', sun: '#ff9a70', exp: 1.15 },
+    夜: { top: '#03071a', hor: '#1c2846', sun: '#9fb4ff', exp: 1.35 },
+  };
+  const skyTex = (label) => { const S = SKY[label] || SKY.昼; const c = cv(32, 512), g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, S.top); gr.addColorStop(0.62, S.hor); gr.addColorStop(0.72, S.hor); gr.addColorStop(1, shade(S.hor, 0.7)); g.fillStyle = gr; g.fillRect(0, 0, 32, 512);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; return t; };
+  const starTex = () => { const c = cv(2048, 256), g = c.getContext('2d'); srnd = 99; for (let i = 0; i < 520; i++) { g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = rnd() < 0.2 ? '#ffe8c0' : '#ffffff'; const r = rnd() < 0.1 ? 1.6 : 1; g.beginPath(); g.arc(rnd() * 2048, rnd() * 230, r, 0, 7); g.fill(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.set(2, 1); return t; };
+  // 明かりのたまり（床にうつる蛍光灯・街灯の光）。四角を1つの形にまとめて1回で描く
+  const poolTex = (() => { let t = null; return () => { if (t) return t; const c = cv(128, 128), g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 2, 64, 64, 62); r.addColorStop(0, 'rgba(255,240,200,1)'); r.addColorStop(0.45, 'rgba(255,230,180,.45)'); r.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }; })();
+  const quadsGeo = (qs) => { const P = new Float32Array(qs.length * 12), U = new Float32Array(qs.length * 8), I = new Uint32Array(qs.length * 6);
+    qs.forEach((q, i) => { const { x, y, z, w, d } = q; P.set([x - w / 2, y, z - d / 2, x + w / 2, y, z - d / 2, x + w / 2, y, z + d / 2, x - w / 2, y, z + d / 2], i * 12); U.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); I.set([i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2], i * 6); });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; };
   const box = (parent, w, h, d, x, y, z, m) => { const ms = new T.Mesh(boxGeo(w, h, d), m); ms.position.set(x, y + h / 2, z); parent.add(ms); return ms; };
   const sign = (parent, tex, w, h, x, y, z, rotY, both) => {
-    const m = new T.MeshBasicMaterial({ map: tex, side: both ? T.FrontSide : T.DoubleSide });
+    const side = both ? T.FrontSide : T.DoubleSide;
+    const m = !Q() || tex.userData.lit ? new T.MeshBasicMaterial({ map: tex, side, toneMapped: !tex.userData.lit || !Q() })
+      : new T.MeshStandardMaterial({ map: tex, side, roughness: 0.6, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.18 });
     const geo = new T.PlaneGeometry(w, h);
     const ms = new T.Mesh(geo, m);
     ms.position.set(x, y, z); ms.rotation.y = rotY || 0; parent.add(ms);
@@ -553,12 +671,25 @@
     scene.background = new T.Color('#9cc7e8');
     scene.fog = new T.Fog('#9cc7e8', 50, 190);
     const hemi = new T.HemisphereLight('#ffffff', '#6b7280', 1.6); scene.add(hemi);
-    const sun = new T.DirectionalLight('#fff6e0', 1.6); sun.position.set(30, 60, -20); scene.add(sun);
+    const sun = new T.DirectionalLight('#fff6e0', 1.6); sun.position.set(30, 60, -20); scene.add(sun); scene.add(sun.target);
     const lamp = new T.PointLight('#fff5dd', 0, 26, 1.2); scene.add(lamp);
     ctx.lights = { hemi, sun, lamp };
-    ctx.nightMats = [];
+    if (Q()) {
+      sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -38; sc.right = 38; sc.top = 38; sc.bottom = -38; sc.near = 1; sc.far = 220; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+      // 空のつつ（地平線ほど明るい・夜は星）。カメラについて動く
+      const dome = new T.Mesh(new T.CylinderGeometry(240, 240, 260, 32, 1, true), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false, depthWrite: false }));
+      dome.position.y = 40; dome.renderOrder = -2; dome.userData.keep = true; scene.add(dome);
+      const stars = new T.Mesh(new T.CylinderGeometry(235, 235, 120, 32, 1, true), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false, depthWrite: false, transparent: true, map: starTex(), opacity: 0 }));
+      stars.position.y = 110; stars.renderOrder = -1; stars.userData.keep = true; scene.add(stars);
+      ctx.sky = { dome, stars };
+      ctx.pools = [];
+    }
+    ctx.nightMats = []; ctx.glassMats = [];
+    // 窓ガラス：昼は空がうつる黒っぽいガラス、夜は中の明かり
+    const glass = (fallback) => { if (!Q()) { const m = new T.MeshBasicMaterial({ color: fallback }); ctx.nightMats.push(m); return m; } const m = new T.MeshStandardMaterial({ color: '#3a4856', roughness: 0.1, metalness: 0.45 }); ctx.glassMats.push(m); return m; };
     const tubeM = new T.MeshBasicMaterial({ color: '#e5e7eb' }); ctx.tubeMat = tubeM;
-    const tube = (x, y, z, len) => box(scene, len || 1.2, 0.06, 0.1, x, y, z, tubeM);
+    const floorAt = (x, y, z) => { if (!ctx.pools) return; let fy = 0.012; if (y > DECK_H + 1) fy = DECK_H + 0.012; else if (L.deckH && y > L.deckH + 1) fy = L.deckH + 0.012; ctx.pools.push({ x, y: fy, z, w: 4.2, d: 4.2 }); };
+    const tube = (x, y, z, len) => { floorAt(x, y, z); return box(scene, len || 1.2, 0.06, 0.1, x, y, z, tubeM); };
     const poleM = mat('#78716c');
 
     const ground = new T.Mesh(new T.PlaneGeometry(500, 500), mat('#6f7f50')); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.0; scene.add(ground);
@@ -569,7 +700,7 @@
 
     // 駅前：街灯・赤電話・タクシー・バス停・ポスター
     const lampM = new T.MeshBasicMaterial({ color: '#9ca3af' }); ctx.nightMats.push(lampM);
-    for (const x of [-12, 12]) { box(scene, 0.15, 4.5, 0.15, x, 0, plaza.z0 + 4, poleM); box(scene, 0.6, 0.15, 0.3, x, 4.5, plaza.z0 + 4, lampM); }
+    for (const x of [-12, 12]) { box(scene, 0.15, 4.5, 0.15, x, 0, plaza.z0 + 4, poleM); box(scene, 0.6, 0.15, 0.3, x, 4.5, plaza.z0 + 4, lampM); if (ctx.pools) ctx.pools.push({ x, y: 0.012, z: plaza.z0 + 4, w: 9, d: 9 }); }
     box(scene, 0.6, 1.4, 0.5, plaza.x1 - 3, 0, plaza.z0 + 6, mat('#dc2626'));
     sign(scene, signTex(['公衆電話'], { bg: '#dc2626', fg: '#fff', w: 256, h: 64 }), 0.7, 0.18, plaza.x1 - 3, 1.65, plaza.z0 + 5.74, Math.PI);
     if (type !== 'small') {
@@ -584,9 +715,11 @@
 
     // レール・枕木・架線
     const railM = mat('#57534e'), sleeperM = mat('#5b4636');
+    const railTopM = Q() ? (matCache.railTop || (matCache.railTop = new T.MeshStandardMaterial({ color: '#d4d4d8', roughness: 0.22, metalness: 1 }))) : railM;
     L.tracks.forEach((t) => {
       box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc - 0.53, railM);
       box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc + 0.53, railM);
+      if (Q()) { box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc - 0.53, railTopM); box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc + 0.53, railTopM); }
       for (let x = -120; x <= 120; x += 1.8) box(scene, 0.22, 0.08, 2.1, x, -1.0, t.zc, sleeperM);
       if (electrified) box(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
     });
@@ -636,14 +769,14 @@
       }
       for (const x of [-16, 34]) box(scene, 2.2, 0.45, 0.5, x, 0, zc + (p.island ? 0 : -1.2), mat('#2563eb'));
       box(scene, 0.5, 0.9, 0.5, 40, 0, zc + (p.island ? 0 : -1.4), mat('#16a34a'));
-      const boardTex = canvasTex(1024, 256, () => {});
+      const boardTex = canvasTex(1024, 256, () => {}); boardTex.userData.lit = true;
       sign(scene, boardTex, 4.2, 1.05, type === 'small' ? 0 : -12, 2.75, zc, 0, true);
       p.board = { tex: boardTex };
     });
 
     // 跨線橋
     if (L.bridge && L.bridge.under) {
-      const B = L.bridge, DH = L.deckH, wallM = mat('#cbd5e1'), stepM = mat('#a8a29e'), tileM = mat('#9ca3af');
+      const B = L.bridge, DH = L.deckH, wallM = mat('#cbd5e1'), stepM = mat('#a8a29e'), tileM = mat('#9ca3af', 'tile');
       const zc0 = B.z0 - 1.5, zc1 = B.z1 + 1.5;
       box(scene, BX1 - SX1 + 0.8, 0.3, zc1 - zc0, (SX1 + BX1) / 2, DH - 0.3, (zc0 + zc1) / 2, tileM);
       box(scene, 0.3, 3.2, zc1 - zc0, BX1 + 0.4, DH, (zc0 + zc1) / 2, wallM);
@@ -698,7 +831,7 @@
       box(scene, 0.3, H, Bd.d, -hw, 0, (zf + zb) / 2, wallM);
       box(scene, 0.3, H, Bd.d, hw, 0, (zf + zb) / 2, wallM);
       box(scene, Bd.w + 1.2, 0.4, Bd.d + 1.2, 0, H, (zf + zb) / 2, mat(Bd.wood ? '#374151' : '#9ca3af'));
-      const winM0 = new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.nightMats.push(winM0);
+      const winM0 = glass('#94a3b8');
       if (Bd.style === 'brick') { // 赤れんが＋白い帯、両端に台形のドーム屋根（戦災復旧後の姿）
         const wM = mat('#f1ece2'), dM = mat('#3f4a4f');
         [2.6, 5.2].forEach((y) => box(scene, Bd.w + 0.4, 0.35, 0.2, 0, y, zf - 0.2, wM));
@@ -708,7 +841,7 @@
         box(scene, Bd.w * 0.5, 4.5, Bd.d * 0.6, 0, H + 0.4, (zf + zb) / 2 - 2, wallM);
         for (let x = -Bd.w * 0.25 + 1.5; x <= Bd.w * 0.25 - 1.5; x += 2.5) for (const y of [H + 1.2, H + 3.0]) box(scene, 1.4, 1.0, 0.05, x, y, (zf + zb) / 2 - 2 - Bd.d * 0.3 - 0.03, winM0);
       }
-      const winM = new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.winMat = winM;
+      const winM = Q() ? glass('#94a3b8') : new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.winMat = winM;
       for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) box(scene, 1.6, 1.3, 0.05, x, 1.2, zf - 0.17, winM);
       if (!Bd.wood) for (let x = -hw + 2; x <= hw - 2; x += 3) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
       sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood }], { bg: Bd.wood ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), Math.min(Bd.w * 0.6, 9), 1.6, 0, H - 1.0, zf - 0.2, Math.PI);
@@ -734,9 +867,9 @@
       [...latchXs].map(Number).forEach((x) => box(scene, 0.55, 1.0, 1.4, x, 0, -1.3, latchM));
       L.gate.lanes.forEach((x) => person(scene, x + 0.75, -0.6, Math.PI, { body: '#1e3a5f', cap: '#1e3a5f' }));
       sign(scene, signTex(['改 札 口'], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 2.2, 0.55, (gx0 + gx1) / 2, 3.15, zb - 0.2, Math.PI);
-      ctx.clockTex = canvasTex(128, 128, () => {});
+      ctx.clockTex = canvasTex(128, 128, () => {}); ctx.clockTex.userData.lit = true;
       sign(scene, ctx.clockTex, 0.8, 0.8, gx1 + 1.2, 3.1, zb - 0.2, Math.PI);
-      ctx.hallBoardTex = canvasTex(1024, 384, () => {});
+      ctx.hallBoardTex = canvasTex(1024, 384, () => {}); ctx.hallBoardTex.userData.lit = true;
       sign(scene, ctx.hallBoardTex, type === 'large' ? 5.6 : 4.2, type === 'large' ? 2.1 : 1.58, gx0 - (type === 'large' ? 3.2 : 2.4), 2.75, zb - 0.2, Math.PI);
       box(scene, 3.2, 0.45, 0.6, hw - 3, 0, -Bd.d / 2 - 1, mat('#7c5a3a'));
       if (!Bd.wood) box(scene, 0.8, 0.8, 0.8, hw - 1.5, 0, -Bd.d / 2 + 2, mat('#78716c'));
@@ -765,14 +898,14 @@
     }
 
     // 遠景
-    const hillM = mat('#4d6b4a');
+    const hillM = Q() ? mat('#2a3d28', 'hill') : mat('#4d6b4a');
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * Math.PI * 2, r = 170 + (i % 3) * 15;
-      const m = new T.Mesh(new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM);
+      const m = new T.Mesh(Q() ? new T.CylinderGeometry(3 + (i % 3) * 2, 22 + (i % 4) * 7, 14 + (i % 5) * 6, 9) : new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM);
       m.position.set(Math.cos(a) * r, 5, Math.sin(a) * r); scene.add(m);
     }
     const houseM = [mat('#9ca3af'), mat('#a16207'), mat('#e7e5e4'), mat('#78716c')], roofHM = [mat('#1f2937'), mat('#7f1d1d'), mat('#334155')];
-    const hwinM = new T.MeshBasicMaterial({ color: '#475569' }); ctx.nightMats.push(hwinM);
+    const hwinM = glass('#475569');
     for (let i = 0; i < (type === 'large' ? 40 : 18); i++) {
       const x = -110 + Math.random() * 220, zz = (Math.random() < 0.5 ? -42 - Math.random() * 40 : L.zMax + 12 + Math.random() * 40);
       const hh = type === 'large' && Math.random() < 0.5 ? 8 + Math.random() * 20 : 3 + Math.random() * 3;
@@ -780,6 +913,13 @@
       box(scene, w, hh, 6 + Math.random() * 5, x, -1, zz, houseM[i % 4]);
       if (hh < 8) box(scene, 7, 0.6, 7, x, hh - 1, zz, roofHM[i % 3]);
       for (let yy = 0.6; yy < hh - 1.5; yy += 3) if (Math.random() < 0.6) box(scene, 1.2, 0.9, 0.05, x - w / 4, yy, zz + (zz < 0 ? 3.6 : -3.6), hwinM);
+    }
+    if (Q()) {
+      // 影：光で色が変わる物（Standard）は影を落とす。地面・床は影を受ける
+      scene.traverse((o) => { if (!o.isMesh || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent) o.castShadow = true; o.receiveShadow = true; });
+      ground.castShadow = false;
+      if (ctx.pools.length) { const pm = new T.MeshBasicMaterial({ map: poolTex(), transparent: true, opacity: 0, depthWrite: false, blending: 2, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }); const pool = new T.Mesh(quadsGeo(ctx.pools), pm); pool.renderOrder = 1; pool.userData.keep = true; scene.add(pool); ctx.poolMat = pm; }
+      ctx.merged = staticMerge(scene);
     }
     return scene;
   };
@@ -810,27 +950,42 @@
     if (tr.car === 'shonan') for (const [re, lk] of LIVERY) if (re.test(tr.name || '')) return lk;
     return LOOK[tr.car] || LOOK.kiha;
   };
-  const trainCarTex = (look, tr, night) => canvasTex(512, 128, (g, w, h) => {
+  const trainCarTex = (look, tr, night) => canvasTex(Q() ? 1024 : 512, Q() ? 192 : 128, (g, w, h) => {
+    const q = Q(); const u = w / 512;
     g.fillStyle = look.body; g.fillRect(0, 0, w, h);
-    if (look.stripes) { g.fillStyle = '#f8fafc'; [0.78, 0.84, 0.9].forEach((y) => g.fillRect(0, h * y, w, 3)); }
+    if (look.stripes) { g.fillStyle = '#f8fafc'; [0.78, 0.84, 0.9].forEach((y) => g.fillRect(0, h * y, w, 3 * u)); }
     else { g.fillStyle = look.band; g.fillRect(0, h * 0.3, w, h * 0.32); if (look.skirt) g.fillRect(0, h * 0.82, w, h * 0.18); }
-    for (let x = 30; x < w - 20; x += 44) { g.fillStyle = night ? '#fde68a' : '#1f2937'; g.fillRect(x, h * 0.33, 32, h * 0.26); }
-    g.fillStyle = '#374151'; g.fillRect(w * 0.18, h * 0.25, 22, h * 0.7); g.fillRect(w * 0.78, h * 0.25, 22, h * 0.7);
-    g.fillStyle = '#ffffff'; g.fillRect(w * 0.44, h * 0.68, 84, 24);
-    g.fillStyle = '#111827'; g.font = `bold 15px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(`${shortName(tr) || (tr.typeLabel || '普通')} ${tr.dest}`, w * 0.44 + 42, h * 0.68 + 12, 80);
+    if (q) { // 外板のつなぎ目・リベットの列・すその汚れ・屋根ぎわの影（同じ色でも「鉄の箱」に見える）
+      g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.2; for (let x = 0; x < w; x += 64 * u) { g.beginPath(); g.moveTo(x, h * 0.05); g.lineTo(x, h * 0.95); g.stroke(); }
+      g.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 6; x < w; x += 9 * u) { g.fillRect(x, h * 0.27, 1.5, 1.5); g.fillRect(x, h * 0.66, 1.5, 1.5); }
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.28)'); gr.addColorStop(0.12, 'rgba(0,0,0,0)'); gr.addColorStop(0.75, 'rgba(60,40,20,0)'); gr.addColorStop(1, 'rgba(60,40,20,.45)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+    for (let x = 30 * u; x < w - 20 * u; x += 44 * u) {
+      const wx = x, wy = h * 0.33, ww = 32 * u, wh = h * 0.26;
+      if (q) { g.fillStyle = '#9aa0a6'; g.fillRect(wx - 2 * u, wy - 2 * u, ww + 4 * u, wh + 4 * u); }
+      if (night) { const gr = g.createLinearGradient(0, wy, 0, wy + wh); gr.addColorStop(0, '#fff6cf'); gr.addColorStop(1, '#f2c96a'); g.fillStyle = gr; }
+      else if (q) { const gr = g.createLinearGradient(wx, wy, wx + ww, wy + wh); gr.addColorStop(0, '#5b6f86'); gr.addColorStop(0.45, '#1f2937'); gr.addColorStop(0.55, '#334155'); gr.addColorStop(1, '#111827'); g.fillStyle = gr; }
+      else g.fillStyle = '#1f2937';
+      g.fillRect(wx, wy, ww, wh);
+      if (q) { g.fillStyle = 'rgba(160,165,170,.9)'; g.fillRect(wx, wy + wh * 0.48, ww, 2 * u); if (night) { g.fillStyle = 'rgba(40,30,20,.55)'; g.beginPath(); g.ellipse(wx + ww * 0.5, wy + wh * 0.95, ww * 0.22, wh * 0.4, 0, 0, 7); g.fill(); } }
+    }
+    for (const dx of [0.18, 0.78]) { g.fillStyle = '#374151'; g.fillRect(w * dx, h * 0.25, 22 * u, h * 0.7); if (q) { g.fillStyle = night ? '#f6dc8a' : '#28323e'; g.fillRect(w * dx + 4 * u, h * 0.3, 14 * u, h * 0.22); g.strokeStyle = 'rgba(0,0,0,.5)'; g.strokeRect(w * dx, h * 0.25, 22 * u, h * 0.7); } }
+    g.fillStyle = '#ffffff'; g.fillRect(w * 0.44, h * 0.68, 84 * u, 24 * u);
+    g.fillStyle = '#111827'; g.font = `bold ${15 * u}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(`${shortName(tr) || (tr.typeLabel || '普通')} ${tr.dest}`, w * 0.44 + 42 * u, h * 0.68 + 12 * u, 80 * u);
   });
   const buildTrain = (tr, cars, night) => {
     const look = lookFor(tr);
     const g = new T.Group();
     const tex = trainCarTex(look, tr, night);
-    const sideM = new T.MeshLambertMaterial({ map: tex });
-    if (night) { sideM.emissive = new T.Color('#ffffff'); sideM.emissiveMap = tex; sideM.emissiveIntensity = 0.35; }
-    const bodyM = mat(look.body), roofM = mat(look.roof), underM = mat('#262626');
+    const sideM = Q() ? new T.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.25 }) : new T.MeshLambertMaterial({ map: tex });
+    if (night) { sideM.emissive = new T.Color('#ffffff'); sideM.emissiveMap = tex; sideM.emissiveIntensity = Q() ? 0.22 : 0.35; }
+    const bodyM = Q() ? (matCache[`car|${look.body}`] || (matCache[`car|${look.body}`] = new T.MeshStandardMaterial({ color: look.body, roughness: 0.38, metalness: 0.25 }))) : mat(look.body);
+    const roofM = Q() ? mat(look.roof, 'corrugated') : mat(look.roof), underM = mat('#262626');
     const hlM = new T.MeshBasicMaterial({ color: night ? '#fff7c2' : '#e5e7eb' });
     for (let i = 0; i < cars; i++) {
       const x = i * CAR_LEN;
-      const car = new T.Mesh(boxGeo(20, 3.1, 2.9), [bodyM, bodyM, roofM, underM, sideM, sideM]);
+      const car = new T.Mesh(rawBoxGeo(20, 3.1, 2.9), [bodyM, bodyM, roofM, underM, sideM, sideM]); car.castShadow = car.receiveShadow = true;
       car.position.set(x, 1.0, 0); g.add(car);
       box(g, 18, 0.5, 2.4, x, -1.05, 0, underM);
       if (i === 0 || i === cars - 1) {
@@ -840,6 +995,7 @@
         box(g, 0.08, 0.25, 0.4, fx, 0.0, -0.9, hlM); box(g, 0.08, 0.25, 0.4, fx, 0.0, 0.9, hlM);
       }
     }
+    if (Q()) g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.userData = { label: look.label };
     return g;
   };
@@ -873,7 +1029,7 @@
       this._ui();
       this._three();
       this.open = true;
-      this._applySky(true);
+      this._applySky(true); this._liteBtn();
       this._spawnPeople();
       this._setGoal();
       this._refreshBoards(true);
@@ -906,11 +1062,13 @@
         ${prof ? '<button class="sw-memo">📚 史実メモ</button>' : ''}
         <div class="sw-note">${note}時刻・列車は本作の24hダイヤ。PC：WASD／矢印・ドラッグで見回し／スマホ：左下スティック・画面ドラッグ</div>
         <div class="sw-pick hidden"></div>
-        <div class="sw-fade hidden"></div>`;
+        <div class="sw-fade hidden"></div>
+        ${Q() ? '<button class="sw-lite" title="動きが重い時は「かるく」にすると、影と映り込みを省いて軽くなります">絵：ふつう</button>' : ''}`;
       document.body.appendChild(root);
       this.root = root;
       this.cv = root.querySelector('.sw-cv');
       root.querySelector('.sw-x').addEventListener('click', () => this.close());
+      const lite = root.querySelector('.sw-lite'); if (lite) lite.addEventListener('click', (e) => { e.stopPropagation(); this._setLight(!LIGHT()); });
       if (prof) root.querySelector('.sw-memo').addEventListener('click', () => this._showMemo());
       root.querySelector('.sw-auto').addEventListener('click', () => { this.auto = !this.auto; this.route = this._route(); this._syncAuto(); });
       this._bindInput();
@@ -920,10 +1078,18 @@
     _three() {
       const { L } = this.ctx;
       const r = new T.WebGLRenderer({ canvas: this.cv, antialias: true });
-      r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      r.setPixelRatio(LIGHT() ? 1 : Math.min(2, window.devicePixelRatio || 1));
+      if (Q()) { r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = !LIGHT(); r.shadowMap.type = T.PCFSoftShadowMap; }
       this.renderer = r;
       this.scene = buildScene(this.ctx);
       this.camera = new T.PerspectiveCamera(70, 1, 0.1, 500);
+      if (Q()) { // 列車の描き方も先に作っておく（入線の瞬間に止まらないように。メイド喫茶の compileAsync と同じ考え）
+        const fake = { car: 'shonan', type: 'local', name: '', dest: '', typeLabel: '普通' };
+        const warm = buildTrain(fake, 1, false); warm.position.set(0, -50, 0); this.scene.add(warm);
+        const warmN = buildTrain(fake, 1, true); warmN.position.set(0, -50, 0); this.scene.add(warmN);
+        try { r.compile(this.scene, this.camera); } catch (_e) { /* 古い端末では最初の描画で作る */ }
+        [warm, warmN].forEach((w) => { this.scene.remove(w); w.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { if (m.map && m.map.userData && m.map.userData.canvas) { m.map.dispose(); m.dispose(); } }); }); });
+      }
       this.pos = { x: L.entry.x, z: L.entry.z, h: 0 };
       this.yaw = 0; this.pitch = 0.02;
       this._resize = () => { const w = window.innerWidth, h = window.innerHeight; r.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); };
@@ -1013,11 +1179,39 @@
       if (!force && this._skyLabel === s.label) return;
       this._skyLabel = s.label;
       const { lights, tubeMat, nightMats } = this.ctx;
+      if (Q()) this._applySkyQ(s); else {
       this.scene.background = new T.Color(s.sky); this.scene.fog.color = new T.Color(s.fog);
-      lights.hemi.intensity = s.hemi; lights.sun.intensity = s.sun; lights.lamp.intensity = s.night * 2.4;
+      lights.hemi.intensity = s.hemi; lights.sun.intensity = s.sun; lights.lamp.intensity = s.night * 2.4; }
       tubeMat.color.set(s.night > 0.4 ? '#ffffff' : '#d1d5db');
       nightMats.forEach((m) => m.color.set(s.night > 0.4 ? '#fde68a' : '#64748b'));
-      if (this.ctx.winMat) this.ctx.winMat.color.set(s.night > 0.4 ? '#fcd34d' : '#94a3b8');
+      if (this.ctx.winMat && !this.ctx.winMat.isMeshStandardMaterial) this.ctx.winMat.color.set(s.night > 0.4 ? '#fcd34d' : '#94a3b8');
+    }
+
+    // 質感版の空と光：太陽は時刻で東→南→西へ回り、低い時は影が長くなる。空から映り込みの絵（PMREM）を作る
+    _applySkyQ(s) {
+      const { lights, sky } = this.ctx, S = SKY[s.label] || SKY.昼, r = this.renderer;
+      if (sky) { if (sky.dome.material.map) sky.dome.material.map.dispose(); sky.dome.material.map = skyTex(s.label); sky.dome.material.needsUpdate = true; sky.stars.material.opacity = s.night >= 0.8 ? 0.9 : s.night >= 0.5 ? 0.35 : 0; }
+      this.scene.background = new T.Color(S.top); this.scene.fog.color = new T.Color(S.hor);
+      const h = (this.clock / 60) % 24, day = Math.max(0, Math.min(1, (h - 5.2) / 13.6)); // 5:12 日の出 → 18:48 日の入り
+      const el = Math.max(0.12, Math.sin(day * Math.PI)) * 1.15, az = (day - 0.5) * Math.PI * 0.95;
+      this._sunDir = new T.Vector3(Math.sin(az) * Math.cos(el) * -1, Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+      const nt = s.night >= 0.8;
+      lights.sun.color.set(S.sun); lights.hemi.color.set(nt ? '#46598a' : new T.Color('#fff4e2').lerp(new T.Color(S.hor), 0.35)); lights.hemi.groundColor.set(nt ? '#2a2620' : '#6a5f50');
+      lights.sun.intensity = nt ? 0.35 : s.sun * 1.9; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8;
+      lights.lamp.intensity = s.night * 16; lights.lamp.distance = 26; lights.lamp.decay = 1.5;
+      r.toneMappingExposure = S.exp;
+      if (this.ctx.poolMat) this.ctx.poolMat.opacity = nt ? 0.95 : s.night >= 0.5 ? 0.5 : 0;
+      (this.ctx.glassMats || []).forEach((m) => { m.emissive.set(s.night > 0.4 ? '#f6c766' : '#000000'); m.emissiveIntensity = s.night > 0.4 ? 1.3 : 0; });
+      if (!LIGHT()) { // 映り込み：空のつつと地面だけの小さな場面から作る
+        const es = new T.Scene(); es.background = new T.Color(S.top);
+        const d = new T.Mesh(new T.CylinderGeometry(40, 40, 60, 24, 1, true), new T.MeshBasicMaterial({ side: T.BackSide, map: sky ? sky.dome.material.map : null, color: sky ? '#ffffff' : S.hor })); d.position.y = 8; es.add(d);
+        const gnd = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshBasicMaterial({ color: s.night >= 0.8 ? '#0c0c10' : '#4f4a40' })); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -2; es.add(gnd);
+        if (!this._pm) this._pm = new T.PMREMGenerator(r);
+        const rt = this._pm.fromScene(es, 0.04, 0.1, 100);
+        if (this._envRT) this._envRT.dispose(); this._envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = nt ? 0.3 : 0.45;
+        d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
+      }
+      this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
     }
 
     // ---- 人の気配 ----
@@ -1386,12 +1580,32 @@
         dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob + dir.y, p.z + dir.z);
         this.ctx.lights.lamp.position.set(p.x, p.h + 3.0, p.z);
+        if (this.ctx.sky) { this.ctx.sky.dome.position.x = p.x; this.ctx.sky.dome.position.z = p.z; this.ctx.sky.stars.position.x = p.x; this.ctx.sky.stars.position.z = p.z; }
+        if (this._sunDir) { const sn = this.ctx.lights.sun, sx = Math.round(p.x / 4) * 4, sz = Math.round(p.z / 4) * 4; sn.target.position.set(sx, 0, sz); sn.position.set(sx + this._sunDir.x * 100, this._sunDir.y * 100, sz + this._sunDir.z * 100); }
+        const t0 = performance.now();
         this.renderer.render(this.scene, this.camera);
+        this._perf(performance.now() - t0, dt);
         this._acc = (this._acc || 0) + dt;
         if (this._acc > 0.25) { this._acc = 0; if (!this.cine) this._actions(); this._refreshBoards(false); this._applySky(false); if (!this.auto && !this.cine) this.route = this._route(); }
         this.raf = requestAnimationFrame(frame);
       };
       this.raf = requestAnimationFrame(frame);
+    }
+
+    // 重い時だけ「かるく」ボタンを光らせて知らせる（はじめから画質は下げない）
+    _perf(ms, dt) {
+      if (this._lhShown || LIGHT() || !Q()) return;
+      this._ft = this._ft || []; this._ft.push(dt * 1000); if (this._ft.length < 90) return; this._ft.shift();
+      const a = this._ft.reduce((x, y) => x + y, 0) / this._ft.length;
+      if (a > (window.__SWMS || 45)) { this._lhShown = true; const b = this.root.querySelector('.sw-lite'); if (b) { b.classList.add('warn'); b.textContent = '🐢 重い時は ここで「かるく」'; setTimeout(() => this._liteBtn(), 9000); } }
+    }
+    _liteBtn() { const b = this.root && this.root.querySelector('.sw-lite'); if (!b) return; b.classList.remove('warn'); b.textContent = LIGHT() ? '絵：かるく' : '絵：ふつう'; }
+    _setLight(on) {
+      LIGHTV = !!on; try { localStorage.setItem('jnr1981_sw_light', on ? '1' : '0'); } catch (_e) { /* なし */ }
+      const r = this.renderer; r.setPixelRatio(on ? 1 : Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = !on; this._resize();
+      if (on) { this.scene.environment = null; } this._skyLabel = null; this._applySky(true);
+      this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+      this._liteBtn();
     }
 
     close() {
@@ -1408,6 +1622,7 @@
         const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
         ms.forEach((m) => { if (keepMat.has(m) || done.has(m)) return; done.add(m); if (m.map) m.map.dispose(); m.dispose(); });
       });
+      if (this._envRT) { this._envRT.dispose(); this._envRT = null; } if (this._pm) { this._pm.dispose(); this._pm = null; }
       this.renderer.dispose();
       this.root.remove();
       this.cine = null; this.train = null;
@@ -1422,6 +1637,8 @@
   #stWalk .sw-title{background:rgba(15,23,42,.82);border:1px solid #facc15;border-radius:10px;padding:6px 10px;font-weight:800;font-size:15px}
   #stWalk .sw-clock{font-size:13px;color:#fde68a;margin-left:4px}
   #stWalk .sw-title small{display:block;font-weight:500;font-size:11px;color:#cbd5e1}
+  #stWalk .sw-lite{position:absolute;right:10px;bottom:100px;pointer-events:auto;background:rgba(15,23,42,.6);color:#e2e8f0;border:1px solid #64748b;border-radius:14px;font-size:12px;padding:4px 10px;cursor:pointer}
+  #stWalk .sw-lite.warn{background:#fde68a;color:#1f2937;border-color:#f59e0b}
   #stWalk .sw-x{pointer-events:auto;background:rgba(15,23,42,.85);color:#fff;border:1px solid #64748b;border-radius:10px;font-size:18px;padding:6px 12px;cursor:pointer}
   #stWalk .sw-goal{position:absolute;left:8px;right:8px;top:66px;background:rgba(30,58,138,.88);border-radius:9px;padding:7px 10px;font-size:13.5px;font-weight:700;pointer-events:none;line-height:1.4}
   #stWalk .sw-goal:empty{display:none}
