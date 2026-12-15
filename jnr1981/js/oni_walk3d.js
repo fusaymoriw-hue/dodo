@@ -457,6 +457,23 @@
     };
     w._rideArrive = function () { orig('_rideArrive').call(this); if (!G || G.ended) return; const R = this.cine.R, tr = this.state.pick.tr, prev = tr.stops[R.j - 1];
       G.stats.stations.push(K().stationLabel(R.stop.st)); payRide(prev ? prev.st : G.player.hub, R.stop.st, tr); };
+    // 乗り換えの列車えらび：地図の鬼ごっこと同じく『★推奨』『⚠️鬼注意』と、隠密/位置バレ・料金を書きそえる
+    w._showPicker = function () {
+      orig('_showPicker').call(this); if (!G || G.ended || !this.root) return;
+      const k = K(), opts = this._upcoming(8), pk = this.root.querySelector('.sw-pick'), here = G.player.hub;
+      const target = G.rule === 'survival' ? null : (G.cps.find((c) => !G.got.has(c)) || G.goal);
+      const d0 = target && pathOf(here, target) ? pathOf(here, target).len : null;
+      const info = opts.map((o) => { const S = o.tr.stops || [], j0 = S.indexOf(o.next); const nx = j0 >= 0 ? S.slice(j0, j0 + 6).map((x) => x.st) : o.next ? [o.next.st] : [];
+        let gain = -Infinity; if (d0 != null) for (const h of nx) { const p = pathOf(h, target); if (p) gain = Math.max(gain, d0 - p.len); }
+        if (G.rule === 'survival') { gain = 0; for (const h of nx) { let m = Infinity; for (const q of G.onis) { const p = pathOf(h, q.leg ? q.leg.to : q.hub); if (p) m = Math.min(m, p.len); } if (m < Infinity) gain = Math.max(gain, m); } }
+        const danger = G.t >= G.release - 5 && G.onis.some((q) => { if (q.state === 'foot' || q.state === 'car') return false; const at = q.leg ? q.leg.to : q.hub; if (at === here) return false; return nx.slice(0, 3).includes(at) || (nx[0] && (pathOf(nx[0], at) || { len: 1e9 }).len < 12000); });
+        return { gain, danger }; });
+      let best = -1, bg = 0; info.forEach((x, i) => { if (!x.danger && x.gain > Math.max(bg, 4000)) { bg = x.gain; best = i; } });
+      pk.querySelectorAll('[data-i]').forEach((b) => { const i = +b.dataset.i, o = opts[i], x = info[i]; if (!o) return; const r = RATE(o.tr);
+        const tag = `${i === best ? '<b style="color:#15803d">★推奨</b> ' : ''}${x.danger ? '<b style="color:#b91c1c">⚠️鬼注意</b> ' : ''}${r.stealth ? '🕶隠密' : `⚠位置バレ・料金約${r.surPerKm}円/km`}`;
+        const sm = b.querySelector('small'); if (sm) sm.insertAdjacentHTML('beforeend', `<br>${tag}`); });
+      const sub = pk.querySelector('.sub2'); if (sub) sub.insertAdjacentHTML('beforeend', `<br>👹 ${target ? `${k.esc(k.stationLabel(target))}駅に近づく列車に★推奨` : '追跡班から遠ざかる列車に★推奨'}。行き先の近くに追跡班がいると⚠️鬼注意。乗る番線へは「🧭 次へ自動で歩く」で跨線橋を渡って案内します`);
+    };
     // お金が¥1,200を切ったら、急行・特急（料金のかかる列車）には乗れない（地図の鬼ごっこでは鈍行に自動切替）
     w._choose = function (o) { if (G && !G.ended && o && o.tr && !stealthy(o.tr) && G.money < 1200) { this._toast(`💸 所持金が¥1,200を切っているので、料金のかかる${K().esc(o.tr.typeLabel || '列車')}には乗れません。鈍行で逃げよう`, 3600); return; }
       orig('_choose').call(this, o);
