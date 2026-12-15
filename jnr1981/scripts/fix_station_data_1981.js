@@ -92,6 +92,13 @@ for (const H of MOVE) {
   }
 }
 
+// ---- 1b) あとから足したハブ（三島・新大阪・新横浜・新倉敷・新下関・西明石）は行が小駅あつかい（[5]が数）のままだった
+//         → 駅ウォーク・検索で列車が出ないので、ハブの印（-1）にする
+for (const [nm, i] of Object.entries(A.hubIdx || {})) {
+  const r = A.all[i];
+  if (r && r[0] === nm && r[4] === nm && r[5] !== -1) { console.log(`ハブの印をつける：${nm}`); r[5] = -1; }
+}
+
 // ---- 2) 主要駅と同じ場所・同じ名前の小駅（二重登録）を外す ----
 const hubs = A.all.map((r, i) => [r, i]).filter(([r]) => r[5] === -1);
 A.all.forEach((r, i) => {
