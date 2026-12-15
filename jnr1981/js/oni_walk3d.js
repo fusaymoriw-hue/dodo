@@ -37,13 +37,28 @@
   const dir8 = (a, b) => { const k = Math.PI / 180, x = (b[1] - a[1]) * Math.cos((a[0] + b[0]) / 2 * k), y = b[0] - a[0]; const ang = (Math.atan2(x, y) / k + 360) % 360; return ['北', '北東', '東', '南東', '南', '南西', '西', '北西'][Math.round(ang / 45) % 8]; };
 
   // ---------- 線路の上の距離（駅から何km） ----------
+  // 線路のつながり＋連絡船の航路（駅ウォークの線路グラフに、時刻表にある連絡船の港どうしを足したもの。地図の鬼ごっこと同じく追跡班も船で渡る）
+  let ADJ = null;
+  const graph = () => { if (ADJ) return ADJ; const base = K().edgeGraph(), lr = window.jnrApp && window.jnrApp.liveRail, rf = lr && lr.routeFinder; if (!rf) return base;
+    ADJ = {}; for (const k in base) ADJ[k] = base[k].slice();
+    const seen = new Set();
+    for (const h in rf.depIndex) for (const e of rf.depIndex[h]) { if (e.tr.type !== 'ferry') continue; const n = e.tr.stops[e.stopIdx + 1]; if (!n || seen.has(`${h}|${n.st}`)) continue; seen.add(`${h}|${n.st}`);
+      const a = hubLL(h), b = hubLL(n.st); if (!a || !b) continue; (ADJ[h] = ADJ[h] || []).push({ to: n.st, len: kmLL(a, b) * 1150, ferry: true, key: `ferry:${h}|${n.st}` }); }
+    return ADJ; };
+  const FERRY_MPM = 34 * 1000 / 60, FERRY_WAIT = 22; // 船は時速34km、港で次の便待ち22分（地図の鬼ごっこと同じ）
+  const legMin = (e) => (e.ferry ? e.len / FERRY_MPM + FERRY_WAIT : e.len / G.L.v);
   const reach = (from, maxM) => { // 駅 from から maxM(m) までの各駅への距離
-    const adj = K().edgeGraph(), dist = { [from]: 0 }, done = new Set();
+    const adj = graph(), dist = { [from]: 0 }, done = new Set();
     for (let it = 0; it < 4000; it++) { let u = null, best = Infinity; for (const k in dist) if (!done.has(k) && dist[k] < best) { best = dist[k]; u = k; } if (u == null || best > maxM) break; done.add(u);
       for (const e of adj[u] || []) { const nd = best + e.len; if (nd < (dist[e.to] == null ? Infinity : dist[e.to])) dist[e.to] = nd; } }
     return dist; };
   const PL = {};
-  const pathOf = (a, b) => { if (a === b) return { len: 0, edges: [] }; const key = `${a}>${b}`; if (key in PL) return PL[key]; const P = K().hubPath(a, b); const r = P && P.edges ? { len: P.edges.reduce((s, e) => s + e.len, 0), edges: P.edges } : null; PL[key] = r; return r; };
+  const pathOf = (a, b) => { if (a === b) return { len: 0, edges: [] }; const key = `${a}>${b}`; if (key in PL) return PL[key]; const adj = graph(); if (!adj[a] || !adj[b]) return (PL[key] = null);
+    const dist = { [a]: 0 }, prev = {}, done = new Set();
+    for (let it = 0; it < 1500; it++) { let u = null, best = Infinity; for (const k in dist) if (!done.has(k) && dist[k] < best) { best = dist[k]; u = k; } if (u == null || u === b || best > 900000) break; done.add(u);
+      for (const e of adj[u] || []) { const nd = best + e.len; if (nd < (dist[e.to] == null ? Infinity : dist[e.to])) { dist[e.to] = nd; prev[e.to] = { u, e }; } } }
+    if (!prev[b]) return (PL[key] = null); const edges = []; let c = b; while (c !== a) { edges.unshift(prev[c].e); c = prev[c].u; }
+    return (PL[key] = { len: edges.reduce((x, e) => x + e.len, 0), edges }); };
 
   // ---------- 鬼の姿（紺のコートに赤い顔とつの。光る目） ----------
   const buildOni = (kind) => {
@@ -161,13 +176,14 @@
   // ---------- 鬼の動き（線路の上・時刻どおり） ----------
   const onTrainStops = () => { const w = W(), c = w.cine, R = c && c.R, d = w.state && w.state.pick; if (!R || !d) return null; return { tr: d.tr, j: R.j, R }; };
   const spotted = () => G.player.mode === 'train' && G.player.tr && !stealthy(G.player.tr);
-  const hereHub = () => { const T = onTrainStops(); return T && T.R.stop ? T.R.stop.st : G.player.hub; };
+  const ferryF = () => { const P = G.player, since = K().ahead(W().clock, P.dep); if (since > 720) return 0; return Math.max(0, Math.min(1, since / Math.max(1, K().ahead(P.arr, P.dep)))); };
+  const hereHub = () => { if (G.player.mode === 'ferry') return ferryF() < 0.5 ? G.player.from : G.player.to; const T = onTrainStops(); return T && T.R.stop ? T.R.stop.st : G.player.hub; };
   const reveal = (msg) => { G.lastKnown = hereHub() || G.lastKnown; replanAll(); if (msg) { W()._toast(msg, 3800); if (K()) K().beep(880, 0.12, 'square', 0.05); } };
-  const roam = (o, base) => { const adj = (K().edgeGraph()[base] || []); if (!adj.length) return []; const nb = adj.filter((e) => e.to !== o.prev); const pool = nb.length ? nb : adj; return [pool[Math.floor(Math.random() * pool.length)]]; };
+  const roam = (o, base) => { const adj = (graph()[base] || []); if (!adj.length) return []; const nb = adj.filter((e) => e.to !== o.prev); const pool = nb.length ? nb : adj; return [pool[Math.floor(Math.random() * pool.length)]]; };
   // 追跡班の行き先：地図の鬼ごっこ（_chooseNextHunterLeg）と同じ考え方
   //  位置バレ中 → 列車の先の駅へ先回り（間に合う駅で待ちぶせ）／隠密中 → 最後に通報された駅へ。着いたら（または待ちぶせ役は）残りのチェックポイントかゴールを張る
   const plan = (o) => {
-    if (!G || o.state === 'foot' || o.state === 'car' || o.state === 'plat' || o.state === 'ride') return;
+    if (!G || o.state === 'foot' || o.state === 'car' || o.state === 'plat' || o.state === 'ride' || o.state === 'ferry') return;
     if (G.t < G.release) return;
     const w = W(), base = o.leg ? o.leg.to : o.hub, baseT = o.leg ? o.leg.t1 : G.t, P = G.player;
     let target = null; o.wait = null;
@@ -189,16 +205,16 @@
   const canMeet = (o) => { const w = W(); return !w.cine && !G.foot && G.player.mode === 'station' && o.hub === G.player.hub && !(G.cool > G.t) && G.t >= G.release; };
   const stepOnis = () => {
     for (const o of G.onis) {
-      if (o.state === 'foot' || o.state === 'car' || o.state === 'plat') continue;
+      if (o.state === 'foot' || o.state === 'car' || o.state === 'plat' || o.state === 'ferry') continue;
       if (G.t < G.release) continue;
       if (o.leg && G.t >= o.leg.t1) { o.prev = o.leg.from; o.hub = o.leg.to; o.leg = null; if (o.state === 'ride') o.state = 'idle';
         if (canMeet(o)) { spawnFoot(o, 'behind'); continue; }
         plan(o); }
-      if (!o.leg && o.queue.length && !(o.wait && o.wait.hub === o.hub)) { const e = o.queue.shift(); o.leg = { from: o.hub, to: e.to, t0: G.t, t1: G.t + e.len / G.L.v }; }
+      if (!o.leg && o.queue.length && !(o.wait && o.wait.hub === o.hub)) { const e = o.queue.shift(); o.leg = { from: o.hub, to: e.to, t0: G.t, t1: G.t + legMin(e), ferry: !!e.ferry }; }
     }
   };
   const oniLL = (o) => { if (!o.leg) return hubLL(o.hub); const a = hubLL(o.leg.from), b = hubLL(o.leg.to); if (!a || !b) return a || b; const f = Math.max(0, Math.min(1, (G.t - o.leg.t0) / Math.max(0.01, o.leg.t1 - o.leg.t0))); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
-  const playerLL = () => { const w = W(), T = onTrainStops(); if (T && T.R.stop) { const S = T.tr.stops, prev = S[T.j - 1], nx = S[T.j]; if (T.R.mode === 'stopped' || !prev) return hubLL(nx.st);
+  const playerLL = () => { const w = W(), T = onTrainStops(); if (G.player.mode === 'ferry') { const a = hubLL(G.player.from), b = hubLL(G.player.to), f = ferryF(); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; } if (T && T.R.stop) { const S = T.tr.stops, prev = S[T.j - 1], nx = S[T.j]; if (T.R.mode === 'stopped' || !prev) return hubLL(nx.st);
       const a = hubLL(prev.st), b = hubLL(nx.st), t0 = mod(prev.dep), t1 = mod(nx.arr), tot = K().ahead(t1, t0) || 1, f = Math.max(0, Math.min(1, K().ahead(w.clock, t0) / tot)); if (f > 0.999 && K().ahead(w.clock, t0) > 600) return a; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
     return hubLL(G.player.hub); };
 
@@ -323,11 +339,16 @@
     if (!h) { w.root.classList.add('oni-on'); h = k.el('div', { className: 'oni-hud' }); w.root.appendChild(h);
       w.root.appendChild(k.el('div', { className: 'oni-vig' })); const a = k.el('div', { className: 'oni-act' }); w.root.appendChild(a);
       a.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); act(b.dataset.o); }); }
-    const me = playerLL();
+    h.innerHTML = hudHTML();
+    hudButtons(w);
+  };
+  const hudHTML = () => {
+    const k = K(), me = playerLL();
     if (G.t - G.radarT >= 2 || !G.radar.length) { G.radarT = G.t; G.radar = G.onis.map((o) => ({ o, ll: oniLL(o), at: o.leg ? `${k.stationLabel(o.leg.from)}→${k.stationLabel(o.leg.to)}` : k.stationLabel(o.hub), ride: o.state === 'ride' })); }
     const left = G.release - G.t;
     const lines = G.radar.map((r) => { const o = r.o, km = kmLL(me, r.ll);
       const st = o.state === 'foot' ? '<span class="w">この駅であなたを追っている！</span>' : o.state === 'car' ? '<span class="w">この列車の中！</span>' : o.state === 'plat' ? '<span class="w">ホームで待っている！</span>'
+        : o.state === 'ferry' ? '<span class="w">同じ船に乗っている！</span>'
         : left > 0 ? `${k.esc(r.at)}で待機` : `${k.esc(r.at)}${r.ride ? '（列車で）' : ''}　${km < 1 ? '1km以内' : `約${Math.round(km)}km`}`;
       return `<div><b>🚔 ${o.name}</b>　${st}</div>`; }).join('');
     // 目標
@@ -336,12 +357,15 @@
     else { const rem = G.cps.filter((c) => !G.got.has(c)), next = rem[0] || G.goal, ll = hubLL(next), gk = kmLL(me, ll);
       obj = `${G.cps.length ? `🚩 ${G.cps.map((c) => (G.got.has(c) ? `<s>${k.esc(k.stationLabel(c))}</s>✓` : k.esc(k.stationLabel(c)))).join('・')} → ` : ''}🏁 ${k.esc(k.stationLabel(G.goal))}<br>　次は${k.esc(k.stationLabel(next))}駅：${gk < 0.5 ? 'ここ！' : `${dir8(me, ll)}へ約${Math.max(1, Math.round(gk))}km`}`; }
     const T = onTrainStops(), rate = T ? RATE(T.tr) : null;
-    const hide = G.player.mode === 'train' && rate ? (rate.stealth ? `🕶 隠密中（${k.esc(rate.label)}）` : `<span class="w">⚠ 位置バレ中（${k.esc(rate.label)}）</span>`) : '🚉 駅で潜伏中';
+    const hide = G.player.mode === 'ferry' ? '⛴ 連絡船の上（海の上は安全地帯）' : G.player.mode === 'train' && rate ? (rate.stealth ? `🕶 隠密中（${k.esc(rate.label)}）` : `<span class="w">⚠ 位置バレ中（${k.esc(rate.label)}）</span>`) : '🚉 駅で潜伏中';
     const mega = G.megaHub && G.t >= G.release ? `<div>👮 公安官巡回中：検問まで あと${Math.max(0, Math.ceil(10 - G.megaIdle))}分</div>` : '';
-    h.innerHTML = `<div class="g">${obj}</div>
+    return `<div class="g">${obj}</div>
       <div>💴 ${yen(G.money)}　${hide}${G.shield ? '　🏔️シールド' : ''}</div>
       <div>📡 次の定時エリア通報まで ${Math.max(0, Math.ceil(G.nextPing - G.t))}分${G.lastKnown ? `（最後に知られた駅：${k.esc(k.stationLabel(G.lastKnown))}）` : ''}</div>${mega}
       ${left > 0 ? `<div>⏳ 追跡班の出動まで あと${Math.ceil(left)}分</div>` : ''}${lines}<div style="opacity:.7;font-size:10.5px">追跡班レーダー（2分ごと）</div>`;
+  };
+  const hudButtons = (w) => {
+    const k = K();
     // ボタン
     const a = w.root.querySelector('.oni-act'), c = w.cine; let html = '';
     if (G.car && c && c.stage === 'seated') html += `<button data-o="hide" class="${G.hide ? 'on' : ''}">${G.hide ? '🗞 新聞をおろす' : '🗞 新聞で顔をかくす'}</button>`;
@@ -382,7 +406,7 @@
     if (G.rule !== 'survival' && G.goal && !w.cine && G.player.mode === 'station' && G.player.hub === G.goal) {
       const left = G.cps.filter((c) => !G.got.has(c));
       if (left.length) { if (!G.cpWarn) { G.cpWarn = true; w._toast(`🚩 まだチェックポイントが残っています：${left.map(K().stationLabel).join('・')}`, 3600); } }
-      else { const B = w.ctx.L.building, out = w.pos.z < (B ? -B.d - 0.6 : -6); if (!G.foot || out) { finish(true); return; } } }
+      else { const B = w.ctx.L.building, out = w.pos.z < (B ? -B.d - 0.6 : -6); if ((!G.foot && !G.footSoon) || out) { finish(true); return; } } }
     if (G.rule === 'survival' && G.t >= G.endT) { finish(true); return; }
     // 心臓の音
     G.beatT -= dt; if (G.near < 30 && G.beatT <= 0) { const v = Math.max(0.25, 1 - G.near / 30); heart(v); G.beatT = 0.45 + G.near / 30 * 0.9; }
@@ -426,14 +450,14 @@
     w.start = function (stIdx, opt) {
       orig('start').call(this, stIdx, opt);
       if (!G || G.ended || !this.open) return;
-      G.transit = false; const s = this.state; s.hasTicket = true; s.punched = true;
+      G.transit = false; const s = this.state; s.hasTicket = true; s.punched = true; s.arrived = true; // きっぷは持っている：ホームか改札で「乗る列車を選ぶ」
       const hub = hubOfIdx(stIdx); G.player = { mode: 'station', hub }; G.trail = []; G.foot = null; G.car = null; G.plat = null; G.lastClock = this.clock;
       if (G.stats.stations[G.stats.stations.length - 1] !== K().stationLabel(hub)) G.stats.stations.push(K().stationLabel(hub));
       if (G.startClock == null) G.startClock = this.clock;
-      { const adj = K().edgeGraph()[hub] || []; if (adj.length === 1 && hub !== G.cfg.startHub && !G.hideouts.has(hub)) { G.hideouts.add(hub); G.shield = 1; G.bonus += 400; G.money += 400;
+      { const adj = graph()[hub] || []; if (adj.length === 1 && !adj[0].ferry && hub !== G.cfg.startHub && !G.hideouts.has(hub)) { G.hideouts.add(hub); G.shield = 1; G.bonus += 400; G.money += 400;
         setTimeout(() => { if (G && this.open) this._toast(`🏔️ 盲腸線の終点『${K().esc(K().stationLabel(hub))}駅』に潜伏！ 秘境シールド＆潜伏ボーナス+¥400（袋のネズミに注意）`, 4200); }, 1200); } }
       replanAll(); this._setGoal();
-      if (G.pendingFoot) { const o = G.pendingFoot.o, behind = G.pendingFoot.behind; G.pendingFoot = null; setTimeout(() => { if (G && !G.ended && this.open && !this.cine) { if (!spawnFoot(o, behind ? 'platform' : 'platform')) o.state = 'idle'; else if (behind) G.foot.grace = 0.3; } }, behind ? 300 : 900); }
+      if (G.pendingFoot) { const o = G.pendingFoot.o, behind = G.pendingFoot.behind; G.pendingFoot = null; G.footSoon = true; setTimeout(() => { if (G) G.footSoon = false; if (G && !G.ended && this.open && !this.cine) { if (!spawnFoot(o, behind ? 'platform' : 'platform')) o.state = 'idle'; else if (behind) G.foot.grace = 0.3; } }, behind ? 300 : 900); }
       hud();
     };
     w._stepPeople = function (dt) { orig('_stepPeople').call(this, dt); if (G && !G.ended && this.open) tick(this, dt); };
@@ -518,7 +542,32 @@
     }
   };
 
-  window.JNR_ONI3D = { open: openPicker, begin, get state() { return G; }, _t: { startCar, spawnFoot, plan, replanAll, hud } }; // _t は確かめ用
+  // ---------- 連絡船（ferry_walk3d.js から呼ぶ）：海の上は安全地帯。追跡班は港で次の便を待って（22分）渡ってくる ----------
+  const ferry = {
+    active: () => !!(G && !G.ended),
+    start(from, to, dep, arr, tr) { if (!G || G.ended) return; G.transit = true;
+      if (G.foot) { const f = G.foot, o = f.o; f.g.parent && f.g.parent.remove(f.g); G.foot = null;
+        if (K().ahead(dep, W().clock) > 1.5) { o.state = 'ferry'; o.leg = null; o.queue = []; setTimeout(() => ferry.toast(`😱 ${o.name}も同じ船に乗りこんできた！ 海の上では手を出せないが、下船したら追ってくる…`, 4200), 1500); } // 出航まで間があると、追ってきた鬼も乗ってくる
+        else { o.state = 'idle'; o.hub = from; o.leg = null; o.queue = []; G.stats.escapes++; setTimeout(() => ferry.toast(`🏃 振り切った！ ${o.name}を桟橋に残して出航`), 1500); } }
+      G.player = { mode: 'ferry', from, to, dep, arr, tr }; G.stats.rides++; G.lastClock = W().clock; G.megaHub = null; G.megaIdle = 0; replanAll(); },
+    toast: (m, ms) => { const w = W(); if (w && w._toast) w._toast(m, ms); },
+    tick(dt) { if (!G || G.ended || G.player.mode !== 'ferry') return; const w = W(), k = K();
+      const d = k.ahead(w.clock, G.lastClock); if (d < 720) G.t += d; G.lastClock = w.clock;
+      stepOnis(); G.replanT += dt; if (G.replanT > 4) { G.replanT = 0; G.onis.forEach((o) => { if (!o.leg && !o.queue.length) plan(o); }); }
+      if (G.t >= G.release && !G.released) { G.released = true; replanAll(); w._toast(`🚔 待機終了！ 追跡班（${G.onis.length}部隊）が一斉に追跡を開始しました！`, 3200); }
+      rules(w, d);
+      // 出航前に追跡班が桟橋に着いたら、同じ船に乗りこんでくる（海の上では手を出せないが、下船したら追ってくる）
+      const P = G.player; let boarded = null;
+      if (k.ahead(w.clock, P.dep) > 720 && G.t >= G.release && !G.onis.some((o) => o.state === 'ferry')) { const o = G.onis.find((q) => q.state === 'idle' && !q.leg && q.hub === P.from); if (o) { o.state = 'ferry'; o.queue = []; boarded = o; w._toast(`😱 ${o.name}が桟橋に着いて、同じ船に乗りこんだ！ 海の上では手を出せないが、下船したら追ってくる…`, 4800); sting(); } }
+      if (G.rule === 'survival' && G.t >= G.endT) finish(true);
+      return boarded; },
+    figure: (id) => buildOni(id), anim: (g, ph, mv) => animOni(g, ph, mv),
+    html: () => (G && !G.ended ? hudHTML() : ''),
+    land() { if (!G || G.ended || G.player.mode !== 'ferry') return; const P = G.player; G.stats.stations.push(K().stationLabel(P.to)); payRide(P.from, P.to, P.tr); G.player = { mode: 'station', hub: P.to };
+      const o = G.onis.find((q) => q.state === 'ferry'); if (o) { o.state = 'idle'; o.hub = P.to; o.leg = null; o.queue = []; G.pendingFoot = { o, behind: true }; } },
+  };
+
+  window.JNR_ONI3D = { open: openPicker, begin, ferry, get state() { return G; }, _t: { startCar, spawnFoot, plan, replanAll, hud } }; // _t は確かめ用
   const boot = () => { wrap(); setTimeout(entry, 600); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
