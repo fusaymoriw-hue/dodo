@@ -818,9 +818,9 @@
         return cands[0] || null;
       };
       if (presetId === 'sanin_824_longest') {
-        const l1 = findTrain('824レ', 300, '門司', '福知山'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '門司', alightHub: '福知山' });
+        const l1 = findTrain('824', 300, '門司', '福知山'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '門司', alightHub: '福知山' });
       } else if (presetId === 'sleeper_kii') {
-        const l1 = findTrain('4003レ', 1230, '東京', '紀伊勝浦'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '東京', alightHub: '紀伊勝浦' });
+        const l1 = findTrain('紀伊', 1230, '東京', '紀伊勝浦'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '東京', alightHub: '紀伊勝浦' });
       } else if (presetId === 'asashio3_amanohashidate') {
         const l1 = findTrain('あさしお3号', 510, '京都', '鳥取'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '京都', alightHub: '鳥取' });
       } else if (presetId === 'hikari1_hakata') {
@@ -840,13 +840,13 @@
         const l1 = findTrain('南紀', 7 * 60 + 30, '名古屋', '紀伊勝浦'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '名古屋', alightHub: '紀伊勝浦' });
         const l2 = findTrain('くろしお', l1 ? l1.arr + 5 : 11 * 60, '紀伊勝浦', '天王寺'); if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '紀伊勝浦', alightHub: '天王寺' });
       } else if (presetId === 'ogaki_night') {
-        const l1 = findTrain('347M', 22 * 60, '東京', '大垣'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '東京', alightHub: '大垣' });
-        const l2 = findTrain('普通', 6 * 60 + 30, '大垣', '米原'); if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '大垣', alightHub: '米原' });
-        const l3 = findTrain('新快速', l2 ? l2.arr + 4 : 7 * 60 + 30, '米原', '大阪'); if (l3) this.planLegs.push({ trainId: l3.tr.id, boardHub: '米原', alightHub: '大阪' });
+        const l1 = findTrain('345M', 22 * 60, '東京', '大垣') || findTrain('大垣夜行', 22 * 60, '東京', '大垣'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '東京', alightHub: '大垣' });
+        const l2 = findTrain('普通', l1 ? (l1.arr % 1440) + 3 : 7 * 60, '大垣', '米原'); if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '大垣', alightHub: '米原' });
+        const l3 = findTrain('快速', l2 ? l2.arr + 4 : 7 * 60 + 30, '米原', '大阪') || findTrain('普通', l2 ? l2.arr + 4 : 7 * 60 + 30, '米原', '大阪'); if (l3) this.planLegs.push({ trainId: l3.tr.id, boardHub: '米原', alightHub: '大阪' });
       } else if (presetId === 'ueno_hatsukari_sap') {
         const l1 = findTrain('はつかり', 7 * 60, '上野', '青森'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '上野', alightHub: '青森' });
         const l2 = findTrain('青函連絡船', l1 ? l1.arr + 5 : 14 * 60 + 50, '青森', '函館'); if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '青森', alightHub: '函館' });
-        const l3 = findTrain('北斗', l2 ? l2.arr + 5 : 19 * 60, '函館', '札幌'); if (l3) this.planLegs.push({ trainId: l3.tr.id, boardHub: '函館', alightHub: '札幌' });
+        const l3 = findTrain('北斗', l2 ? l2.arr + 5 : 19 * 60, '函館', '札幌') || findTrain('', l2 ? l2.arr + 5 : 19 * 60, '函館', '札幌') || findTrain('北斗', 0, '函館', '札幌'); /* その日の接続がなければ翌朝の北斗 */ if (l3) this.planLegs.push({ trainId: l3.tr.id, boardHub: '函館', alightHub: '札幌' });
       } else if (presetId === 'aomori_fukaura') {
         const l1 = findTrain('深浦', 8 * 60, '青森', '秋田'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '青森', alightHub: '秋田' });
       } else if (presetId === 'ueno_iide_nicchu') {
@@ -867,11 +867,20 @@
       } else if (presetId === 'sap_tenpoku') {
         const l1 = findTrain('天北', 10 * 60, '札幌', '稚内'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '札幌', alightHub: '稚内' });
       } else if (presetId === 'tokyo_uko') {
-        const l1 = findTrain('瀬戸', 20 * 60, '東京', '宇野'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '東京', alightHub: '宇野' });
+        const l1 = findTrain('瀬戸', 18 * 60, '東京', '宇野'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '東京', alightHub: '宇野' });
         const l2 = findTrain('宇高連絡船', l1 ? (l1.arr % 1440) + 10 : 7 * 60, '宇野', '高松'); if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '宇野', alightHub: '高松' });
       } else if (presetId === 'kure_nihori') {
-        const l1 = findTrain('呉線', 7 * 60 + 30, '呉', '仁方'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '呉', alightHub: '仁方' });
-        const l2 = findTrain('仁堀連絡船', 8 * 60, '仁方', '堀江'); if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '仁方', alightHub: '堀江' });
+        // 先に仁堀航路の船を決め、それに間に合う呉線の列車を選ぶ
+        const l2 = findTrain('仁堀', 6 * 60, '仁方', '堀江');
+        let l1 = null;
+        for (const tr of this.schedule.trains) {
+          if (!l2) break;
+          const b = tr.stops.find((x) => !x.pass && x.st === '呉'), a = tr.stops.find((x) => !x.pass && x.st === '仁方');
+          if (!b || !a || tr.stops.indexOf(b) >= tr.stops.indexOf(a) || a.arr > l2.dep - 5) continue;
+          if (!l1 || b.dep > l1.dep) l1 = { tr, dep: b.dep, arr: a.arr };
+        }
+        if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '呉', alightHub: '仁方' });
+        if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '仁方', alightHub: '堀江' });
         const l3 = findTrain('いよ', l2 ? l2.arr + 5 : 11 * 60, '堀江', '松山'); if (l3) this.planLegs.push({ trainId: l3.tr.id, boardHub: '堀江', alightHub: '松山' });
       } else if (presetId === 'kyoto_taisha') {
         const l1 = findTrain('まつかぜ', 8 * 60, '京都', '出雲市'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '京都', alightHub: '出雲市' });
@@ -886,8 +895,9 @@
       } else if (presetId === 'nagoya_ise') {
         const l1 = findTrain('いせ', 8 * 60, '名古屋', '鳥羽'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '名古屋', alightHub: '鳥羽' });
       } else if (presetId === 'moji_ariake_makurazaki') {
-        const l1 = findTrain('有明', 7 * 60, '門司', '西鹿児島'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '門司', alightHub: '西鹿児島' });
-        const l2 = findTrain('錦江', l1 ? l1.arr + 5 : 12 * 60, '西鹿児島', '枕崎'); if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '西鹿児島', alightHub: '枕崎' });
+        const b1 = findTrain('有明', 7 * 60, '門司', '西鹿児島') ? '門司' : '小倉';
+        const l1 = findTrain('有明', 7 * 60, b1, '西鹿児島'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: b1, alightHub: '西鹿児島' });
+        const l2 = findTrain('錦江', l1 ? l1.arr + 5 : 12 * 60, '西鹿児島', '枕崎') || findTrain('', l1 ? l1.arr + 5 : 12 * 60, '西鹿児島', '枕崎'); if (l2) this.planLegs.push({ trainId: l2.tr.id, boardHub: '西鹿児島', alightHub: '枕崎' });
       } else if (presetId === 'hakata_hirado') {
         const l1 = findTrain('平戸', 8 * 60, '博多', '長崎'); if (l1) this.planLegs.push({ trainId: l1.tr.id, boardHub: '博多', alightHub: '長崎' });
       } else if (presetId === 'hakata_ooyodo') {
@@ -1386,7 +1396,7 @@
 
     _renderPlanPane() {
       const box = document.getElementById('paneLivePlan'); if (!box || !this.schedule) return;
-      let html = `<div class="lr-plan-presets"><div class="lr-stop-title">🔰 時刻表モデル行程（1タップで読み込み＆接続・運賃検証）：</div><div class="lr-tt-row"><button type="button" class="dep-flt-btn" data-presetplan="sanin_824_longest">🚂 山陰824レ 日本最長鈍行18h27m(門司→福知山)</button><button type="button" class="dep-flt-btn" data-presetplan="sleeper_kii">🌙 寝台特急紀伊 東京→亀山→紀伊勝浦</button><button type="button" class="dep-flt-btn" data-presetplan="asashio3_amanohashidate">🌉 特急あさしお3号 京都→天橋立→鳥取</button><button type="button" class="dep-flt-btn" data-presetplan="fuji_24h_direct">🌙 寝台特急はやぶさ 東京→西鹿児島 日本最長19h35m通し</button><button type="button" class="dep-flt-btn" data-presetplan="hakuchou_1040">🌊 特急白鳥 大阪→新潟→青森1,040km通し</button><button type="button" class="dep-flt-btn" data-presetplan="hakutaka_noto">❄️ 上越はくたか＆夜行能登 上野⇄金沢</button><button type="button" class="dep-flt-btn" data-presetplan="hikari1_hakata">🚅 06:00ひかり1号 東京→博多6h40m</button><button type="button" class="dep-flt-btn" data-presetplan="fuji_alps">🗻 東京→身延→あずさ松本</button><button type="button" class="dep-flt-btn" data-presetplan="kii_loop">🌊 名古屋→南紀→くろしお</button><button type="button" class="dep-flt-btn" data-presetplan="ogaki_night">🌙 23:30大垣夜行→新快速</button><button type="button" class="dep-flt-btn" data-presetplan="ueno_hatsukari_sap">🍎 上野はつかり→青函→札幌</button><button type="button" class="dep-flt-btn" data-presetplan="aomori_fukaura">🌅 青森→急行深浦(五能線)</button><button type="button" class="dep-flt-btn" data-presetplan="ueno_iide_nicchu">🚂 上野いいで→喜多方・日中線</button><button type="button" class="dep-flt-btn" data-presetplan="ueno_asama">🏔️ 上野あさま→横川・直江津</button><button type="button" class="dep-flt-btn" data-presetplan="ueno_toki_akatani">❄️ 上野とき→新潟・赤谷線</button><button type="button" class="dep-flt-btn" data-presetplan="tokyo_boso_kihara">🌊 東京わかしお→外房・木原線</button><button type="button" class="dep-flt-btn" data-presetplan="osaka_noto">⚡ 大阪雷鳥→金沢・能登線</button><button type="button" class="dep-flt-btn" data-presetplan="osaka_ama">🌊 大阪はまかぜ→天橋立</button><button type="button" class="dep-flt-btn" data-presetplan="nagoya_ise">⛩️ 名古屋いせ→伊勢・鳥羽</button><button type="button" class="dep-flt-btn" data-presetplan="seikan_ozora">⛴️ 青函→石勝おおぞら</button><button type="button" class="dep-flt-btn" data-presetplan="sap_tenpoku">❄️ 札幌→急行天北→稚内</button><button type="button" class="dep-flt-btn" data-presetplan="tokyo_uko">🌙 東京ブルトレ→宇高→高松</button><button type="button" class="dep-flt-btn" data-presetplan="kure_nihori">🚢 呉→幻の仁堀航路→松山</button><button type="button" class="dep-flt-btn" data-presetplan="kyoto_taisha">⛩️ 京都まつかぜ→出雲大社</button><button type="button" class="dep-flt-btn" data-presetplan="moji_ariake_makurazaki">🌋 門司有明→西鹿児島→最南端枕崎</button><button type="button" class="dep-flt-btn" data-presetplan="hakata_hirado">🏮 博多→急行平戸(最西端平戸口)</button><button type="button" class="dep-flt-btn" data-presetplan="hakata_ooyodo">⛰️ 博多→特急おおよど(肥薩線)</button></div></div>`;
+      let html = `<div class="lr-plan-presets"><div class="lr-stop-title">🔰 時刻表モデル行程（1タップで読み込み＆接続・運賃検証）：</div><div class="lr-tt-row"><button type="button" class="dep-flt-btn" data-presetplan="sanin_824_longest">🚂 山陰824レ 日本最長鈍行18h29m(門司→福知山)</button><button type="button" class="dep-flt-btn" data-presetplan="sleeper_kii">🌙 寝台特急紀伊 東京→亀山→紀伊勝浦</button><button type="button" class="dep-flt-btn" data-presetplan="asashio3_amanohashidate">🌉 特急あさしお3号 京都→天橋立→鳥取</button><button type="button" class="dep-flt-btn" data-presetplan="fuji_24h_direct">🌙 寝台特急はやぶさ 東京→西鹿児島 日本最長22h04m通し</button><button type="button" class="dep-flt-btn" data-presetplan="hakuchou_1040">🌊 特急白鳥 大阪→新潟→青森1,040km通し</button><button type="button" class="dep-flt-btn" data-presetplan="hakutaka_noto">❄️ 上越はくたか＆夜行能登 上野⇄金沢</button><button type="button" class="dep-flt-btn" data-presetplan="hikari1_hakata">🚅 07:00ひかり1号 東京→博多6h40m</button><button type="button" class="dep-flt-btn" data-presetplan="fuji_alps">🗻 東京→身延→あずさ松本</button><button type="button" class="dep-flt-btn" data-presetplan="kii_loop">🌊 名古屋→南紀→くろしお</button><button type="button" class="dep-flt-btn" data-presetplan="ogaki_night">🌙 23:30大垣夜行→新快速</button><button type="button" class="dep-flt-btn" data-presetplan="ueno_hatsukari_sap">🍎 上野はつかり→青函→札幌</button><button type="button" class="dep-flt-btn" data-presetplan="aomori_fukaura">🌅 青森→急行深浦(五能線)</button><button type="button" class="dep-flt-btn" data-presetplan="ueno_iide_nicchu">🚂 上野いいで→喜多方・日中線</button><button type="button" class="dep-flt-btn" data-presetplan="ueno_asama">🏔️ 上野あさま→横川・直江津</button><button type="button" class="dep-flt-btn" data-presetplan="ueno_toki_akatani">❄️ 上野とき→新潟・赤谷線</button><button type="button" class="dep-flt-btn" data-presetplan="tokyo_boso_kihara">🌊 東京わかしお→外房・木原線</button><button type="button" class="dep-flt-btn" data-presetplan="osaka_noto">⚡ 大阪雷鳥→金沢・能登線</button><button type="button" class="dep-flt-btn" data-presetplan="osaka_ama">🌊 大阪はまかぜ→天橋立</button><button type="button" class="dep-flt-btn" data-presetplan="nagoya_ise">⛩️ 名古屋いせ→伊勢・鳥羽</button><button type="button" class="dep-flt-btn" data-presetplan="seikan_ozora">⛴️ 青函→石勝おおぞら</button><button type="button" class="dep-flt-btn" data-presetplan="sap_tenpoku">❄️ 札幌→急行天北→稚内</button><button type="button" class="dep-flt-btn" data-presetplan="tokyo_uko">🌙 東京ブルトレ→宇高→高松</button><button type="button" class="dep-flt-btn" data-presetplan="kure_nihori">🚢 呉→幻の仁堀航路→松山</button><button type="button" class="dep-flt-btn" data-presetplan="kyoto_taisha">⛩️ 京都まつかぜ→出雲大社</button><button type="button" class="dep-flt-btn" data-presetplan="moji_ariake_makurazaki">🌋 門司有明→西鹿児島→最南端枕崎</button><button type="button" class="dep-flt-btn" data-presetplan="hakata_hirado">🏮 博多→急行平戸(最西端平戸口)</button><button type="button" class="dep-flt-btn" data-presetplan="hakata_ooyodo">⛰️ 博多→特急おおよど(肥薩線)</button></div></div>`;
       if (this.planLegs.length === 0) html += `<div class="lr-empty">行程メモが空です。<strong>「🔍 乗換検索」</strong>でルートを一括登録するか、<strong>「📖 時刻表」</strong>の <code>＋計画</code> から便を追加してください！</div>`;
       else {
         html += `<div class="lr-plan-list">`;
