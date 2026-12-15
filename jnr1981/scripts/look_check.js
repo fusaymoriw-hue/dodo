@@ -29,12 +29,16 @@ const jobs = args.length ? args.reduce((a, x, i) => (i % 2 ? a : a.concat([[x, a
     await p.clock.runFor(1500); await p.waitForTimeout(800);
     const views = await p.evaluate(() => { const w = window.JNR_STATION_WALK, L = w.ctx.L, P = L.platforms[0], zc = (P.z0 + P.z1) / 2;
       const Q = L.platforms.find((q) => !q.concourse && q.tracks.length && q.island) || L.platforms.find((q) => !q.concourse && q.tracks.length) || P, qc = (Q.z0 + Q.z1) / 2; // 小物は売店のあるホームで
-      return [{ n: '駅前', x: L.entry.x, z: L.entry.z, yaw: w.yaw, pitch: 0.05 }, ...(L.building ? [{ n: '駅舎の中', x: L.building.w / 2 - 6, z: -L.building.d / 2 - 0.8, yaw: -Math.PI / 2 - 0.25, pitch: -0.02 }, { n: '駅舎の中2', x: -1, z: -L.building.d / 2, yaw: Math.PI / 2 + 0.55, pitch: -0.04 }, { n: '駅舎の中3', x: 0, z: -L.building.d + 1, yaw: 0.55, pitch: 0 }] : []), { n: 'ホーム', x: -12, z: zc, yaw: Math.PI / 2 + 0.35, pitch: -0.05 }, { n: 'ホーム逆', x: 30, z: zc, yaw: -Math.PI / 2 + 0.45, pitch: -0.03 }, { n: 'ホームの小物', x: -7.5, z: (Q.island ? qc : qc - 1.3) + (Q.island ? 1.6 : 2.6), yaw: Math.PI - 0.95, pitch: -0.1 }]; });
-    for (const v of views) {
+      const tx = L.building ? 0 : -3.2, tz = L.building ? -L.building.d / 2 : -3.5, ex = L.entry.x - (L.building ? L.building.w * 0.55 : 9), ez = L.entry.z + (L.building ? 4 : 6);
+      return [{ n: '駅前', x: L.entry.x, z: L.entry.z, yaw: w.yaw, pitch: 0.05 }, { n: '駅前ななめ', x: ex, z: ez, yaw: Math.atan2(tx - ex, tz - ez), pitch: 0.12 }, ...(L.building ? [{ n: '駅舎の中', x: L.building.w / 2 - 6, z: -L.building.d / 2 - 0.8, yaw: -Math.PI / 2 - 0.25, pitch: -0.02 }, { n: '駅舎の中2', x: -1, z: -L.building.d / 2, yaw: Math.PI / 2 + 0.55, pitch: -0.04 }, { n: '駅舎の中3', x: 0, z: -L.building.d + 1, yaw: 0.55, pitch: 0 }] : []), { n: 'ホーム', x: -12, z: zc, yaw: Math.PI / 2 + 0.35, pitch: -0.05 }, { n: 'ホーム逆', x: 30, z: zc, yaw: -Math.PI / 2 + 0.45, pitch: -0.03 }, { n: 'ホームの小物', x: -7.5, z: (Q.island ? qc : qc - 1.3) + (Q.island ? 1.6 : 2.6), yaw: Math.PI - 0.95, pitch: -0.1 }]; });
+    const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+    console.log(st, await p.evaluate(() => (document.querySelector('#stWalk .sw-title small') || {}).textContent));
+    for (const v of views.filter((v) => !ONLY || ONLY.includes(v.n))) {
       await p.evaluate((q) => { const w = window.JNR_STATION_WALK; w.auto = false; Object.assign(w.pos, { x: q.x, z: q.z, h: 0 }); w.yaw = q.yaw; w.pitch = q.pitch; w.yawTarget = null; }, v);
       await p.clock.runFor(300); await p.waitForTimeout(400);
       await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_${v.n}.png`) });
     }
+    if (ONLY) { await p.close(); continue; }
     // 列車が入って止まったところ
     await p.evaluate(() => { const w = window.JNR_STATION_WALK; const o = w._upcoming(10).find((x) => x.wait > 3) || w._upcoming(10)[0]; if (!o) return; w._choose(o); w.state.punched = true;
       const P = w._myPlatform(); Object.assign(w.pos, { x: -30, z: (P.z0 + P.z1) / 2, h: 0 }); w._wait(); w._ffTarget = null; w.clock = (o.dep - 2 + 1440) % 1440; });

@@ -1,4 +1,4 @@
-// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74s〜t で山なみ・雲・駅前広場・売店・駅舎の内装・ラッシュ・道床など（自己評価のくり返し）、v15.74r で人・列車・線路まわりの実在感）
+// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し、v15.74s〜t で山なみ・雲・駅前広場・売店・駅舎の内装・ラッシュ・道床など（自己評価のくり返し）、v15.74r で人・列車・線路まわりの実在感、v15.74u で駅舎を地域・駅名ごとに変え史実の駅舎8つ）
 // いまの時刻の「1981年10月の駅」に入り、24hダイヤの本物の列車を見て、きっぷを買い、改札を抜け、
 // 跨線橋を渡ってホームで待ち、その列車に乗ってそのまま24hダイヤの旅へ出る。
 // 構内配置は駅の規模（大・中・小）からつくった再現。ただし PROFILES の主要14駅は1981年ごろの番線・ホームの並びを資料にもとづいて再現（推定をふくむ）。
@@ -557,6 +557,7 @@
     '#4b5563': ['corrugated', 2.5, 0.55, 0.4], '#374151': ['kawara', 2, 0.6, 0.1], '#d6d3d1': ['concrete', 2.5, 0.9], '#cbd5e1': ['tile', 1.6, 0.3],
     '#7c5a3a': ['wood', 1.5, 0.55], '#78716c': ['painted', 2, 0.5, 0.35], '#f1ece2': ['stucco', 2, 0.85], '#3f4a4f': ['corrugated', 2, 0.5, 0.45],
     '#a16207': ['siding', 2.4, 0.85], '#f5f5f4': [null, 0, 0.75], '#4d6b4a': [null, 0, 1],
+    siding: ['siding', 1.8, 0.85], stucco: ['stucco', 3, 0.85], kawara: ['kawara', 2, 0.6, 0.1], corrugated: ['corrugated', 2.5, 0.55, 0.4],
     tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1], cloth: ['cloth', 0.5, 0.95, 0], oilbed: ['oilbed', 1.6, 1],
   };
   const texCache = {};
@@ -783,7 +784,7 @@
 
   // ---------- 構内の組み立て ----------
   // v15.74s 駅前広場：歩道・縁石・白線と横断歩道・マンホール・タクシー待ち・国鉄バス・電話ボックス・丸ポスト・植え込み
-  const plazaQ = (scene, P, type) => {
+  const plazaQ = (scene, P, type, lk) => {
       const cx = (P.x0 + P.x1) / 2;
       const lineM = mat('#f1ece2'), curbM = mat('#d6d3d1');
       box(scene, P.x1 - P.x0, 0.02, 4, cx, 0, P.z1 - 2, mat('#b8b2a7')); // 駅舎前の歩道（平板）
@@ -811,9 +812,26 @@
       const tx = P.x1 - 9, tz = P.z0 + 10;
       const ring = new T.Mesh(cyl(2.4, 2.4, 0.3, 20), curbM); ring.position.set(tx, 0.15, tz); scene.add(ring);
       const soil = new T.Mesh(cyl(2.2, 2.2, 0.02, 20), mat('#6f7f50')); soil.position.set(tx, 0.31, tz); scene.add(soil);
-      const trunk = new T.Mesh(cyl(0.12, 0.18, 3.2, 8), mat('#5b4636')); trunk.position.set(tx, 1.9, tz); scene.add(trunk);
+      treeQ(scene, tx, tz, lk, 0.3);
+  };
+  // 駅前の木。地域で種類を変える（南国はソテツ・ヤシ、温暖地は松、北海道はエゾマツ）
+  const treeQ = (scene, tx, tz, lk, y0 = 0) => {
+      const kind = !lk ? 'broad' : lk.palm ? 'palm' : lk.pine ? 'pine' : lk.region === 'hokkaido' ? 'fir' : 'broad';
       const leafM = matCache.leaf || (matCache.leaf = new T.MeshStandardMaterial({ color: '#35522e', roughness: 0.95, flatShading: true }));
-      [[0, 4.2, 0, 1.6], [0.9, 3.6, 0.4, 1.1], [-0.8, 3.7, -0.3, 1.15], [0.2, 3.4, -0.9, 1.0]].forEach(([dx, y, dz, r]) => { const m = new T.Mesh(sph(r, 7, 5), leafM); m.position.set(tx + dx, y, tz + dz); scene.add(m); });
+      const add = (g, m, x, y, z, ry, rz) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; if (rz) o.rotation.z = rz; scene.add(o); return o; };
+      if (kind === 'palm') { const tr = mat('#7a6a55'), fr = matCache.frond || (matCache.frond = new T.MeshStandardMaterial({ color: '#3f6b2e', roughness: 0.9, flatShading: true, side: T.DoubleSide }));
+        add(cyl(0.16, 0.24, 5.2, 8), tr, tx, y0 + 2.6, tz);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, o = new T.Mesh(boxGeo(2.6, 0.04, 0.5), fr); o.position.set(tx + Math.cos(a) * 1.2, y0 + 5.0, tz + Math.sin(a) * 1.2); o.rotation.set(0, -a, -0.45); scene.add(o); }
+        return; }
+      if (kind === 'fir') { const tr = mat('#4a3a2c'), fm = matCache.fir || (matCache.fir = new T.MeshStandardMaterial({ color: '#25412c', roughness: 0.95, flatShading: true }));
+        add(cyl(0.12, 0.2, 2, 6), tr, tx, y0 + 1, tz);
+        [[2.0, 2.6, 2.2], [1.6, 2.4, 3.6], [1.1, 2.2, 4.9], [0.6, 1.8, 6.0]].forEach(([r, h, y]) => add(cyl(0, r, h, 7), fm, tx, y0 + y, tz));
+        return; }
+      const trunk = add(cyl(0.12, 0.18, 3.2, 8), mat(kind === 'pine' ? '#6b4a36' : '#5b4636'), tx, y0 + 1.6, tz);
+      if (kind === 'pine') { trunk.rotation.z = 0.18; const pm = matCache.pineLeaf || (matCache.pineLeaf = new T.MeshStandardMaterial({ color: '#2c4a2a', roughness: 0.95, flatShading: true }));
+        [[0.6, 3.6, 0, 1.5, 0.45], [-0.3, 2.9, 0.6, 1.1, 0.4], [0.9, 2.6, -0.5, 1.0, 0.4]].forEach(([dx, y, dz, r, sy]) => { const m = add(sph(r, 8, 5), pm, tx + dx, y0 + y, tz + dz); m.scale.y = sy; });
+        return; }
+      [[0, 4.2, 0, 1.6], [0.9, 3.6, 0.4, 1.1], [-0.8, 3.7, -0.3, 1.15], [0.2, 3.4, -0.9, 1.0]].forEach(([dx, y, dz, r]) => add(sph(r, 7, 5), leafM, tx + dx, y0 + y - 0.3, tz + dz));
   };
   // 車（タクシー・国鉄バス）。長さはx方向、rot で向きを変える
   const carQ = (scene, x, z, rot, col, kind) => {
@@ -828,6 +846,67 @@
       g.position.set(x, 0, z); g.rotation.y = rot; g.updateMatrixWorld(true);
       g.children.slice().forEach((c) => { c.applyMatrix4(g.matrixWorld); scene.add(c); }); // 広場の物とまとめて描けるよう場面の直下へ
     };
+
+  // ---------- v15.79 駅舎の見た目を駅ごとに（地域・規模・駅名から決める。史実の姿が分かる有名駅舎は個別に） ----------
+  const hashName = (str) => { let h = 2166136261; for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const regionOf = (lat, lon) => {
+    if (lat >= 41.35 && lon >= 139.4) return 'hokkaido';
+    if (lat >= 39 || (lon >= 136.2 && lon < 137.5 && lat >= 35.8) || (lon >= 137.5 && lon <= 140 && lat >= 36.6 + (lon - 137.5) * 0.35) || (lon < 136.2 && lon >= 132.3 && lat >= 35.3) || (lon < 132.3 && lat >= 34.35 && lat < 36)) return 'snow';
+    if (lat < 33.95 && lon < 132.2) return 'south';
+    return 'mild';
+  };
+  const REGION_LOOK = { // 壁 [色, 絵]・屋根 [色, 絵]・屋根の勾配・煙突/風除室/車寄せの出やすさ
+    hokkaido: { walls: [['#e8dfc4', 'siding'], ['#cfdcc8', 'siding'], ['#d8cdb0', 'siding'], ['#e9e4d8', 'stucco'], ['#c9d6dc', 'siding']], roofs: [['#8a2b22', 'corrugated'], ['#2b4a7a', 'corrugated'], ['#3c6a4a', 'corrugated'], ['#5a3a2a', 'corrugated']], rise: 0.55, chimney: 0.9, windbreak: 0.95, porch: 0.15, label: '北海道の駅舎（とたん屋根・風除室・ストーブの煙突）' },
+    snow: { walls: [['#8b5a2b', 'siding'], ['#6e4a2e', 'siding'], ['#e9e4d8', 'stucco'], ['#d8cdb0', 'siding']], roofs: [['#7a2b22', 'corrugated'], ['#3a4a6a', 'corrugated'], ['#374151', 'kawara'], ['#4a5a3a', 'corrugated']], rise: 0.5, chimney: 0.5, windbreak: 0.3, porch: 0.35, label: '雪国の駅舎（急な屋根）' },
+    mild: { walls: [['#8b5a2b', 'siding'], ['#e7e5e4', 'stucco'], ['#d8cdb0', 'stucco'], ['#a16207', 'siding'], ['#6e4a2e', 'siding']], roofs: [['#374151', 'kawara'], ['#374151', 'kawara'], ['#4b5563', 'kawara'], ['#7a2b22', 'corrugated'], ['#3a4a6a', 'corrugated']], rise: 0.38, chimney: 0.05, windbreak: 0, porch: 0.45, label: '瓦屋根の木造駅舎' },
+    south: { walls: [['#e7e5e4', 'stucco'], ['#efe8d8', 'stucco'], ['#8b5a2b', 'siding'], ['#d8cdb0', 'stucco']], roofs: [['#8a4a30', 'kawara'], ['#374151', 'kawara'], ['#6a3a28', 'kawara']], rise: 0.32, chimney: 0, windbreak: 0, porch: 0.4, label: '南国の駅舎（ゆるい瓦屋根・白壁）' },
+  };
+  // 史実の駅舎（1981年に建っていたもの）。形の特徴をとらえた再現で、細部は推定
+  const LANDMARKS = {
+    原宿: { wall: ['#efe8d8', 'stucco'], roof: ['#3f4a4f', 'corrugated'], kind: 'gable', axis: 'z', rise: 0.42, timber: true, spire: true, H: 4.6, note: '1924年の木造駅舎（英国風のハーフティンバー・とがった屋根）' },
+    国立: { wall: ['#f1ece2', 'stucco'], roof: ['#b5442e', 'kawara'], kind: 'gable', axis: 'z', rise: 1.05, roundWin: true, H: 4.4, note: '1926年の駅舎（赤い三角屋根と丸窓）' },
+    大社: { wall: ['#5a3a24', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'irimoya', rise: 0.62, over: 1.4, porchGable: true, H: 5.0, note: '1924年の駅舎（出雲大社を思わせる大きな入母屋の瓦屋根）' },
+    奈良: { wall: ['#f1ece2', 'stucco'], roof: ['#3f4448', 'kawara'], kind: 'pyramid', rise: 0.75, sorin: true, H: 6.0, note: '1934年の駅舎（寺院風の方形屋根と相輪）' },
+    日光: { wall: ['#f4f1ea', 'siding'], roof: ['#5f6f6c', 'corrugated'], kind: 'hip', rise: 0.42, floors: 2, porch: true, H: 7.2, note: '1912年の白い洋風木造駅舎' },
+    門司港: { wall: ['#d9c9a8', 'stucco'], roof: ['#3f5a50', 'corrugated'], kind: 'hip', rise: 0.45, floors: 2, dormer: true, H: 8.0, note: '1914年の駅舎（ネオ・ルネサンス様式・左右対称）' },
+    鎌倉: { wall: ['#f1ece2', 'stucco'], roof: ['#a8452e', 'kawara'], kind: 'gable', axis: 'z', rise: 1.0, clockGable: true, H: 4.6, note: '1916年の駅舎（三角屋根の時計台）' },
+    二条: { wall: ['#6e4a2e', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'irimoya', rise: 0.55, over: 1.0, floors: 2, H: 6.8, note: '1904年の木造2階建て駅舎（京都らしい入母屋）' },
+  };
+  const stationLook = (name, lat, lon, type) => {
+    const h = hashName(name), pick = (a, k) => a[(h >>> k) % a.length], ch = (k) => ((h >>> k) & 255) / 255;
+    const rg = regionOf(lat, lon), R0 = REGION_LOOK[rg], LM = LANDMARKS[name];
+    const lk = { region: rg, seed: h, wall: pick(R0.walls, 3), roof: pick(R0.roofs, 7), kind: ch(11) < 0.6 ? 'gable' : 'hip', axis: 'x', rise: R0.rise * (0.9 + ch(13) * 0.25), over: 0.7,
+      chimney: ch(15) < R0.chimney, windbreak: ch(17) < R0.windbreak, porch: ch(19) < R0.porch, palm: rg === 'south' && lat < 32.9 && ch(21) < 0.6, pine: rg === 'mild' && ch(23) < 0.35,
+      H: 4.0 + ch(5) * 0.8, annex: ch(27) < 0.55 ? (ch(29) < 0.5 ? -1 : 1) : 0, label: R0.label, small: type === 'small' && ch(25) < 0.55 };
+    if (type === 'large') { lk.wall = pick([['#cfc8bb', 'stucco'], ['#d6d3c4', 'stucco'], ['#b8b0a2', 'stucco'], ['#e2ddd0', 'stucco'], ['#c9c2b0', 'stucco']], 3); lk.kind = 'flat'; lk.bigVar = h % 3; lk.annex = 0; lk.label = ['鉄筋コンクリートの駅ビル（民衆駅）', '時計の塔屋がある駅ビル', '3階建ての駅ビル（民衆駅）'][lk.bigVar]; }
+    if (LM) Object.assign(lk, { wall: LM.wall, roof: LM.roof, kind: LM.kind, axis: LM.axis || 'x', rise: LM.rise, over: LM.over || 0.7, H: LM.H, chimney: false, windbreak: false, porch: !!LM.porch, landmark: LM, label: LM.note });
+    return lk;
+  };
+  // 屋根の形（軒の高さ y=0）。gable 切妻・hip 寄棟・pyramid 方形・irimoya 入母屋（寄棟＋上に小さな切妻）。裏からも見えるよう両面
+  const roofGeo = (kind, w, d, rise, over) => {
+    const W = w / 2 + over, D = d / 2 + over, P0 = [], U0 = [], P1 = [], U1 = []; let P = P0, U = U0; const T3 = (a, b, c) => { P.push(...a, ...b, ...c, ...a, ...c, ...b); U.push(a[0] + a[2], a[1] * 2, b[0] + b[2], b[1] * 2, c[0] + c[2], c[1] * 2, a[0] + a[2], a[1] * 2, c[0] + c[2], c[1] * 2, b[0] + b[2], b[1] * 2); };
+    const Q4 = (a, b, c, e) => { T3(a, b, c); T3(a, c, e); };
+    if (kind === 'gable') {
+      Q4([-W, 0, -D], [W, 0, -D], [W, rise, 0], [-W, rise, 0]); Q4([W, 0, D], [-W, 0, D], [-W, rise, 0], [W, rise, 0]);
+      const e = rise * over / D; P = P1; U = U1; for (const x of [-w / 2, w / 2]) T3([x, e, -d / 2], [x, e, d / 2], [x, rise, 0]); P = P0; U = U0; // 妻の三角は壁の色
+    } else {
+      const r = kind === 'pyramid' ? 0 : Math.max(0, W - D);
+      Q4([-W, 0, -D], [W, 0, -D], [r, rise, 0], [-r, rise, 0]); Q4([W, 0, D], [-W, 0, D], [-r, rise, 0], [r, rise, 0]);
+      T3([-W, 0, D], [-W, 0, -D], [-r, rise, 0]); T3([W, 0, -D], [W, 0, D], [r, rise, 0]);
+      if (kind === 'irimoya') { const y0 = rise * 0.55, w2 = r * 2 + D * 0.5, d2 = D * 0.9, r2 = rise * 0.5; // 上の切妻（妻の三角を壁色でなく屋根色で）
+        Q4([-w2 / 2, y0, -d2 / 2], [w2 / 2, y0, -d2 / 2], [w2 / 2, y0 + r2, 0], [-w2 / 2, y0 + r2, 0]); Q4([w2 / 2, y0, d2 / 2], [-w2 / 2, y0, d2 / 2], [-w2 / 2, y0 + r2, 0], [w2 / 2, y0 + r2, 0]);
+        for (const x of [-w2 / 2, w2 / 2]) T3([x, y0, -d2 / 2], [x, y0, d2 / 2], [x, y0 + r2, 0]); }
+    }
+    const mk = (A, B) => { if (!A.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(A), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(B), 2)); g.computeVertexNormals(); return g; };
+    return { roof: mk(P0, U0), ends: mk(P1, U1) };
+  };
+  // 屋根を置く。y＝壁の上端。軒が壁より下がる分だけ下げる。axis 'z' は妻（三角）を正面に向ける
+  const putRoof = (scene, lk, w, d, x, y, z, roofM, wallM) => {
+    const ax = lk.axis === 'z', ww = ax ? d : w, dd = ax ? w : d, rise = Math.min(dd * lk.rise, 9), D = dd / 2 + lk.over;
+    const G2 = roofGeo(lk.kind, ww, dd, rise, lk.over), y0 = y - rise * lk.over / D;
+    for (const [g, mm] of [[G2.roof, roofM], [G2.ends, wallM]]) if (g) { const m = new T.Mesh(g, mm); m.position.set(x, y0, z); if (ax) m.rotation.y = Math.PI / 2; scene.add(m); }
+    return { rise, eave: ax ? y : y0, top: y0 + rise };
+  };
   const buildScene = (ctx) => {
     const { L, type, name, dirs, electrified } = ctx;
     const scene = new T.Scene();
@@ -870,7 +949,7 @@
     for (const x of [-12, 12]) { box(scene, 0.15, 4.5, 0.15, x, 0, plaza.z0 + 4, poleM); box(scene, 0.6, 0.15, 0.3, x, 4.5, plaza.z0 + 4, lampM); if (ctx.pools) ctx.pools.push({ x, y: 0.012, z: plaza.z0 + 4, w: 9, d: 9 }); }
     if (!Q() || type === 'small') box(scene, 0.6, 1.4, 0.5, plaza.x1 - 3, 0, plaza.z0 + 6, mat('#dc2626'));
     if (!Q() || type === 'small') sign(scene, signTex(['公衆電話'], { bg: '#dc2626', fg: '#fff', w: 256, h: 64 }), 0.7, 0.18, plaza.x1 - 3, 1.65, plaza.z0 + 5.74, Math.PI);
-    if (Q() && type !== 'small') plazaQ(scene, plaza, type);
+    if (Q() && type !== 'small') plazaQ(scene, plaza, type, L.look);
     else if (type !== 'small') {
       const taxi = new T.Group(); box(taxi, 4.4, 1.0, 1.7, 0, -0.6, 0, mat('#f59e0b')); box(taxi, 2.4, 0.6, 1.6, -0.2, 0.4, 0, mat('#fbbf24')); box(taxi, 0.5, 0.25, 0.3, -0.2, 1.0, 0, mat('#ffffff'));
       taxi.position.set(plaza.x0 + 7, 0.0, plaza.z0 + 8); scene.add(taxi);
@@ -1042,8 +1121,11 @@
 
     // 駅舎
     if (L.building) {
-      const Bd = L.building, wallM = mat(Bd.wood ? '#8b5a2b' : ({ brick: '#9a3b2a', stone: '#d6cfc0', concrete: '#cfc8bb' }[Bd.style] || '#e7e5e4')), floorM = Q() && !Bd.wood ? mat('#b8b0a2', 'tile') : mat(Bd.wood ? '#a8a29e' : '#d6d3d1');
-      const zf = -Bd.d - 0.5, zb = -1.2, hw = Bd.w / 2, H = Bd.wood ? 4.2 : 7;
+      const LK = Q() && !L.profile ? L.look : null, LMk = LK && LK.landmark;
+      const Bd = L.building, wallM = LK ? mat(LK.wall[0], LK.wall[1]) : mat(Bd.wood ? '#8b5a2b' : ({ brick: '#9a3b2a', stone: '#d6cfc0', concrete: '#cfc8bb' }[Bd.style] || '#e7e5e4')), floorM = Q() && !Bd.wood ? mat('#b8b0a2', 'tile') : mat(Bd.wood ? '#a8a29e' : '#d6d3d1');
+      const zf = -Bd.d - 0.5, zb = -1.2, hw = Bd.w / 2, H = LK && (Bd.wood || LMk) ? LK.H : LK && LK.bigVar === 2 ? 10 : Bd.wood ? 4.2 : 7;
+      const pitched = LK && LK.kind !== 'flat', twoF = !Bd.wood || (LMk && LMk.floors === 2);
+      let RF = null; // 屋根の高さ（煙突などをのせる）
       box(scene, Bd.w, 0.05, Bd.d, 0, -0.04, (zf + zb) / 2, floorM);
       const side = (hw - Bd.doorW / 2);
       box(scene, side, H, 0.3, -hw + side / 2, 0, zf, wallM);
@@ -1055,7 +1137,9 @@
       box(scene, gx1 - gx0, H - 2.8, 0.3, (gx0 + gx1) / 2, 2.8, zb, wallM);
       box(scene, 0.3, H, Bd.d, -hw, 0, (zf + zb) / 2, wallM);
       box(scene, 0.3, H, Bd.d, hw, 0, (zf + zb) / 2, wallM);
-      box(scene, Bd.w + 1.2, 0.4, Bd.d + 1.2, 0, H, (zf + zb) / 2, mat(Bd.wood ? '#374151' : '#9ca3af'));
+      if (pitched) RF = putRoof(scene, LK, Bd.w, zb - zf, 0, H, (zf + zb) / 2, mat(LK.roof[0], LK.roof[1]), wallM);
+      else box(scene, Bd.w + 1.2, 0.4, Bd.d + 1.2, 0, H, (zf + zb) / 2, LK ? mat(['#9ca3af', '#8a8f96', '#a8a29e'][LK.seed % 3]) : mat(Bd.wood ? '#374151' : '#9ca3af'));
+      const eaveY = RF ? RF.eave : H; // 正面の軒の高さ
       const winM0 = glass('#94a3b8');
       if (Bd.style === 'brick') { // 赤れんが＋白い帯、両端に台形のドーム屋根（戦災復旧後の姿）
         const wM = mat('#f1ece2'), dM = mat('#3f4a4f');
@@ -1068,25 +1152,28 @@
       }
       const winM = Q() ? glass('#94a3b8') : new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.winMat = winM;
       for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) box(scene, 1.6, 1.3, 0.05, x, 1.2, zf - 0.17, winM);
-      if (!Bd.wood) for (let x = -hw + 2; x <= hw - 2; x += 3) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
+      if (twoF) for (let x = -hw + 2; x <= hw - 2; x += 3) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
+      if (H >= 9.5) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > 5.5) box(scene, 1.6, 1.1, 0.05, x, 8.0, zf - 0.17, winM);
       if (Q()) { // v15.74s 窓わく・窓台・腰・ひさし・雨どい・ポスター（のっぺりした箱に見えないように）
         const frM = mat(Bd.wood ? '#4a3524' : '#e9e4d8'), sillM = mat(Bd.wood ? '#3b2a1c' : '#b8b2a7'), z = zf - 0.21;
         const frame = (x, y, w, h) => { box(scene, w + 0.24, 0.09, 0.09, x, y + h, z, frM); box(scene, w + 0.34, 0.07, 0.24, x, y - 0.07, zf - 0.26, sillM);
           for (const sx of [-1, 1]) box(scene, 0.09, h, 0.09, x + sx * (w / 2 + 0.05), y, z, frM);
           box(scene, 0.05, h, 0.06, x, y, z + 0.015, frM); box(scene, w, 0.05, 0.06, x, y + h * 0.6, z + 0.015, frM); };
         for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) frame(x, 1.2, 1.6, 1.3);
-        if (!Bd.wood) for (let x = -hw + 2; x <= hw - 2; x += 3) frame(x, 4.6, 1.6, 1.1);
+        if (twoF) for (let x = -hw + 2; x <= hw - 2; x += 3) frame(x, 4.6, 1.6, 1.1);
+        if (H >= 9.5) for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > 5.5) frame(x, 8.0, 1.6, 1.1);
         const kM = mat(Bd.wood ? '#3b2a1c' : '#6b625a');
         for (const sx of [-1, 1]) box(scene, side, Bd.wood ? 0.9 : 0.65, 0.12, sx * (hw - side / 2), 0, zf - 0.2, kM);
         const dpM = mat('#57534e');
         for (const x of [-hw + 0.25, hw - 0.25]) box(scene, 0.12, H, 0.12, x, 0, zf - 0.3, dpM);
-        box(scene, Bd.w + 1.2, 0.14, 0.16, 0, H - 0.06, zf - 0.7, dpM);
+        if (!(LK && LK.axis === 'z')) box(scene, Bd.w + (RF ? 2 * LK.over : 1.2), 0.14, 0.16, 0, eaveY - 0.08, zf - (RF ? LK.over : 0.7), dpM);
         if (!Bd.wood) { const cM = mat('#d6d3d1'), cw = Bd.doorW + 2.4; box(scene, cw, 0.2, 2.6, 0, 3.0, zf - 1.3, cM); box(scene, cw, 0.35, 0.08, 0, 2.85, zf - 2.6, mat('#e9e4d8')); tube(-cw / 4, 2.94, zf - 1.3, 1.2); tube(cw / 4, 2.94, zf - 1.3, 1.2); }
         const px = Bd.doorW / 2 + 0.9;
         sign(scene, signTex([{ text: 'いい日旅立ち', size: 44 }, { text: '日本国有鉄道', size: 24 }], { bg: '#b45309', fg: '#fff7ed', w: 256, h: 360 }), 0.75, 1.05, -px, 1.5, zf - 0.17, Math.PI);
         sign(scene, signTex([{ text: 'フルムーン', size: 40 }, { text: '夫婦で旅を', size: 28 }], { bg: '#1e3a8a', fg: '#fde68a', w: 256, h: 360 }), 0.75, 1.05, px, 1.5, zf - 0.17, Math.PI);
       }
-      sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood }], { bg: Bd.wood ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), Math.min(Bd.w * 0.6, 9), 1.6, 0, H - 1.0, zf - 0.2, Math.PI);
+      const nmY = RF ? Math.min(H - 1.0, Math.max(3.05, eaveY - 1.05)) : H - 1.0, nmW = RF ? Math.min(Bd.w * 0.45, 6.5) : Math.min(Bd.w * 0.6, 9);
+      sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood || !!LMk }], { bg: Bd.wood || LMk ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), nmW, RF ? nmW * 0.25 : 1.6, 0, nmY, zf - 0.22, Math.PI);
       if (!Bd.wood) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
       const ceilH = Math.min(H, 4.2) - 0.1;
       box(scene, Bd.w, 0.1, Bd.d, 0, ceilH, (zf + zb) / 2, Q() ? (matCache.ceil || (matCache.ceil = new T.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.85, emissive: '#4a4740', emissiveIntensity: 0.6 }))) : mat('#f5f5f4'));
@@ -1162,6 +1249,63 @@
           if (ctx.newsTex) sign(scene, ctx.newsTex, 2.4, 0.75, kx, 1.5, kz - 0.26, Math.PI); }
         sign(scene, signTex(['立ちそば・うどん'], { bg: '#7f1d1d', fg: '#fff', w: 384, h: 96 }), 2.4, 0.6, hw - 0.25, 2.4, -4, -Math.PI / 2);
       }
+      if (LK) { // v15.79 駅ごとの外まわり：煙突・風除室・車寄せ、史実の駅舎は特徴の部品
+        const zc = (zf + zb) / 2, dk = mat('#3b2a1c'), white = mat('#f4f1ea');
+        if (LK.chimney && RF) { const cx = hw * 0.45, cz = zc + (zb - zf) * 0.22, y0 = RF.eave + RF.rise * 0.4;
+          box(scene, 0.55, RF.top - y0 + 0.9, 0.55, cx, y0, cz, mat('#6b6660')); box(scene, 0.75, 0.12, 0.75, cx, RF.top + 0.9, cz, mat('#3f3f3f')); }
+        const dW = Bd.doorW;
+        if (LK.windbreak) { // 風除室（雪と風よけのガラスの小部屋）。まん中は開いた引き戸
+          const fw = dW + 1.6, fd = 2.0, z0 = zf - fd, fM = mat('#e9e4d8'), gl = matCache.boothGlass || (matCache.boothGlass = new T.MeshStandardMaterial({ color: '#cfe3ea', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.22 }));
+          for (const sx of [-1, 1]) { box(scene, 0.1, 2.5, 0.1, sx * fw / 2, 0, z0, fM); box(scene, 0.1, 2.5, 0.1, sx * dW / 2, 0, z0, fM);
+            const pa = new T.Mesh(boxGeo(0.04, 2.3, fd), gl); pa.position.set(sx * fw / 2, 1.25, zf - fd / 2); pa.userData.keep = true; scene.add(pa);
+            const pf = new T.Mesh(boxGeo((fw - dW) / 2, 2.3, 0.04), gl); pf.position.set(sx * (fw + dW) / 4, 1.25, z0); pf.userData.keep = true; scene.add(pf); }
+          box(scene, fw + 0.3, 0.18, fd + 0.3, 0, 2.5, zf - fd / 2, mat(LK.roof[0], LK.roof[1])); box(scene, dW, 0.3, 0.1, 0, 2.2, z0, fM);
+        } else if (LK.porch && Bd.wood) { // 車寄せ（2本柱の小さな切妻）
+          const pw = dW + 2.6, pd = 2.8, pz = zf - pd / 2 - 0.1;
+          for (const sx of [-1, 1]) box(scene, 0.22, 2.9, 0.22, sx * (pw / 2 - 0.4), 0, zf - pd + 0.3, dk);
+          box(scene, pw, 0.2, 0.2, 0, 2.8, zf - pd + 0.3, dk);
+          putRoof(scene, { kind: 'gable', axis: 'z', rise: LMk ? 0.28 : 0.42, over: 0.35 }, pw, pd, 0, 3.0, pz, mat(LK.roof[0], LK.roof[1]), wallM);
+        }
+        if (LK.bigVar === 1 && !Bd.wood) { // 駅ビルの中央の塔屋と時計
+          box(scene, 8, H + 5, 5, 0, 0, zc - 1, wallM); box(scene, 8.4, 0.3, 5.4, 0, H + 5, zc - 1, mat('#9ca3af'));
+          if (ctx.clockTex) { const fr = new T.Mesh(cyl(1.1, 1.1, 0.1, 28), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(0, H + 3.2, zc - 3.55); scene.add(fr); sign(scene, ctx.clockTex, 1.9, 1.9, 0, H + 3.2, zc - 3.62, Math.PI); } }
+        if (!LMk && LK.annex) { // 横の平屋（駅務室・荷物扱所）。片側だけに低く付く
+          const sx = LK.annex, aw = 4 + (LK.seed % 3), ad = Math.min(8, zb - zf - 2), ah = Math.max(2.8, H - 1.2), ax = sx * (hw + aw / 2), az = zf + 0.6 + ad / 2;
+          box(scene, aw, ah, ad, ax, 0, az, wallM); box(scene, aw, 0.7, 0.06, ax, 0, az - ad / 2 - 0.04, mat('#3b2a1c'));
+          box(scene, 1.4, 1.1, 0.05, ax - sx * 0.4, 1.2, az - ad / 2 - 0.05, winM); box(scene, 0.9, 2.1, 0.05, ax + sx * (aw / 2 - 0.8), 0, az - ad / 2 - 0.05, mat('#4a3524'));
+          putRoof(scene, Object.assign({}, LK, { axis: 'x', kind: 'hip', rise: 0.24, over: 0.4 }), aw, ad, ax, ah, az, mat(LK.roof[0], LK.roof[1]), wallM);
+        }
+        const LMx = LMk || {};
+        if (LMx.floors === 2) box(scene, Bd.w + 0.3, 0.3, 0.12, 0, 3.9, zf - 0.2, Bd.wood ? dk : white); // 1階と2階の間の帯
+        if (LMx.timber) { // ハーフティンバー（白壁に黒い柱と筋かい）
+          const tz = zf - 0.19;
+          for (const y of [0.9, 2.95, H - 0.12]) box(scene, Bd.w + 0.1, 0.16, 0.06, 0, y, tz, dk);
+          for (let x = -hw + 0.1; x <= hw; x += 2.4) if (Math.abs(x) > dW / 2 + 0.2) box(scene, 0.16, H - 0.9, 0.06, x, 0.9, tz, dk);
+          for (const sx of [-1, 1]) { const m = new T.Mesh(boxGeo(0.14, 2.6, 0.06), dk); m.position.set(sx * (hw - 2.2), 4.0 + (H - 4) / 2, tz); m.rotation.z = sx * 0.7; if (H > 4.5) scene.add(m); }
+          if (RF) for (const k of [-1, 0, 1]) box(scene, 0.16, RF.rise * (1 - Math.abs(k) * 0.5) * 0.9, 0.06, k * (hw * 0.45), H, tz, dk);
+        }
+        if (LMx.spire && RF) { const sx = -hw + 1.0, sz = zf + 1.0; const ty = H + RF.rise * 0.6; box(scene, 2.2, ty, 2.2, sx, 0, sz, wallM); // 角の塔ととがり屋根
+          const c = new T.Mesh(cyl(0, 1.75, 3.6, 4), mat(LK.roof[0], LK.roof[1])); c.position.set(sx, ty + 1.8, sz); c.rotation.y = Math.PI / 4; scene.add(c);
+          box(scene, 0.06, 1.0, 0.06, sx, ty + 3.5, sz, mat('#2a2a2a')); }
+        if (LMx.roundWin && RF) { const y = H + RF.rise * 0.38, z = zf - 0.2; // 妻の丸窓
+          const fr = new T.Mesh(cyl(0.78, 0.78, 0.08, 28), white); fr.rotation.x = Math.PI / 2; fr.position.set(0, y, z); scene.add(fr);
+          const gw = new T.Mesh(cyl(0.62, 0.62, 0.1, 28), winM); gw.rotation.x = Math.PI / 2; gw.position.set(0, y, z - 0.02); scene.add(gw);
+          box(scene, 1.24, 0.06, 0.04, 0, y - 0.03, z - 0.08, white); box(scene, 0.06, 1.24, 0.04, 0, y - 0.62, z - 0.08, white); }
+        if (LMx.clockGable && RF && ctx.clockTex) { const y = H + RF.rise * 0.4; const fr = new T.Mesh(cyl(0.72, 0.72, 0.1, 28), mat('#1f2937')); fr.rotation.x = Math.PI / 2; fr.position.set(0, y, zf - 0.2); scene.add(fr); sign(scene, ctx.clockTex, 1.2, 1.2, 0, y, zf - 0.27, Math.PI); }
+        if (LMx.sorin && RF) { const bz = mat('#4a4a3e'); const ps = new T.Mesh(cyl(0.12, 0.16, 3.6, 10), bz); ps.position.set(0, RF.top + 1.8, zc); scene.add(ps); // 相輪
+          for (let i = 0; i < 9; i++) { const r = new T.Mesh(cyl(0.48 - i * 0.03, 0.48 - i * 0.03, 0.08, 16), bz); r.position.set(0, RF.top + 0.7 + i * 0.28, zc); scene.add(r); }
+          const hb = new T.Mesh(sph(0.22, 10, 8), bz); hb.position.set(0, RF.top + 3.7, zc); scene.add(hb); }
+        if (LMx.porchGable) { const pw = dW + 5, pd = 4.2; // 大社：正面の大きな唐破風ふうの車寄せ
+          for (const sx of [-1, 1]) for (const zz of [zf - pd + 0.4, zf - 0.4]) box(scene, 0.4, 3.4, 0.4, sx * (pw / 2 - 0.6), 0, zz, dk);
+          box(scene, pw, 0.35, 0.35, 0, 3.3, zf - pd + 0.4, dk);
+          putRoof(scene, { kind: 'gable', axis: 'z', rise: 0.55, over: 0.6 }, pw, pd, 0, 3.6, zf - pd / 2, mat(LK.roof[0], LK.roof[1]), dk); }
+        if (LMx.dormer && RF) { const bM = mat(LK.roof[0], LK.roof[1]); // 門司港：中央の張り出しと屋根窓
+          box(scene, 11, 1.5, 0.6, 0, RF.eave - 0.3, zf - 0.35, wallM); box(scene, 11.4, 0.25, 0.8, 0, RF.eave + 1.2, zf - 0.35, white); // 中央の屋上の飾り壁
+          for (const x of [-7, 7]) { box(scene, 1.4, 1.3, 1.6, x, RF.eave + RF.rise * 0.25, zf + 1.2, white); box(scene, 0.9, 0.8, 0.05, x, RF.eave + RF.rise * 0.25 + 0.25, zf + 0.38, winM);
+            putRoof(scene, { kind: 'gable', axis: 'z', rise: 0.5, over: 0.15 }, 1.4, 1.6, x, RF.eave + RF.rise * 0.25 + 1.3, zf + 1.2, bM, white); }
+          for (const x of [-dW / 2 - 0.5, dW / 2 + 0.5, -5.2, 5.2]) box(scene, 0.5, H, 0.14, x, 0, zf - 0.25, white); } // 付け柱
+        if (LMx.porch && Bd.wood === false) { const pw = dW + 2.4; for (const sx of [-1, 1]) box(scene, 0.3, 3.0, 0.3, sx * pw / 2, 0, zf - 2.5, white); }
+      }
     } else {
       const s = L.shelter;
       box(scene, 4, 2.6, 0.15, s.x, 0, s.z - 1, mat('#8b5a2b'));
@@ -1173,6 +1317,21 @@
       sign(scene, signTex(['無人駅です', { text: 'きっぷは車内で車掌からお求めください', size: 24 }], { bg: '#fef9c3', fg: '#111827', border: '#a16207', w: 640, h: 180 }), 2.4, 0.7, s.x, 1.7, s.z - 0.85, 0);
       sign(scene, signTex([`${name}駅`], { bg: '#ffffff', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 2.4, 0.6, -12, 2.2, -5.6, Math.PI, true);
       box(scene, 0.1, 2.0, 0.1, -13.1, 0, -5.6, poleM); box(scene, 0.1, 2.0, 0.1, -10.9, 0, -5.6, poleM);
+      const lk = Q() && L.look;
+      if (lk && lk.small) { // v15.79 小さな木造の待合小屋（無人化された元の駅舎）。駅前を向いて建つ
+        const w = 6 + (lk.seed % 3), d = 4.2, x = -3.2, z0 = -5.6, z1 = z0 + d, h = 2.9, wM = mat(lk.wall[0], lk.wall[1]), dk = mat('#3b2a1c');
+        box(scene, w, 0.25, d, x, -0.25, (z0 + z1) / 2, mat('#9a948a'));
+        box(scene, 0.15, h, d, x - w / 2, 0, (z0 + z1) / 2, wM); box(scene, 0.15, h, d, x + w / 2, 0, (z0 + z1) / 2, wM); box(scene, w, h, 0.15, x, 0, z1, wM);
+        const dx = x + w / 2 - 1.6; box(scene, dx - 0.8 - (x - w / 2), h, 0.15, (x - w / 2 + dx - 0.8) / 2, 0, z0, wM); box(scene, x + w / 2 - (dx + 0.8), h, 0.15, (dx + 0.8 + x + w / 2) / 2, 0, z0, wM); box(scene, 1.6, h - 2.1, 0.15, dx, 2.1, z0, wM);
+        box(scene, w - 0.1, 0.7, 0.08, x, 0, z0 - 0.08, dk); // 腰板
+        const wn = glass('#94a3b8'); box(scene, 1.6, 0.9, 0.04, x - 1.0, 1.2, z0 - 0.08, wn); box(scene, 1.74, 0.07, 0.1, x - 1.0, 2.13, z0 - 0.1, dk); box(scene, 1.74, 0.07, 0.18, x - 1.0, 1.15, z0 - 0.12, dk); box(scene, 0.05, 0.9, 0.06, x - 1.0, 1.2, z0 - 0.1, dk);
+        box(scene, 1.4, 0.9, 0.04, x - w / 2 - 0.08, 1.2, (z0 + z1) / 2, wn);
+        const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: Math.min(lk.rise + 0.05, 0.6), over: 0.5 });
+        const rf = putRoof(scene, lkr, w, d, x, h, (z0 + z1) / 2, mat(lk.roof[0], lk.roof[1]), wM);
+        if (lk.chimney) box(scene, 0.4, rf.top - h + 0.4, 0.4, x + w / 2 - 1.2, h, z1 - 1.2, mat('#6b6660'));
+        sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 2.4, 0.6, x - 0.8, h - 0.42, z0 - 0.12, Math.PI);
+        treeQ(scene, x + w / 2 + 3.2, z0 - 1.5, lk);
+      }
     }
 
     // 遠景
@@ -1365,8 +1524,11 @@
       const prof = PROFILES[name] && allSt.all[stIdx][5] === -1 ? PROFILES[name] : null;
       let deps = departuresAt(stIdx);
       if (prof) deps = deps.filter((d) => profileTrack(prof, d.tr) != null);
-      const type = prof ? 'large' : classify(stIdx, deps);
+      let type = prof ? 'large' : classify(stIdx, deps);
+      const row = allSt.all[stIdx];
+      if (!prof && LANDMARKS[name]) type = 'medium'; // 史実の駅舎は木造駅舎の大きさの型で（大きな駅ビルの型だと形がくずれる）
       const L = prof ? buildLayoutProfile(prof) : buildLayout(type);
+      if (!prof) L.look = stationLook(name, row[1], row[2], type);
       const electrified = deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited');
       const now = new Date();
       this.ctx = { stIdx, name, dirs, deps, type, L, electrified };
@@ -1389,7 +1551,8 @@
     _ui() {
       const { name, type, L } = this.ctx;
       const prof = L.profile;
-      const sub = prof ? `📚 1981年の番線とホームで再現（${prof.building.sub.replace(/（.*/, "")}）` : TYPE_LABEL[type];
+      const lk = Q() ? L.look : null;
+      const sub = prof ? `📚 1981年の番線とホームで再現（${prof.building.sub.replace(/（.*/, "")}）` : lk && lk.landmark ? `🏛 ${lk.label}（形は推定）` : lk && (type !== 'small' || lk.small) ? `${TYPE_LABEL[type]}｜${lk.label}` : TYPE_LABEL[type];
       const note = prof ? '※ホームの並びと番線は資料にもとづく再現（推定をふくむ。「📚 史実メモ」で出典）。' : '※構内は駅の規模からつくった再現です（実際の配置とは異なります）。';
       const root = el('div', { id: 'stWalk' });
       root.innerHTML = `
