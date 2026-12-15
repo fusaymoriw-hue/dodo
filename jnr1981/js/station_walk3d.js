@@ -590,7 +590,7 @@
     root.children.slice().forEach((o) => {
       if (!o.isMesh || !o.geometry || Array.isArray(o.material) || o.userData.keep) return;
       const m = o.material; if (m.transparent || !m.colorWrite) return;
-      const A = o.geometry.attributes; if (!A.position || !A.normal || !A.uv) return; if (m.vertexColors && !o.userData.col) return;
+      const A = o.geometry.attributes; if (!A.position || !A.normal || !A.uv) return; if (m.vertexColors && !o.userData.col && !A.color) return;
       const key = `${m.uuid}|${o.castShadow}|${o.receiveShadow}`; if (!B.has(key)) B.set(key, []); B.get(key).push(o);
     });
     let n = 0; const nm = new T.Matrix3(), v = new T.Vector3();
@@ -603,7 +603,8 @@
         const g = o.geometry, A = g.attributes, c = A.position.count; M.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M); const flip = M.determinant() < 0;
         for (let i = 0; i < c; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(M); Pp[(vo + i) * 3] = v.x; Pp[(vo + i) * 3 + 1] = v.y; Pp[(vo + i) * 3 + 2] = v.z;
           v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); Nn[(vo + i) * 3] = v.x; Nn[(vo + i) * 3 + 1] = v.y; Nn[(vo + i) * 3 + 2] = v.z; Uu[(vo + i) * 2] = A.uv.getX(i); Uu[(vo + i) * 2 + 1] = A.uv.getY(i); }
-        if (vc) { cc.set(o.userData.col); /* set() が sRGB→線形にするので重ねて変換しない */ for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = cc.r; Cc[(vo + i) * 3 + 1] = cc.g; Cc[(vo + i) * 3 + 2] = cc.b; } }
+        if (vc && !o.userData.col) { for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = A.color.getX(i); Cc[(vo + i) * 3 + 1] = A.color.getY(i); Cc[(vo + i) * 3 + 2] = A.color.getZ(i); } }
+        else if (vc) { cc.set(o.userData.col); /* set() が sRGB→線形にするので重ねて変換しない */ for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = cc.r; Cc[(vo + i) * 3 + 1] = cc.g; Cc[(vo + i) * 3 + 2] = cc.b; } }
         const ix = g.index ? g.index.array : null, k = ix ? ix.length : c;
         for (let j = 0; j < k; j += 3) { const a = ix ? ix[j] : j, b = ix ? ix[j + 1] : j + 1, d = ix ? ix[j + 2] : j + 2; I[io++] = vo + a; I[io++] = vo + (flip ? d : b); I[io++] = vo + (flip ? b : d); }
         vo += c;
@@ -877,8 +878,8 @@
     }
 
     // レール・枕木・架線
-    const railM = mat('#57534e'), sleeperM = mat('#5b4636');
-    const railTopM = Q() ? (matCache.railTop || (matCache.railTop = new T.MeshStandardMaterial({ color: '#d4d4d8', roughness: 0.22, metalness: 1 }))) : railM;
+    const railM = mat('#57534e'), sleeperM = Q() && type !== 'small' ? mat('#9a968c', 'concrete') : mat('#5b4636'); // 大きな駅の本線はPC（コンクリート）まくら木
+    const railTopM = Q() ? (matCache.railTop || (matCache.railTop = new T.MeshStandardMaterial({ color: '#b9b6b0', roughness: 0.32, metalness: 0.75 }))) : railM;
     L.tracks.forEach((t) => {
       box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc - 0.53, railM);
       box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc + 0.53, railM);
@@ -921,9 +922,18 @@
       if (p.concourse) { p.board = null; return; }
       if (p.island) box(scene, p.len, 0.02, 0.3, 0, 0, p.z0 + 0.45, edgeM);
       box(scene, p.len, 0.02, 0.3, 0, 0, p.z1 - 0.45, edgeM);
+      if (Q()) { // v15.74s ホームの線路側：へりの笠石（少し出っぱる）と、その下の影
+        const cpM = mat('#c9c5ba'), shM = matCache.platShade || (matCache.platShade = new T.MeshStandardMaterial({ color: '#2e2b27', roughness: 1 }));
+        for (const [fz, sg] of p.island ? [[p.z0, -1], [p.z1, 1]] : [[p.z1, 1]]) { box(scene, p.len, 0.12, 0.14, 0, -0.12, fz + sg * 0.05, cpM); box(scene, p.len, 0.5, 0.02, 0, -0.95, fz + sg * 0.012, shM); }
+      }
       const roofLen = type === 'small' ? 8 : p.len * 0.55;
       const rx = -roofLen * 0.1;
       box(scene, roofLen, 0.15, (p.z1 - p.z0) - 0.6, rx, 3.3, zc, roofM);
+      if (Q()) { // v15.74s 屋根の裏：ホームの照り返しで明るい塗装の天井と、6mおきのはり（真っ黒な板に見えないように）
+        const uM = matCache.roofUnder || (matCache.roofUnder = new T.MeshStandardMaterial({ color: '#cfccc2', roughness: 0.8, emissive: '#5a574e', emissiveIntensity: 0.55 }));
+        const rw = (p.z1 - p.z0) - 0.7; box(scene, roofLen - 0.1, 0.02, rw, rx, 3.27, zc, uM);
+        for (let x = rx - roofLen / 2 + 3; x <= rx + roofLen / 2 - 2; x += 6) box(scene, 0.12, 0.22, rw, x, 3.05, zc, mat('#78716c'));
+      }
       for (let x = rx - roofLen / 2 + 3; x <= rx + roofLen / 2 - 2; x += 6) { box(scene, 0.18, 3.3, 0.18, x, 0, zc, poleM); tube(x + 3, 3.2, zc - 0.6, 1.2); if (p.island) tube(x + 3, 3.2, zc + 0.6, 1.2); }
       const pn = L.profile && L.profile.names;
       const plabel = pn && p.tracks.some((t) => pn[t]) ? p.tracks.map((t) => ({ text: `${t}番線 ${pn[t] || ''}`, size: 34 })) : [`${p.tracks.join('・')}番線`];
@@ -1068,7 +1078,7 @@
       sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood }], { bg: Bd.wood ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), Math.min(Bd.w * 0.6, 9), 1.6, 0, H - 1.0, zf - 0.2, Math.PI);
       if (!Bd.wood) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
       const ceilH = Math.min(H, 4.2) - 0.1;
-      box(scene, Bd.w, 0.1, Bd.d, 0, ceilH, (zf + zb) / 2, mat('#f5f5f4'));
+      box(scene, Bd.w, 0.1, Bd.d, 0, ceilH, (zf + zb) / 2, Q() ? (matCache.ceil || (matCache.ceil = new T.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.85, emissive: '#4a4740', emissiveIntensity: 0.6 }))) : mat('#f5f5f4'));
       for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) tube(x, ceilH - 0.08, zz, 1.4);
       const tk = L.ticket;
       if (tk.machines) {
@@ -1286,6 +1296,8 @@
         }
         if (look.nose || tr.car === 'bluetrain') for (const ax of [-5, 5]) box(g, 2.4, 0.35, 1.8, x + ax, 2.55, 0, mat('#b8bcc0')); // 屋根のクーラー
         if (tr.car === 'kiha') box(g, 0.25, 0.4, 0.25, x + 6, 2.55, 0.6, mat('#2a2a2a'));
+        if (!look.nose && tr.car !== 'bluetrain') for (const vx of [-7.5, -2.5, 2.5, 7.5]) if (!(elec && Math.abs(vx - 3) < 1.5)) { const v = new T.Mesh(cyl(0.3, 0.34, 0.2, 10), mat('#8a8c88')); v.position.set(x + vx, 2.65, 0); g.add(v); } // 屋根の通風器
+        for (const gz of [-1.43, 1.43]) box(g, 19.6, 0.06, 0.06, x, 2.5, gz, mat('#3a3a38')); // 雨どい
       }
       if (i === 0 || i === cars - 1) {
         const front = (i === 0 ? -1 : 1);
@@ -1294,7 +1306,7 @@
         box(g, 0.08, 0.25, 0.4, fx, 0.0, -0.9, hlM); box(g, 0.08, 0.25, 0.4, fx, 0.0, 0.9, hlM);
       }
     }
-    if (Q()) g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    if (Q()) { g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); staticMerge(g); } // 車輪や台車を材質ごとに1つにまとめる（10両で描画回数が百数十→十数回）
     g.userData = { label: look.label };
     return g;
   };
@@ -1527,10 +1539,11 @@
     _spawnPeople() {
       const { L, type } = this.ctx;
       this.people = [];
-      const n = type === 'large' ? 26 : type === 'medium' ? 9 : 2;
+      const hr = (this.clock / 60) % 24, rush = (hr >= 7 && hr < 9.5) || (hr >= 17 && hr < 19.5), late = hr >= 22.5 || hr < 5.5;
+      const n = late ? (type === 'large' ? 10 : type === 'medium' ? 4 : 1) : type === 'large' ? 26 : type === 'medium' ? 9 : 2;
       for (let i = 0; i < n; i++) {
         const pls = L.platforms.filter((q) => q.tracks.length); const p = pls[i % pls.length];
-        const walker = type !== 'small' && Math.random() < 0.45;
+        const walker = type !== 'small' && Math.random() < (type === 'large' ? 0.32 : 0.45); // 歩く人は手足ごとに描くので大きな駅は少なめ
         let x, z, path = null;
         if (walker && L.building && i % 2 === 0) {
           const B = L.building;
@@ -1550,6 +1563,22 @@
         const g = person(this.scene, x, z, 0, { bag: Math.random() < 0.4, skirt: Math.random() < 0.3, walk: !!path });
         if (!path) { const e = z > (p.z0 + p.z1) / 2 ? 0 : Math.PI; g.rotation.y = e; }
         this.people.push({ g, path, seg: 1, speed: 1.0 + Math.random() * 0.6, phase: Math.random() * 6 });
+      }
+      if (Q() && rush && type !== 'small') { // v15.74s 朝夕のラッシュ：乗車口ごとに2列で並ぶ（整列乗車）
+        let extra = 0; const cap = type === 'large' ? 80 : 26;
+        for (const p of L.platforms) { if (!p.tracks.length || p.concourse) continue;
+          for (const tno of p.tracks) { const e = p.edgeZ[tno], mid = (p.z0 + p.z1) / 2, sg = e > mid ? -1 : 1;
+            for (let dx = -p.len / 2 + 10; dx < p.len / 2 - 8 && extra < cap; dx += 20) { if (dx > SX0 - 2 && dx < BX1 + 1) continue;
+              const rows = type === 'large' ? 2 + ((Math.random() * 3) | 0) : 1 + ((Math.random() * 2) | 0);
+              for (let r = 0; r < rows; r++) for (const c of [-0.36, 0.36]) { if (Math.random() < 0.15) continue; const zz = e + sg * (1.25 + r * 0.62);
+                if (Math.abs(zz - mid) > Math.abs(e - mid)) continue;
+                const g = person(this.scene, dx + c + (Math.random() - 0.5) * 0.12, zz, 0, { bag: Math.random() < 0.5 });
+                g.rotation.y = e > mid ? 0 : Math.PI; g.rotation.y += (Math.random() - 0.5) * 0.4; this.people.push({ g, path: null }); extra++; } } } }
+      }
+      if (Q()) { // 立っている人は動かないので、全員を1つの形にまとめて1回で描く
+        const crowd = new T.Group(); this.scene.add(crowd); this.scene.updateMatrixWorld(true);
+        for (const pp of this.people) { if (pp.path) continue; pp.g.children.slice().forEach((c) => { if (c.isMesh) { c.applyMatrix4(pp.g.matrixWorld); crowd.add(c); } }); }
+        staticMerge(crowd); crowd.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
       }
     }
     _stepPeople(dt) {
