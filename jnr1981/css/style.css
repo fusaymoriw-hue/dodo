@@ -3007,6 +3007,10 @@ body.theme-day .start-modal-card .bg-train { color: #bfdbfe; background: rgba(59
   white-space: nowrap;
   flex: 0 0 auto !important;
 }
+.reset-prog-btn.armed {
+  color: #fff !important;
+  background: #be123c !important;
+}
 
 /* 重複BGMボタン整理・鬼危険路線ピル強調 */
 #btnChaseAudio {

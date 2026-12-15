@@ -2037,14 +2037,31 @@
       });
       const btnResetProgEl = document.getElementById('btnResetTourProgress');
       if (btnResetProgEl) {
+        // 1回押しで全記録が消えないよう、3秒以内の2回押しで初期化（ブラウザの確認ダイアログは使わない）
+        let armTimer = null;
+        const origLabel = btnResetProgEl.textContent;
         btnResetProgEl.addEventListener('click', () => {
+          if (!armTimer) {
+            btnResetProgEl.textContent = '⚠️ もう一度押すと全消去';
+            btnResetProgEl.classList.add('armed');
+            armTimer = setTimeout(() => {
+              armTimer = null;
+              btnResetProgEl.textContent = origLabel;
+              btnResetProgEl.classList.remove('armed');
+            }, 3000);
+            return;
+          }
+          clearTimeout(armTimer);
+          armTimer = null;
+          btnResetProgEl.textContent = origLabel;
+          btnResetProgEl.classList.remove('armed');
           if (this.tour && this.tour.resetAllProgress) {
             this.tour.resetAllProgress();
           }
         });
       }
 
-      // ふるさと・好きな駅から乗る（全5,327駅・都道府県・上り/下り対応モーダル）
+      // ふるさと・好きな駅から乗る（全5,314駅・都道府県・上り/下り対応モーダル）
       const startModal = document.getElementById('tourStartModal');
       const htSearchInput = document.getElementById('htSearchInput');
       const htPrefSelect = document.getElementById('htPrefSelect');
@@ -2478,7 +2495,7 @@
       box.appendChild(frag);
     }
 
-    // 全5,327駅の個別駅カルテを表示（上り発車・下り発車ボタン完備！）
+    // 全5,314駅の個別駅カルテを表示（上り発車・下り発車ボタン完備！）
     selectAnyStation(stIdx, shouldZoom) {
       const allSt = window.JNR_1981_ALL_STATIONS;
       if (!allSt || !allSt.all[stIdx]) return;
@@ -2493,7 +2510,7 @@
       const dirs = this.tour ? this.tour.getStationDirections(stIdx) : [];
       const lineNames = dirs.length > 0 ? dirs.map((d) => d.line.name).join('・') : (this.selectedLine ? this.selectedLine.name : '国鉄在来線');
       const badgesEl = document.getElementById('inspBadges');
-      badgesEl.innerHTML = `<span class="badge bg-regional">🚉 1981年 国鉄駅（全5,330駅）</span>`;
+      badgesEl.innerHTML = `<span class="badge bg-regional">🚉 1981年 国鉄駅（全5,314駅）</span>`;
       if (this.selectedLine) {
         const b = this._getLineBadgeInfo(this.selectedLine);
         badgesEl.insertAdjacentHTML('beforeend', `<span class="badge ${b.fateCls}">${b.fateLabel}</span>`);
@@ -2695,13 +2712,13 @@
       return { label, cls, fateLabel, fateCls };
     }
 
-    // ドロワー一覧レンダリング（全5,327駅横断検索＋246路線フィルタ）
+    // ドロワー一覧レンダリング（全5,314駅横断検索＋246路線フィルタ）
     _renderLineDrawerList() {
       const listEl = document.getElementById('lineList');
       const q = this.drawerSearch.toLowerCase();
       const allSt = window.JNR_1981_ALL_STATIONS;
 
-      // 検索ワード入力時は全5,327駅から一致する駅を最大16件ピックアップ！
+      // 検索ワード入力時は全5,314駅から一致する駅を最大16件ピックアップ！
       const matchedStations = [];
       if (q && allSt && allSt.all) {
         const retiredD = (allSt.retiredSet || (allSt.retiredSet = new Set(allSt.retired || [])));
@@ -2734,7 +2751,7 @@
       const totalKm = filtered.reduce((acc, l) => acc + l.km, 0);
       document.getElementById('lineListCount').textContent = q
         ? `駅一致 ${matchedStations.length}件 ／ 路線一致 ${filtered.length}線`
-        : `${filtered.length} 路線を表示中（全5,330駅・合計 ${totalKm.toFixed(1)} km）`;
+        : `${filtered.length} 路線を表示中（全5,314駅・合計 ${totalKm.toFixed(1)} km）`;
 
       const frag = document.createDocumentFragment();
 
@@ -3389,7 +3406,7 @@
         }
       }
 
-      // ズームイン時または路線選択時に全5,327駅（中間駅・仮乗降場含む）をO(N)で高速描画！
+      // ズームイン時または路線選択時に全5,314駅（中間駅・仮乗降場含む）をO(N)で高速描画！
       const allSt = window.JNR_1981_ALL_STATIONS;
       const selLineSeq = (this.selectedLine && allSt && allSt.lineSeq)
         ? new Set(allSt.lineSeq[this.selectedLine.id] || [])
@@ -3799,7 +3816,7 @@
         } else {
           this.setLiveTicker(
             '🗺️ 昭和56年解説',
-            '国鉄史上最長ピーク 21,057km（在来線・連絡船246線＋新幹線2線・5,330駅）＋名列車22本が走行中｜気になる路線・駅・列車をタップして楽しめます',
+            '国鉄史上最長ピーク 21,057km（在来線・連絡船246線＋新幹線2線・5,314駅）＋名列車22本が走行中｜気になる路線・駅・列車をタップして楽しめます',
             'ticker-viewer', '#0369a1', 0
           );
         }

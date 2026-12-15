@@ -246,7 +246,7 @@
     renderAdd() {
       const m = this.panel.querySelector('.ms-main');
       m.innerHTML = `<div class="ms-dlg"><h3>🏠 「わたしの駅」をえらぶ</h3>
-        <p class="sub">生まれた町の駅、親の故郷の駅、通学した駅、旅で降りた駅など。1981年（昭和56年）の国鉄の全5,330駅から探せます。いまの時計に合わせて、その駅の当時の発車標が動きます（最大${MAX}駅まで覚えます。この端末の中だけに保存）。</p>
+        <p class="sub">生まれた町の駅、親の故郷の駅、通学した駅、旅で降りた駅など。1981年（昭和56年）の国鉄の全5,314駅から探せます。いまの時計に合わせて、その駅の当時の発車標が動きます（最大${MAX}駅まで覚えます。この端末の中だけに保存）。</p>
         <input class="q" type="search" placeholder="駅名を入力（例：小樽、高山、指宿）" autocomplete="off">
         <input class="memo" type="text" maxlength="30" placeholder="ひとことメモ（なくてもOK・例：母の実家の最寄り）" style="margin-top:6px;font-size:14px">
         <div class="hits"></div>

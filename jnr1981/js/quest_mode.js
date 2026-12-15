@@ -1159,7 +1159,7 @@
         </div>
 
         <details class="adv-collapse">
-          <summary><span>🏡 自分の好きな出発駅 ➔ ゴール駅を作って遊ぶ（全5,330駅）</span><span>▼ 開く</span></summary>
+          <summary><span>🏡 自分の好きな出発駅 ➔ ゴール駅を作って遊ぶ（全5,314駅）</span><span>▼ 開く</span></summary>
           <div class="adv-collapse-body">
             <div class="q-custom-grid">
               <div>
