@@ -1095,13 +1095,23 @@
       }
       const roofLen = type === 'small' ? 8 : p.len * 0.55;
       const rx = -roofLen * 0.1;
-      box(scene, roofLen, 0.15, (p.z1 - p.z0) - 0.6, rx, 3.3, zc, roofM);
+      // v15.74z4 階段の口（x=SX0〜BX1、ホームの中央 stair.z0〜z1）には柱を立てない。跨線橋へのぼる階段は屋根をつき抜けるので、そこだけ屋根をあける
+      const st = type !== 'small' && p.stair, inStair = (x, m) => st && x > SX0 - m && x < BX1 + m;
+      const cut = st && !underSt ? { x0: SX0 + 5.5, x1: BX1 + 0.3 } : null, rz0 = p.z0 + 0.3, rz1 = p.z1 - 0.3;
+      const rpieces = []; const rxa = rx - roofLen / 2, rxb = rx + roofLen / 2;
+      if (cut) { rpieces.push([rxa, cut.x0, rz0, rz1], [cut.x1, rxb, rz0, rz1]); if (st.z0 - 0.15 > rz0) rpieces.push([cut.x0, cut.x1, rz0, st.z0 - 0.15]); if (rz1 > st.z1 + 0.15) rpieces.push([cut.x0, cut.x1, st.z1 + 0.15, rz1]); }
+      else rpieces.push([rxa, rxb, rz0, rz1]);
+      for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a, 0.15, d - c, (a + b) / 2, 3.3, (c + d) / 2, roofM);
       if (Q()) { // v15.74s 屋根の裏：ホームの照り返しで明るい塗装の天井と、6mおきのはり（真っ黒な板に見えないように）
         const uM = matCache.roofUnder || (matCache.roofUnder = new T.MeshStandardMaterial({ color: '#cfccc2', roughness: 0.8, emissive: '#5a574e', emissiveIntensity: 0.55 }));
-        const rw = (p.z1 - p.z0) - 0.7; box(scene, roofLen - 0.1, 0.02, rw, rx, 3.27, zc, uM);
-        for (let x = rx - roofLen / 2 + 3; x <= rx + roofLen / 2 - 2; x += 6) box(scene, 0.12, 0.22, rw, x, 3.05, zc, mat('#78716c'));
+        for (const [a, b, c, d] of rpieces) if (b - a > 0.1 && d - c > 0.1) box(scene, b - a - 0.1, 0.02, d - c - 0.1, (a + b) / 2, 3.27, (c + d) / 2, uM);
+        const rw = (p.z1 - p.z0) - 0.7;
+        for (let x = rxa + 3; x <= rxb - 2; x += 6) if (!(cut && x > cut.x0 - 0.2 && x < cut.x1 + 0.2)) box(scene, 0.12, 0.22, rw, x, 3.05, zc, mat('#78716c'));
       }
-      for (let x = rx - roofLen / 2 + 3; x <= rx + roofLen / 2 - 2; x += 6) { box(scene, 0.18, 3.3, 0.18, x, 0, zc, poleM); tube(x + 3, 3.2, zc - 0.6, 1.2); if (p.island) tube(x + 3, 3.2, zc + 0.6, 1.2); }
+      for (let x = rxa + 3; x <= rxb - 2; x += 6) {
+        if (inStair(x, 1.6)) { for (const sg of p.island ? [-1, 1] : [-1]) box(scene, 0.18, 3.3, 0.18, x, 0, zc + sg * 1.65, poleM); continue; } // 階段の両わきに
+        box(scene, 0.18, 3.3, 0.18, x, 0, zc, poleM);
+        if (inStair(x + 3, 0.3)) continue; tube(x + 3, 3.2, zc - 0.6, 1.2); if (p.island) tube(x + 3, 3.2, zc + 0.6, 1.2); }
       const pn = L.profile && L.profile.names;
       const plabel = pn && p.tracks.some((t) => pn[t]) ? p.tracks.map((t) => ({ text: `${t}番線 ${pn[t] || ''}`, size: 34 })) : [`${p.tracks.join('・')}番線`];
       sign(scene, signTex(plabel, { bg: '#1e3a8a', fg: '#ffffff', w: pn ? 512 : 256, h: pn ? 128 : 96 }), pn ? 3.2 : 1.6, pn ? 0.8 : 0.6, -6, 2.8, zc, 0, true);
@@ -1125,7 +1135,7 @@
         const ashT = new T.Mesh(cyl(0.16, 0.12, 0.12, 14), mat('#c0c4c8')); ashT.position.set(-24, 0.86, ash.position.z); scene.add(ashT);
         if (type !== 'small') { // v15.74s 自動販売機・キヨスク・消火器・水飲み（階段 x=4〜19.5 をよける）
           const pm0 = rx - roofLen / 2 + 6, mid = (t) => { let m = pm0; while (m + 6 <= t + 3) m += 6; return Math.abs(m - t) <= Math.abs(m + 6 - t) || m + 6 + 1.4 > 4 ? m : m + 6; }; // 柱と柱のまん中（柱をよける）
-          const kx = mid(-3) + 1.4 > 4 ? mid(-3) - 6 : mid(-3); let vx = mid(1.2); if (Math.abs(vx - kx) < 2 || vx + 0.5 > 4) vx = kx - 6;
+          const kx = mid(-20), vx = kx - 1.95; // v15.74z4 キヨスク・自販機は階段の口（x=4〜）の前をふさがないよう、階段から離して柱のあいだに
           const vz = p.island ? zc : zc - 1.3;
           box(scene, 1.0, 1.8, 0.7, vx, 0, vz, mat('#b91c1c')); box(scene, 1.04, 0.08, 0.74, vx, 1.8, vz, mat('#78716c'));
           if (!ctx.vmTex) { ctx.vmTex = canvasTex(256, 460, (g, w, h) => { g.fillStyle = '#7f1d1d'; g.fillRect(0, 0, w, h); g.fillStyle = '#e5e7eb'; g.fillRect(14, 14, w - 28, 200);
@@ -1165,6 +1175,12 @@
       box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc0, wallM);
       box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc1, wallM);
       for (let zz = zc0 + 1.5; zz < zc1; zz += 3) tube((SX1 + BX1) / 2, DH + 2.85, zz, 1.4);
+      { // v15.74z4 通路のホーム側の壁（階段の口だけあける）。前は横がぬけて外が見えていた
+        const gaps = L.platforms.map((q) => [q.stair.z0, q.stair.z1]).sort((a, b) => a[0] - b[0]); let z = zc0;
+        for (const [g0, g1] of gaps) { if (g0 - z > 0.05) box(scene, 0.3, 3.3, g0 - z, SX1 - 0.15, DH, (z + g0) / 2, wallM); z = Math.max(z, g1); }
+        if (zc1 - z > 0.05) box(scene, 0.3, 3.3, zc1 - z, SX1 - 0.15, DH, (z + zc1) / 2, wallM);
+        for (const [g0, g1] of gaps) box(scene, 0.3, 3.3 - 2.6, g1 - g0, SX1 - 0.15, DH + 2.6, (g0 + g1) / 2, wallM); // 口の上のはり
+      }
       const nm = L.profile && L.profile.elevated ? '中央通路（高架下）' : '地下通路';
       for (let zz = zc0 + 8; zz < zc1 - 4; zz += 24) sign(scene, signTex([nm, { text: '各ホームへ', size: 30 }], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 140 }), 1.8, 0.66, BX1 + 0.2, DH + 2.0, zz, -Math.PI / 2);
       L.platforms.forEach((p) => {
