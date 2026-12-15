@@ -322,13 +322,15 @@ for (const g of gameTrains.filter((g) => g.type === 'shinkansen')) {
 }
 // 昼の特急：同じ愛称・同じ方向の列車を本物で取り込んだら、ゲーム側の同名列車（本物にない号数を含む）は本物に置き換える
 const series = new Map();
-for (const t of out) if (t.complete && t.type === 'ltd' && t.bare) { const b = t.bare.replace(/\d+号$/, ''); series.set(`${b}|${t.dir}`, (series.get(`${b}|${t.dir}`) || new Set(t.lineIds))); t.lineIds.forEach((id) => series.get(`${b}|${t.dir}`).add(id)); }
+for (const t of out) if (t.complete && (t.type === 'ltd' || t.type === 'exp') && t.bare) { const b = t.bare.replace(/\d+号$/, ''); series.set(`${b}|${t.dir}`, (series.get(`${b}|${t.dir}`) || new Set(t.lineIds))); t.lineIds.forEach((id) => series.get(`${b}|${t.dir}`).add(id)); }
 for (const g of gameTrains) {
-  if (g.type !== 'ltd' || !g.name || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
+  if ((g.type !== 'ltd' && g.type !== 'exp') || g.type !== (out.find((t) => t.bare && t.bare.replace(/\d+号$/, '') === (/「([^」]+?)(\d+号)?」/.exec(g.name || '') || [])[1]) || {}).type || !g.name || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
   const m = /「([^」]+?)(\d+号)?」/.exec(g.name);
   if (!m) continue;
   const ls = series.get(`${m[1]}|${g.dir}`);
-  if (ls && (g.lineIds || []).some((id) => ls.has(id))) dropIds.push(g.id);
+  // 急行は、同じ愛称の本物（全区間）が始発か終着をゲーム側と同じくしている時だけ（米原〜大阪だけ写した夜行急行などで消さない）
+  const endsOk = g.type !== 'exp' || out.some((t) => t.complete && t.type === 'exp' && t.dir === g.dir && t.bare && t.bare.replace(/\d+号$/, '') === m[1] && (t.origin === g.origin || t.dest === g.dest));
+  if (ls && endsOk && (g.lineIds || []).some((id) => ls.has(id))) dropIds.push(g.id);
 }
 // 新幹線：1980年10月号の新幹線ページ（p.45〜49）は定期列車を全部書き写したので、ゲーム側の新幹線は全部本物に置き換える
 if (out.some((t) => t.type === 'shinkansen' && t.complete)) {

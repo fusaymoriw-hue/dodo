@@ -3413,3 +3413,9 @@ body.mode-live .window-stage { height: 31%; min-height: 145px; }
 .lr-minor-results { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; max-height:88px; overflow-y:auto; }
 .lr-minor-badge { display:inline-block; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:700; background:rgba(14,116,144,0.85); border:1px solid rgba(125,211,252,0.5); color:#e0f2fe; margin-left:5px; }
 .lr-stop-btn.is-minor-stop { border-style:dashed; border-color:rgba(56,189,248,0.5); background:rgba(15,23,42,0.78); }
+
+/* v15.78: 幅821〜1365px（ノートPC・タブレット横）で上部ボタン（📖図鑑・帳など）が画面外にはみ出して押せなかったのを直す：はみ出す時だけ2段に折り返す */
+@media (min-width: 821px) and (max-width: 1365px) {
+  .top-bar { flex-wrap: wrap; row-gap: 6px; }
+  .top-actions { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; max-width: 100%; }
+}
