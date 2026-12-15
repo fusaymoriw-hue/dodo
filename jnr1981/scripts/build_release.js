@@ -66,6 +66,9 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js'))) {
   html = html.replace(tag, names.map((n) => `<script src="./js/${n}"></script>`).join('\n  '));
   console.log(`分割: ${f} → ${names.join(', ')}`);
 }
+// 地形グリッドもJSで読みこむ（パソコンで index.html を直接開いた時は fetch が使えないため）
+fs.writeFileSync(path.join(P, 'js', 'japan_grid.js'), `window.EMBEDDED_JAPAN_GRID = ${fs.readFileSync(path.join(ROOT, 'assets', 'japan_grid.json'), 'utf8').trim()};\n`);
+html = html.replace('<script src="./js/jnr1981_data.js"></script>', '<script src="./js/japan_grid.js"></script>\n  <script src="./js/jnr1981_data.js"></script>');
 fs.writeFileSync(path.join(P, 'index.html'), html);
 
 // ---- 検証 ----

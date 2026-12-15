@@ -84,7 +84,7 @@
       this.lastArrivedFromHub = null;
       this.reservedTransfer = null;
 
-      // 全5,327駅ごとの所属全路線インデックス構築（乗換駅も複数路線すべて取得可能！）
+      // 全5,314駅ごとの所属全路線インデックス構築（乗換駅も複数路線すべて取得可能！）
       this.stationLines = {};
       if (this.allSt && this.allSt.lineSeq) {
         for (const [lidStr, seq] of Object.entries(this.allSt.lineSeq)) {
@@ -468,7 +468,7 @@
       this.embarkCompleteLine(bestLine);
     }
 
-    // 全5,327駅の任意の駅から旅を出発（地元駅や秘境駅へ直接ワープ出発！）
+    // 全5,314駅の任意の駅から旅を出発（地元駅や秘境駅へ直接ワープ出発！）
     warpToAnyStation(stIdx) {
       if (!this.allSt || !this.allSt.all[stIdx]) return;
       const [name, lat, lon, _lid, anchor, t1000] = this.allSt.all[stIdx];
@@ -1075,7 +1075,7 @@
       }
     }
 
-    // 全5,327駅の任意の途中駅（例：幸福、下灘、驫木、余部など）を目的地にして乗車出発！
+    // 全5,314駅の任意の途中駅（例：幸福、下灘、驫木、余部など）を目的地にして乗車出発！
     embarkToAnyStation(stIdx) {
       if (!this.allSt || !this.allSt.all[stIdx]) return;
       const [name, lat, lon, _lid, anchor, t1000] = this.allSt.all[stIdx];
@@ -1358,7 +1358,7 @@
       }
     }
 
-    // 走行中の現在比率から全5,327駅の正確な通過駅・前後駅名を算出
+    // 走行中の現在比率から全5,314駅の正確な通過駅・前後駅名を算出
     _updateSubStationAlongLeg(leg, progressDist) {
       if (!this.allSt || !this.allSt.edgeSeq) return;
       const seq = this.allSt.edgeSeq[leg.edgeKey];

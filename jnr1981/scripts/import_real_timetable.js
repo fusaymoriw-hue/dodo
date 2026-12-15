@@ -347,6 +347,35 @@ for (const g of gameTrains) {
   if (!NAMED_TYPES.has(g.type) || !(g.lineIds || []).length || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
   if (g.lineIds.every((id) => namedDone.has(id))) dropIds.push(g.id);
 }
+// 普通・快速・連絡船：ページの範囲（coverage）にまたがる長い作り物（例：豊橋〜名古屋〜米原の普通、東京23:30の大垣夜行）や作り物の連絡船も、
+// 走る区間のすべて（4区間以上なら3/4以上）で、同じ向き・前後3時間以内に本物の列車が同じ区間を走っていれば外す（本物が書き写してある時間帯だけ消える）
+{
+  const LOCALISH = /^(local|rapid|mixed)$/;
+  const segIdx = new Map(); // `${type群}|${a}>${b}` → 本物がaを出る時刻の一覧
+  const grp = (t) => (t.type === 'ferry' ? 'F' : LOCALISH.test(t.type) ? 'L' : null);
+  for (const t of out) {
+    const gk = grp(t); if (!gk) continue;
+    for (let i = 1; i < t.stops.length; i++) {
+      const k = `${gk}|${t.stops[i - 1].st}>${t.stops[i].st}`;
+      if (!segIdx.has(k)) segIdx.set(k, []);
+      segIdx.get(k).push(t.stops[i - 1].dep);
+    }
+  }
+  const near = (arr, m, w) => arr.some((x) => { const d = Math.abs(((x - m) % 1440 + 2160) % 1440 - 720); return 720 - d <= w; });
+  let nSeg = 0;
+  for (const g of gameTrains) {
+    const gk = grp(g); if (!gk || !(g.stops || []).length || out.some((t) => t.replaces === g.id) || dropIds.includes(g.id)) continue;
+    const w = gk === 'F' ? 720 : 180;
+    // 区間の3/4以上（端の国電区間などを除く）で本物が走っていれば、その作り物は外す
+    let hit = 0; const nS = g.stops.length - 1;
+    for (let i = 1; i <= nS; i++) {
+      const arr = segIdx.get(`${gk}|${g.stops[i - 1].st}>${g.stops[i].st}`);
+      if (arr && near(arr, g.stops[i - 1].dep, w)) hit++;
+    }
+    if (nS >= 1 && (hit === nS || (nS >= 4 && hit / nS >= 0.75))) { dropIds.push(g.id); nSeg++; }
+  }
+  console.log(`区間ごとに本物がそろっている作り物の普通・連絡船：${nSeg} 本を外す`);
+}
 // 国電（山手線など）：1980年10月号には山手線の時刻が載っていない（主要駅までの所要時間と運転間隔だけ）。
 // _国電.json の所要時間・運転間隔から1日の電車を組み立て、ゲーム側のその路線だけを走る普通列車と入れ替える（📖はつけない＝推定）
 const kokudenFile = path.join(SRC, '_国電.json');

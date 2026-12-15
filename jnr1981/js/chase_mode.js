@@ -1,5 +1,5 @@
 // 『1981年・日本列島リアル鉄道逃走サバイバル（🅰️チェックポイント脱出 ⇄ 🅱️時間サバイバル切替対応）』
-// 実在246路線・全5,327駅・運賃＆ダイヤの上で追跡AI（鬼）の裏をかいて逃げ切るスリル満点のチェイスモード！
+// 実在246路線・全5,314駅・運賃＆ダイヤの上で追跡AI（鬼）の裏をかいて逃げ切るスリル満点のチェイスモード！
 (function () {
   'use strict';
 
@@ -284,7 +284,7 @@
       }
     }
 
-    // 全5,327駅の好きな駅をスタート地点にしたカスタム逃走生成！
+    // 全5,314駅の好きな駅をスタート地点にしたカスタム逃走生成！
     startCustomChase(stIdx, ruleType = 'checkpoint') {
       if (!this.allSt || !this.allSt.all[stIdx]) return;
       const sEntry = this.allSt.all[stIdx];
@@ -1808,7 +1808,7 @@
         </div>
 
         <details class="adv-collapse">
-          <summary><span>🏡 自分の好きな駅・地元駅から逃走を始める（全5,330駅）</span><span>▼ 開く</span></summary>
+          <summary><span>🏡 自分の好きな駅・地元駅から逃走を始める（全5,314駅）</span><span>▼ 開く</span></summary>
           <div class="adv-collapse-body">
             <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
               <input type="search" id="chCustomSearch" class="ht-search-input" value="${sName}" placeholder="スタート駅を検索（例：尾道、新潟、鹿児島…）" />

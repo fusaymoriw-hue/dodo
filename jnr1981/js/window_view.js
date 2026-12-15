@@ -448,7 +448,7 @@
       }
     }
 
-    // 現在の車窓ターゲット座標・移動速度・路線種別・全5,327駅中の直近駅を取得
+    // 現在の車窓ターゲット座標・移動速度・路線種別・全5,314駅中の直近駅を取得
     _getCurrentState() {
       const carSpec = this.getCarriageSpec();
       const tour = this.viewer.tour;
@@ -951,7 +951,7 @@
         if (this._winBadge.age >= this._winBadge.dur) this._winBadge = null;
       }
 
-      // 全5,327駅の駅名標キュー管理（早送り時は遅延なく現在駅へ即同期、通常時は1駅ずつ窓の中央で止まって見せる！）
+      // 全5,314駅の駅名標キュー管理（早送り時は遅延なく現在駅へ即同期、通常時は1駅ずつ窓の中央で止まって見せる！）
       const isCompNow = this.h < 102;
       const signW = isCompNow ? 136 : 160;
       const centerX = Math.round((this.w - signW) * 0.5);
@@ -1841,7 +1841,7 @@
           ctx.beginPath(); ctx.arc(cx + 10, cy - 36, 4.5, 0, Math.PI * 2); ctx.fill();
         }
 
-        // 国鉄ホーロー駅名標＆駅ホーム縁石（全5,327駅対応：上部の旅番組字幕とも下部の小テーブルとも絶対に重ならない安全高さに配置！）
+        // 国鉄ホーロー駅名標＆駅ホーム縁石（全5,314駅対応：上部の旅番組字幕とも下部の小テーブルとも絶対に重ならない安全高さに配置！）
         if (this.stationSign) {
           const isComp = h < 102;
           const compSideW = Math.max(14, Math.round(w * 0.032));
