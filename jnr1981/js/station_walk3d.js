@@ -2082,9 +2082,11 @@
     // v15.74z11 本物の土地（この区画の線路の所の100mの行）。ないときは今までどおり
     const sOf = (u) => (u - R.uDep) * (R.dir || 1), row = landRowAt(R, sOf(cx)), rowP = landRowAt(R, sOf(cx - RIDE_CH * (R.dir || 1)));
     const tun = !!(row && row[7] === 1 && !inStation && !arr);
-    const EL = tun ? 0 : R.elev ? 7 * Math.max(0, Math.min(1, (Math.min(stD, pd, R.arriveX != null ? Math.abs(cx - R.arriveX) : 1e9) - 240) / 160)) : 0;
-    const rndRiver = rnd() < 0.06, rx = x0 + 12 + rnd() * 26, wetRow = row && (row[0] === 11 || row[0] === 12);
-    const isRiver = !inStation && !arr && !EL && !tun && (row ? wetRow && row !== rowP : rndRiver); // 川は100mの行の最初の区画だけ
+    const wetRow = row && (row[0] === 11 || row[0] === 12);
+    const brg = !!(row && row[7] === 2 && !inStation && !arr); // v15.74z12 鉄橋（OpenStreetMap の位置）：まわりを下げ、鋼の桁と橋脚
+    const EL = tun ? 0 : brg ? (wetRow ? 6 : 8) : R.elev ? 7 * Math.max(0, Math.min(1, (Math.min(stD, pd, R.arriveX != null ? Math.abs(cx - R.arriveX) : 1e9) - 240) / 160)) : 0;
+    const rndRiver = !row && rnd() < 0.06, rx = x0 + 12 + rnd() * 26;
+    const isRiver = !inStation && !arr && !EL && !tun && rndRiver; // データのある所の川の鉄橋は brg（OpenStreetMap）
     const wild = row && row[1] === 5 && row[4] === 5;
     const isCross = !inStation && !isRiver && !EL && !tun && !wild && rnd() < (R.urban ? 0.22 : 0.12), crx = x0 + 6 + rnd() * 38;
     const solid = isRiver ? [[x0, rx - 12], [rx + 12, x0 + RIDE_CH]] : [[x0, x0 + RIDE_CH]];
@@ -2105,9 +2107,16 @@
         for (const [y, dz] of [[6.12, -0.7], [6.12, -0.25], [6.12, 0.25], [6.12, 0.7], [5.42, -0.5], [5.42, 0.5]]) vb(10.1, 0.02, 0.02, qc, y, pz + dz, RIDE_COL.wire);
         if (EL > 0) { // 高架橋：床版・かべ（高欄）・橋脚と、その下の町の地面
           const z0 = Math.min(...tz) - 2.3, z1 = Math.max(...tz) + 2.3, zw = z1 - z0, zmid = (z0 + z1) / 2;
+          if (brg) { // 鋼の桁（上路プレートガーダー）・歩み板・手すり、20mごとに石の橋脚
+            for (const z of tz) { for (const sd of [-1, 1]) vb(10.15, 1.5, 0.22, qc, -2.65, z + sd * 0.8, '#5e2a22', true); vb(10.15, 0.12, 2.8, qc, -1.15, z, '#4a3a30'); }
+            for (const ez of [z0 + 1.2, z1 - 1.2]) { vb(10.15, 0.06, 0.06, qc, 0.0, ez, '#5e2a22'); if (q % 2 === 0) vb(0.08, 1.1, 0.08, qa + 0.5, -1.06, ez, '#5e2a22'); }
+            if (q % 2 === 0) vb(2.2, EL - 1.4, zw - 1.8, qa + 0.2, -1.06 - EL, zmid, '#8f8a7e', true);
+            for (const sd of [-1, 1]) { if (wetRow) box(g, 14.5, 0.02, 170, qc, -1.0 - EL, zc + sd * 86.5, M.water); else vb(14.5, 0.02, 170, qc, -1.06 - EL, zc + sd * 86.5, RIDE_COL.grass[0]); }
+            if (wetRow) box(g, 14.5, 0.02, zw + 2, qc, -1.0 - EL, zmid, M.water); else vb(14.5, 0.02, zw + 2, qc, -1.06 - EL, zmid, '#6f6a5c');
+          } else {
           vb(10.15, 0.75, zw, qc, -1.8, zmid, '#a8a49a'); for (const ez of [z0, z1]) vb(10.15, 1.05, 0.22, qc, -1.1, ez, '#b5b1a6', true);
           if (q % 2 === 0) vb(1.3, EL - 0.7, zw - 1.2, qa + 1, -1.06 - EL, zmid, '#9c988e', true);
-          for (const sd of [-1, 1]) vb(14.5, 0.02, 170, qc, -1.06 - EL, zc + sd * 86.5, '#77756e');
+          for (const sd of [-1, 1]) vb(14.5, 0.02, 170, qc, -1.06 - EL, zc + sd * 86.5, '#77756e'); }
         } else {
         if (!inStation && !wet && !tun) for (const sd of [-1, 1]) vb(14.5, 0.02, 170, qc, -1.06, zc + sd * 86.5, RIDE_COL.grass[0]); // 土台の草地（曲がりのすき間が出ないよう重ねる）
         if (!inStation && !wet) vb(14.5, 0.02, 3, qc, -1.06, zc, RIDE_COL.grass[0]);

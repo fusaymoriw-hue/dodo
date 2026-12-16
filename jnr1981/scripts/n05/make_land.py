@@ -6,10 +6,40 @@
 #   区間キー 'u|v' の u→v の向きに 100m ごと。文字列は「レーン」を ';' でつなぐ。各レーンは連長圧縮：
 #   値1文字 + くり返し数（2以上の時、数-1 を小文字 a..z の26進）。
 #   レーン: 0 中心の土地 / 1..3 左 60・120・220m / 4..6 右 60・120・220m（土地は 16進1字：0なし,1田,2畑,3果樹,4茶桑,5森,6荒地,7建物密,8建物疎,9交通,A他,B湖沼,C川,D川敷利用,E海浜,F海）
-#           7 トンネル（0/1） / 8..9 左の高さ 150・400m / 10..11 右の高さ 150・400m（線路からの高さを20m単位、'0'=-60m…'9'=+120m, 'A'..='+140m'…上限 'J'=+320m）
+#           7 トンネル・鉄橋（0なし/1トンネル/2鉄橋。第5引数 rail_jp.json(OSM) があればその位置、ないところは標高からの推定） / 8..9 左の高さ 150・400m / 10..11 右の高さ 150・400m（線路からの高さを20m単位、'0'=-60m…'9'=+120m, 'A'..='+140m'…上限 'J'=+320m）
 import json, math, sys, os, glob, zipfile, struct, array, collections
 paths = json.load(open(sys.argv[1]))
 L03 = sys.argv[2]; G04 = sys.argv[3]; OUT = sys.argv[4]
+# v15.74z12 OpenStreetMap（Overture Maps 経由、ODbL）の線路のトンネル・鉄橋：scripts/n05/osm_rail.py で rail_jp.json を作る
+OSMG = {}; OSMC = 0.004
+if len(sys.argv) > 5:
+    for sg in json.load(open(sys.argv[5])):
+        if sg['c'] in ('subway', 'tram', 'monorail', 'light_rail', 'funicular'): continue
+        P = sg['p']; cum = [0.0]
+        for i in range(1, len(P)): cum.append(cum[-1] + math.hypot((P[i][0] - P[i - 1][0]) * math.cos(P[i][1] * math.pi / 180), P[i][1] - P[i - 1][1]))
+        tot = cum[-1] or 1
+        for i in range(1, len(P)):
+            fm = (cum[i - 1] + cum[i]) / 2 / tot; fl = 0
+            for v, bt in sg['f']:
+                if bt is None or bt[0] <= fm <= bt[1]: fl = 1 if 'is_tunnel' in v else 2 if 'is_bridge' in v else fl
+            a, b = P[i - 1], P[i]
+            for gx in range(int(min(a[0], b[0]) / OSMC), int(max(a[0], b[0]) / OSMC) + 1):
+                for gy in range(int(min(a[1], b[1]) / OSMC), int(max(a[1], b[1]) / OSMC) + 1):
+                    OSMG.setdefault((gx, gy), []).append((a[0], a[1], b[0], b[1], fl))
+def osm_at(lat, lon, hx, hy):
+    # 近い（35m以内）・向きの合う線路の区間の flag（0/1/2）。線路が見つからない＝1981年以降に線路が付けかえ・廃止 → None
+    best = None; bd = 35.0; cx = math.cos(lat * math.pi / 180)
+    gx, gy = int(lon / OSMC), int(lat / OSMC)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for (x1, y1, x2, y2, fl) in OSMG.get((gx + dx, gy + dy), ()):
+                ax, ay = (x1 - lon) * 111320 * cx, (y1 - lat) * 110574; bx, by = (x2 - lon) * 111320 * cx, (y2 - lat) * 110574
+                vx, vy = bx - ax, by - ay; vl = vx * vx + vy * vy
+                t = 0 if vl == 0 else max(0, min(1, -(ax * vx + ay * vy) / vl)); d = math.hypot(ax + vx * t, ay + vy * t)
+                if d >= bd or vl == 0: continue
+                if abs(vx * hx + vy * hy) / (math.sqrt(vl) * (math.hypot(hx, hy) or 1)) < 0.85: continue
+                bd = d; best = fl
+    return best
 K = math.pi / 180
 def jgd2tky(lat, lon):
     return (lat + 0.00010696 * lat - 0.000017467 * lon - 0.0046020, lon + 0.000046047 * lat + 0.000083049 * lon - 0.010041)
@@ -94,7 +124,7 @@ for key, P in paths.items():
             else: hi = mid
         j = lo; t = 0 if S[j + 1] == S[j] else (s - S[j]) / (S[j + 1] - S[j])
         return (pts[j][0] + (pts[j + 1][0] - pts[j][0]) * t, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * t)
-    lanes = [[] for _ in range(12)]; Ec = []; side = []
+    lanes = [[] for _ in range(12)]; Ec = []; side = []; osm = []
     for k in range(n):
         s = (k + 0.5) * L / n; c = at(s); a = at(s - 150); b = at(s + 150)
         hx, hy = b[0] - a[0], b[1] - a[1]; hl = math.hypot(hx, hy) or 1; nx, ny = -hy / hl, hx / hl  # 左（進む向きの左）
@@ -104,6 +134,14 @@ for key, P in paths.items():
             lanes[1 + i].append(HX[lu_at(*LL(off))]); lanes[4 + i].append(HX[lu_at(*LL(-off))])
         e0 = el_at(la, lo_); Ec.append(e0)
         side.append([el_at(*LL(o)) for o in EL_OFF] + [el_at(*LL(-o)) for o in EL_OFF])
+        if OSMG:  # 3点（-30m・中心・+30m）の多数決
+            v = []
+            for d in (-30, 0, 30):
+                q = at(s + d); la2, lo2 = ll(q[0], q[1], lat0); v.append(osm_at(la2, lo2, hx, hy))
+            f = [x for x in v if x is not None]
+            m = max(set(f), key=f.count) if f else None
+            osm.append(None if len(f) < 2 else m if f.count(m) >= 2 else 0)
+        else: osm.append(None)
     # 線路の高さ：地面の高さの下側を、こう配 25‰ までの線でなぞる（山はトンネルでくぐる）
     E = [e if e is not None else 0.0 for e in Ec]
     T = list(E)
@@ -119,6 +157,19 @@ for key, P in paths.items():
         if tun[k - 1] == '1' and tun[k + 1] == '1' and tun[k] == '0': tun[k] = '1'
     for k in range(n):
         if tun[k] == '1' and (k == 0 or tun[k - 1] == '0') and (k == n - 1 or tun[k + 1] == '0'): tun[k] = '0'
+    for k in range(n):
+        if osm[k] is not None: tun[k] = str(osm[k]); stat['osm'] += 1
+    # 町なかの長い高架（600m以上・まわりが1976年の市街地）は1981年より後の連続立体交差のことが多い → 地平に（都心の高架は車窓側の R.elev で）
+    k = 0
+    while k < n:
+        if tun[k] != '2': k += 1; continue
+        j = k
+        while j < n and tun[j] == '2': j += 1
+        if j - k >= 6 and sum(1 for q in range(k, j) if lanes[0][q] in ('7', '8', '9')) >= 0.6 * (j - k):
+            for q in range(k, j): tun[q] = '0'
+            stat['urbanViaduct'] += j - k
+        k = j
+    stat['bridgeSteps'] += tun.count('2')
     lanes[7] = tun
     for k in range(n):
         for j in range(4):
@@ -128,7 +179,7 @@ for key, P in paths.items():
     stat['tunnelSteps'] += tun.count('1'); totalSteps += n
     res[key] = ';'.join(rle(l) for l in lanes)
 # PLiCy の1ファイル500KB制限のため、約400KBずつのファイルに分ける（OUT が xxx.js なら xxx_1.js, xxx_2.js …）
-head = 'window.JNR_1981_LAND = window.JNR_1981_LAND || ' + json.dumps({'credit': '「国土数値情報（土地利用細分メッシュ 昭和51年度・標高・傾斜度5次メッシュ）」（国土交通省）を加工して作成', 'step': STEP, 'e': {}}, ensure_ascii=False) + ';\n'
+head = 'window.JNR_1981_LAND = window.JNR_1981_LAND || ' + json.dumps({'credit': '「国土数値情報（土地利用細分メッシュ 昭和51年度・標高・傾斜度5次メッシュ）」（国土交通省）、OpenStreetMap（© OpenStreetMap contributors、ODbL）を加工して作成', 'step': STEP, 'e': {}}, ensure_ascii=False) + ';\n'
 parts = []; cur = {}; size = 0
 for k, v in res.items():
     if size > 400000: parts.append(cur); cur = {}; size = 0
@@ -141,4 +192,4 @@ for i, part in enumerate(parts):
     js = head + 'Object.assign(window.JNR_1981_LAND.e, ' + json.dumps(part, ensure_ascii=False, separators=(',', ':')) + ');\n'
     open(f'{base}_{i + 1}.js', 'w').write(js); total += len(js.encode())
 print('files', len(parts), file=sys.stderr)
-print('edges', len(res), 'steps', totalSteps, 'tunnel%', round(100 * stat['tunnelSteps'] / max(1, totalSteps), 1), 'bytes', total, file=sys.stderr)
+print('edges', len(res), 'steps', totalSteps, 'tunnel%', round(100 * stat['tunnelSteps'] / max(1, totalSteps), 1), 'bridge%', round(100 * stat['bridgeSteps'] / max(1, totalSteps), 1), 'osm%', round(100 * stat['osm'] / max(1, totalSteps), 1), 'urbanViaductDropped', stat['urbanViaduct'], 'bytes', total, file=sys.stderr)
