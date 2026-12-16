@@ -39,6 +39,8 @@ const walkJs = fs.readFileSync(path.join(ROOT, 'js', 'station_walk3d.js'), 'utf8
 const curvesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_curves.js'), 'utf8');
 const myStJs = fs.readFileSync(path.join(ROOT, 'js', 'my_station_now.js'), 'utf8');
 const main3dJs = fs.readFileSync(path.join(ROOT, 'js', 'main3d.js'), 'utf8');
+// v15.74z11 車窓の土地（いくつかのファイルに分かれている）
+const landFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => /^jnr1981_land_\d+\.js$/.test(f));
 
 // PLiCy個別ファイルサイズ上限チェック (< 500 KB)
 const checkFiles = [
@@ -146,6 +148,7 @@ single = single.replace(
   '<script src="./js/my_station_now.js"></script>',
   () => `<script>\n${myStJs}\n</script>`
 );
+for (const f of landFiles) { const js = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); single = single.replace(`<script src="./js/${f}"></script>`, () => `<script>\n${js}\n</script>`); }
 single = single.replace(
   '<script src="./js/main3d.js"></script>',
   () => `<script>\n${main3dJs}\n</script>`

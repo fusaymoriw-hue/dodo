@@ -1,5 +1,6 @@
 # v15.74z 国土数値情報 N05-22 の線データから、ゲームの駅間区間ごとのカーブを取り出す。
-#   python3 make_curves.py N05-22_RailroadSection2.geojson curves.json   → python3 encode_curves.py curves.json
+#   python3 make_curves.py N05-22_RailroadSection2.geojson curves.json [paths.json]   → python3 encode_curves.py curves.json
+#   paths.json（区間の線の形）は make_land.py（車窓の土地利用）で使う
 # edges.json＝ゲームの区間（edgeSeq）ごとの [緯度,経度,駅名]（ハブ→途中駅→ハブ、ゲームの並び）
 import json, math, heapq, sys, collections, os
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -120,7 +121,7 @@ def curves_of(pts, S):
             if abs(ang) > 3*K: cur.append([a*step, (i-a)*step, round(ang/K, 1)])
         else: i += 1
     return L, cur
-out = {}; stats = collections.Counter(); ratios = []
+out = {}; stats = collections.Counter(); ratios = []; paths = {}  # v15.74z11 区間ごとの線路の形（車窓の土地利用を取るため）
 for key, st in E.items():
     pts = []; omap = []
     for s in st:
@@ -153,6 +154,7 @@ for key, st in E.items():
             if okd: direct = (Pd, pos)
     if direct:
         q, S = resample(direct[0]); L, cur = curves_of(q, S)
+        paths[key] = [[round(a, 5), round(b, 5)] for a, b in direct[0]]
         stats['direct'] += 1; out[key] = [round(L), cur, 0, [round(x) for x in direct[1]], [p[2] for p in st]]
         ratios.append((round(L/max(1, sl), 2), key, 0))
         continue
@@ -164,6 +166,7 @@ for key, st in E.items():
         else: seg_ll = [coords[q] for q in seg]
         P.extend(seg_ll)
         q = [xy(*p) for p in P]; stops.append(sum(math.hypot(q[k][0]-q[k-1][0], q[k][1]-q[k-1][1]) for k in range(1, len(q))))
+    paths[key] = [[round(a, 5), round(b, 5)] for a, b in P]
     q, S = resample(P); L, cur = curves_of(q, S)
     stats['ok' if bad == 0 else 'part' if bad < len(pts)-1 else 'fail'] += 1
     ratios.append((round(L/max(1, straightL), 2), key, bad))
@@ -172,3 +175,4 @@ print(dict(stats), file=sys.stderr)
 ratios.sort(); print('high', ratios[-15:], file=sys.stderr); print('low', ratios[:8], file=sys.stderr)
 print('bad', [(k, v[2]) for k, v in out.items() if v[2]][:60], file=sys.stderr)
 json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False, separators=(',', ':'))
+if len(sys.argv) > 3: json.dump(paths, open(sys.argv[3], 'w'), ensure_ascii=False, separators=(',', ':'))  # [[経度,緯度],...] u→v の向き
