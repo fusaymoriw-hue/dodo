@@ -141,7 +141,7 @@
     }
     const f = out.filter((d) => d.tr.type !== 'ferry' && d.tr.type !== 'shinkansen'); f.excluded = out.length - f.length; return f; // 新幹線と連絡船は駅ウォークでは走らせない
   };
-  const stationLabel = (hub) => { const s = window.JNR_1981_DATA.stations[hub]; return s ? s.label : String(hub || '').replace(/_.*/, ''); };
+  const stationLabel = (hub) => { if (typeof hub === 'string' && hub.startsWith('#m')) { const r = window.JNR_1981_ALL_STATIONS.all[+hub.slice(2)]; return r ? r[0] : ''; } const s = window.JNR_1981_DATA.stations[hub]; return s ? s.label : String(hub || '').replace(/_.*/, ''); };
 
   // ---------- 駅の型 ----------
   const classify = (stIdx, deps) => {
@@ -2074,9 +2074,10 @@
     const pick = (a) => a[Math.floor(rnd() * a.length) % a.length];
     const stD = Math.abs(cx - R.stX);
     const inStation = stD < 260, trackOK = (x) => Math.abs(x - R.stX) > 132;
-    const arr = R.arriveX != null && Math.abs(cx - R.arriveX) < 120;
+    const pd = R.platX && R.platX.length ? Math.min(...R.platX.map((x) => Math.abs(cx - x))) : 1e9; // v15.74z10 途中の小駅のホーム
+    const arr = (R.arriveX != null && Math.abs(cx - R.arriveX) < 120) || pd < 120;
     // v15.74z8 都心（東京・大阪の中心など）は高架：線路の高さはそのままで、まわりの土地を EL だけ下げ、高架橋を足す。駅の近くは少しずつ
-    const EL = R.elev ? 7 * Math.max(0, Math.min(1, (Math.min(stD, R.arriveX != null ? Math.abs(cx - R.arriveX) : 1e9) - 240) / 160)) : 0;
+    const EL = R.elev ? 7 * Math.max(0, Math.min(1, (Math.min(stD, pd, R.arriveX != null ? Math.abs(cx - R.arriveX) : 1e9) - 240) / 160)) : 0;
     const isRiver = !inStation && !arr && !EL && rnd() < 0.06, rx = x0 + 12 + rnd() * 26;
     const isCross = !inStation && !isRiver && !EL && rnd() < (R.urban ? 0.22 : 0.12), crx = x0 + 6 + rnd() * 38;
     const solid = isRiver ? [[x0, rx - 12], [rx + 12, x0 + RIDE_CH]] : [[x0, x0 + RIDE_CH]];
@@ -2209,7 +2210,7 @@
   };
   const pick2 = (a) => a[Math.floor(Math.random() * a.length)];
 
-  const hubIndex = (hub) => { const A = window.JNR_1981_ALL_STATIONS.all; for (let i = 0; i < A.length; i++) if (A[i][5] === -1 && A[i][4] === hub) return i; return -1; };
+  const hubIndex = (hub) => { if (typeof hub === 'string' && hub.startsWith('#m')) return +hub.slice(2); const A = window.JNR_1981_ALL_STATIONS.all; for (let i = 0; i < A.length; i++) if (A[i][5] === -1 && A[i][4] === hub) return i; return -1; };
   // ---------- v15.74y 線路の形：駅の位置（国土数値情報の駅座標）から、駅と駅のあいだの大きな曲がりを取り出す ----------
   // 駅の座標は約100m単位・駅間は平均3kmなので、細かいカーブはわからない。何kmもかけて向きを変える大きな曲がりだけ使う。
   const llDist = (a, b) => { const k = Math.PI / 180, x = (b[1] - a[1]) * k * Math.cos((a[0] + b[0]) / 2 * k), y = (b[0] - a[0]) * k; return Math.hypot(x, y) * 6371000; };
@@ -2226,7 +2227,26 @@
       for (const e of adj[u]) { const nd = best + e.len; if (nd < (dist[e.to] == null ? Infinity : dist[e.to])) { dist[e.to] = nd; prev[e.to] = { u, e }; } } }
     if (!prev[to]) return null; const seq = []; let c = to; while (c !== from) { seq.unshift(prev[c].e); c = prev[c].u; }
     const pts = []; seq.forEach((e) => e.pts.forEach((q) => pts.push(q))); pts.edges = seq; return pts; };
+  // v15.74z10 乗った列車の止まる駅の並び：時刻表は主な駅だけなので、あいだの小駅・駅を線路の順に足す
+  //   普通（local/mixed）は全部に止まる（小駅の時刻は駅間の距離で割りふり、停車は約25秒）。快速・急行・特急は通過（pass）
+  const RIDE_RS = new WeakMap();
+  const rideStops = (tr) => { let out = RIDE_RS.get(tr); if (out) return out; out = [];
+    const S = tr.stops, loc = tr.type === 'local' || tr.type === 'mixed';
+    for (let i = 0; i < S.length; i++) { const a = S[i], b = S[i + 1]; out.push(a); if (!b || !(b.arr > a.dep)) continue;
+      const P = hubPath(a.st, b.st); if (!P || !P.edges) continue;
+      let tot = 0; const marks = [];
+      P.edges.forEach((e, ei) => { for (let j = 1; j < e.pts.length; j++) { tot += llDist(e.pts[j - 1], e.pts[j]); const q = e.pts[j];
+        if (j < e.pts.length - 1) { if (q[2] >= 0) marks.push({ key: '#m' + q[2], d: tot }); } else if (ei < P.edges.length - 1) marks.push({ key: e.to, d: tot }); } });
+      if (tot <= 0) continue;
+      for (const mk of marks) { if (hubIndex(mk.key) < 0) continue; const t = a.dep + (b.arr - a.dep) * mk.d / tot; out.push({ st: mk.key, arr: t, dep: t + 0.4, pass: !loc, extra: true }); } }
+    RIDE_RS.set(tr, out); return out; };
+  // v15.74z10 小駅（'#m'+番号）までの区間：同じ駅間（区間 e）の上で from から to まで
+  const minorEdge = (toKey) => { const ti = +toKey.slice(2), lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[ti]; if (!m) return null;
+    const e = (edgeGraph()[m.u] || []).find((x) => x.to === m.v); if (!e) return null; const kt = e.pts.findIndex((q) => q[2] === ti); return kt < 0 ? null : { e, kt, m }; };
+  const posOn = (me, stIdx) => { const row = window.JNR_1981_ALL_STATIONS.all[stIdx]; if (!row) return -1; if (row[5] === -1) return row[4] === me.m.u ? 0 : row[4] === me.m.v ? me.e.pts.length - 1 : -1; return me.e.pts.findIndex((q) => q[2] === stIdx); };
   const routePts = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row) return null;
+    if (typeof toHub === 'string' && toHub.startsWith('#m')) { const me = minorEdge(toHub); if (!me) return null; const kf = posOn(me, stIdx); if (kf < 0) return null;
+      return kf <= me.kt ? me.e.pts.slice(kf, me.kt + 1) : me.e.pts.slice(me.kt, kf + 1).reverse(); }
     if (row[5] === -1) return hubPath(row[4], toHub);
     const lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[stIdx]; if (!m) return null;
     const e = (edgeGraph()[m.u] || []).find((x) => x.to === m.v); if (!e) return null; const k = e.pts.findIndex((q) => q[2] === stIdx); if (k < 0) return null;
@@ -2250,6 +2270,8 @@
   const n05Hubs = (from, to) => { const P = hubPath(from, to); if (!P || !P.edges) return null; return n05Join(P.edges.map((e) => { const d = n05Dir(e); return d && { L: d.L, cur: d.cur }; })); };
   // 駅 stIdx から toHub までの本物の線路のカーブ（データのない区間があれば null）
   const n05Route = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row || !window.JNR_1981_CURVES) return null;
+    if (typeof toHub === 'string' && toHub.startsWith('#m')) { const me = minorEdge(toHub); if (!me) return null; const d = n05Dir(me.e); if (!d || d.stops.length !== me.e.pts.length) return null;
+      const kf = posOn(me, stIdx); return kf < 0 ? null : n05Join([n05Cut(d, d.stops[kf], d.stops[me.kt])]); }
     if (row[5] === -1) return n05Hubs(row[4], toHub);
     const lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[stIdx]; if (!m) return null;
     const e = (edgeGraph()[m.u] || []).find((x) => x.to === m.v); if (!e) return null; const d = n05Dir(e); if (!d || d.stops.length !== e.pts.length) return null;
@@ -2862,10 +2884,15 @@
       const vmax = { limited: 30, bluetrain: 27, retro: 18, kiha: d.tr.type === 'local' ? 17 : 22, shonan: d.tr.type === 'local' ? 20 : 25 }[d.tr.car] || 20;
       const R = { seed: hashName(`${this.ctx.name}|${d.tr.id}`) % 100000, zc: c.trk.zc, view: c.view, dz2: -c.view * 4.0, double: L.type !== 'small', elec: this.ctx.electrified || d.tr.car === 'shonan' || d.tr.car === 'limited', pc: L.type === 'large', region, urban, hilly: la.hilly, sea: la.sea, elev: la.elev || lb.elev, night: skyFor(this.clock).night >= 0.5, stX: 0, arriveX: null, cross: [], chunks: new Map(), v: 0, vmax, a: 0.75, jd: 0, j: idx >= 0 ? idx : -1, stop: d.next || null, hidden: false };
       c.R = R; c.stage = c.stage === 'walk' ? 'walk' : 'seated';
+      { // v15.74z10 止まる駅の並び（あいだの小駅を足したもの）。普通は次の小駅に止まる
+        const full = rideStops(d.tr), seq = full.filter((q) => !(q.extra && q.pass));
+        const cur = d.minor ? full.find((q) => q.st === '#m' + this.ctx.stIdx) : d.tr.stops[d.tr.stops.indexOf(d.next) - 1];
+        const k = cur ? seq.indexOf(cur) : -1, stop = k >= 0 && seq[k + 1] ? seq[k + 1] : d.next;
+        R.full = full; R.seq = seq; R.stop = stop; R.j = seq.indexOf(stop); R.prevStop = cur || null; }
       this.rw = new T.Group(); this.scene.add(this.rw);
       // v15.74y 線路の形（駅の位置からわかる大きな曲がり）と、1両ずつ曲がりにそって走る列車
       R.uDep = t.x + c.carX; R.curv = []; mkPath(R, t.dirSign); c.theta = 0;
-      this._rideCurves(this.ctx.stIdx, d.next, d.dep, 380);
+      this._rideCurves(this.ctx.stIdx, R.stop, d.dep, 380, R.prevStop);
       const night = skyFor(this.clock).night >= 0.5, sh = {}, holder = new T.Group(); t.carsG = [];
       for (let i = 0; i < t.cars; i++) { const cg = buildTrain(d.tr, t.cars, night, i, sh); cg.position.set(t.x + i * CAR_LEN, 0, R.zc); holder.add(cg); t.carsG.push(cg); }
       t.g.remove(c.I.g); c.I.g.position.set(0, 0, 0); t.carsG[Math.round(c.carX / CAR_LEN)].add(c.I.g);
@@ -2877,7 +2904,7 @@
     }
 
     // 駅（または小駅）から次に止まる駅までの線路の曲がりを、走る距離に合わせて足す
-    _rideCurves(fromStIdx, stop, depMin, startPad) {
+    _rideCurves(fromStIdx, stop, depMin, startPad, prev) {
       const c = this.cine, R = c.R; if (!stop) return;
       const T0 = ahead(((stop.arr % 1440) + 1440) % 1440, depMin) * 60, Dtot = Math.max(500, R.vmax * T0 * 0.92 - R.vmax * R.vmax / R.a);
       const s0 = Math.max(R.Fmax() + 20, ((this.train.x + c.carX) - R.uDep) * this.train.dirSign + startPad);
@@ -2885,6 +2912,11 @@
       const cv = (rt && rt.L > 200 ? n05Curves(rt, Dtot) : curvesFrom(routePts(fromStIdx, stop.st), Dtot, 0)).map((q) => ({ a: q.a + s0, b: q.b + s0, k: q.k }));
       R.curv.push(...cv); R.dist0 = s0; R.Dtot = Dtot; R.n05 = (R.n05 || 0) + (rt ? 1 : 0); R.realL = rt ? Math.round(rt.L) : null;
       R.turns = (R.turns || 0) + cv.length;
+      // v15.74z10 通過する駅（快速・急行・特急）：ホームと駅名標を、走る距離の割合のところに置く
+      if (prev && R.full) { const i0 = R.full.indexOf(prev), i1 = R.full.indexOf(stop), span = stop.arr - prev.dep;
+        if (i0 >= 0 && i1 > i0 + 1 && span > 0) for (let k = i0 + 1; k < i1; k++) { const q = R.full[k]; if (!q.pass) continue; const f = (q.arr - prev.dep) / span;
+          if (!(f > 0 && f < 1) || f * Dtot < 250 || (1 - f) * Dtot < 300) continue; const x = R.uDep + this.train.dirSign * (s0 + f * Dtot);
+          (R.passes = R.passes || []).push({ x, name: stationLabel(q.st), prev: stationLabel(R.full[k - 1].st), next: stationLabel(R.full[k + 1].st), done: false }); (R.platX = R.platX || []).push(x); } }
     }
 
     _rideTick(dt) {
@@ -2904,9 +2936,9 @@
           const dist = R.v * R.v / (2 * R.a) + R.v * 2; R.mode = 'brake'; R.brake = { x0: t.x, dist };
           R.arriveX = t.x + c.carX + t.dirSign * dist;
           for (const [k, ch] of R.chunks) if (Math.abs(ch.x - R.arriveX) < 170) { this.rw.remove(ch.g); disposeTree(ch.g); R.chunks.delete(k); }
-          const prevName = this._rideLastName || this.ctx.name, nx = d.tr.stops[R.j + 1];
+          const prevName = this._rideLastName || this.ctx.name, nx = R.seq[R.j + 1];
           const ap = arrivalPlatform(R, R.arriveX, stationLabel(R.stop.st), prevName, nx ? stationLabel(nx.st) : ''); this.rw.add(ap); R.chunks.set(`A${R.j}`, { g: ap, x: R.arriveX });
-          Speech.say(`まもなく、${stationLabel(R.stop.st)}です。${R.stop === d.tr.stops[d.tr.stops.length - 1] ? '終点です。' : ''}お出口は、${R.view === t.dirSign ? '右' : '左'}側です。`);
+          Speech.say(`まもなく、${stationLabel(R.stop.st)}です。${R.stop === R.seq[R.seq.length - 1] ? '終点です。' : ''}お出口は、${R.view === t.dirSign ? '右' : '左'}側です。`);
           this._toast(`🔔 まもなく ${esc(stationLabel(R.stop.st))}　${hm(arrMin)}着`, 4200);
         }
       }
@@ -2924,6 +2956,8 @@
       let made = 0;
       const i0 = Math.floor((camX - 200) / RIDE_CH), i1 = Math.floor((camX + 280) / RIDE_CH);
       for (let i = t.dirSign > 0 ? i0 : i1; t.dirSign > 0 ? i <= i1 : i >= i0; i += t.dirSign) { const key = `c${i}`; if (R.chunks.has(key)) continue; if (made++ >= 1) break; const g = rideChunk(i, R); this.rw.add(g); R.chunks.set(key, { g, x: i * RIDE_CH + RIDE_CH / 2 }); }
+      if (R.passes) for (const q of R.passes) if (!q.done && Math.abs(q.x - camX) < 300) { q.done = true; // 通過駅のホーム
+        if (R.arriveX == null || Math.abs(q.x - R.arriveX) > 200) { const ap = arrivalPlatform(R, q.x, q.name, q.prev, q.next); this.rw.add(ap); R.chunks.set(`P${q.x.toFixed(1)}`, { g: ap, x: q.x }); this._toast(`💨 ${esc(q.name)} 通過`, 2200); } }
       for (const [k, ch] of R.chunks) if (Math.abs(ch.x - camX) > 330) { this.rw.remove(ch.g); disposeTree(ch.g); R.chunks.delete(k); }
       if (!R.hidden && Math.abs(camX) > 520) { R.hidden = true; this._hideStation(); }
     }
@@ -2940,7 +2974,7 @@
       const c = this.cine, R = c.R, t = this.train, d = this.state.pick;
       R.mode = 'stopped'; R.v = 0; R.stopT = 0; c.I.doorsG.visible = false; SE.door();
       const nm = stationLabel(R.stop.st); this._rideLastName = nm;
-      R.next = d.tr.stops[R.j + 1] || null;
+      R.next = R.seq[R.j + 1] || null;
       setTimeout(() => { if (this.open && this.cine) Speech.say(`${nm}、${nm}です。${R.next ? '' : 'ご乗車ありがとうございました。'}`); }, 900);
       this._toast(`🚉 ${esc(nm)}に着きました（${hm(((R.stop.arr % 1440) + 1440) % 1440)}）。${R.next ? `${hm(((R.stop.dep % 1440) + 1440) % 1440)}に発車します` : '終点です'}`, 4200);
       this._rideUI(true);
@@ -2951,9 +2985,9 @@
       if (!R.next) return;
       const depMin = ((R.stop.dep % 1440) + 1440) % 1440, w = ahead(depMin, this.clock);
       if (!auto && w > 0.05 && w < 1000) { this._ffTarget = this.clock + w; this.root.querySelector('.sw-ff').classList.remove('hidden'); R.wantGo = true; this._rideUI(true); return; }
-      const fromIdx = hubIndex(R.stop.st), depM = ((R.stop.dep % 1440) + 1440) % 1440;
+      const fromIdx = hubIndex(R.stop.st), depM = ((R.stop.dep % 1440) + 1440) % 1440, prevStop = R.stop;
       R.j += 1; R.stop = R.next; R.next = null; R.mode = 'run'; R.arriveX = null; R.wantGo = false;
-      if (fromIdx >= 0) this._rideCurves(fromIdx, R.stop, depM, 250);
+      if (fromIdx >= 0) this._rideCurves(fromIdx, R.stop, depM, 250, prevStop);
       c.I.doorsG.visible = true; SE.door(); setTimeout(() => { if (this.open) SE.horn(); }, 1200);
       setTimeout(() => { if (this.open && this.cine && this.cine.R) Speech.say(`次は、${stationLabel(R.stop.st)}です。`); }, 3500);
       this._rideUI(true);

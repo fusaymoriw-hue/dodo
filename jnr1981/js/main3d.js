@@ -154,15 +154,17 @@
   };
 
   // ---------- 3. 3Dの中の小さな地図 ----------
+  // 駅のキー（主な駅の名前、または小駅 '#m'+番号）→ 位置と名前
+  const keyLL = (k) => { if (typeof k === 'string' && k.startsWith('#m')) { const r = A().all[+k.slice(2)]; return r && { lat: r[1], lon: r[2], label: r[0] }; } const a = app(), st = a && a.tour && a.tour.data && a.tour.data.stations; return st && st[k]; };
   let mmTimer = null, mmZoom = Number(LS.get('jnr_mm_zoom', 300)) || 300, rideFrom = null;
   const posNow = () => {
     const S = A(), w = walk, ctx = w.ctx; if (!S || !ctx) return null;
     const here = S.all[ctx.stIdx];
-    const c = w.cine, R = c && c.R, a = app(), st = a && a.tour && a.tour.data && a.tour.data.stations;
-    if (R && R.stop && st && st[R.stop.st]) {
-      const nx = st[R.stop.st];
+    const c = w.cine, R = c && c.R;
+    if (R && R.stop && keyLL(R.stop.st)) {
+      const nx = keyLL(R.stop.st);
       if (!rideFrom || rideFrom.R !== R || rideFrom.st !== R.stop.st) {
-        const prev = rideFrom && rideFrom.R === R && rideFrom.st && st[rideFrom.st] ? st[rideFrom.st] : { lat: here[1], lon: here[2] };
+        const prev = rideFrom && rideFrom.R === R && rideFrom.st && keyLL(rideFrom.st) ? keyLL(rideFrom.st) : { lat: here[1], lon: here[2] };
         rideFrom = { R, st: R.stop.st, lat: prev.lat, lon: prev.lon, t0: w.clock };
       }
       const arr = ((R.stop.arr % 1440) + 1440) % 1440, tot = (((arr - rideFrom.t0) % 1440) + 1440) % 1440, el = (((w.clock - rideFrom.t0) % 1440) + 1440) % 1440;
@@ -199,11 +201,18 @@
     const a = app(), root = walk.root; if (!walk.open || !root || !a) { mmStop(); return; }
     if (walk._m3Susp) return;
     const box = root.querySelector('.sw-mini'); if (!box) return;
+    { // 乗車中は、乗った駅の名前と発車標を出したままにしない
+      const R = walk.cine && walk.cine.R, ti = root.querySelector('.sw-title'), dp = root.querySelector('.sw-deps'), tn = ti && ti.firstChild;
+      if (ti && !ti.dataset.orig && tn && tn.nodeType === 3) ti.dataset.orig = tn.textContent;
+      if (tn && tn.nodeType === 3) { const want = R ? `🚃 ${walk.state && walk.state.pick ? walk.state.pick.tr.name : ''}に乗車中 ` : ti.dataset.orig; if (tn.textContent !== want) tn.textContent = want; }
+      if (dp) dp.style.display = R ? 'none' : '';
+      const sm = ti && ti.querySelector('small'); if (sm) sm.style.display = R ? 'none' : '';
+    }
     const p = posNow(); if (!p) return;
     // 地図のカメラをいまいる所に（地図は3Dの下で描かれ続けている）
     a.followTrain = null; a.animCam = null;
     a.camLat = p.lat; a.camLon = p.lon; a.zoom = Math.max(a.minZoom || 1, Math.min(a.maxZoom || 1e9, mmZoom));
-    const t = box.querySelector('.mm-t'); t.textContent = p.ride && walk.cine && walk.cine.R && walk.cine.R.stop ? `🚃 つぎ ${(a.tour.data.stations[walk.cine.R.stop.st] || {}).label || ''}` : `📍 ${walk.ctx.name}駅`;
+    const t = box.querySelector('.mm-t'); t.textContent = p.ride && walk.cine && walk.cine.R && walk.cine.R.stop ? `🚃 つぎ ${(keyLL(walk.cine.R.stop.st) || {}).label || ''}` : `📍 ${walk.ctx.name}駅`;
     const g = box.querySelector('.mm-game'), gl = gameLine(); g.textContent = gl; g.style.display = gl && !box.classList.contains('folded') ? '' : 'none';
     if (box.classList.contains('folded')) return;
     const cv = box.querySelector('canvas'), src = document.getElementById('mapCanvas'); if (!src || !src.width) return;
