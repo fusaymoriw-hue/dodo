@@ -2074,8 +2074,8 @@
     const cross = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.translate(w / 2, h / 2); for (const a of [0.78, -0.78]) { g.save(); g.rotate(a); for (let i = -5; i < 5; i++) { g.fillStyle = i % 2 ? '#111' : '#f5c400'; g.fillRect(i * 12, -9, 12, 18); } g.restore(); } });
     const crossM = new T.MeshBasicMaterial({ map: cross, transparent: true, alphaTest: 0.5, side: T.DoubleSide });
     // v15.74z13 地面・壁・瓦に細かい絵（灰色の絵×頂点の色）。絵：ふつう以上
-    const detail = (kind, base, size, rough) => { if (!Q()) return vc; const t0 = surfTex(kind, base), t = t0.clone(), rp = t0.userData.photoM || size; t.colorSpace = 'srgb-linear'; t.repeat.set(1 / rp, 1 / rp); t.needsUpdate = true; const m = new T.MeshStandardMaterial({ vertexColors: true, map: t, roughness: rough });
-      if (t0.userData.photoM) { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 sampledDiffuseColor = texture2D( map, vMapUv );\nvec3 mac = texture2D( map, vMapUv * 0.117 + 0.31 ).rgb;\nsampledDiffuseColor.rgb *= mix( vec3( 1.0 ), mac / 0.86, 0.75 );\ndiffuseColor *= sampledDiffuseColor;\n#endif'); }; m.customProgramCacheKey = () => 'photoMacro'; } // v15.74z16 遠くでも模様が消えないよう、同じ絵を約9倍の大きさでも重ねる
+    const detail = (kind, base, size, rough, noMac) => { if (!Q()) return vc; const t0 = surfTex(kind, base), t = t0.clone(), rp = t0.userData.photoM || size; t.colorSpace = 'srgb-linear'; t.repeat.set(1 / rp, 1 / rp); t.needsUpdate = true; const m = new T.MeshStandardMaterial({ vertexColors: true, map: t, roughness: rough });
+      if (t0.userData.photoM && !noMac) { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 sampledDiffuseColor = texture2D( map, vMapUv );\nvec3 mac = texture2D( map, vMapUv * 0.117 + 0.31 ).rgb;\nsampledDiffuseColor.rgb *= mix( vec3( 1.0 ), mac / 0.86, 0.75 );\ndiffuseColor *= sampledDiffuseColor;\n#endif'); }; m.customProgramCacheKey = () => 'photoMacro'; } // v15.74z16 遠くでも模様が消えないよう、同じ絵を約9倍の大きさでも重ねる
       return m; };
     const terr = detail('grass', '#e2e2e2', 6, 0.97), forest = detail('canopy', '#d6d6d6', 16, 0.98), soil = detail(window.JNR_TEX && window.JNR_TEX.soil ? 'soil' : 'grass', '#d8d8d8', 2.5, 0.97), wallS = detail('siding', '#e8e8e8', 1.8, 0.88), wallP = detail('stucco', '#f0f0f0', 3, 0.9), roofK = detail('kawara', '#d0d0d0', 2, 0.6), roofC = detail('corrugated', '#dadada', 2.5, 0.55);
     // v15.74z14 木は葉の絵の板（十字に2枚）。絵は広葉樹・杉・松・低木
@@ -2083,8 +2083,8 @@
       const o = { map: t, alphaTest: 0.42, vertexColors: true }; return Q() ? new T.MeshStandardMaterial(Object.assign(o, { roughness: 0.9 })) : new T.MeshLambertMaterial(o); };
     const trees = { broad: card('broad'), cedar: card('cedar'), pine: card('pine'), bush: card('bush') }, conc = detail('concrete', '#e0e0e0', 2.5, 0.92), stone = detail('slab', '#d8d8d8', 1.6, 0.95), green = new T.MeshBasicMaterial({ color: '#3cf08a' });
     const hedge = detail('canopy', '#cfcfcf', 3, 0.98); if (hedge.map) hedge.map.repeat.set(1 / 3, 1 / 3);
-    const bal = detail('ballast', '#e6e6e6', 1.6, 1), asph = detail('asphalt', '#e6e6e6', 3, 0.95); const glass = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.35 }) : vc, metal = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 }) : vc; // v15.74z16 道床の砂利・道の舗装にも絵
-    return (matCache.rideVC = { trees, conc, stone, green, vc, bal, asph, glass, metal, hedge, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC });
+    const bal = detail('ballast', '#e6e6e6', 1.6, 1, true), asph = detail('asphalt', '#e6e6e6', 3, 0.95, true), tileW = detail('tile', '#e4e4e4', 2.4, 0.6, true); const glass = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.35 }) : vc, metal = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 }) : vc; // v15.74z16 道床の砂利・道の舗装にも絵
+    return (matCache.rideVC = { trees, conc, stone, green, vc, bal, asph, glass, metal, hedge, tileW, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC });
   };
   const leafBlob = (g, x, y, r, base, n, light) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.85, up = (y - py) / r; // 上ほど明るい
       g.fillStyle = shade(base, 0.62 + 0.35 * rnd() + (light ? 0.28 * up - 0.12 * (px - x) / r : 0)); g.beginPath(); g.ellipse(px, py, 2.2 + rnd() * 3.5, 1.6 + rnd() * 2.6, rnd() * 3, 0, 7); g.fill(); } };
@@ -2322,7 +2322,7 @@
           for (let px = x0 + 3 + ((i * 7) % 11); px < x0 + RIDE_CH; px += 30) { vb(0.26, 8.8, 0.26, px, -1.0, roadZ - s * 2.4, '#8a857a', true); vb(1.6, 0.1, 0.1, px, 6.9, roadZ - s * 2.4, '#4a4036'); vb(0.5, 0.7, 0.5, px + 0.35, 5.6, roadZ - s * 2.4, '#7a7a76'); } // 電柱と柱上の変圧器
           for (let rz = 9.5, row2 = 0; rz < dz - 4 && row2 < (dense ? 4 : 2); rz += dense ? 12 : 16, row2++) {
             let x = x0 + rnd() * (dense ? 2 : 8);
-            while (x < x0 + RIDE_CH - 4) { const sp = dense ? 9 + rnd() * 3 : 13 + rnd() * 16; if (rnd() < (dense ? 0.92 : 0.55)) house(g, vb, x + 4.5, zA + s * (rz + rnd() * (dense ? 0.8 : 3)), R, pick, dense && rnd() < tallP, dense); x += sp; } }
+            while (x < x0 + RIDE_CH - 4) { const sp = dense ? 9 + rnd() * 3 : 13 + rnd() * 16; let ww = 0; if (rnd() < (dense ? 0.92 : 0.55)) ww = house(g, vb, x + 4.5, zA + s * (rz + rnd() * (dense ? 0.8 : 3)), R, pick, dense && rnd() < tallP, dense, dense && row2 === 0 && rnd() < (city ? 0.75 : 0.5)) || 0; x += sp + Math.max(0, ww - 10); } }
           if (!dense) for (let k = 0; k < 3; k++) tree(g, vb, x0 + rnd() * RIDE_CH, zA + s * (6 + rnd() * (dz - 8)), R, pick); // 屋敷林
         } else if (kind === 'grove') { const n = (row ? 2 : 4) + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) tree(g, vb, x0 + 2 + rnd() * (RIDE_CH - 4), zA + s * (2 + rnd() * (dz - 4)), R, pick); }
         else if (!row) for (let q = 0; q < 2; q++) { const h = new T.Mesh(sph(1, 12, 6, Math.PI / 2), M.vc); h.userData.col = pick(['#3f5a36', '#46603a', '#3a5232', '#4a5a34']); h.scale.set(RIDE_CH * (0.5 + rnd() * 0.5), 4 + rnd() * 9, dz * (0.3 + rnd() * 0.3)); h.position.set(x0 + rnd() * RIDE_CH, -1.5, zm + s * (rnd() - 0.3) * dz * 0.5); h.receiveShadow = true; g.add(h); } // 低い丘（里山）
@@ -2337,7 +2337,8 @@
           for (let rd = 152; rd < 330; rd += 15) for (let x = x0 + 2 + rnd() * 4; x < x0 + RIDE_CH - 3; x += 9 + rnd() * 4) { if (rnd() > dens) continue;
             const w = 6 + rnd() * 3, dd = 6 + rnd() * 2, hh = rnd() < (R.urban > 0.6 ? 0.25 : 0.06) ? 9 + rnd() * 12 : rnd() < 0.5 ? 5.2 : 2.9, z2 = near0 + s * (rd - 5.5 + rnd() * 2);
             const a1 = vb(w, hh, dd, x, -1.0, z2, hh > 8 ? pick(['#b8b4a8', '#c8c2b2', '#a8a69e']) : pick(RL.walls)[0]); a1.castShadow = false; a1.userData.lx = x; a1.userData.lz = z2;
-            if (hh < 8) { const a2 = vb(w + 0.7, 1.3, dd + 0.7, x, hh - 1.0, z2, pick(RL.roofs)[0]); a2.userData.lx = x; a2.userData.lz = z2; } } } }
+            if (hh < 8) { const a2 = vb(w + 0.7, 1.3, dd + 0.7, x, hh - 1.0, z2, pick(RL.roofs)[0]); a2.userData.lx = x; a2.userData.lz = z2; }
+            else for (let fy = 1.2; fy < hh - 1.5; fy += 3.1) { const gw = box(gSide, w - 0.8, 1.3, 0.05, x, -1.0 + fy, z2 - s * (dd / 2 + 0.03), R.night && rnd() < 0.5 ? M.lit : (M.glass || M.vc)); gw.userData.col = '#5a6b7b'; gw.userData.lx = x; gw.userData.lz = z2; } } } } // v15.74k3 遠くのビルにも窓の帯
       // 地形の上にのせる（家・木はその中心の高さで）
       for (let k = nBefore; k < gSide.children.length; k++) { const o = gSide.children[k]; if (o.userData.noLift) continue; const ux = o.userData.lx != null ? o.userData.lx : o.position.x, uz = o.userData.lz != null ? o.userData.lz : o.position.z; o.position.y += GH(ux, uz); }
     }
@@ -2345,16 +2346,59 @@
     if (R.show) piece(cx, () => R.show.chunk({ T, g, G, vb, box, tree, house, putRoof, M, GH, R, x0, cx, zc, sOf, rnd, pick, RIDE_CH, mat, sph, cyl, tun, brg, EL }));
     return finish();
   };
+  // v15.74k3 町の大きい建物：団地・雑居ビル・事務所ビル。窓は1つずつ枠とガラス、夜は明かり。返り値は幅
+  const bldg = (g, x, z, R, pick, M) => {
+    const tw = Math.sign(z - R.zc) || 1, Y0 = -1.0, G = M.glass || M.vc, NT = R.night;
+    const bx = (W, H, D, px, py, pz, mt, col) => { const m = box(g, W, H, D, px, py, pz, mt); m.userData.col = col; return m; };
+    const r = rnd(), type = R.urban > 0.7 ? (r < 0.35 ? 'office' : r < 0.72 ? 'zakkyo' : 'danchi') : (r < 0.45 ? 'danchi' : r < 0.85 ? 'zakkyo' : 'office');
+    const gl = () => (NT && rnd() < 0.55 ? M.lit : G);
+    let w, d, h;
+    if (type === 'danchi') { const fl = 4 + (rnd() < 0.45 ? 1 : 0), FH = 2.75; w = 16 + rnd() * 10; d = 9; h = fl * FH + 0.7;
+      const b = bx(w, h, d, x, Y0, z, M.wallP, pick(['#e8e4da', '#ddd8cc', '#e4dccb', '#d8dcd6'])); b.castShadow = b.receiveShadow = true;
+      const fz = z - tw * d / 2, U = 5.4, n = Math.max(2, Math.round(w / U)), uw = w / n, front = rnd() < 0.6; // 線路側がベランダ側か、廊下側か
+      for (let f = 0; f < fl; f++) { const y = Y0 + 0.7 + f * FH;
+        if (front) { bx(w - 0.3, 0.14, 1.1, x, y, fz - tw * 0.55, M.conc, '#c9c4b7'); bx(w - 0.3, 1.0, 0.1, x, y + 0.14, fz - tw * 1.1, M.wallP, '#e6e1d5'); // ベランダの床と手すり壁
+          for (let k = 0; k <= n; k++) bx(0.1, FH - 0.2, 1.1, x - w / 2 + 0.15 + k * (w - 0.3) / n, y, fz - tw * 0.55, M.wallP, '#d6d1c4'); // 仕切り
+          for (let k = 0; k < n; k++) { const ux = x - w / 2 + (k + 0.5) * uw; bx(uw * 0.62, 1.9, 0.04, ux - uw * 0.1, y + 0.2, fz - tw * 0.03, gl(), '#5e6e7d'); bx(uw * 0.22, 0.9, 0.04, ux + uw * 0.33, y + 1.0, fz - tw * 0.03, gl(), '#5e6e7d');
+            if (!NT && rnd() < 0.3) bx(uw * 0.5, 0.55, 0.03, ux, y + 1.25, fz - tw * 0.85, M.vc, pick(['#f2f2ee', '#d7e3ee', '#e8d6c6', '#cfd8c0', '#f0e6b8'])); } } // 洗濯物
+        else { bx(w - 0.3, 0.14, 1.4, x, y, fz - tw * 0.7, M.conc, '#c9c4b7'); bx(w - 0.3, 1.05, 0.12, x, y + 0.14, fz - tw * 1.4, M.wallP, '#e6e1d5'); // 廊下
+          for (let k = 0; k < n; k++) { const ux = x - w / 2 + (k + 0.5) * uw; bx(0.85, 1.9, 0.05, ux - uw * 0.25, y + 0.14, fz - tw * 0.03, M.vc, pick(['#7a8a96', '#8a7a68', '#6b7d6b'])); bx(1.2, 0.8, 0.04, ux + uw * 0.15, y + 1.0, fz - tw * 0.03, gl(), '#5e6e7d'); } } }
+      bx(w + 0.1, 0.5, d + 0.1, x, Y0 + h - 0.1, z, M.wallP, '#d2cdc0'); // 屋上の手すり壁
+      if (rnd() < 0.6) bx(3.2, 2.4, 2.6, x + (rnd() - 0.5) * w * 0.5, Y0 + h + 0.4, z, M.wallP, '#c9c5bb'); // 高架水槽
+      bx(0.06, 1.4, 1.0, x + w / 2 + 0.03, Y0 + h - 2.2, z, M.vc, '#2e5aa8'); // 号棟の番号（妻の青い板）
+      return w; }
+    if (type === 'zakkyo') { const fl = 3 + Math.floor(rnd() * (R.urban > 0.75 ? 5 : 3)), FH = 3.1; w = 7 + rnd() * 4; d = 10; h = fl * FH;
+      const fc = pick(['#b9a48a', '#d3c7b0', '#a7a9a3', '#c9b9a0', '#9fa89a', '#c4a99a', '#e0dccf']), b = bx(w, h, d, x, Y0, z, M.tileW || M.wallP, fc); b.castShadow = b.receiveShadow = true;
+      const fz = z - tw * d / 2, k = w > 9 ? 3 : 2, ww = (w - 1.2) / k - 0.4;
+      for (let f = 1; f < fl; f++) { const y = Y0 + f * FH + 0.85; for (let q = 0; q < k; q++) { const wx = x - w / 2 + 0.6 + (q + 0.5) * (w - 1.2) / k; bx(ww + 0.14, 1.45, 0.06, wx, y - 0.07, fz - tw * 0.02, G, '#9a9d9f'); bx(ww, 1.3, 0.05, wx, y, fz - tw * 0.05, gl(), '#5d6e7e'); } }
+      const sc = pick(['#f3efe4', '#1e3a8a', '#b91c1c', '#f5c400', '#14532d', '#fafafa', '#ea580c']); bx(w - 0.3, 0.8, 0.12, x, Y0 + 2.75, fz - tw * 0.1, NT && rnd() < 0.7 ? M.lit : M.vc, sc); // 1階の看板
+      const op = NT ? rnd() < 0.5 : rnd() < 0.8; bx(w - 0.6, 2.3, 0.05, x, Y0 + 0.2, fz - tw * 0.04, op ? (NT ? M.lit : G) : M.vc, op ? '#4b5a66' : '#a3a6a8');
+      const am = new T.Mesh(boxGeo(w - 0.3, 0.06, 1.2), M.vc); am.position.set(x, Y0 + 2.55, fz - tw * 0.6); am.rotation.x = -tw * 0.35; am.userData.col = pick(['#c2410c', '#1d4ed8', '#15803d', '#b91c1c', '#a16207']); g.add(am); // テントの庇
+      if (rnd() < 0.55) { const sh = Math.min(h - 4, 3 + rnd() * 5); bx(0.28, sh, 0.9, x + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.4), Y0 + 3.4, fz - tw * 0.55, NT && rnd() < 0.7 ? M.lit : M.vc, pick(['#dc2626', '#f5c400', '#1d4ed8', '#fafafa', '#16a34a'])); } // 袖看板
+      bx(w + 0.1, 0.4, d + 0.1, x, Y0 + h - 0.05, z, M.wallP, '#cfcac0');
+      if (rnd() < 0.35) { const bw = w * (0.6 + rnd() * 0.3); for (const sd of [-1, 1]) bx(0.12, 1.2, 0.12, x + sd * bw * 0.4, Y0 + h, z, M.vc, '#6b6b6b'); bx(bw, 2.0, 0.15, x, Y0 + h + 1.1, z - tw * 0.1, NT && rnd() < 0.5 ? M.lit : M.vc, pick(['#f5c400', '#b91c1c', '#fafafa', '#1e3a8a'])); } // 屋上の広告塔
+      else if (rnd() < 0.5) bx(2.2, 2.0, 2.0, x + (rnd() - 0.5) * w * 0.4, Y0 + h + 0.35, z + tw * 1.5, M.wallP, '#c9c5bb');
+      return w; }
+    { const fl = 4 + Math.floor(rnd() * (R.urban > 0.75 ? 6 : 3)), FH = 3.4; w = 14 + rnd() * 8; d = 12; h = fl * FH + 0.6; // 事務所ビル（横長の窓・方立て）
+      const b = bx(w, h, d, x, Y0, z, M.wallP, pick(['#cfcac0', '#bdb8ae', '#d8d3c8', '#a9adb0', '#c2b8a6'])); b.castShadow = b.receiveShadow = true;
+      const fz = z - tw * d / 2, n = Math.max(3, Math.round((w - 1) / 2.4));
+      for (let f = 1; f < fl; f++) { const y = Y0 + f * FH + 0.9; bx(w - 1.0, 1.55, 0.05, x, y, fz - tw * 0.03, NT && rnd() < 0.6 ? M.lit : G, '#5a6b7b');
+        for (let q = 0; q <= n; q++) bx(0.12, 1.55, 0.12, x - (w - 1.0) / 2 + q * (w - 1.0) / n, y, fz - tw * 0.08, G, '#8d9296');
+        bx(0.05, 1.55, d - 1.6, x + (tw > 0 ? 1 : -1) * (w / 2 + 0.03), y, z, NT && rnd() < 0.5 ? M.lit : G, '#5a6b7b'); }
+      bx(w - 0.8, 2.6, 0.05, x, Y0 + 0.3, fz - tw * 0.03, NT ? M.lit : G, '#46525c'); const cn = new T.Mesh(boxGeo(5, 0.15, 2.2), M.vc); cn.position.set(x, Y0 + 3.1, fz - tw * 1.1); cn.userData.col = '#8a8d90'; g.add(cn); // 玄関の庇
+      bx(w + 0.1, 0.6, d + 0.1, x, Y0 + h - 0.1, z, M.wallP, '#c3beb3'); bx(w * 0.3, 3.0, d * 0.35, x + w * 0.2, Y0 + h + 0.5, z + tw * 1.5, M.wallP, '#bdb8ae'); // 塔屋
+      if (rnd() < 0.5) bx(3.0, 2.2, 3.0, x - w * 0.25, Y0 + h + 0.5, z, M.vc, '#9aa3a8'); // 冷却塔
+      return w; }
+  };
   // 景色の家（地域の屋根の色・壁の色）。夜は窓に明かり
-  const house = (g, vb, x, z, R, pick, tall, dense) => { const n0 = g.children.length; houseIn(g, vb, x, z, R, pick, tall, dense); for (let k = n0; k < g.children.length; k++) { g.children[k].userData.lx = x; g.children[k].userData.lz = z; } };
-  const houseIn = (g, vb, x, z, R, pick, tall, dense) => {
+  const house = (g, vb, x, z, R, pick, tall, dense, shop) => { const n0 = g.children.length, ww = houseIn(g, vb, x, z, R, pick, tall, dense, shop); for (let k = n0; k < g.children.length; k++) { g.children[k].userData.lx = x; g.children[k].userData.lz = z; } return ww; };
+  const houseIn = (g, vb, x, z, R, pick, tall, dense, shop) => {
     const RL = REGION_LOOK[R.region] || REGION_LOOK.mild, M = rideMats();
-    if (tall) { const fl = 3 + Math.floor(rnd() * (R.urban > 0.75 ? 6 : R.urban > 0.55 ? 4 : 2)), w = 10 + rnd() * 8, d = 8, h = fl * 3.1; { const tb = box(g, w, h, d, x, -1.0, z, M.wallP); tb.userData.col = pick(['#b8b4a8', '#c8c2b2', '#a8a69e']); tb.castShadow = tb.receiveShadow = true; }
-      for (let f = 0; f < fl; f++) { const m = box(g, w - 1, 0.9, 0.05, x, -1.0 + f * 3.1 + 1.2, z - Math.sign(z - R.zc) * (d / 2 + 0.03), R.night && rnd() < 0.6 ? M.lit : M.vc); if (m.material === M.vc) m.userData.col = '#3a4250'; } return; }
+    if (tall) return bldg(g, x, z, R, pick, M);
     // v15.74z18 家の形を作り直し：基礎・軒天と鼻隠し・アルミサッシの窓・雨戸と戸袋・霧除け庇・掃き出し窓と縁側・2階のベランダと物干し・玄関の庇・部分二階
-    const w = dense ? 5.8 + rnd() * 2.4 : 6.5 + rnd() * 4, d = 5.5 + rnd() * 2, two = rnd() < (dense ? 0.6 : 0.45), WP = pick(RL.walls), RP = pick(RL.roofs), wall = WP[0], roof = RP[0];
+    const w = shop ? 5.4 + rnd() * 2.2 : dense ? 5.8 + rnd() * 2.4 : 6.5 + rnd() * 4, d = shop ? 7.5 : 5.5 + rnd() * 2, two = shop || rnd() < (dense ? 0.6 : 0.45), WP = pick(RL.walls), RP = pick(RL.roofs), wall = WP[0], roof = RP[0];
     const wm = WP[1] === 'siding' ? M.wallS : M.wallP, rm = RP[1] === 'kawara' ? M.roofK : M.roofC, tw = Math.sign(z - R.zc) || 1; // tw：線路から見て奥へ
-    const Y0 = -1.0, BASE = 0.45, H1 = 2.85, part = two && rnd() < 0.4, h = two && !part ? 5.5 : H1, G = M.glass || M.vc, MT = G; // 枠もガラスと同じ材質（描く回数を減らす）
+    const Y0 = -1.0, BASE = 0.45, H1 = 2.85, part = !shop && two && rnd() < 0.4, h = two && !part ? 5.5 : H1, G = M.glass || M.vc, MT = G; // 枠もガラスと同じ材質（描く回数を減らす）
     const bx = (W, Hh, D, px, py, pz, mt, col) => { const m = box(g, W, Hh, D, px, py, pz, mt); m.userData.col = col; return m; };
     const pl = (W, D, px, py, pz, tilt, mt, col, side) => { const m = new T.Mesh(boxGeo(side ? D : W, 0.06, side ? W : D), mt); m.position.set(px, py, pz); if (side) m.rotation.z = tilt; else m.rotation.x = tilt; m.userData.col = col; g.add(m); return m; };
     const zo = (o) => z - tw * (d / 2 + o); // 正面（線路側）の壁から o だけ外
@@ -2368,7 +2412,7 @@
       else { for (const sd of [-1, 1]) { bx(ov, 0.04, rd + 2 * ov, px + sd * (rw / 2 + ov / 2), ey, pz, M.vc, sof); fasc(rd + 2 * ov, px + sd * (rw / 2 + ov), ey - 0.16, pz, true); } }
       return rf; };
     const kind0 = rnd() < 0.5 ? 'gable' : rnd() < 0.6 ? 'hip' : 'irimoya', ov0 = 0.55 + rnd() * 0.3;
-    const lk = { kind: kind0, axis: kind0 === 'gable' && !dense && rnd() < 0.3 ? 'z' : 'x', rise: RL.rise || 0.45, over: ov0 };
+    const lk = shop ? { kind: 'gable', axis: 'z', rise: 0.3, over: 0.3 } : { kind: kind0, axis: kind0 === 'gable' && !dense && rnd() < 0.3 ? 'z' : 'x', rise: RL.rise || 0.45, over: ov0 };
     let rf = roofOn(w, d, x, Y0 + h, z, lk);
     if (part) { const w2 = w * (0.5 + rnd() * 0.15), d2 = d * 0.72, x2 = x + (rnd() < 0.5 ? -1 : 1) * (w - w2) / 2 * 0.8, z2 = z + tw * (d - d2) / 2; // 部分二階（1階の屋根から2階がのびる）
       const ub = bx(w2, 2.7, d2, x2, Y0 + H1, z2, wm, wall); ub.castShadow = true; rf = roofOn(w2, d2, x2, Y0 + H1 + 2.7, z2, { kind: rnd() < 0.6 ? 'gable' : 'hip', axis: 'x', rise: RL.rise || 0.45, over: 0.5 + rnd() * 0.2 });
@@ -2383,6 +2427,15 @@
       if (opt.tob !== false && (opt.tob || rnd() < 0.55)) { const sd = rnd() < 0.5 ? -1 : 1; bx(ww / 2 + 0.1, hh + 0.18, 0.2, cx + sd * (ww * 0.75 + 0.1), y0 - 0.08, zo(0.1), opt.tobM || M.vc, opt.amado || '#7d6f5e'); } // 戸袋
       if (opt.hood !== false && rnd() < 0.6) pl(ww + 0.5, 0.45, cx, y0 + hh + 0.16, zo(0.22), -tw * 0.32, M.vc, '#5d6167'); }; // 霧除け庇
     const amado = pick(['#8b7d6b', '#a3a5a6', '#7a6a55']), wR = rnd() < 0.5 ? -1 : 1;
+    if (shop) { // v15.74k3 商店（看板建築）：正面の壁を屋根より高く立て、看板・テントの庇・店先
+      const fc = pick(['#c9c2b0', '#b7b3a8', '#d9d2c0', '#8c9a92', '#a89a86']); bx(w + 0.06, 1.9, 0.3, x, Y0 + h - 0.5, zo(-0.12), M.tileW || wm, fc); wb.userData.col = fc; wb.material = M.tileW || wm; // 正面の壁（屋根の前に立ち上がる）
+      const sc = pick(['#f3efe4', '#1e3a8a', '#b91c1c', '#f5c400', '#14532d', '#fafafa']), nl = R.night && rnd() < 0.6; bx(w - 0.4, 0.75, 0.1, x, Y0 + 2.75, zo(0.2), nl ? M.lit : M.vc, sc); // 看板
+      const ac = pick(['#c2410c', '#1d4ed8', '#15803d', '#b91c1c', '#a16207', '#7c2d12', '#e5e7eb']); pl(w - 0.3, 1.3, x, Y0 + 2.55, zo(0.78), -tw * 0.38, M.vc, ac); // テントの庇
+      const open = R.night ? rnd() < 0.3 : rnd() < 0.75; bx(w - 0.6, 2.2, 0.05, x, Y0 + 0.2, zo(0.22), open ? (R.night ? M.lit : G) : M.vc, open ? '#4b5a66' : '#a3a6a8'); // 店先（ガラス戸かシャッター）
+      if (open && !R.night && rnd() < 0.6) for (let q = 0; q < 3; q++) bx(0.9 + rnd() * 0.6, 0.7 + rnd() * 0.4, 0.6, x - w / 2 + 0.8 + q * (w - 1.6) / 2.4, Y0, zo(0.6), M.vc, pick(['#d97706', '#65a30d', '#e5e7eb', '#9a3412', '#2563eb'])); // 店先の品物
+      for (const sx of w > 6.4 ? [-w * 0.24, w * 0.24] : [0]) win(x + sx, Y0 + H1 + 0.75, 1.5, 1.1, { amado, shut: 0.3, tob: false, hood: false });
+      if (rnd() < 0.35) bx(0.22, 2.6, 0.8, x + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.3), Y0 + 3.4, zo(0.55), R.night && rnd() < 0.6 ? M.lit : M.vc, pick(['#dc2626', '#f5c400', '#1d4ed8', '#fafafa'])); // 袖看板
+      return w; }
     // 1階：掃き出し窓と縁側、小窓、玄関
     { const ww = Math.min(w * 0.42, 2.6 + rnd() * 0.8), cx = x + wR * (w / 2 - ww / 2 - 0.9); win(cx, Y0 + BASE + 0.05, ww, 1.8, { amado, tob: true, hood: false });
       if (!dense && rnd() < 0.7) { bx(ww + 0.6, 0.07, 0.85, cx, Y0 + BASE - 0.02, zo(0.45), M.vc, '#8a6e50'); for (const sd of [-1, 1]) bx(0.08, BASE, 0.08, cx + sd * (ww / 2 + 0.2), Y0, zo(0.8), M.vc, '#6e5640'); } // 縁側
@@ -3535,7 +3588,7 @@
   window.__swDev = walk._dev = { buildTrain, lookFor, CAR_LEN, landRowAt, landRoute, edgeGraph, rideStops,
     houseDemo: (parent, xs, z, R, seed) => { srnd = seed || 5; const g = new T.Group(), M = rideMats(), pick = (a) => a[Math.floor(rnd() * a.length) % a.length]; // 確かめ用（家を並べて撮る）
       const vb = (w, h, d, x, y, z2, col, cast) => { const m = box(g, w, h, d, x, y, z2, M.vc); m.userData.col = col; m.receiveShadow = true; m.castShadow = !!cast; return m; };
-      xs.forEach(([x, two, dense]) => house(g, vb, x, z, R, (a) => pick(a), false, dense)); staticMerge(g); parent.add(g); return g; } }; // 確かめ用（列車を外から撮る）
+      xs.forEach(([x, two, dense, tall, shop]) => house(g, vb, x, z, R, (a) => pick(a), !!tall, dense, !!shop)); staticMerge(g); parent.add(g); return g; } }; // 確かめ用（列車を外から撮る）
   walk._audit = { floorAt, SX0, SX1, BX1, DECK_H, platformOfTrack, trackFor }; // 確かめ用
 
   // ---------- 駅カルテに入口ボタン ----------
