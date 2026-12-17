@@ -2262,6 +2262,7 @@
       if (arr && s === V) continue; // 着く駅のホームの側はホームの絵にまかせる
       const rightS = s === (R.dir || 1), h1 = row ? (row[rightS ? 10 : 8] - 3) * 20 : 0, h2 = row ? (row[rightS ? 11 : 9] - 3) * 20 : 0, valley = h1 <= -30;
       const nBefore = g.children.length, gSide = g;
+      LM_CLEAR = []; if (R.lm3 && !tun && !inStation && !arr) for (const q of R.lm3) { const u = R.uDep + q.s * (R.dir || 1); if (u < x0 - 30 || u >= x0 + RIDE_CH + 30 || !q.look || q.look * (R.dir || 1) !== s) continue; const dd = q.kd === 'k' ? Math.max(150, Math.min(420, q.d)) : Math.max(16, Math.min(150, q.d)), a = zc + s * (dd - (q.kd === 'k' ? 40 : 8)), b = zc + s * (dd + (q.kd === 'k' ? 40 : 36)); LM_CLEAR.push({ x0: u - (q.kd === 'k' ? 40 : 16), x1: u + (q.kd === 'k' ? 40 : 16), z0: Math.min(a, b), z1: Math.max(a, b) }); } // v15.74z19 目印の所は家を建てない
       for (const [b0, b1] of [[0, 26], [26, 72], [72, 150]]) {
         if (valley && b0 >= 72) continue; // 谷の底は地形と川で
         const zA = near0 + s * b0, zB = near0 + s * b1, zm = (zA + zB) / 2, dz = Math.abs(zB - zA);
@@ -2327,15 +2328,41 @@
             const w = 6 + rnd() * 3, dd = 6 + rnd() * 2, hh = rnd() < (R.urban > 0.6 ? 0.25 : 0.06) ? 9 + rnd() * 12 : rnd() < 0.5 ? 5.2 : 2.9, z2 = near0 + s * (rd - 5.5 + rnd() * 2);
             const a1 = vb(w, hh, dd, x, -1.0, z2, hh > 8 ? pick(['#b8b4a8', '#c8c2b2', '#a8a69e']) : pick(RL.walls)[0]); a1.castShadow = false; a1.userData.lx = x; a1.userData.lz = z2;
             if (hh < 8) { const a2 = vb(w + 0.7, 1.3, dd + 0.7, x, hh - 1.0, z2, pick(RL.roofs)[0]); a2.userData.lx = x; a2.userData.lz = z2; } } } }
+      if (R.lm3 && !tun && !inStation && !arr) for (const q of R.lm3) { const u = R.uDep + q.s * (R.dir || 1); if (u < x0 || u >= x0 + RIDE_CH || !q.look || q.look * (R.dir || 1) !== s) continue; landmark(g, vb, q, u, zc, s, R, pick, GH); } // v15.74z19 沿線の神社・寺・城
       // 地形の上にのせる（家・木はその中心の高さで）
-      for (let k = nBefore; k < gSide.children.length; k++) { const o = gSide.children[k]; if (o.userData.noLift) continue; const ux = o.userData.lx != null ? o.userData.lx : o.position.x, uz = o.userData.lz != null ? o.userData.lz : o.position.z; o.position.y += GH(ux, uz); }
+      for (let k = nBefore; k < gSide.children.length; k++) { const o = gSide.children[k]; if (o.userData.noLift) continue; const ux = o.userData.lx != null ? o.userData.lx : o.position.x, uz = o.userData.lz != null ? o.userData.lz : o.position.z; o.position.y += GH(ux, uz) - gSide.position.y; } // v15.74z19 高架・鉄橋の下で g を -EL 下げた組に入れた物は、GH が下げた分とで二重に沈んでいた（7m埋まる）
     }
     });
     if (R.show) piece(cx, () => R.show.chunk({ T, g, G, vb, box, tree, house, putRoof, M, GH, R, x0, cx, zc, sOf, rnd, pick, RIDE_CH, mat, sph, cyl, tun, brg, EL }));
     return finish();
   };
+  // v15.74z19 地図データの目印を3Dで：神社（鳥居と社殿と杉）・寺（山門と本堂）・城（石垣と天守）。q.d＝線路からの距離
+  const landmark = (g, vb, q, x, zc, s, R, pick, GH) => { const M = rideMats(), n0 = g.children.length; if (window.__lmDbg) window.__lmDbg.push({ kd: q.kd, name: q.name, x, z: zc + s * (q.kd === "k" ? Math.max(150, Math.min(420, q.d)) : Math.max(16, Math.min(150, q.d)) + (q.kd === "t" ? 22 : 16)), zc, g });
+    const cy = (r0, r1, h, px, py, pz, col) => { const m = new T.Mesh(cyl(r0, r1, h, 10), M.vc); m.userData.col = col; m.position.set(px, py + h / 2, pz); m.castShadow = true; g.add(m); return m; };
+    const roof = (kind, w, d, px, y, pz, col, rise, over) => { const b = g.children.length, rf = putRoof(g, { kind, axis: 'x', rise, over }, w, d, px, y, pz, M.roofK, M.wallP); g.children.slice(b).forEach((m, k) => { m.userData.col = k === 0 ? col : '#e8e2d2'; m.castShadow = true; }); return rf; };
+    const at = (z, from) => { const h = GH(x, z) - g.position.y; for (let k = from; k < g.children.length; k++) { const o = g.children[k]; o.position.y += h; o.userData.noLift = true; o.userData.lx = x; o.userData.lz = z; } }; // 高さはここで1回だけ（外の「地形にのせる」と二重にならないように）
+    if (q.kd === 's') { const zt = zc + s * Math.max(16, Math.min(150, q.d)), zh = zt + s * 16, red = '#c8412c', b = g.children.length;
+      for (const dx of [-2.6, 2.6]) cy(0.32, 0.38, 5.4, x + dx, -1.0, zt, red);
+      vb(8.6, 0.42, 0.8, x, 4.35, zt, '#1f1a17', true); vb(7.6, 0.4, 0.6, x, 3.95, zt, red, true); vb(6.6, 0.32, 0.36, x, 3.0, zt, red, true); vb(0.5, 0.9, 0.18, x, 3.1, zt, '#1f1a17'); at(zt, b);
+      const b2 = g.children.length; vb(3.2, 0.12, 14, x, -1.0, zt + s * 8, '#cfc8b4'); vb(7.5, 3.4, 6.5, x, -0.6, zh, '#7a5236', true); vb(8.2, 0.4, 7.2, x, -1.0, zh, '#8f8a7e'); roof('irimoya', 7.5, 6.5, x, 2.8, zh, pick(['#4f7a6a', '#5a4636', '#3d4246']), 0.6, 1.1); at(zh, b2);
+      for (let k = 0; k < 9; k++) { const a = rnd() * Math.PI * 2, r = 9 + rnd() * 12; tree(g, vb, x + Math.cos(a) * r, zh + Math.sin(a) * r * 0.8, R, pick, 'cedar'); } // 鎮守の森
+      return; }
+    if (q.kd === 't') { const zg = zc + s * Math.max(18, Math.min(150, q.d)), zh = zg + s * 22, b = g.children.length;
+      vb(7, 0.5, 4, x, -1.0, zg, '#8f8a7e'); for (const dx of [-2.4, 2.4]) vb(0.5, 4, 0.5, x + dx, -0.5, zg, '#6b4a30', true); roof('irimoya', 7, 4, x, 3.5, zg, '#3f4247', 0.55, 1.2); at(zg, b); // 山門
+      const b2 = g.children.length; vb(4, 0.12, 18, x, -1.0, zg + s * 11, '#cfc8b4'); vb(15, 1.2, 12, x, -1.0, zh, '#8f8a7e'); vb(13, 4.8, 10, x, 0.2, zh, '#6e4a2e', true); vb(13.2, 0.4, 10.2, x, 4.4, zh, '#e8e2d2');
+      roof('irimoya', 13, 10, x, 5.0, zh, '#3f4247', 0.62, 2.2); at(zh, b2);
+      for (let k = 0; k < 6; k++) { const a = rnd() * Math.PI * 2, r = 11 + rnd() * 10; tree(g, vb, x + Math.cos(a) * r, zh + Math.sin(a) * r * 0.8, R, pick, rnd() < 0.5 ? 'pine' : 'broad'); }
+      return; }
+    if (q.kd === 'k') { const z = zc + s * Math.max(150, Math.min(420, q.d)), k1 = 1.25, b = g.children.length; // 城：石垣の上に三重の天守
+      vb(34 * k1, 2, 30 * k1, x, -1.0, z, '#4d5a3a'); vb(28 * k1, 10, 24 * k1, x, 0, z, '#8d877a', true); let y = 10, w = 20 * k1, d = 16 * k1;
+      for (let t = 0; t < 3; t++) { const h = t === 2 ? 5.5 : 6; vb(w, h, d, x, y, z, '#f2efe6', true); for (let wx = -w / 2 + 2; wx < w / 2 - 1; wx += 3.2) vb(1.0, 1.1, 0.1, x + wx, y + h * 0.45, z - s * (d / 2 + 0.05), '#2a2a2a');
+        const rf = roof(t === 2 ? 'irimoya' : 'hip', w, d, x, y + h, z, '#3b3f44', 0.42, 1.6); y = t === 2 ? rf.top : y + h + rf.rise * 0.45; w *= 0.72; d *= 0.72; }
+      for (const dx of [-3, 3]) vb(0.6, 1.4, 0.6, x + dx, y - 1.2, z, '#c9a13c'); // しゃちほこ
+      at(z, b); return; }
+  };
   // 景色の家（地域の屋根の色・壁の色）。夜は窓に明かり
-  const house = (g, vb, x, z, R, pick, tall, dense) => { const n0 = g.children.length; houseIn(g, vb, x, z, R, pick, tall, dense); for (let k = n0; k < g.children.length; k++) { g.children[k].userData.lx = x; g.children[k].userData.lz = z; } };
+  let LM_CLEAR = [];
+  const house = (g, vb, x, z, R, pick, tall, dense) => { if (LM_CLEAR.length && LM_CLEAR.some((c) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1)) return; const n0 = g.children.length; houseIn(g, vb, x, z, R, pick, tall, dense); for (let k = n0; k < g.children.length; k++) { g.children[k].userData.lx = x; g.children[k].userData.lz = z; } };
   const houseIn = (g, vb, x, z, R, pick, tall, dense) => {
     const RL = REGION_LOOK[R.region] || REGION_LOOK.mild, M = rideMats();
     if (tall) { const fl = 3 + Math.floor(rnd() * (R.urban > 0.75 ? 6 : R.urban > 0.55 ? 4 : 2)), w = 10 + rnd() * 8, d = 8, h = fl * 3.1; { const tb = box(g, w, h, d, x, -1.0, z, M.wallP); tb.userData.col = pick(['#b8b4a8', '#c8c2b2', '#a8a69e']); tb.castShadow = tb.receiveShadow = true; }
@@ -2480,6 +2507,28 @@
     const eL = pathLen(e.pts), viaV = (1 - ff) * eL + (m.v === toKey ? 0 : pathLen(hubPath(m.v, toKey))), viaU = ff * eL + (m.u === toKey ? 0 : pathLen(hubPath(m.u, toKey)));
     const ok = viaV <= viaU ? landPiece(e, ff, 1, out) && hubs(m.v, toKey) : landPiece(e, ff, 0, out) && hubs(m.u, toKey);
     return ok && out.length ? out : null; };
+  // v15.74z19 沿線の目印（OpenStreetMap 系の地図データ → js/jnr1981_marks_*.js、scripts/n05/make_marks.py）
+  //   区間キーごとに「100mの行, 種別と左右(1左 2右, u→v), 線路からの距離m, 名前[, 標高/面積]」
+  const MARKC = {};
+  const marksOf = (key) => { if (key in MARKC) return MARKC[key]; const raw = window.JNR_1981_MARKS && window.JNR_1981_MARKS.e[key];
+    return (MARKC[key] = raw ? raw.split('|').map((t) => { const a = t.split(','); return { k: +a[0], kd: a[1][0], sd: +a[1][1], d: +a[2], nm: a[3], v: a[4] != null ? +a[4] : null }; }) : []); };
+  const KEEP = /^(弘前|松本|犬山|彦根|姫路|松江|備中松山|丸亀|松山|伊予松山|宇和島|高知|丸岡|大阪|名古屋|小田原|熊本|広島|岡山|和歌山|岐阜|浜松|岸和田|福山|若松|会津若松|鶴ヶ|鶴ケ|島原|平戸|小倉|唐津|中津|岩国|大垣|郡上八幡|伊賀上野|上野|洲本|今治|富山|松前|千葉|岡崎|熱海|伏見桃山|墨俣)城$/; // 1981年に天守（復興を含む）が立っていた城
+  const MARK_MAJOR = { r: 9, k: 8, p: 7, l: 7, i: 6, w: 6, c: 5, g: 5, v: 5, b: 4 }; // 放送して窓へ向く。q 小川・s 神社・t 寺 は字幕だけ
+  const markText = (m, side) => { const sd = side > 0 ? '右手' : side < 0 ? '左手' : '線路ぎわ', nm = m.nm;
+    switch (m.kd) {
+      case 'r': case 'q': return `${nm}をわたります`;
+      case 'l': return m.d < 30 ? `${nm}のほとりを走ります` : `${sd}に${nm}`;
+      case 'p': return `${m.d > 15000 ? `${sd}の遠くに` : `${sd}に`}${nm}（${m.v}m）`;
+      case 'i': return `${sd}に${nm}`;
+      case 'c': return `${sd}に${nm}`;
+      case 'w': return `${sd}すぐに${nm}`;
+      case 'g': return m.d < 400 ? `${nm}のあたりを越えます` : `${sd}の山に${nm}`;
+      case 'v': return `${nm}を走ります`;
+      case 'b': return `${sd}に${nm}`;
+      case 'k': return KEEP.test(nm) ? `${sd}に${nm}の天守` : `${sd}に${nm}${/跡|址/.test(nm) ? '' : '跡'}`;
+      case 's': return `${sd}に${nm}`;
+      case 't': return `${sd}に${nm}`;
+    } return nm; };
   // 走る距離 s（乗った所からの道のり）の土地の行
   const landRowAt = (R, s) => { const L = R.landSegs; if (!L || !L.length) return null; let g = L[0]; for (const q of L) if (q.s0 <= s) g = q; const N = g.rows.length; return g.rows[Math.max(0, Math.min(N - 1, Math.floor((s - g.s0) / g.Dtot * N)))]; };
   const routePts = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row) return null;
@@ -3353,6 +3402,26 @@
             if (kind) { let kb = -1; for (let d = 0; d <= 18 && kb < 0; d++) { if (hit(k0 - d)) kb = k0 - d; else if (hit(k0 + d)) kb = k0 + d; }
               if (kb < 0 && kind !== 'sea') { let bl = 1; for (let k = 0; k < N;) { if (!hit(k)) { k++; continue; } let e = k; while (e + 1 < N && hit(e + 1)) e++; if (e - k + 1 > bl) { bl = e - k + 1; kb = k; } k = e + 1; } } /* 駅の並びがおかしい区間（品川〜川崎に新川崎）でも、区間でいちばん長い鉄橋・トンネルに */ if (kb >= 0) { while (kb > 0 && hit(kb - 1)) kb--; sS = s0 + kb * step - (kind === 2 ? 60 : 0); } } }
           add.push({ s: sS, name: sp.name, side, text: sp.text.replace('{side}', side > 0 ? '右手' : side < 0 ? '左手' : ''), real: true }); } }
+      if (lr && lr.length > 2 && lr.meta && window.JNR_1981_MARKS) { const N = lr.length, step = Dtot / N, cand = []; // v15.74z19 地図データの沿線の目印
+        for (const m of lr.meta) { const span = m.k1 - m.k0;
+          for (const q of marksOf(m.key)) { if (/干潟|埋立|ふ頭|埠頭|号地/.test(q.nm)) continue; const off = (q.k - m.ia) * m.st; if (off < 0 || off > span) continue; const idx = m.k0 + off; if (idx < 0 || idx >= N) continue;
+            const side = q.sd === 0 ? 0 : (q.sd === 1) === (m.st > 0) ? -1 : 1; let sS = s0 + (idx + 0.5) * step, text = markText(q, side), blen = 0;
+            if (q.kd === 'r' || q.kd === 'q') { let kb = -1; for (let d = 0; d <= 4 && kb < 0; d++) { if (idx - d >= 0 && lr[idx - d][7] === 2) kb = idx - d; else if (idx + d < N && lr[idx + d][7] === 2) kb = idx + d; }
+              if (kb >= 0) { let ke = kb; while (kb > 0 && lr[kb - 1][7] === 2) kb--; while (ke + 1 < N && lr[ke + 1][7] === 2) ke++; blen = (ke - kb + 1) * step; sS = s0 + kb * step - 60; }
+              if (blen >= 280) text += `。鉄橋はおよそ${Math.round(blen / 10) * 10}メートル`; else if (q.d >= 150) text += `。川はばおよそ${Math.round(q.d / 10) * 10}メートル`;
+              if (q.kd === 'q' && blen < 150 && q.d < 40 && !/川$/.test(q.nm)) continue; } // 名前のある用水路などは小さすぎるものを除く
+            else if (lr[idx][7] === 1) continue; // トンネルの中では見えない
+            if ((q.kd === 'i' || q.kd === 'c') && (/埋立|号地|地区|ふ頭|埠頭|港$|干潟|台場/.test(q.nm) || !(() => { for (let k = Math.max(0, idx - 12); k < Math.min(N, idx + 13); k++) for (const j of side < 0 ? [1, 2, 3] : [4, 5, 6]) if (lr[k][j] === 15) return true; return false; })())) continue; // 島・岬は、その側に海が見える所だけ
+            const big = (q.kd === 'r' || q.kd === 'q') ? blen >= 150 || q.d >= 40 : true, again = (q.kd === 'r' || q.kd === 'q') && (R.spots || []).concat(add).some((z) => z.name === q.nm && z.s < sS - 8000);
+            if (again) text = 'ふたたび' + text;
+            if ((q.kd === 's' || q.kd === 't') && /[区市]/.test(q.nm.slice(0, -2))) continue; // 「世田谷区豪徳寺」のような所の名前つき（位置があやしい）
+            const pri = !big || again || (q.kd === 'k' && !KEEP.test(q.nm)) ? 0 : MARK_MAJOR[q.kd === 'q' ? 'r' : q.kd] || 0;
+            cand.push({ s: sS, name: q.nm, side: pri ? side : 0, look: side, text, kd: q.kd, d: q.d, pri, minor: !pri, mark: true }); } }
+        cand.sort((a, b) => b.pri - a.pri || a.d - b.d); const acc = [], all = () => add.concat(out, acc);
+        for (const c of cand) { if (all().some((q) => q.name === c.name && Math.abs(q.s - c.s) < (/[rq]/.test(c.kd) ? 8000 : c.kd === 'p' ? 40000 : c.minor ? 12000 : 3000))) continue; // 手作りの見せ場（多摩川など）と同じ物は出さない
+          if (all().some((q) => Math.abs(q.s - c.s) < (c.minor ? (q.minor ? 1500 : 500) : q.minor ? 300 : 900))) continue; acc.push(c); }
+        for (const c of acc) add.push(c);
+        R.lm3 = (R.lm3 || []).filter((q) => q.s < s0).concat(cand.filter((c) => (c.kd === 's' || c.kd === 't') ? c.d <= 160 : c.kd === 'k' && c.d <= 1500 && KEEP.test(c.name))); } // 3Dで置く（神社の鳥居・寺の本堂・城）
       if (lr && lr.length > 2) { const N = lr.length, step = Dtot / N, near = (s) => add.concat(out).some((q) => Math.abs(q.s - s) < 1500);
         for (let k = 0; k < N;) { const f = lr[k][7]; if (f !== 1 && f !== 2) { k++; continue; } let e = k; while (e + 1 < N && lr[e + 1][7] === f) e++; const len = (e - k + 1) * step, s = s0 + k * step;
           if ((f === 1 && len >= 1500) || (f === 2 && len >= 280)) { if (!near(s)) add.push({ s: s - (f === 2 ? 80 : 0), name: f === 1 ? '長いトンネル' : '長い鉄橋', side: 0, text: f === 1 ? `長いトンネルに入ります。およそ${(len / 1000).toFixed(1)}キロ` : `長い鉄橋をわたります。およそ${Math.round(len / 10) * 10}メートル` }); }
@@ -3366,7 +3435,8 @@
     _spotTick(sNow) {
       const c = this.cine, R = c.R; if (!R.spots) return; const lead = Math.max(450, R.v * 22);
       for (const sp of R.spots) { if (sp.done || sp.s - sNow > lead) continue; sp.done = true; if (this._ffTarget != null || sp.s - sNow < -200) continue;
-        Speech.say(sp.text.replace(/（[^）]*）/g, '')); this._toast(`👀 ${esc(sp.text)}`, 6500);
+        if (sp.minor) { this._toast(`📍 ${esc(sp.text)}`, 4500); continue; } // v15.74z19 小さな目印（神社・寺・小川）は字幕だけ
+        Speech.say(sp.text.replace(/（[^）]*）/g, '')); this._toast(`${sp.mark ? '📍' : '👀'} ${esc(sp.text)}`, 6500);
         if (sp.side && c.stage === 'seated' && !this._dragging) { const vz = this._visZ(), own = vz === this.train.dirSign ? 1 : -1; // その側の窓へ顔を向ける。反対側なら「空いた席へ移る」を出す
           this.yawTarget = (vz > 0 ? 0.25 * this.train.dirSign : Math.PI - 0.25 * this.train.dirSign) + (c.theta || 0) + (sp.side === own ? 0 : Math.PI); this.pitch = -0.03;
           if (sp.side !== own && this._swapSeat()) R.swapOffer = sp; } }
@@ -3375,7 +3445,7 @@
     _visZ() { const c = this.cine, sz = Math.sign((c.seat && c.seat.z) || c.view) || 1; return c.I.style === 'long' ? -sz : sz; } // 座った席から見る窓の側（+z/−z）
     _swapSeat() { const c = this.cine, want = -this._visZ(), sz = c.I.style === 'long' ? -want : want; let best = null, bd = 1e9;
       for (const q of c.I.seats) { if (q.taken || Math.sign(q.z) !== sz || (c.I.style !== 'long' && Math.abs(q.z) <= 1)) continue; const d = Math.abs(q.x - c.lx); if (d < bd) { bd = d; best = q; } } return best; }
-    _nextSpot(sNow) { const R = this.cine && this.cine.R; return R && R.spots ? R.spots.find((q) => !q.done && q.s > sNow) : null; }
+    _nextSpot(sNow) { const R = this.cine && this.cine.R; return R && R.spots ? R.spots.find((q) => !q.done && !q.minor && q.s > sNow) : null; }
 
     _hideStation() {
       const keep = new Set([this.train.g, this.rw, this.ctx.lights.sun.target]);
