@@ -566,8 +566,13 @@
     tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1], cloth: ['cloth', 0.5, 0.95, 0], oilbed: ['oilbed', 1.6, 1],
   };
   const texCache = {};
-  const surfTex = (kind, base) => { const k = `${kind}|${base}`; if (texCache[k]) return texCache[k]; srnd = 7 + k.length * 131; const c = cv(256, 256); PAINT[kind](c.getContext('2d'), 256, 256, base);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; texCache[k] = t; return t; };
+  // v15.74z16 写真のような絵（js/jnr1981_tex_*.js、scripts/tex/make_tex.py で作る）があれば、手描きの絵の代わりに使う。PHOTO_M は絵1枚が何m四方か
+  const PHOTO_M = { grass: 4, canopy: 30, kawara: 3, corrugated: 2.5, stucco: 2.5, siding: 2.5, concrete: 2.5, slab: 2.5, ballast: 2, asphalt: 3, wood: 1.2, brick: 1.6, tile: 2.4, terrazzo: 2, soil: 3 }, PHOTO = {};
+  const photoImg = (kind) => { const src = window.JNR_TEX && window.JNR_TEX[kind]; if (!src) return null; const im = PHOTO[kind] || (PHOTO[kind] = Object.assign(new Image(), { src })); return im.complete && im.naturalWidth ? im : null; };
+  if (window.JNR_TEX) Object.keys(window.JNR_TEX).forEach(photoImg); // 先に読みこんでおく
+  const surfTex = (kind, base) => { const k = `${kind}|${base}`; if (texCache[k]) return texCache[k]; srnd = 7 + k.length * 131; const im = photoImg(kind), N = im ? 512 : 256, c = cv(N, N), g0 = c.getContext('2d');
+    if (im) { g0.drawImage(im, 0, 0, N, N); g0.globalCompositeOperation = 'multiply'; g0.fillStyle = base; g0.fillRect(0, 0, N, N); g0.globalCompositeOperation = 'source-over'; } else (PAINT[kind] || PAINT.grass)(g0, 256, 256, base);
+    const t = new T.CanvasTexture(c); if (im) t.userData.photoM = PHOTO_M[kind] || 2.5; t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; texCache[k] = t; return t; };
   const matCache = {};
   // mat(色, 素材名) … 素材名を省くと SURF の色の表から決まる
   const mat = (color, kind) => {
@@ -575,7 +580,7 @@
     if (!Q()) return (matCache[key] = new T.MeshLambertMaterial({ color }));
     const s = SURF[kind || color] || (PAINT[kind] ? [kind, 2, 0.55, 0.3] : [null, 0, 0.8, 0]);
     const o = { color: s[0] ? '#ffffff' : color, roughness: s[2], metalness: s[3] || 0 };
-    if (s[0]) { const t = surfTex(s[0], color).clone(); t.repeat.set(1 / s[1], 1 / s[1]); t.needsUpdate = true; o.map = t; }
+    if (s[0]) { const t = surfTex(s[0], color).clone(); const rp = t.userData.photoM || s[1]; t.repeat.set(1 / rp, 1 / rp); t.needsUpdate = true; o.map = t; }
     const m = new T.MeshStandardMaterial(o); m.userData.base = color; if (color === '#4d6b4a' || kind === 'hill') m.flatShading = true;
     return (matCache[key] = m);
   };
@@ -2067,8 +2072,8 @@
     const cross = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.translate(w / 2, h / 2); for (const a of [0.78, -0.78]) { g.save(); g.rotate(a); for (let i = -5; i < 5; i++) { g.fillStyle = i % 2 ? '#111' : '#f5c400'; g.fillRect(i * 12, -9, 12, 18); } g.restore(); } });
     const crossM = new T.MeshBasicMaterial({ map: cross, transparent: true, alphaTest: 0.5, side: T.DoubleSide });
     // v15.74z13 地面・壁・瓦に細かい絵（灰色の絵×頂点の色）。絵：ふつう以上
-    const detail = (kind, base, size, rough) => { if (!Q()) return vc; const t = surfTex(kind, base).clone(); t.colorSpace = 'srgb-linear'; t.repeat.set(1 / size, 1 / size); t.needsUpdate = true; return new T.MeshStandardMaterial({ vertexColors: true, map: t, roughness: rough }); };
-    const terr = detail('grass', '#e2e2e2', 6, 0.97), forest = detail('canopy', '#d6d6d6', 16, 0.98), soil = detail('grass', '#d8d8d8', 2.5, 0.97), wallS = detail('siding', '#e8e8e8', 1.8, 0.88), wallP = detail('stucco', '#f0f0f0', 3, 0.9), roofK = detail('kawara', '#d0d0d0', 2, 0.6), roofC = detail('corrugated', '#dadada', 2.5, 0.55);
+    const detail = (kind, base, size, rough) => { if (!Q()) return vc; const t0 = surfTex(kind, base), t = t0.clone(), rp = t0.userData.photoM || size; t.colorSpace = 'srgb-linear'; t.repeat.set(1 / rp, 1 / rp); t.needsUpdate = true; return new T.MeshStandardMaterial({ vertexColors: true, map: t, roughness: rough }); };
+    const terr = detail('grass', '#e2e2e2', 6, 0.97), forest = detail('canopy', '#d6d6d6', 16, 0.98), soil = detail(window.JNR_TEX && window.JNR_TEX.soil ? 'soil' : 'grass', '#d8d8d8', 2.5, 0.97), wallS = detail('siding', '#e8e8e8', 1.8, 0.88), wallP = detail('stucco', '#f0f0f0', 3, 0.9), roofK = detail('kawara', '#d0d0d0', 2, 0.6), roofC = detail('corrugated', '#dadada', 2.5, 0.55);
     // v15.74z14 木は葉の絵の板（十字に2枚）。絵は広葉樹・杉・松・低木
     const card = (kind) => { const c = cv(256, 256), g = c.getContext('2d'); srnd = 991 + kind.length * 37; TREE_PAINT[kind](g, 256, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       const o = { map: t, alphaTest: 0.42, vertexColors: true }; return Q() ? new T.MeshStandardMaterial(Object.assign(o, { roughness: 0.9 })) : new T.MeshLambertMaterial(o); };
@@ -3372,7 +3377,7 @@
         if (this._sunDir) { const sn = this.ctx.lights.sun, sx = Math.round(p.x / 4) * 4, sz = Math.round(p.z / 4) * 4; sn.target.position.set(sx, 0, sz); sn.position.set(sx + this._sunDir.x * 100, this._sunDir.y * 100, sz + this._sunDir.z * 100); }
         if (window.__swCam) { const q = window.__swCam; this.camera.position.set(q[0], q[1], q[2]); this.camera.lookAt(q[3], q[4], q[5]); } // 確かめ用（外から見る）
         const t0 = performance.now();
-        this.renderer.render(this.scene, this.camera);
+        if (window.JNR_POST && window.JNR_POST.on) window.JNR_POST.render(this.renderer, this.scene, this.camera); else this.renderer.render(this.scene, this.camera); // v15.74z16 仕上げの画面処理
         this._perf(performance.now() - t0, dt);
         this._acc = (this._acc || 0) + dt;
         if (this._acc > 0.25) { this._acc = 0; { const out = this.pos.z < (this.ctx.L.building ? -this.ctx.L.building.d - 0.6 : -6); if (out !== this._outside) { this._outside = out; if (!this.cine) this._setGoal(); } } if (!this.cine) this._actions(); else this._rideUI(false); this._refreshBoards(false); this._applySky(false); if (!this.auto && !this.cine) this.route = this._route(); }
