@@ -1049,9 +1049,14 @@
     return { rise, eave: ax ? y : y0, top: y0 + rise };
   };
   // 山なみの形を高さの列 H で作りなおす（上の段ほど高く。H<0 は海の向きで、地平線の下にしずめる）
-  const setRidge = (e, H) => { const { m, R, N, ROWS } = e, P = m.geometry.attributes.position;
-    for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, h = H[i]; for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = h < 0 ? -2 + t * (h + 2) : -2 + Math.sqrt(t) * (h + 2.3); P.setXYZ(i * (ROWS + 1) + r, Math.cos(a) * rr, y, Math.sin(a) * rr); } }
-    P.needsUpdate = true; m.geometry.computeBoundingSphere(); };
+  const setRidge = (e, H0) => { const { m, R, N, ROWS } = e, P = m.geometry.attributes.position, C = m.geometry.attributes.color;
+    const H = e.mul ? H0.map((_, i) => { const h = H0[(i + (e.shift || 0)) % H0.length]; return h < 0 ? h : h * e.mul + 3; }) : H0, at = (i) => H[((i % N) + N) % N];
+    for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, h = H[i];
+      // v15.74k5 山肌の陰影：尾根は明るく谷筋は暗く、斜面の向きで片側に日が当たる、森のまだら
+      const cur = h - (at(i - 3) + at(i + 3)) / 2, sl = at(i + 1) - at(i - 1), base = Math.max(0.72, Math.min(1.22, 1 + cur * 0.035)) * Math.max(0.84, Math.min(1.16, 1 + sl * 0.03)) * (0.86 + nz2(i * 0.21 + (e.seed || 0), 3.7) * 0.28), hb = h > 0 ? (nz2(i * 1.9 + (e.seed || 0) * 3, 0.5) - 0.5) * Math.min(1.6, h * 0.08) : 0; // hb：木の並ぶ稜線のでこぼこ
+      for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = h < 0 ? -2 + t * (h + 2) : -2 + Math.sqrt(t) * (h + 2.3) + (r === ROWS ? hb : 0); P.setXYZ(i * (ROWS + 1) + r, Math.cos(a) * rr, y, Math.sin(a) * rr);
+        if (C) { const fold = 0.78 + nz2(i * 0.33 + t * 1.6 + (e.seed || 0), 5.1 + t * 0.4) * 0.44; /* 斜面をくだる尾根と谷のすじ */ const v = (0.62 + 0.38 * t) * base * fold * (0.92 + nz2(i * 0.9 + 11, r * 1.7 + (e.seed || 0)) * 0.16); C.setXYZ(i * (ROWS + 1) + r, v, v * 1.01, v * 0.98); } } }
+    P.needsUpdate = true; if (C) C.needsUpdate = true; m.geometry.computeBoundingSphere(); };
   const buildScene = (ctx) => {
     const { L, type, name, dirs, electrified } = ctx;
     const scene = new T.Scene();
@@ -1590,14 +1595,15 @@
       ctx.ridges = [];
       const row0 = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx], beta0 = lineBearing(ctx.stIdx, ctx.deps), land0 = landAt(row0[1], row0[2], beta0);
       ctx.land = land0; ctx.beta = beta0;
-      const ridge = (R, seed, k, near) => { const N = 240, ROWS = 4, Cc = [], I = [];
+      const ridge = (R, seed, k, near, mul, shift) => { const N = 240, ROWS = 8, Cc = [], I = [];
         for (let i = 0; i <= N; i++) { srnd = 1000 + i * 7 + seed * 13; const tone = 0.82 + rnd() * 0.18; for (let r = 0; r <= ROWS; r++) { const v = (0.62 + 0.38 * (r / ROWS)) * tone; Cc.push(v, v, v); } }
         for (let i = 0; i < N; i++) for (let r = 0; r < ROWS; r++) { const q = i * (ROWS + 1) + r, n = q + ROWS + 1; I.push(q, q + 1, n, n, q + 1, n + 1); }
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 1) * (ROWS + 1) * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(Cc), 3)); g.setIndex(I);
         const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: T.DoubleSide }));
-        m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS }; ctx.ridges.push(e); setRidge(e, skyline(row0[1], row0[2], beta0, land0.urban, near)); };
-      ridge(175, 1.3, 0.62, false);
-      ridge(150, 4.1, 0.34, true);
+        m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS, seed, mul, shift }; ctx.ridges.push(e); setRidge(e, skyline(row0[1], row0[2], beta0, land0.urban, near)); };
+      ridge(205, 7.7, 0.74, false, 1.3, 37); // v15.74k5 いちばん奥の高い山なみ（青くかすむ）
+      ridge(175, 1.3, 0.44, false);
+      ridge(150, 4.1, 0.13, true);
     } else {
       const hillM = mat('#4d6b4a');
       for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, r = 170 + (i % 3) * 15; const m = new T.Mesh(new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM); m.position.set(Math.cos(a) * r, 5, Math.sin(a) * r); scene.add(m); }
@@ -2872,7 +2878,7 @@
         d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
       }
       { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
-        (this.ctx.ridges || []).forEach(({ m, k }) => { m.material.color.set('#3b5a3c').multiplyScalar(lit).lerp(haze, k); }); }
+        (this.ctx.ridges || []).forEach(({ m, k, near }) => { m.material.color.set(near ? '#2f6034' : '#3b5a3c').multiplyScalar(lit).lerp(haze, k); }); }
       this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
     }
 
