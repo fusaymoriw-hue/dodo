@@ -570,9 +570,11 @@
   const PHOTO_M = { grass: 4, canopy: 30, kawara: 3, corrugated: 2.5, stucco: 2.5, siding: 2.5, concrete: 2.5, slab: 2.5, ballast: 2, asphalt: 3, wood: 1.2, brick: 1.6, tile: 2.4, terrazzo: 2, soil: 3 }, PHOTO = {};
   const photoImg = (kind) => { const src = window.JNR_TEX && window.JNR_TEX[kind]; if (!src) return null; const im = PHOTO[kind] || (PHOTO[kind] = Object.assign(new Image(), { src })); return im.complete && im.naturalWidth ? im : null; };
   if (window.JNR_TEX) Object.keys(window.JNR_TEX).forEach(photoImg); // 先に読みこんでおく
-  const surfTex = (kind, base) => { const k = `${kind}|${base}`; if (texCache[k]) return texCache[k]; srnd = 7 + k.length * 131; const im = photoImg(kind), N = im ? 512 : 256, c = cv(N, N), g0 = c.getContext('2d');
+  const surfTex = (kind, base) => { const k = `${kind}|${base}`; if (texCache[k]) return texCache[k]; srnd = 7 + k.length * 131; let im = photoImg(kind); const pend = !im && window.JNR_TEX && window.JNR_TEX[kind] && PHOTO[kind]; if (pend) im = null; const N = (im || pend) ? 512 : 256, c = cv(N, N), g0 = c.getContext('2d');
     if (im) { g0.drawImage(im, 0, 0, N, N); g0.globalCompositeOperation = 'multiply'; g0.fillStyle = base; g0.fillRect(0, 0, N, N); g0.globalCompositeOperation = 'source-over'; } else (PAINT[kind] || PAINT.grass)(g0, 256, 256, base);
-    const t = new T.CanvasTexture(c); if (im) t.userData.photoM = PHOTO_M[kind] || 2.5; t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; texCache[k] = t; return t; };
+    const t = new T.CanvasTexture(c); if (im) t.userData.photoM = PHOTO_M[kind] || 2.5; t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; texCache[k] = t;
+    if (pend) { t.userData.photoM = PHOTO_M[kind] || 2.5; pend.addEventListener('load', () => { g0.clearRect(0, 0, N, N); g0.drawImage(pend, 0, 0, N, N); g0.globalCompositeOperation = 'multiply'; g0.fillStyle = base; g0.fillRect(0, 0, N, N); g0.globalCompositeOperation = 'source-over'; t.needsUpdate = true; }); } // 絵の読みこみ前に作られたら、読めたときに描きなおす
+    return t; };
   const matCache = {};
   // mat(色, 素材名) … 素材名を省くと SURF の色の表から決まる
   const mat = (color, kind) => {
@@ -2072,13 +2074,16 @@
     const cross = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.translate(w / 2, h / 2); for (const a of [0.78, -0.78]) { g.save(); g.rotate(a); for (let i = -5; i < 5; i++) { g.fillStyle = i % 2 ? '#111' : '#f5c400'; g.fillRect(i * 12, -9, 12, 18); } g.restore(); } });
     const crossM = new T.MeshBasicMaterial({ map: cross, transparent: true, alphaTest: 0.5, side: T.DoubleSide });
     // v15.74z13 地面・壁・瓦に細かい絵（灰色の絵×頂点の色）。絵：ふつう以上
-    const detail = (kind, base, size, rough) => { if (!Q()) return vc; const t0 = surfTex(kind, base), t = t0.clone(), rp = t0.userData.photoM || size; t.colorSpace = 'srgb-linear'; t.repeat.set(1 / rp, 1 / rp); t.needsUpdate = true; return new T.MeshStandardMaterial({ vertexColors: true, map: t, roughness: rough }); };
+    const detail = (kind, base, size, rough) => { if (!Q()) return vc; const t0 = surfTex(kind, base), t = t0.clone(), rp = t0.userData.photoM || size; t.colorSpace = 'srgb-linear'; t.repeat.set(1 / rp, 1 / rp); t.needsUpdate = true; const m = new T.MeshStandardMaterial({ vertexColors: true, map: t, roughness: rough });
+      if (t0.userData.photoM) { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 sampledDiffuseColor = texture2D( map, vMapUv );\nvec3 mac = texture2D( map, vMapUv * 0.117 + 0.31 ).rgb;\nsampledDiffuseColor.rgb *= mix( vec3( 1.0 ), mac / 0.86, 0.75 );\ndiffuseColor *= sampledDiffuseColor;\n#endif'); }; m.customProgramCacheKey = () => 'photoMacro'; } // v15.74z16 遠くでも模様が消えないよう、同じ絵を約9倍の大きさでも重ねる
+      return m; };
     const terr = detail('grass', '#e2e2e2', 6, 0.97), forest = detail('canopy', '#d6d6d6', 16, 0.98), soil = detail(window.JNR_TEX && window.JNR_TEX.soil ? 'soil' : 'grass', '#d8d8d8', 2.5, 0.97), wallS = detail('siding', '#e8e8e8', 1.8, 0.88), wallP = detail('stucco', '#f0f0f0', 3, 0.9), roofK = detail('kawara', '#d0d0d0', 2, 0.6), roofC = detail('corrugated', '#dadada', 2.5, 0.55);
     // v15.74z14 木は葉の絵の板（十字に2枚）。絵は広葉樹・杉・松・低木
     const card = (kind) => { const c = cv(256, 256), g = c.getContext('2d'); srnd = 991 + kind.length * 37; TREE_PAINT[kind](g, 256, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       const o = { map: t, alphaTest: 0.42, vertexColors: true }; return Q() ? new T.MeshStandardMaterial(Object.assign(o, { roughness: 0.9 })) : new T.MeshLambertMaterial(o); };
     const trees = { broad: card('broad'), cedar: card('cedar'), pine: card('pine'), bush: card('bush') }, conc = detail('concrete', '#e0e0e0', 2.5, 0.92), stone = detail('slab', '#d8d8d8', 1.6, 0.95), green = new T.MeshBasicMaterial({ color: '#3cf08a' });
-    return (matCache.rideVC = { trees, conc, stone, green, vc, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC });
+    const bal = detail('ballast', '#e6e6e6', 1.6, 1), asph = detail('asphalt', '#e6e6e6', 3, 0.95); // v15.74z16 道床の砂利・道の舗装にも絵
+    return (matCache.rideVC = { trees, conc, stone, green, vc, bal, asph, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC });
   };
   const leafBlob = (g, x, y, r, base, n, light) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.85, up = (y - py) / r; // 上ほど明るい
       g.fillStyle = shade(base, 0.62 + 0.35 * rnd() + (light ? 0.28 * up - 0.12 * (px - x) / r : 0)); g.beginPath(); g.ellipse(px, py, 2.2 + rnd() * 3.5, 1.6 + rnd() * 2.6, rnd() * 3, 0, 7); g.fill(); } };
@@ -2184,7 +2189,7 @@
       const wet = isRiver && qb > rx - 12 && qa < rx + 12;
       piece(qc, () => {
         for (const z of tz) {
-          if (!wet) vb(10.2, 0.12, 3.4, qc, -1.02, z, RIDE_COL.ballast);
+          if (!wet) { const m = vb(10.2, 0.12, 3.4, qc, -1.02, z, RIDE_COL.ballast); m.material = M.bal || M.vc; }
           for (let x = qa + 0.5; x < qb; x += 1.0) vb(0.22, 0.07, 2.1, x, -0.92, z, R.pc ? '#8a857b' : RIDE_COL.sleeper);
           for (const sd of [-0.53, 0.53]) { const r = box(g, 10.05, 0.13, 0.07, qc, -0.92, z + sd, M.rail); r.receiveShadow = true; }
           if (R.elec) { vb(10.1, 0.03, 0.03, qc, 4.6, z, RIDE_COL.wire); vb(10.1, 0.025, 0.025, qc, 5.45, z, RIDE_COL.wire); }
@@ -2251,7 +2256,7 @@
     if (isRiver) { for (let k = 0; k < 6; k++) { const tx = pick([rx - 14 - rnd() * 6, rx + 14 + rnd() * 6]), tz2 = zc + (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 60), n0 = g.children.length; tree(g, vb, tx, tz2, R, pick); const hh2 = GH(tx, tz2); for (let k2 = n0; k2 < g.children.length; k2++) g.children[k2].position.y += hh2; } return; }
     // 道と踏切
     if (isCross) {
-      vb(5, 0.25, 90, crx, -1.12, zc, RIDE_COL.road); for (const z of tz) vb(5, 0.08, 2.6, crx, -0.95, z, '#6a6a66');
+      vb(5, 0.25, 90, crx, -1.12, zc, RIDE_COL.road).material = M.asph || M.vc; for (const z of tz) vb(5, 0.08, 2.6, crx, -0.95, z, '#6a6a66');
       for (const s of [-1, 1]) { const zz = zc + s * (R.double ? 6.5 : 3.6) + (s > 0 && R.dz2 > 0 ? R.dz2 : s < 0 && R.dz2 < 0 ? R.dz2 : 0) * 0;
         const px = crx + s * 3.0; vb(0.12, 3.2, 0.12, px, -1.0, zz, '#1a1a1a'); const sg = sign(g, M.crossTex || (M.crossTex = M.crossM.map), 1.1, 1.1, px, 2.0, zz, Math.PI / 2, false); sg.material = M.crossM;
         for (const dz of [-0.2, 0.2]) { const l = new T.Mesh(sph(0.12, 8, 6), M.red); l.position.set(px - s * 0.1, 1.3, zz + dz); g.add(l); }
@@ -2312,7 +2317,7 @@
         } else if (kind === 'village' || kind === 'town') {
           // v15.74z14 家は道にそって並ぶ（町は軒をつらね、村はまばら）。道ばたに電柱
           const city = R.urban > 0.55, dense = kind === 'town', tallP = city ? (b0 < 26 ? 0.06 : b0 < 72 ? 0.2 + (R.urban - 0.55) * 0.5 : 0.3 + (R.urban - 0.55) * 0.6) : 0.12;
-          const roadZ = zA + s * 2.6; vb(RIDE_CH + 0.4, 0.3, dense ? 5 : 3.6, cx, -1.3, roadZ, dense ? '#6e6d68' : '#8a8274');
+          const roadZ = zA + s * 2.6; vb(RIDE_CH + 0.4, 0.3, dense ? 5 : 3.6, cx, -1.3, roadZ, dense ? '#6e6d68' : '#8a8274').material = dense ? (M.asph || M.vc) : (M.soil || M.vc);
           for (let px = x0 + 3 + ((i * 7) % 11); px < x0 + RIDE_CH; px += 30) { vb(0.26, 8.8, 0.26, px, -1.0, roadZ - s * 2.4, '#8a857a', true); vb(1.6, 0.1, 0.1, px, 6.9, roadZ - s * 2.4, '#4a4036'); vb(0.5, 0.7, 0.5, px + 0.35, 5.6, roadZ - s * 2.4, '#7a7a76'); } // 電柱と柱上の変圧器
           for (let rz = 9.5, row2 = 0; rz < dz - 4 && row2 < (dense ? 4 : 2); rz += dense ? 12 : 16, row2++) {
             let x = x0 + rnd() * (dense ? 2 : 8);

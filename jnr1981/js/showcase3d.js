@@ -129,7 +129,7 @@
     const sR = ((w.train.x + w.cine.carX) - R.uDep) * (R.dir || 1), q = this.at(sR);
     if (!this.far) { this.far = {}; const any = this.parts[0]; if (!any) return; for (const k of Object.keys(any.d.far)) { const N = (KC + 1) * 2, geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3)); const I = []; for (let i = 0; i < KC; i++) { const p = i * 2; I.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); } geo.setIndex(I);
         const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#7a8a96', fog: false, toneMapped: false, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = -1; (w.rw || w.scene).add(m); this.far[k] = m; } }
-    const rw = window.__swDev && window.__swDev.landRowAt(R, sR), vis = !!(q && R.hidden && !(rw && rw[7] === 1)); // トンネルの中では出さない for (const k in this.far) this.far[k].visible = vis; if (this.band) this.band.visible = vis; if (!vis) return;
+    const rw = window.__swDev && window.__swDev.landRowAt(R, sR), vis = !!(q && R.hidden && !(rw && rw[7] === 1)); /* トンネルの中では出さない */ for (const k in this.far) this.far[k].visible = vis; if (this.band) this.band.visible = vis; if (!vis) return;
     const d = q.p.d, P = ptAt(d, q.r), th = P.th + (q.p.sw ? Math.PI : 0), dir = R.dir || 1, u = w.train.x + w.cine.carX, F = R.F(u), phi = F.phi;
     const hs = tab(d.hs, q.r), cp = cam.getWorldPosition(new T.Vector3()), camASL = hs + cp.y + 1.22, base = -0.0012; // 島は水平線の上（地形の海の端 -camASL/470 との間は海の帯）
     const rc = w.ctx && w.ctx.ridges && w.ctx.ridges[0] ? w.ctx.ridges[0].m.material.color : new T.Color('#5b6a5a'), fc = w.scene.fog ? w.scene.fog.color : new T.Color('#b8c4cc');
