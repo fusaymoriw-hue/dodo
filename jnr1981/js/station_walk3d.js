@@ -525,6 +525,13 @@
   const blotch = (g, w, h, n, cols, a0, a1, r0, r1) => { for (let i = 0; i < n; i++) { g.globalAlpha = a0 + rnd() * (a1 - a0); g.fillStyle = cols[(rnd() * cols.length) | 0]; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, r0 + rnd() * (r1 - r0), r0 + rnd() * (r1 - r0) * 0.7, rnd() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; };
   // 絵：どれも「元の色」を土台に描く（色合いは前の版と変えない）
   const PAINT = {
+    rice(g, w, h, b) { srnd = 3131; g.fillStyle = shade(b, 0.3); g.fillRect(0, 0, w, h); const R8 = 8, bh = h / R8; // v15.74k4 稲の列（株の縦すじと穂）
+      for (let r = 0; r < R8; r++) { const yc = (r + 0.5) * bh; g.fillStyle = shade(b, 0.7); g.fillRect(0, yc - bh * 0.3, w, bh * 0.6);
+        for (let i = 0; i < 130; i++) { const x = rnd() * w, y = yc + (rnd() - 0.5) * bh * 0.7, L = 3 + rnd() * 6; g.strokeStyle = shade(b, 0.55 + rnd() * 0.6); g.lineWidth = 1 + rnd(); g.beginPath(); for (const ox of [0, -w, w]) { g.moveTo(x + ox, y + L / 2); g.lineTo(x + ox + (rnd() - 0.5) * 3, y - L / 2); } g.stroke(); }
+        for (let i = 0; i < 40; i++) { const x = rnd() * w, y = yc + (rnd() - 0.5) * bh * 0.6; g.fillStyle = shade(b, 1.1 + rnd() * 0.2); g.fillRect(x, y, 2, 2); } } },
+    stubble(g, w, h, b) { srnd = 4747; g.fillStyle = shade(b, 0.62); g.fillRect(0, 0, w, h); blotch(g, w, h, 14, [shade(b, 0.45), shade(b, 0.85)], 0.1, 0.22, 10, 40); const R8 = 8, bh = h / R8; // 刈り取った後の株と散らばるわら
+      for (let r = 0; r < R8; r++) { const yc = (r + 0.5) * bh; for (let k = 0; k < 16; k++) { const xc = (k + 0.5) * w / 16 + (rnd() - 0.5) * 3; g.strokeStyle = shade(b, 0.95 + rnd() * 0.2); g.lineWidth = 1.2; g.beginPath(); for (let q = 0; q < 6; q++) { const x = xc + (rnd() - 0.5) * 5; g.moveTo(x, yc + 2); g.lineTo(x + (rnd() - 0.5) * 2, yc - 3 - rnd() * 2); } g.stroke(); } }
+      g.globalAlpha = 0.55; for (let i = 0; i < 90; i++) { const x = rnd() * w, y = rnd() * h, a = rnd() * 3.14, L = 4 + rnd() * 10; g.strokeStyle = shade(b, 1.15 + rnd() * 0.15); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); } g.globalAlpha = 1; },
     concrete(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 10, ['#000', '#fff', shade(b, 0.7)], 0.03, 0.12, 1, 3); blotch(g, w, h, 26, [shade(b, 0.75), shade(b, 1.12)], 0.04, 0.1, 20, 90);
       g.strokeStyle = shade(b, 0.55); g.globalAlpha = 0.6; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); g.globalAlpha = 1; },
     slab(g, w, h, b) { PAINT.concrete(g, w, h, b); g.strokeStyle = shade(b, 0.5); g.lineWidth = 3; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke(); g.globalAlpha = 1; blotch(g, w, h, 6, ['#3a3226'], 0.05, 0.1, 6, 26); },
@@ -2082,9 +2089,9 @@
     const card = (kind) => { const c = cv(256, 256), g = c.getContext('2d'); srnd = 991 + kind.length * 37; TREE_PAINT[kind](g, 256, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       const o = { map: t, alphaTest: 0.42, vertexColors: true }; return Q() ? new T.MeshStandardMaterial(Object.assign(o, { roughness: 0.9 })) : new T.MeshLambertMaterial(o); };
     const trees = { broad: card('broad'), cedar: card('cedar'), pine: card('pine'), bush: card('bush') }, conc = detail('concrete', '#e0e0e0', 2.5, 0.92), stone = detail('slab', '#d8d8d8', 1.6, 0.95), green = new T.MeshBasicMaterial({ color: '#3cf08a' });
-    const hedge = detail('canopy', '#cfcfcf', 3, 0.98); if (hedge.map) hedge.map.repeat.set(1 / 3, 1 / 3);
+    const rice = detail('rice', '#bdbdbd', 3.2, 0.97, true), stub = detail('stubble', '#dcdcdc', 3.2, 0.97, true); const hedge = detail('canopy', '#cfcfcf', 3, 0.98); if (hedge.map) hedge.map.repeat.set(1 / 3, 1 / 3);
     const bal = detail('ballast', '#e6e6e6', 1.6, 1, true), asph = detail('asphalt', '#e6e6e6', 3, 0.95, true), tileW = detail('tile', '#e4e4e4', 2.4, 0.6, true); const glass = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.35 }) : vc, metal = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 }) : vc; // v15.74z16 道床の砂利・道の舗装にも絵
-    return (matCache.rideVC = { trees, conc, stone, green, vc, bal, asph, glass, metal, hedge, tileW, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC });
+    return (matCache.rideVC = { trees, conc, stone, green, vc, bal, asph, glass, metal, hedge, tileW, rice, stub, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC });
   };
   const leafBlob = (g, x, y, r, base, n, light) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.85, up = (y - py) / r; // 上ほど明るい
       g.fillStyle = shade(base, 0.62 + 0.35 * rnd() + (light ? 0.28 * up - 0.12 * (px - x) / r : 0)); g.beginPath(); g.ellipse(px, py, 2.2 + rnd() * 3.5, 1.6 + rnd() * 2.6, rnd() * 3, 0, 7); g.fill(); } };
@@ -2114,6 +2121,7 @@
   const smo = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
   const landRows = (R, s) => { const L = R.landSegs; if (!L || !L.length) return null; let g = L[0]; for (const q of L) if (q.s0 <= s) g = q; const N = g.rows.length, f = (s - g.s0) / g.Dtot * N - 0.5;
     const k = Math.max(0, Math.min(N - 1, Math.floor(f))); return { a: g.rows[k], b: g.rows[Math.min(N - 1, k + 1)], t: Math.max(0, Math.min(1, f - k)), near: g.rows[Math.max(0, Math.min(N - 1, Math.round(f)))] }; };
+  const LAND_PADDY = ['#b8a04e', '#a88f45', '#8f7f4c', '#c2a957', '#7f8a4c', '#9c8a4a'], LAND_FIELD = ['#6e5236', '#7a5c3c', '#5f7342', '#7b8a4c', '#8a6a48', '#6b7a40']; // v15.74k4 田（実り・刈り取り後・青田）と畑（土・作物）の区画の色
   const TCOL = { 0: '#6f7f50', 1: '#7b8a4c', 2: '#736a4a', 3: '#5f7342', 4: '#5f7342', 5: '#3c5632', 6: '#7f8a55', 7: '#85837a', 8: '#717c4c', 9: '#7f7d6c', 10: '#7e8a5a', 11: '#5a6150', 12: '#6a6e58', 13: '#7f8a55', 14: '#c9bb96', 15: '#5a625a' };
   const TCC = new Map(); const tcol = (hex) => { let c = TCC.get(hex); if (!c) { c = new T.Color(); c.set(hex); TCC.set(hex, c); } return c; };
   const rideChunk = (i, R) => {
@@ -2174,7 +2182,12 @@
           pos.push(F.x + s * d * sn, y, F.z + s * d * cs); uv.push(u, s * d);
           const c = clsAt(sh, d), n = fbm(u / 23 + 7, s * d / 23); let hex = d < 9 ? '#6d7550' : TCOL[c] || TCOL[0];
           if ((c === 0 || c === 6 || c === 10 || c === 13) && h > 18) hex = TCOL[5]; const fo = hex === TCOL[5] && d > 14; if (fo) hex = h > 70 ? '#4a6a45' : '#55744a'; fv.push(fo ? 1 : 0);
-          const cc = tcol(hex), k = 0.84 + n * 0.34; col.push(cc.r * k, cc.g * k, cc.b * k);
+          const cc = tcol(hex), k = 0.8 + n * 0.42 + (nz2(u / 6.3 + 3, s * d / 6.3 + 11) - 0.5) * 0.16; let cr = cc.r * k, cg = cc.g * k, cb = cc.b * k; // v15.74k4 細かいまだら
+          if (!fo && (c === 1 || c === 2 || c === 4) && h < 18) { const PU = c === 1 ? 28 : 19, PD = c === 1 ? 21 : 13, sd = s * d, pu = Math.floor(u / PU), pd = Math.floor(sd / PD), hs = Math.abs(Math.sin(pu * 127.1 + pd * 311.7 + s * 17) * 43758.5) % 1; // 田畑は区画ごとの色（パッチワーク）と畦
+            const pal = c === 1 ? LAND_PADDY : LAND_FIELD, pc = tcol(pal[Math.floor(hs * pal.length)]), eu = Math.min(u - pu * PU, (pu + 1) * PU - u), ed = Math.min(sd - pd * PD, (pd + 1) * PD - sd), aze = Math.min(eu, ed) < 2.6 ? 0.55 : 0;
+            const kk = 0.9 + n * 0.2; cr = cr * 0.3 + pc.r * kk * 0.7; cg = cg * 0.3 + pc.g * kk * 0.7; cb = cb * 0.3 + pc.b * kk * 0.7; if (aze) { const az = tcol('#6a7a46'); cr += (az.r - cr) * aze; cg += (az.g - cg) * aze; cb += (az.b - cb) * aze; } }
+          else if (!fo && (c === 8 || c === 9 || c === 10 || c === 6)) { const m = Math.max(0, Math.min(1, (fbm(u / 14 + 5, s * d / 14 + 2) - 0.38) / 0.22)) * 0.65, gr = tcol(TCOL[0]); cr += (gr.r * k - cr) * m; cg += (gr.g * k - cg) * m; cb += (gr.b * k - cb) * m; } // 空き地や線路わきの土地に草のまだら
+          col.push(cr, cg, cb);
           if (c === 15 && (!water || d < water)) water = d; } }
       for (let a = 0; a < U.length - 1; a++) for (let b = 0; b < nd - 1; b++) { const p = a * nd + b, q = p + nd, L = fv[p] + fv[q] + fv[p + 1] + fv[q + 1] >= 2 ? idxF : idx; if (s < 0) L.push(p, q, p + 1, q, q + 1, p + 1); else L.push(p, p + 1, q, q, p + 1, q + 1); }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); geo.setIndex(idx.concat(idxF)); geo.computeVertexNormals();
@@ -2309,7 +2322,7 @@
           const n = 2 + Math.floor(rnd() * 2), wseg = RIDE_CH / n;
           for (let k = 0; k < n; k++) { const xa = x0 + k * wseg; const zz = zA + s * dz * 0.02, cut = rnd() < 0.45;
             const col = kind === 'field' ? pick(RIDE_COL.soil) : cut ? pick(RIDE_COL.cut) : pick(RIDE_COL.paddy);
-            vbS(wseg - 0.6, 0.6, dz - 0.6, xa + wseg / 2, -1.61, zm, col);
+            { const pm = vbS(wseg - 0.6, 0.6, dz - 0.6, xa + wseg / 2, -1.61, zm, col); if (kind === 'paddy') pm.material = (cut ? M.stub : M.rice) || pm.material; } // v15.74k4 稲の列・刈り株
             vb(0.5, 0.68, dz, xa + 0.25, -1.62, zm, RIDE_COL.aze);
             if (kind === 'field') for (let q = 1; q < 8; q++) vb(wseg - 1.5, 0.12, 0.35, xa + wseg / 2, -1.02, zA + s * dz * q / 8, RIDE_COL.crop);
             else if (cut && b0 < 72 && rnd() < 0.55) { const hz = zA + s * (2 + rnd() * (dz - 4)), hl = Math.min(wseg - 3, 8 + rnd() * 8), hx = xa + wseg / 2; // はざ掛け
