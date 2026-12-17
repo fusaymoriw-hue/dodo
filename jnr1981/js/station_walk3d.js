@@ -2420,6 +2420,23 @@
   const skipsAt = (tr, key) => { const nm = String((tr && tr.name) || ''); for (const [re, set] of LOCAL_SKIP) if (re.test(nm)) return set.has(stationLabel(key)); return false; };
   // v15.74z17 国土数値情報＋OSMのトンネルが、同じ駅間の別の線のもの（地下の横須賀線）を拾っている区間：その線の列車だけトンネル
   const TUNNEL_ONLY = { '品川|東京': /横須賀線/ };
+  // v15.74z18 車窓の見せ場：長い乗車を「見せ場から見せ場へ」。at＝線路の上の点、look＝見る物（左右はここから決める。なければ両側）
+  //   ここにない区間も、土地データから長いトンネル・長い鉄橋・海が見えてくる所を自動で見せ場にする（_rideSpots）
+  const RIDE_SPOTS = [
+    { name: '多摩川', at: [35.539, 139.701], text: '多摩川をわたります。ここから神奈川県です' },
+    { name: '相模川', at: [35.331, 139.375], text: '相模川（馬入川）の長い鉄橋です' },
+    { name: '酒匂川', at: [35.277, 139.19], text: '酒匂川をわたります。正面の山は箱根' , look: [35.23, 139.03] },
+    { name: '国府津の海', at: [35.279, 139.21], look: [35.255, 139.215], text: '{side}すぐに相模湾。国府津は海の見える駅です' },
+    { name: '根府川の海', at: [35.209, 139.141], look: [35.2, 139.19], text: '{side}、崖の上から相模湾。白糸川の鉄橋をわたって根府川です。遠くに初島と大島' },
+    { name: '丹那トンネル', at: [35.105, 139.062], text: '丹那トンネル、7804メートル。抜けると田方平野です' },
+    { name: '富士山（三島）', at: [35.121, 138.929], look: [35.3606, 138.7274], text: '{side}に富士山が見えてきます' },
+    { name: '千本松原', at: [35.112, 138.825], look: [35.085, 138.83], text: '{side}の松林の向こうは駿河湾、千本松原です' },
+    { name: '富士川', at: [35.146, 138.626], look: [35.3606, 138.7274], text: '富士川をわたります。{side}に富士山' },
+    { name: '由比の海岸', at: [35.075, 138.53], look: [35.06, 138.545], text: '{side}すぐに駿河湾。薩埵峠の下、海ぎわを走ります' },
+    { name: '大井川', at: [34.8245, 138.1495], text: '大井川、1キロをこえる長い鉄橋です' },
+    { name: '天竜川', at: [34.717, 137.793], text: '天竜川の長い鉄橋です' },
+    { name: '浜名湖', at: [34.689, 137.612], text: '浜名湖の上を走ります。弁天島です' },
+  ];
   const rideStops = (tr) => { let out = RIDE_RS.get(tr); if (out) return out; out = [];
     const S = tr.stops, loc = tr.type === 'local' || tr.type === 'mixed';
     for (let i = 0; i < S.length; i++) { const a = S[i], b = S[i + 1]; out.push(i > 0 && b && skipsAt(tr, a.st) ? Object.assign({}, a, { pass: true, extra: true }) : a); if (!b || !(b.arr > a.dep)) continue; // 本作のダイヤで止まる駅でも、1981年の中距離電車が通過した駅（東海道線の鶴見など）は通過
@@ -3250,6 +3267,7 @@
       { const gp = routePts(fromStIdx, stop.st); if (gp && gp.length > 1) { const cum = [0]; for (let j = 1; j < gp.length; j++) cum.push(cum[j - 1] + llDist(gp[j - 1], gp[j])); (R.geo = R.geo || []).push({ s0, Dtot, pts: gp, cum }); } } // v15.74z17 走っている所の緯度経度（町の密度・山なみを走りながら変える）
       { const lr = landRoute(fromStIdx, stop.st);
         if (lr) for (const m of lr.meta || []) { const only = TUNNEL_ONLY[m.key]; if (only && !only.test(String(this.state.pick.tr.name || ''))) for (let k = m.k0; k <= m.k1 && k < lr.length; k++) if (lr[k][7] === 1) lr[k][7] = 0; }
+        this._rideSpots(s0, Dtot, R.geo && R.geo[R.geo.length - 1] && R.geo[R.geo.length - 1].s0 === s0 ? R.geo[R.geo.length - 1] : null, lr);
         if (lr && lr.length) { const sg = { s0, Dtot, rows: lr }; (R.landSegs = R.landSegs || []).push(sg); if (window.JNR_SHOW) window.JNR_SHOW.attach(R, sg, lr.meta || []); } } // v15.74z11 本物の土地
       R.n05 = (R.n05 || 0) + (rt ? 1 : 0); R.realL = rt ? Math.round(rt.L) : null;
       R.turns = (R.turns || 0) + cv.length;
@@ -3284,7 +3302,7 @@
           this._toast(`🔔 まもなく ${esc(stationLabel(R.stop.st))}　${hm(arrMin)}着`, 4200);
         }
       }
-      if (this._ffTarget != null && R.mode === 'run' && R.lastClock != null) { const jump = ahead(this.clock, R.lastClock) * 60 - dt; if (jump > 0 && jump < 3600) { let dx = R.v * jump; if (R.segEnd != null) { const sN = ((t.x + c.carX) - R.uDep) * t.dirSign; dx = Math.min(dx, Math.max(0, R.segEnd - sN - (R.v * R.v / (2 * R.a) + R.v * 2) - 5)); } t.x += t.dirSign * dx; } } // 早送りの間も走った分だけ進む
+      if (this._ffTarget != null && R.mode === 'run' && R.lastClock != null) { const jump = ahead(this.clock, R.lastClock) * 60 - dt; if (jump > 0 && jump < 3600) { if (R.v < (R.vcur || R.vmax)) R.v = R.vcur || R.vmax; /* v15.74z18 早送り中は巡航の速さで（発車直後に押すと遅いまま時計だけ進んで遅れていた） */ let dx = R.v * jump; if (R.segEnd != null) { const sN = ((t.x + c.carX) - R.uDep) * t.dirSign; dx = Math.min(dx, Math.max(0, R.segEnd - sN - (R.v * R.v / (2 * R.a) + R.v * 2) - 5)); } t.x += t.dirSign * dx; } } // 早送りの間も走った分だけ進む
       R.lastClock = this.clock;
       t.x += t.dirSign * R.v * dt;
       for (let i = 0; i < t.carsG.length; i++) { const f = R.F(t.x + i * CAR_LEN), cg = t.carsG[i]; cg.position.set(f.x, 0, f.z); cg.rotation.y = f.phi; }
@@ -3293,6 +3311,7 @@
       if (R.jd > 25 && R.v > 3) { R.jd -= 25; const vol = Math.min(1, R.v / 22); noise(0.05, 0.22 * vol, 650); noise(0.05, 0.2 * vol, 650, 2.4 / R.v); noise(0.05, 0.12 * vol, 650, 17.8 / R.v); noise(0.05, 0.11 * vol, 650, 20.2 / R.v); c.bump = 0.4; }
       const camX = t.x + c.carX + c.lx; // 線路にそった位置（u）
       { const sE = ((t.x + c.carX) - R.uDep) * t.dirSign; if (R.envS == null || Math.abs(sE - R.envS) > 1200) this._rideEnv(sE); } // v15.74z17 1.2kmごとに、いま走っている所の町・山なみ
+      this._spotTick(((t.x + c.carX) - R.uDep) * t.dirSign);
       if (this.ctx.ridges) for (const e of this.ctx.ridges) if (e.Ht && e.Hc) { const k = Math.min(1, dt * 0.5); let moving = false; for (let i = 0; i < e.Ht.length; i++) { const d2 = e.Ht[i] - e.Hc[i]; e.Hc[i] += d2 * k; if (Math.abs(d2) > 0.05) moving = true; } setRidge(e, e.Hc); if (!moving) e.Ht = null; }
       for (const q of R.cross) if (!q.done && Math.abs(camX - q.x) < 90 && Math.sign(q.x - camX) === t.dirSign && R.v > 2) { q.done = true; const tp = Math.abs(q.x - camX) / R.v, n = Math.min(24, Math.ceil((tp + 3) / 0.42));
         for (let i = 0; i < n; i++) { const tt = i * 0.42, after = tt > tp, near = 1 - Math.min(1, Math.abs(tt - tp) / (tp + 1)); beep(after ? 700 : 820, 0.22, 'square', 0.006 + 0.03 * near, tt); } }
@@ -3316,6 +3335,47 @@
       const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)];
       if (R.beta0 != null) (this.ctx.ridges || []).forEach((e) => { e.Ht = skyline(lat, lon, R.beta0, la.urban, e.near); if (!e.Hc) e.Hc = Float32Array.from(e.Ht); });
     }
+
+    // v15.74z18 見せ場を区間に置く（s＝乗った所からの道のり）
+    _rideSpots(s0, Dtot, geo, lr) {
+      const R = this.cine.R, out = R.spots = R.spots || [], add = [];
+      if (geo && geo.pts.length > 1) { const L = geo.cum[geo.cum.length - 1];
+        for (const sp of RIDE_SPOTS) { let best = 2500, bs = null, hd = 0;
+          for (let j = 1; j < geo.pts.length; j++) { const a = geo.pts[j - 1], b = geo.pts[j], seg = geo.cum[j] - geo.cum[j - 1]; if (!(seg > 0)) continue;
+            const kx = Math.cos(a[0] * Math.PI / 180) * 111320, ky = 110540, ax = (b[1] - a[1]) * kx, ay = (b[0] - a[0]) * ky, px = (sp.at[1] - a[1]) * kx, py = (sp.at[0] - a[0]) * ky;
+            const t = Math.max(0, Math.min(1, (px * ax + py * ay) / (ax * ax + ay * ay))), d = Math.hypot(px - ax * t, py - ay * t);
+            if (d < best) { best = d; bs = geo.cum[j - 1] + seg * t; hd = brgOf({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }); } }
+          if (bs == null || bs < 150 || bs > L - 150) continue;
+          let side = 0; if (sp.look) { const rel = ((brgOf({ lat: sp.at[0], lon: sp.at[1] }, { lat: sp.look[0], lon: sp.look[1] }) - hd) % 360 + 360) % 360; side = rel < 180 ? 1 : -1; }
+          let sS = s0 + bs / L * Dtot; // 駅の位置を結んだ線の上の割合なので数百mずれる→土地データの海・鉄橋・トンネルの始まりに合わせる
+          if (lr && lr.length > 2) { const N = lr.length, step = Dtot / N, k0 = Math.round((sS - s0) / step), kind = /トンネル/.test(sp.name) ? 1 : /海|湾|松原|海岸/.test(sp.name + sp.text) && side ? 'sea' : /川|湖/.test(sp.name) ? 2 : 0;
+            const hit = (k) => k >= 0 && k < N && (kind === 'sea' ? (side < 0 ? [1, 2, 3] : [4, 5, 6]).some((j) => lr[k][j] === 15 || lr[k][j] === 14) : lr[k][7] === kind);
+            if (kind) { let kb = -1; for (let d = 0; d <= 18 && kb < 0; d++) { if (hit(k0 - d)) kb = k0 - d; else if (hit(k0 + d)) kb = k0 + d; }
+              if (kb < 0 && kind !== 'sea') { let bl = 1; for (let k = 0; k < N;) { if (!hit(k)) { k++; continue; } let e = k; while (e + 1 < N && hit(e + 1)) e++; if (e - k + 1 > bl) { bl = e - k + 1; kb = k; } k = e + 1; } } /* 駅の並びがおかしい区間（品川〜川崎に新川崎）でも、区間でいちばん長い鉄橋・トンネルに */ if (kb >= 0) { while (kb > 0 && hit(kb - 1)) kb--; sS = s0 + kb * step - (kind === 2 ? 60 : 0); } } }
+          add.push({ s: sS, name: sp.name, side, text: sp.text.replace('{side}', side > 0 ? '右手' : side < 0 ? '左手' : ''), real: true }); } }
+      if (lr && lr.length > 2) { const N = lr.length, step = Dtot / N, near = (s) => add.concat(out).some((q) => Math.abs(q.s - s) < 1500);
+        for (let k = 0; k < N;) { const f = lr[k][7]; if (f !== 1 && f !== 2) { k++; continue; } let e = k; while (e + 1 < N && lr[e + 1][7] === f) e++; const len = (e - k + 1) * step, s = s0 + k * step;
+          if ((f === 1 && len >= 1500) || (f === 2 && len >= 280)) { if (!near(s)) add.push({ s: s - (f === 2 ? 80 : 0), name: f === 1 ? '長いトンネル' : '長い鉄橋', side: 0, text: f === 1 ? `長いトンネルに入ります。およそ${(len / 1000).toFixed(1)}キロ` : `長い鉄橋をわたります。およそ${Math.round(len / 10) * 10}メートル` }); }
+          k = e + 1; }
+        const seaAt = (k, sd) => k < N && (sd < 0 ? [1, 2] : [4, 5]).some((j) => lr[k][j] === 15 || lr[k][j] === 14); // 左60/120・右60/120（220mまでだと運河や港も拾う）
+        for (const sd of [-1, 1]) { let dry = 30; for (let k = 0; k < N; k++) { const sea = seaAt(k, sd) && seaAt(k + 1, sd) && seaAt(k + 2, sd); // 300m続く海
+            if (sea && dry >= 30) { const s = s0 + k * step; if (!add.concat(out).some((q) => Math.abs(q.s - s) < 3000) && s > s0 + 300) add.push({ s, name: sd > 0 ? '右手の海' : '左手の海', side: sd, text: `${sd > 0 ? '右手' : '左手'}に海が見えてきます` }); }
+            dry = sea ? 0 : dry + 1; } } }
+      for (const q of add) out.push(Object.assign(q, { done: false })); out.sort((a, b) => a.s - b.s);
+    }
+    _spotTick(sNow) {
+      const c = this.cine, R = c.R; if (!R.spots) return; const lead = Math.max(450, R.v * 22);
+      for (const sp of R.spots) { if (sp.done || sp.s - sNow > lead) continue; sp.done = true; if (this._ffTarget != null || sp.s - sNow < -200) continue;
+        Speech.say(sp.text.replace(/（[^）]*）/g, '')); this._toast(`👀 ${esc(sp.text)}`, 6500);
+        if (sp.side && c.stage === 'seated' && !this._dragging) { const vz = this._visZ(), own = vz === this.train.dirSign ? 1 : -1; // その側の窓へ顔を向ける。反対側なら「空いた席へ移る」を出す
+          this.yawTarget = (vz > 0 ? 0.25 * this.train.dirSign : Math.PI - 0.25 * this.train.dirSign) + (c.theta || 0) + (sp.side === own ? 0 : Math.PI); this.pitch = -0.03;
+          if (sp.side !== own && this._swapSeat()) R.swapOffer = sp; } }
+      if (R.swapOffer && sNow > R.swapOffer.s + 1500) R.swapOffer = null;
+    }
+    _visZ() { const c = this.cine, sz = Math.sign((c.seat && c.seat.z) || c.view) || 1; return c.I.style === 'long' ? -sz : sz; } // 座った席から見る窓の側（+z/−z）
+    _swapSeat() { const c = this.cine, want = -this._visZ(), sz = c.I.style === 'long' ? -want : want; let best = null, bd = 1e9;
+      for (const q of c.I.seats) { if (q.taken || Math.sign(q.z) !== sz || (c.I.style !== 'long' && Math.abs(q.z) <= 1)) continue; const d = Math.abs(q.x - c.lx); if (d < bd) { bd = d; best = q; } } return best; }
+    _nextSpot(sNow) { const R = this.cine && this.cine.R; return R && R.spots ? R.spots.find((q) => !q.done && q.s > sNow) : null; }
 
     _hideStation() {
       const keep = new Set([this.train.g, this.rw, this.ctx.lights.sun.target]);
@@ -3358,18 +3418,23 @@
         if (R.wantGo) html = `<button data-r="alight" class="hot">🚶 ${esc(stationLabel(R.stop.st))}で降りる</button>`;
       } else if (R) {
         const arr = R.stop ? hm(((R.stop.arr % 1440) + 1440) % 1440) : '';
-        html = `${R.stop && R.mode !== 'brake' && this._ffTarget == null ? `<button data-r="ff">⏩ ${esc(stationLabel(R.stop.st))}（${arr}着）の手前まで</button>` : ''}${sitBtn}`;
+        const sN = ((this.train.x + c.carX) - R.uDep) * this.train.dirSign, sp = this._nextSpot(sN), spOK = sp && R.mode === 'run' && this._ffTarget == null && sp.s - sN > 1500 && R.segEnd != null && sp.s < R.segEnd - 600;
+        const sw = R.swapOffer && c.stage === 'seated' ? `<button data-r="swap" class="hot">👀 ${R.swapOffer.side > 0 ? '右' : '左'}側の空いた席へ移る</button>` : '';
+        html = `${sw}${spOK ? `<button data-r="spot" class="hot">⏩ 見どころ「${esc(sp.name)}」の手前まで</button>` : ''}${R.stop && R.mode !== 'brake' && this._ffTarget == null ? `<button data-r="ff">⏩ ${esc(stationLabel(R.stop.st))}（${arr}着）の手前まで</button>` : ''}${sitBtn}`;
       } else html = sitBtn;
       if (!force && bx.dataset.html === html) return;
       bx.dataset.html = html; bx.innerHTML = html;
       bx.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => this._rideDo(b.dataset.r)));
       const gl = this.root.querySelector('.sw-goal');
-      if (R) gl.textContent = R.mode === 'stopped' ? `🚉 ${stationLabel(R.stop.st)}駅に停車中。降りる？ 乗り続ける？` : `🚃 ${plainName(this.state.pick.tr)} ${this.state.pick.tr.dest}行　つぎは ${R.stop ? stationLabel(R.stop.st) : '—'}${R.stop ? `（${hm(((R.stop.arr % 1440) + 1440) % 1440)}着）` : ''}　ドラッグで車窓を見まわせます`;
+      if (R) gl.textContent = R.mode === 'stopped' ? `🚉 ${stationLabel(R.stop.st)}駅に停車中。降りる？ 乗り続ける？` : `🚃 ${plainName(this.state.pick.tr)} ${this.state.pick.tr.dest}行　つぎは ${R.stop ? stationLabel(R.stop.st) : '—'}${R.stop ? `（${hm(((R.stop.arr % 1440) + 1440) % 1440)}着）` : ''}${(() => { if (R.mode === 'stopped') return ''; const t = this.train, sN = ((t.x + c.carX) - R.uDep) * t.dirSign, sp = this._nextSpot(sN); return sp ? `　👀 見どころ「${sp.name}」まで${((sp.s - sN) / 1000).toFixed(1)}km` : '　ドラッグで車窓を見まわせます'; })()}`;
     }
 
     _rideDo(a) {
       const c = this.cine, R = c.R;
       if (a === 'ff' && R && R.stop) { const arr = ((R.stop.arr % 1440) + 1440) % 1440, w = ahead(arr, this.clock), lead = (R.vmax / R.a + 25) / 60; if (w > lead + 0.2 && w < 1000) { this._ffTarget = this.clock + (w - lead); this.root.querySelector('.sw-ff').classList.remove('hidden'); } }
+      else if (a === 'spot' && R) { const t = this.train, sN = ((t.x + c.carX) - R.uDep) * t.dirSign, sp = this._nextSpot(sN), v = R.vcur || R.vmax; // v15.74z18 見どころの手前まで早送り
+        if (sp) { const d = sp.s - sN - Math.max(450, R.v * 22) - 350; if (d > 200) { this._ffTarget = this.clock + d / v / 60; this.root.querySelector('.sw-ff').classList.remove('hidden'); } } }
+      else if (a === 'swap' && R) { const s2 = this._swapSeat(); R.swapOffer = null; if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, { lx: s2.x, lz: s2.z * 0.92, h: -0.25, sit: true }]; c.stage = 'toSeat'; } }
       else if (a === 'stand') { c.stage = 'walk'; c.sitting = null; c.h = 0.15; c.lz = 0; c.seat.taken = false; this.pitch = 0; }
       else if (a === 'sit') { const s = this._nearSeat(); if (s) { c.seat.taken = false; c.seat = s; s.taken = true; c.wp = [{ lx: s.x, lz: 0, h: 0.15 }, { lx: s.x, lz: s.z * 0.92, h: -0.25, sit: true }]; c.stage = 'toSeat'; } }
       else if (a === 'alight') this._rideAlight();
