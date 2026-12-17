@@ -2357,7 +2357,25 @@
             const w = 6 + rnd() * 3, dd = 6 + rnd() * 2, hh = rnd() < (R.urban > 0.6 ? 0.25 : 0.06) ? 9 + rnd() * 12 : rnd() < 0.5 ? 5.2 : 2.9, z2 = near0 + s * (rd - 5.5 + rnd() * 2);
             const a1 = vb(w, hh, dd, x, -1.0, z2, hh > 8 ? pick(['#b8b4a8', '#c8c2b2', '#a8a69e']) : pick(RL.walls)[0]); a1.castShadow = false; a1.userData.lx = x; a1.userData.lz = z2;
             if (hh < 8) { const a2 = vb(w + 0.7, 1.3, dd + 0.7, x, hh - 1.0, z2, pick(RL.roofs)[0]); a2.userData.lx = x; a2.userData.lz = z2; }
-            else for (let fy = 1.2; fy < hh - 1.5; fy += 3.1) { const gw = box(gSide, w - 0.8, 1.3, 0.05, x, -1.0 + fy, z2 - s * (dd / 2 + 0.03), R.night && rnd() < 0.5 ? M.lit : (M.glass || M.vc)); gw.userData.col = '#5a6b7b'; gw.userData.lx = x; gw.userData.lz = z2; } } } } // v15.74k3 遠くのビルにも窓の帯
+            else for (let fy = 1.2; fy < hh - 1.5; fy += 3.1) { const gw = box(gSide, w - 0.8, 1.3, 0.05, x, -1.0 + fy, z2 - s * (dd / 2 + 0.03), R.night && rnd() < 0.5 ? M.lit : (M.glass || M.vc)); gw.userData.col = '#5a6b7b'; gw.userData.lx = x; gw.userData.lz = z2; } } }
+        else if (((cF >= 1 && cF <= 4) || cF === 6) && !(arr && s === V)) { // v15.74k6 遠くの田畑：散居の農家と屋敷林、送電線の鉄塔
+          const RL = REGION_LOOK[R.region] || REGION_LOOK.mild, hsh = (a) => Math.abs(Math.sin(a * 12.9898 + 4.1) * 43758.5453) % 1, ka = x0, up = new T.Vector3(0, 1, 0);
+          const put = (o, x, z) => { o.userData.lx = x; o.userData.lz = z; return o; };
+          if (cF !== 6 && rnd() < 0.55) { const x = x0 + 8 + rnd() * (RIDE_CH - 16), z2 = near0 + s * (125 + rnd() * 310), n = 1 + Math.floor(rnd() * 3);
+            for (let q = 0; q < n; q++) { const hx = x + (rnd() - 0.5) * 16, hz = z2 - s * rnd() * 6, w = 8 + rnd() * 4, dd = 6 + rnd() * 2.5, hh = rnd() < 0.45 ? 5.4 : 3.3, rf = pick(RL.roofs)[0];
+              put(vb(w, hh, dd, hx, -1.0, hz, pick(RL.walls)[0]), hx, hz); put(vb(w + 0.9, 1.7, dd + 1.0, hx, hh - 1.0, hz, rf), hx, hz); put(vb(w * 0.55, 1.2, dd * 0.4, hx, hh + 0.4, hz, rf), hx, hz); }
+            for (let q = 0, nq = 4 + Math.floor(rnd() * 4); q < nq; q++) { const t = new T.Mesh(sph(1, 9, 5, Math.PI / 2), M.vc), tx = x + (rnd() - 0.5) * 30, tz = z2 + s * (5 + rnd() * 12); // 屋敷林（家の裏をかこむ高い木）
+              t.userData.col = pick(['#3d5634', '#455f38', '#364d30', '#4b6440', '#2f4529']); t.scale.set(4 + rnd() * 5, 8 + rnd() * 10, 4 + rnd() * 4); t.position.set(tx, -1.6, tz); g.add(put(t, tx, tz)); } }
+          const seg = Math.floor(ka / 4200), on = hsh(seg * 3.7 + s * 1.3) < 0.4;
+          if (on) { const dL = 170 + hsh(seg * 5.1 + s) * 170, zL = near0 + s * dL, kt = Math.ceil(ka / 320) * 320 - ka, H = 34 + hsh(seg) * 10, GR = '#8f949a';
+            if (kt < RIDE_CH) { const tx = x0 + kt;
+              for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const A = new T.Vector3(a * 3.4, 0, b * 3.4), B = new T.Vector3(a * 0.7, H, b * 0.7), dv = B.clone().sub(A), L = dv.length(), m = new T.Mesh(cyl(0.13, 0.22, L, 4), M.vc); m.userData.col = GR; m.quaternion.setFromUnitVectors(up, dv.normalize()); m.position.set(tx + (A.x + B.x) / 2, -1.0 + (A.y + B.y) / 2, zL + (A.z + B.z) / 2); g.add(put(m, tx, zL)); }
+              for (let hy = 4; hy < H; hy += 5.5) { const r = 3.4 - (3.4 - 0.7) * hy / H; put(vb(r * 2, 0.12, 0.12, tx, -1.0 + hy, zL - r, GR), tx, zL); put(vb(r * 2, 0.12, 0.12, tx, -1.0 + hy, zL + r, GR), tx, zL); put(vb(0.12, 0.12, r * 2, tx - r, -1.0 + hy, zL, GR), tx, zL); put(vb(0.12, 0.12, r * 2, tx + r, -1.0 + hy, zL, GR), tx, zL); }
+              for (const ay of [H - 14, H - 8.5, H - 3]) put(vb(0.5, 0.4, 13, tx, -1.0 + ay, zL, GR), tx, zL);
+              put(vb(0.3, 3.5, 0.3, tx, -1.0 + H, zL, GR), tx, zL); }
+            const sag = (x) => { const t = (((x % 320) + 320) % 320) / 320; return -6 * 4 * t * (1 - t); }, wire = (y0, z, th) => { for (let q = 0; q < 5; q++) { const xa = x0 + q * 10, xb = xa + 10.05, yA = y0 + sag(xa), yB = y0 + sag(xb), m = box(g, Math.hypot(xb - xa, yB - yA), th, th, (xa + xb) / 2, (yA + yB) / 2, z, M.vc); m.rotation.z = Math.atan2(yB - yA, xb - xa); m.userData.col = '#3e3f42'; put(m, x0 + RIDE_CH / 2, zL); } }; // 電線は鉄塔のあいだでたるむ
+            for (const ay of [H - 14, H - 8.5, H - 3]) for (const oz of [-6.2, 6.2]) wire(-1.0 + ay - 1.6, zL + oz, 0.14);
+            wire(-1.0 + H + 3.3, zL, 0.1); } } } // v15.74k3 遠くのビルにも窓の帯
       // 地形の上にのせる（家・木はその中心の高さで）
       for (let k = nBefore; k < gSide.children.length; k++) { const o = gSide.children[k]; if (o.userData.noLift) continue; const ux = o.userData.lx != null ? o.userData.lx : o.position.x, uz = o.userData.lz != null ? o.userData.lz : o.position.z; o.position.y += GH(ux, uz); }
     }
