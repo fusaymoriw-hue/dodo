@@ -2593,7 +2593,7 @@
           <button class="sw-auto">🧭 次へ自動で歩く</button>
         </div>
         ${prof ? '<button class="sw-memo">📚 史実メモ</button>' : ''}
-        <div class="sw-note">${note}時刻・列車は本作の24hダイヤ。PC：WASD／矢印・ドラッグで見回し／スマホ：左下スティック・画面ドラッグ</div>
+        <div class="sw-note">${note}時刻・列車は本作の24hダイヤ。PC：クリックでそこへ歩く・ドラッグで見回し・右ボタン長押しで前へ・ホイールで前後／WASD・矢印も可／スマホ：タップでそこへ・左下スティック・画面ドラッグ</div>
         <div class="sw-pick hidden"></div>
         <div class="sw-fade hidden"></div>
         ${Q() ? '<button class="sw-lite" title="動きが重い時は「かるく」にすると、影と映り込みを省いて軽くなります">絵：ふつう</button>' : ''}`;
@@ -2609,7 +2609,7 @@
       }
       const lite = root.querySelector('.sw-lite'); if (lite) lite.addEventListener('click', (e) => { e.stopPropagation(); this._setLight(!LIGHT()); });
       if (prof) root.querySelector('.sw-memo').addEventListener('click', () => this._showMemo());
-      root.querySelector('.sw-auto').addEventListener('click', () => { this.auto = !this.auto; this.route = this._route(); this._syncAuto(); });
+      root.querySelector('.sw-auto').addEventListener('click', () => { this._cancelGo(); this.auto = !this.auto; this.route = this._route(); this._syncAuto(); });
       this._bindInput();
     }
     _syncAuto() { this.root.querySelector('.sw-auto').textContent = this.auto ? '⏸ 自動歩行をとめる' : '🧭 次へ自動で歩く'; }
@@ -2640,14 +2640,32 @@
       this._kd = (e) => { if (!this.open) return; const k = e.key.toLowerCase(); this.keys[k] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); if (e.key === 'Escape') this.close(); };
       this._ku = (e) => { this.keys[e.key.toLowerCase()] = false; };
       window.addEventListener('keydown', this._kd); window.addEventListener('keyup', this._ku);
-      let look = null;
-      this.cv.addEventListener('pointerdown', (e) => { look = { x: e.clientX, y: e.clientY, id: e.pointerId }; this.cv.setPointerCapture(e.pointerId); });
+      // v15.74z16 マウス：ドラッグ＝見まわす／クリック（タップ）＝そこまで歩く／右ボタンを押している間＝前へ歩く／ホイール＝前後に少し
+      let look = null, hoverT = 0;
+      this.mouseFwd = false; this.goPath = null;
+      this.cv.addEventListener('contextmenu', (e) => e.preventDefault());
+      this.cv.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) { this.mouseFwd = true; this._cancelGo(); this.cv.setPointerCapture(e.pointerId); return; }
+        if (e.button !== 0) return;
+        look = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: performance.now(), id: e.pointerId, moved: false }; this.cv.setPointerCapture(e.pointerId); this._dragging = true;
+      });
       this.cv.addEventListener('pointermove', (e) => {
-        if (!look || look.id !== e.pointerId) return;
+        if (!look || look.id !== e.pointerId) {
+          if (e.pointerType === 'mouse' && !look) { const now = performance.now(); if (now - hoverT > 60) { hoverT = now; this._hoverAt(e.clientX, e.clientY); } }
+          return;
+        }
+        if (Math.hypot(e.clientX - look.sx, e.clientY - look.sy) > 6) look.moved = true;
         this.yaw -= (e.clientX - look.x) * 0.005; this.pitch -= (e.clientY - look.y) * 0.004;
         this.pitch = Math.max(-1.1, Math.min(1.1, this.pitch)); look.x = e.clientX; look.y = e.clientY; if (!this.cine) this.yawTarget = null;
       });
-      this.cv.addEventListener('pointerup', () => { look = null; });
+      const up = (e) => {
+        if (e.button === 2 || (this.mouseFwd && e.pointerType === 'mouse' && !look)) { this.mouseFwd = false; return; }
+        if (look && look.id === e.pointerId && !look.moved && performance.now() - look.t0 < 600 && e.type === 'pointerup') this._clickGo(e.clientX, e.clientY);
+        look = null; this._dragging = false;
+      };
+      this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
+      this.cv.addEventListener('pointerleave', () => { if (this._mk && this._mk.userData.hover) this._mk.visible = false; });
+      this.cv.addEventListener('wheel', (e) => { e.preventDefault(); this._cancelGo(); this._wheel = Math.max(-1.2, Math.min(1.2, (this._wheel || 0) - Math.sign(e.deltaY) * 0.6)); }, { passive: false });
       const stick = this.root.querySelector('.sw-stick'), knob = this.root.querySelector('.sw-knob');
       this.stick = { x: 0, y: 0 };
       let sp = null;
@@ -2657,10 +2675,105 @@
         const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
         this.stick = { x: dx, y: dy }; knob.style.transform = `translate(${dx * 30}px,${dy * 30}px)`;
       };
-      stick.addEventListener('pointerdown', (e) => { sp = e.pointerId; stick.setPointerCapture(e.pointerId); this.auto = false; this._syncAuto(); upd(e); });
+      stick.addEventListener('pointerdown', (e) => { this._cancelGo(); sp = e.pointerId; stick.setPointerCapture(e.pointerId); this.auto = false; this._syncAuto(); upd(e); });
       stick.addEventListener('pointermove', (e) => { if (sp === e.pointerId) upd(e); });
       const end = () => { sp = null; this.stick = { x: 0, y: 0 }; knob.style.transform = ''; };
       stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+    }
+
+    // ---- マウスで歩く（v15.74z16） ----
+    _cancelGo() { this.goPath = null; if (this.cine) this.cine.go = null; if (this._mk && !this._mk.userData.hover) this._mk.visible = false; }
+    _marker() {
+      if (this._mk && this._mk.parent === this.scene) return this._mk;
+      const g = new T.Group(), mat = (o) => new T.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: o, depthWrite: false, fog: false });
+      const disc = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.012, 28), mat(0.28)), rim = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.008, 28), mat(0.55));
+      disc.position.y = 0.02; rim.position.y = 0.012; g.add(rim, disc); g.visible = false; g.renderOrder = 5;
+      g.userData.set = (hover) => { g.userData.hover = hover; disc.material.opacity = hover ? 0.22 : 0.6; rim.material.opacity = hover ? 0.4 : 0.9; };
+      this.scene.add(g); this._mk = g; return g;
+    }
+    // 画面の点 → 足もとの床の点（駅は床の区画をたどる。車内は自分の床の高さの面）
+    _floorRay(cx, cy) {
+      if (!this.camera || !this.cv) return null;
+      const r = this.cv.getBoundingClientRect(), o = this.camera.position.clone();
+      const d = new T.Vector3(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1, 0.5).unproject(this.camera).sub(o).normalize();
+      if (d.y > -0.01) return null;
+      if (this.cine) { const fy = this.pos.h, t = (o.y - fy) / -d.y; if (t > 30) return null; return { x: o.x + d.x * t, z: o.z + d.z * t, h: fy }; }
+      const L = this.ctx.L;
+      for (let t = 0.3; t < 110; t += t < 20 ? 0.08 : 0.2) {
+        const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+        if (y < -UNDER_H - 2) return null;
+        for (const rg of L.regions) {
+          if (x < rg.x0 || x > rg.x1 || z < rg.z0 || z > rg.z1) continue;
+          const h = typeof rg.h === 'function' ? rg.h(x, z) : rg.h;
+          if (y <= h + 0.02 && y > h - 0.6) return { x, z, h, gate: rg.tag === 'gate' };
+        }
+      }
+      return null;
+    }
+    _hoverAt(cx, cy) {
+      if (!this.open || this._dragging) return;
+      const c = this.cine, mk = this._marker();
+      if ((this.goPath && this.goPath.length) || (c && c.go)) return; // 歩いている間は行き先の印を残す
+      if (c && c.stage !== 'walk') { mk.visible = false; return; }
+      const hit = this._floorRay(cx, cy);
+      if (!hit || Math.hypot(hit.x - this.pos.x, hit.z - this.pos.z) < 0.6) { mk.visible = false; this.cv.style.cursor = ''; return; }
+      mk.userData.set(true); mk.position.set(hit.x, hit.h, hit.z); mk.visible = true; this.cv.style.cursor = 'pointer';
+    }
+    _clickGo(cx, cy) {
+      if (!this.open) return;
+      const c = this.cine, hit = this._floorRay(cx, cy);
+      if (!hit) return;
+      if (c) { // 車内：通路を歩く（座っている間は何もしない）
+        if (c.stage !== 'walk') return;
+        const th = c.theta || 0, cs = Math.cos(th), sn = Math.sin(th), dX = hit.x - this.pos.x, dZ = hit.z - this.pos.z;
+        c.go = { lx: Math.max(-9.5, Math.min(9.5, c.lx + dX * cs - dZ * sn)), lz: c.lz + dX * sn + dZ * cs }; c.go.sit = Math.abs(c.go.lz) > (c.I.style === 'long' ? 0.85 : 0.45);
+        const mk = this._marker(); mk.userData.set(false); mk.position.set(hit.x, hit.h, hit.z); mk.visible = true; return;
+      }
+      if (Math.hypot(hit.x - this.pos.x, hit.z - this.pos.z) < 0.4) return;
+      const path = this._pathTo(hit);
+      if (!path) return;
+      if (path.short && !this.state.hasTicket && this.ctx.L.gate && hit.z > this.ctx.L.gate.z && this.pos.z < this.ctx.L.gate.z) this._toast('✋ 改札の向こうへは、先にきっぷを買いましょう');
+      this.auto = false; this._syncAuto(); this.route = null;
+      this.goPath = path.pts;
+      const mk = this._marker(), last = path.pts[path.pts.length - 1]; mk.userData.set(false); mk.position.set(last.x, last.h, last.z); mk.visible = true;
+    }
+    // 床の区画の上を 50cm のます目でさがす（A*）。階段・跨線橋・地下通路も floorAt どおりに上り下りする
+    _pathTo(goal) {
+      const L = this.ctx.L, s = this.state, p = this.pos, G = 0.5;
+      const hb = (h) => Math.round(h / 0.4), key = (ix, iz, h) => `${ix},${iz},${hb(h)}`;
+      const gx = Math.round(goal.x / G), gz = Math.round(goal.z / G);
+      const sx = Math.round(p.x / G), sz = Math.round(p.z / G);
+      let sh = floorAt(L, sx * G, sz * G, p.h, s); if (sh == null) sh = p.h;
+      const nodes = [{ ix: sx, iz: sz, h: sh, g: 0, prev: -1 }], seen = new Map([[key(sx, sz, sh), 0]]), heap = [];
+      const hf = (n) => Math.hypot(n.ix - gx, n.iz - gz) * G + Math.abs(n.h - goal.h);
+      const push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const q = (k - 1) >> 1; if (heap[q][0] <= heap[k][0]) break; [heap[q], heap[k]] = [heap[k], heap[q]]; k = q; } };
+      const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = k; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+      push(0, hf(nodes[0]) * 1.4);
+      const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+      let found = -1, best = 0, bestH = hf(nodes[0]), n = 0;
+      while (heap.length && n < 70000) {
+        const [, i] = pop(), a = nodes[i]; n++;
+        const ha = hf(a); if (ha < bestH) { bestH = ha; best = i; }
+        if (Math.abs(a.ix - gx) <= 1 && Math.abs(a.iz - gz) <= 1 && Math.abs(a.h - goal.h) < 0.7) { found = i; break; }
+        for (const [dx, dz] of DIR) {
+          const bx = a.ix + dx, bz = a.iz + dz, h = floorAt(L, bx * G, bz * G, a.h, s);
+          if (h == null) continue;
+          if (dx && dz && (floorAt(L, bx * G, a.iz * G, a.h, s) == null || floorAt(L, a.ix * G, bz * G, a.h, s) == null)) continue; // 角をかすめない
+          const k = key(bx, bz, h), g = a.g + (dx && dz ? 1.414 : 1) * G, j = seen.get(k);
+          if (j != null && nodes[j].g <= g) continue;
+          const nb = { ix: bx, iz: bz, h, g, prev: i };
+          if (j != null) { nodes[j] = nb; push(j, g + hf(nb) * 1.4); } else { nodes.push(nb); seen.set(k, nodes.length - 1); push(nodes.length - 1, g + hf(nb) * 1.4); }
+        }
+      }
+      const end = found >= 0 ? found : best;
+      if (end === 0) return null;
+      const raw = []; for (let i = end; i >= 0; i = nodes[i].prev) raw.unshift({ x: nodes[i].ix * G, z: nodes[i].iz * G, h: nodes[i].h });
+      if (found >= 0) raw[raw.length - 1] = { x: goal.x, z: goal.z, h: goal.h };
+      // まっすぐ歩ける所は点をまとめる
+      const clear = (A, B) => { const d = Math.hypot(B.x - A.x, B.z - A.z), m = Math.max(1, Math.ceil(d / 0.15)); let h = A.h; for (let k = 1; k <= m; k++) { const h2 = floorAt(L, A.x + (B.x - A.x) * k / m, A.z + (B.z - A.z) * k / m, h, s); if (h2 == null || Math.abs(h2 - h) > 0.2) return false; h = h2; } return Math.abs(h - B.h) < 0.5; };
+      const pts = []; let i = 0;
+      while (i < raw.length - 1) { let j = raw.length - 1; while (j > i + 1 && !clear(raw[i], raw[j])) j--; pts.push(raw[j]); i = j; }
+      return { pts, short: found < 0 };
     }
 
     // ---- 時刻表まわり ----
@@ -3245,15 +3358,29 @@
       if (k.w || k.arrowup) f += 1; if (k.s || k.arrowdown) f -= 1; if (k.a) st -= 1; if (k.d) st += 1;
       if (k.arrowleft) this.yaw += dt * 1.8; if (k.arrowright) this.yaw -= dt * 1.8;
       f += -this.stick.y; st += this.stick.x;
-      if (!f && !st) return;
-      const m = Math.hypot(f, st); f /= Math.max(1, m); st /= Math.max(1, m);
-      const ry = this.yaw - (c.theta || 0), sy = Math.sin(ry), cy = Math.cos(ry), mx = sy * f - cy * st, mz = cy * f + sy * st;
+      if (f || st) { if (c.go) this._cancelGo(); this._wheel = 0; }
+      if (this.mouseFwd) f += 1;
+      if (this._wheel) { const w = this._wheel, m = Math.min(Math.abs(w), 2.2 * dt); f += Math.sign(w); this._wheel = Math.abs(w) - m < 0.01 ? 0 : w - Math.sign(w) * m; }
+      let mx, mz;
+      if (c.go) { // クリックした所へ（通路の中で）
+        const dx = c.go.lx - c.lx, tz = Math.abs(dx) > 0.3 && !nearDoor(c.I.doors, c.lx, 0.6) ? 0 : Math.max(-1.15, Math.min(1.15, c.go.lz)), dz = tz - c.lz, dist = Math.hypot(dx, dz);
+        if (dist < 0.1) { this._goArrive(); return; }
+        const k = Math.min(1, dist / 0.4) / dist; mx = dx * k; mz = dz * k;
+        if (!this._dragging && Math.abs(dx) > 0.3) { const want = Math.atan2(dx, 0) + (c.theta || 0); let dd = want - this.yaw; while (dd > Math.PI) dd -= Math.PI * 2; while (dd < -Math.PI) dd += Math.PI * 2; this.yaw += dd * Math.min(1, dt * 2.2); }
+      } else {
+        if (!f && !st) return;
+        const m = Math.hypot(f, st); f /= Math.max(1, m); st /= Math.max(1, m);
+        const ry = this.yaw - (c.theta || 0), sy = Math.sin(ry), cy = Math.cos(ry); mx = sy * f - cy * st; mz = cy * f + sy * st;
+      }
+      const olx = c.lx, olz = c.lz;
       let lx = Math.max(-9.5, Math.min(9.5, c.lx + mx * 2.2 * dt));
       const wide = nearDoor(c.I.doors, lx, 0.6), lim = wide ? 1.15 : (c.I.style === 'long' ? 0.75 : 0.36);
       let lz = Math.max(-lim, Math.min(lim, c.lz + mz * 2.2 * dt));
       if (!wide && Math.abs(c.lz) > 0.4) { lx = c.lx; lz = Math.max(-lim, Math.min(lim, lz)); }
       c.lx = lx; c.lz = lz; this._bob += dt * 9.5; this._walkT += dt; if (this._walkT > 0.45) { this._walkT = 0; SE.step(); }
+      if (c.go) { this._goStuck = Math.hypot(lx - olx, lz - olz) < 0.002 ? (this._goStuck || 0) + dt : 0; if (this._goStuck > 0.4) { this._goStuck = 0; this._goArrive(); } }
     }
+    _goArrive() { const c = this.cine, sit = c.go && c.go.sit; this._cancelGo(); if (sit && this._nearSeat()) this._rideDo('sit'); else this._rideUI(false); } // 席をクリックしたら、そのまま座る
 
     _rideAlight() {
       const c = this.cine, R = c.R, d = this.state.pick, hub = R.stop.st, i = hubIndex(hub);
@@ -3302,10 +3429,20 @@
       if (k.a) st -= 1; if (k.d) st += 1;
       if (k.arrowleft) turn += 1; if (k.arrowright) turn -= 1;
       f += -this.stick.y; st += this.stick.x;
+      if (f || st || turn) { if (this.goPath) this._cancelGo(); this._wheel = 0; }
+      if (this.mouseFwd) f += 1;
+      if (this._wheel) { const w = this._wheel, m = Math.min(Math.abs(w), 3.4 * dt); f += Math.sign(w); this._wheel = Math.abs(w) - m < 0.01 ? 0 : w - Math.sign(w) * m; }
       this.yaw += turn * dt * 1.8;
       let mx = 0, mz = 0;
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
-      if (this.auto && this.route && this.route.length) {
+      if (this.goPath && this.goPath.length) { // クリックした所へ歩く
+        const tgt = this.goPath[0], dx = tgt.x - p.x, dz = tgt.z - p.z, dist = Math.hypot(dx, dz), lastPt = this.goPath.length === 1;
+        if (dist < 0.05) { this.goPath.shift(); if (!this.goPath.length) this._cancelGo(); }
+        else {
+          const k = Math.min(1, dist / (3.4 * dt)); mx = dx / dist * k; mz = dz / dist * k; // 点をかすめずに通る（階段の入口で段を飛ばさない）
+          if (!this._dragging) { const want = Math.atan2(dx, dz); let dd = want - this.yaw; while (dd > Math.PI) dd -= Math.PI * 2; while (dd < -Math.PI) dd += Math.PI * 2; this.yaw += dd * Math.min(1, dt * 2.6); this.yawTarget = null; }
+        }
+      } else if (this.auto && this.route && this.route.length) {
         const tgt = this.route[0];
         const dx = tgt.x - p.x, dz = tgt.z - p.z, dist = Math.hypot(dx, dz);
         if (dist < 0.35) {
@@ -3326,7 +3463,7 @@
         mx = sy * f - cy * st; mz = cy * f + sy * st;
       }
       if (mx || mz) {
-        const speed = 3.4;
+        const speed = 3.4, ox = p.x, oz = p.z;
         const nx = p.x + mx * speed * dt, nz = p.z + mz * speed * dt;
         let h = floorAt(L, nx, nz, p.h, s);
         if (h != null) { p.x = nx; p.z = nz; p.h = h; }
@@ -3337,6 +3474,7 @@
         }
         this._walkT += dt; this._bob += dt * 9.5;
         if (this._walkT > 0.42) { this._walkT = 0; SE.step(); }
+        if (this.goPath) { this._goStuck = Math.hypot(p.x - ox, p.z - oz) < speed * dt * 0.2 ? (this._goStuck || 0) + dt : 0; if (this._goStuck > 0.6) { this._goStuck = 0; this._cancelGo(); } }
       }
       if (L.gate && s.hasTicket && !s.punched && p.z > L.gate.z) {
         s.punched = true; SE.punch();
