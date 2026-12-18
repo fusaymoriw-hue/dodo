@@ -2496,7 +2496,7 @@
   };
   const tree = (g, vb, x, z, R, pick, force) => { // v15.74z14 葉の絵の板の木（十字）。force: 'cedar' など
     const M = rideMats(), kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && rnd() < 0.2 ? 'palm' : rnd() < 0.22 ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
-    const s = kind === 'cedar' ? 0.8 + rnd() * 0.4 : 0.75 + rnd() * 0.55; // v15.78f28 木の大きさを本物に（杉は高さ11〜18m・幅3〜5m、広葉樹は幅7〜13m）
+    const s = kind === 'cedar' ? (rnd() < 0.22 ? 0.45 + rnd() * 0.25 : 0.82 + rnd() * 0.45) : 0.75 + rnd() * 0.55; // v15.78f28 木の大きさを本物に（杉は高さ11〜18m・幅3〜5m、広葉樹は幅7〜13m）
     if (kind === 'palm') { const add = (geo, col, px, py, pz, sx, sy, sz) => { const m = new T.Mesh(geo, M.vc); m.userData.col = col; m.userData.lx = x; m.userData.lz = z; m.position.set(px, py, pz); m.scale.set(sx, sy, sz); g.add(m); return m; };
       add(cyl(0.12 * s, 0.2 * s, 3 * s, 6), RIDE_COL.trunk, x, -1 + 1.5 * s, z, 1, 1, 1); add(sph(1.6, 7, 4), '#3f6b2e', x, -1 + 3.2 * s, z, s, 0.4 * s, s); return; }
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bush' ? [3.4, 2.2] : [10, 10.5];
