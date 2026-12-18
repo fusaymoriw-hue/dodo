@@ -1132,7 +1132,119 @@
       return Math.min(1.15, elev);
     }
 
-    _createTerrainBitmap(raw, W, H, isNight) {
+    // v15.74m5 日本の陸地の形（1976年の海岸線と大きな湖、js/jnr1981_coast.js）を Path2D に。
+    //   座標は X=経度×COS_LAT, Y=緯度（描く時に変換をかける）。旧日本測地系→世界測地系はここで直す。
+    _buildCoast() {
+      const C = window.JNR_1981_COAST;
+      if (!C || typeof Path2D === 'undefined') return null;
+      const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+      const V = new Int8Array(128);
+      for (let i = 0; i < 64; i++) V[A.charCodeAt(i)] = i;
+      const out = [];
+      for (const L of C.lod) {
+        const s = L.s;
+        let i = 0;
+        const rd = () => {
+          let z = 0, sh = 0, c;
+          do { c = V[s.charCodeAt(i++)]; z += (c & 31) * Math.pow(2, sh); sh += 5; } while (c & 32);
+          return (z % 2) ? -(z + 1) / 2 : z / 2;
+        };
+        const path = new Path2D();
+        while (i < s.length) {
+          const n = rd();
+          let x = 0, y = 0;
+          for (let k = 0; k < n; k++) {
+            x += rd(); y += rd();
+            const lt = C.top - (y + 0.5) * C.dy;
+            const lo = C.west + (x + 0.5) * C.dx;
+            const lat = lt - 0.00010695 * lt + 0.000017464 * lo + 0.0046017;
+            const lon = lo - 0.000046038 * lt - 0.000083043 * lo + 0.010040;
+            if (k === 0) path.moveTo(lon * COS_LAT, lat); else path.lineTo(lon * COS_LAT, lat);
+          }
+          path.closePath();
+        }
+        out.push({ minZoom: L.minZoom || 0, path });
+      }
+      out.sort((a, b) => b.minZoom - a.minZoom);
+      return out;
+    }
+
+    // v15.74m6 地図の山の色：1kmメッシュの本物の標高（js/jnr1981_map_elev.js の PNG）に色と陰影（北西からの光）をつける。
+    //   できるまでは従来の格子の絵（作り物の山）を使う。
+    _elevTint(isNight) {
+      const E = window.JNR_1981_MAP_ELEV;
+      if (!E || typeof Image === 'undefined') return null;
+      if (!this._elevState) {
+        const st = { left: E.parts.length, h: null, canvas: {} };
+        this._elevState = st;
+        const W = E.width, H = E.height;
+        const all = new Uint8Array(W * H);
+        E.parts.forEach((pt) => {
+          const im = new Image();
+          im.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = W; c.height = pt.rows;
+            const cx = c.getContext('2d');
+            cx.drawImage(im, 0, 0);
+            const d = cx.getImageData(0, 0, W, pt.rows).data;
+            for (let i = 0, n = W * pt.rows; i < n; i++) all[pt.row0 * W + i] = d[i * 4];
+            if (--st.left === 0) st.h = all;
+          };
+          im.src = pt.png;
+        });
+      }
+      const st = this._elevState;
+      if (!st.h) return null;
+      const key = isNight ? 'n' : 'd';
+      if (st.canvas[key]) return st.canvas[key];
+      const W = E.width, H = E.height, v = st.h;
+      const hm = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) { const t = v[i] ? (v[i] - 1) / 254 : 0; hm[i] = t * t * 3800; }
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const cx = c.getContext('2d');
+      const img = cx.createImageData(W, H);
+      const buf = img.data;
+      // 1マスは 東西 約1.1km（1/80°×cos37.5°）・南北 約0.93km（1/120°）。陰影は高さを少し強めて見やすく
+      const ex = 1 / (111320 * COS_LAT * E.dx) * 2.2, ey = 1 / (110940 * E.dy) * 2.2;
+      const ramp = isNight
+        ? [[0, 18, 29, 48], [300, 24, 38, 60], [900, 34, 50, 74], [1800, 46, 62, 86], [3000, 70, 84, 106]]
+        : [[0, 229, 234, 205], [150, 226, 230, 196], [400, 236, 226, 186], [900, 225, 205, 160], [1600, 207, 180, 140], [2400, 190, 176, 160], [3200, 236, 234, 230]];
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const h0 = hm[i];
+          const hx = (hm[y * W + Math.min(W - 1, x + 1)] - hm[y * W + Math.max(0, x - 1)]) * 0.5 * ex;
+          const hy = (hm[Math.min(H - 1, y + 1) * W + x] - hm[Math.max(0, y - 1) * W + x]) * 0.5 * ey;
+          // 北西・高さ45°の光。平らなら 1
+          const nl = Math.sqrt(hx * hx + hy * hy + 1);
+          const lit = ((-hx * -0.5) + (-hy * -0.5) + 0.7071) / nl / 0.7071;
+          const sh = Math.max(0.55, Math.min(1.18, 0.35 + 0.65 * lit));
+          let k = 0;
+          while (k < ramp.length - 2 && h0 > ramp[k + 1][0]) k++;
+          const a = ramp[k], b = ramp[k + 1];
+          const t = Math.max(0, Math.min(1, (h0 - a[0]) / (b[0] - a[0])));
+          const o = i * 4;
+          buf[o] = Math.min(255, (a[1] + (b[1] - a[1]) * t) * sh);
+          buf[o + 1] = Math.min(255, (a[2] + (b[2] - a[2]) * t) * sh);
+          buf[o + 2] = Math.min(255, (a[3] + (b[3] - a[3]) * t) * sh);
+          buf[o + 3] = 255;
+        }
+      }
+      cx.putImageData(img, 0, 0);
+      st.canvas[key] = c;
+      return c;
+    }
+
+    _coastPath() {
+      if (this._coastLods === undefined) this._coastLods = this._buildCoast();
+      const L = this._coastLods;
+      if (!L) return null;
+      for (const l of L) if (this.zoom >= l.minZoom) return l.path;
+      return L[L.length - 1].path;
+    }
+
+    _createTerrainBitmap(raw, W, H, isNight, allLand) {
       const off = document.createElement('canvas');
       off.width = W;
       off.height = H;
@@ -1146,7 +1258,7 @@
       for (let py = 0; py < H; py++) {
         const lat = sp.latTop - (py + 0.5) * sp.latStep;
         for (let px = 0; px < W; px++) {
-          const cell = raw[gIdx++];
+          const cell = allLand ? 2 : raw[gIdx++];
           let r, g, b;
           if (cell === 0) {
             if (isNight) { r = 7; g = 14; b = 28; }
@@ -3000,8 +3112,44 @@
       if (!isNight && !this.terrainDay && sp && this._rawGrid) {
         this.terrainDay = this._createTerrainBitmap(this._rawGrid, sp.width, sp.height, false);
       }
+      const coastPath = this._coastPath();
+      if (coastPath) {
+        // 陸地を本物の海岸線で塗り、その中だけに山の色（格子の絵）を重ねる
+        const key = isNight ? 'tintNight' : 'tintDay';
+        if (!this[key] && sp && this._rawGrid) this[key] = this._createTerrainBitmap(this._rawGrid, sp.width, sp.height, isNight, true);
+        const z = this.zoom;
+        const tx = this.viewW * 0.5 - this.camLon * COS_LAT * z;
+        const ty = this.viewH * 0.5 + this.camLat * z;
+        ctx.save();
+        ctx.transform(z, 0, 0, -z, tx, ty);
+        const elev = this._elevTint(isNight);
+        const tint = elev || this[key];
+        // 山の色の格子（北緯46°・東経128〜146°）の外の陸（朝鮮半島・樺太・千島）は平地の色
+        ctx.fillStyle = isNight ? '#121d30' : '#e5eacd';
+        ctx.fill(coastPath, 'evenodd');
+        if (tint) {
+          ctx.clip(coastPath, 'evenodd');
+          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          const E = window.JNR_1981_MAP_ELEV;
+          const g = elev
+            ? { top: E.top, left: E.west, bottom: E.top - E.height * E.dy, right: E.west + E.width * E.dx }
+            : { top: sp.latTop, left: sp.lonStart, bottom: sp.latTop - sp.height * sp.latStep, right: sp.lonStart + sp.width * sp.lonStep };
+          const [x0, y0] = this.project(g.top, g.left);
+          const [x1, y1] = this.project(g.bottom, g.right);
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(tint, x0, y0, x1 - x0, y1 - y0);
+        }
+        ctx.restore();
+        ctx.save();
+        ctx.transform(z, 0, 0, -z, tx, ty);
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = isNight ? 'rgba(70, 130, 190, 0.55)' : 'rgba(80, 120, 150, 0.45)';
+        ctx.lineWidth = (isNight ? 1.3 : 0.9) / z;
+        ctx.stroke(coastPath);
+        ctx.restore();
+      }
       const bmp = isNight ? this.terrainNight : this.terrainDay;
-      if (sp && bmp) {
+      if (!coastPath && sp && bmp) {
         const lonRight = sp.lonStart + sp.width * sp.lonStep;
         const latBottom = sp.latTop - sp.height * sp.latStep;
         const [x0, y0] = this.project(sp.latTop, sp.lonStart);
