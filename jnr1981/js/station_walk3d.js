@@ -2042,7 +2042,7 @@
     }
     if (inStation) return finish();
     terrain(-1); terrain(1);
-    if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d; vb(1.4, 11.5, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 5.2, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, 10.2, zR, '#8a857a'); }); } // v15.78f5 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
+    if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d, ph = Math.max(6.2, Math.min(11.5, 10.5 - Math.max(0, rd.d - 8) * 0.22)); vb(1.4, ph, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 5.2, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, ph - 1.3, zR, '#8a857a'); }); } // v15.78f5 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
     if (tun) { // v15.74z11 トンネル：内壁・天井・明かり、上に山。入口・出口は坑門
       const nb = (k) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === 1); };
       piece(cx, () => {
