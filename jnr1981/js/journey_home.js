@@ -60,7 +60,7 @@
   #jhHome .jh-modes button small{display:block;color:#94a3b8;font-size:12px}
   #jhHomeBtn{border:0;border-radius:999px;background:#f59e0b;color:#111827;font-weight:800;padding:6px 12px;cursor:pointer;font-size:14px}
   #stWalk .jh-in3d{position:absolute;left:8px;top:106px;z-index:7;border:0;border-radius:999px;background:rgba(17,24,39,.8);color:#fde68a;font-size:13px;padding:6px 11px;cursor:pointer}
-  @media (max-width:720px){#jhHome .jh-main{grid-template-columns:1fr}#jhHome .jh-top h1{font-size:19px}#jhHome .jh-wrap{padding:12px 10px 32px}}`;
+  @media (max-width:720px){#stWalk .jh-in3d{top:auto;bottom:162px}#jhHome .jh-main{grid-template-columns:1fr}#jhHome .jh-top h1{font-size:19px}#jhHome .jh-wrap{padding:12px 10px 32px}}`;
 
   // ---------- 駅をさがす ----------
   const segText = (row) => {

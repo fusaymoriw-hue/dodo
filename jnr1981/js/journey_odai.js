@@ -32,7 +32,7 @@
   #stWalk .od-quiz .qa button.ok{background:#16a34a}
   #stWalk .od-quiz .qa button.ng{background:#b91c1c}
   #stWalk .od-quiz .qx{float:right;border:0;background:none;color:#94a3b8;cursor:pointer;font-size:13px}
-  @media (max-width:720px){#stWalk .od-btn{top:78px}#stWalk .od-quiz{bottom:120px}}`;
+  @media (max-width:720px){#stWalk .od-btn{top:78px}#stWalk .od-quiz{bottom:330px}#stWalk .od-now{top:auto;bottom:326px;left:8px;right:8px;transform:none;max-width:none;font-size:12px;padding:5px 9px;background:rgba(17,24,39,.8)}}`;
 
   // ---------- 目的地えらび（主な駅を近い・中くらい・遠いから）----------
   const hubIdx = (name) => { const A = S(); if (!A) return -1; return A.all.findIndex((r) => r[0] === name && r[5] === -1); };
