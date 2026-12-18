@@ -785,6 +785,10 @@
     const pts = sk[1].map((st) => { const out = []; let i = 0; while (i < st.length) { const ch = st[i++]; let n = 0, had = false; while (i < st.length) { const c = st.charCodeAt(i); if (c < 97 || c > 122) break; n = n * 26 + c - 97; i++; had = true; } const k = had ? n + 1 : 1; const v = ch === '~' ? -1 : Math.pow(AL.indexOf(ch) / 62, 2) * 40; for (let j = 0; j < k; j++) out.push(v); } return out; });
     return (DEMS[key] = { ss: sk[0], pts }); };
   // 見上げ角（度、方角は北から5°ごと×3帯）→ 3つの輪の高さ。輪の半径に tan をかけるので、見える角度は本物どおり（強めない）
+  const floorSea = (fl, H0, R, s) => { if (!fl) return; const P = fl.geometry.attributes.position, C = fl.geometry.attributes.color, NR = P.count / 2 - 1, cL = new T.Color('#2e4a30'), cS = new T.Color('#2a7196'); // v15.78f25 海の向きの地面の輪は海の色・海の高さに（水平線に灰色の板が見えていた）
+    let hs = 0; for (const sd of [-1, 1]) { const n = seaNat(R, s, sd); if (n) hs = Math.max(hs, n.hs); }
+    for (let i = 0; i <= NR; i++) { const sea = H0[Math.round(i / NR * (H0.length - 1))] < 0, c = sea ? cS : cL; for (const k of [0, 1]) { const v = i * 2 + k; P.setY(v, sea ? (-1.4 - hs) / 4.2 : -14); C.setXYZ(v, c.r, c.g, c.b); } }
+    P.needsUpdate = true; C.needsUpdate = true; };
   const demRings = (ang, beta, urban) => { const D = window.JNR_1981_DEM, ND = D.sky.dirs, N = 240, RR = [150, 175, 205];
     return RR.map((Rr, b) => { const H = new Float32Array(N + 1);
       for (let i = 0; i <= N; i++) { const f = ((((beta + (i / N) * 360) % 360) + 360) % 360) / (360 / ND), j = Math.floor(f) % ND, j2 = (j + 1) % ND, t = f - Math.floor(f), A = ang[b * ND + j], B = ang[b * ND + j2];
@@ -1353,7 +1357,7 @@
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 1) * (ROWS + 1) * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(Cc), 3)); g.setIndex(I);
         const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: T.DoubleSide }));
         m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS, seed, band }; ctx.ridges.push(e); const DS = demSkyStation(ctx.name, beta0, land0.urban); setRidge(e, DS ? DS[band] : band === 2 ? new Float32Array(N + 1).fill(-1.4) : skyline(row0[1], row0[2], beta0, land0.urban, near)); };
-      { const fg = new T.BufferGeometry(), NR = 96, pp = [], ii = []; for (let i = 0; i <= NR; i++) { const a = i / NR * Math.PI * 2; for (const r of [40, 206]) pp.push(Math.cos(a) * r, -14, Math.sin(a) * r); } for (let i = 0; i < NR; i++) { const q = i * 2; ii.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } fg.setAttribute('position', new T.BufferAttribute(new Float32Array(pp), 3)); fg.setIndex(ii); const fm = new T.Mesh(fg, new T.MeshBasicMaterial({ color: '#4a5e44', fog: false, toneMapped: false, side: T.DoubleSide })); fm.userData.keep = true; fm.renderOrder = -2; scene.add(fm); ctx.floor = fm; } // v15.78f20 山なみの裾から手前の地面（ここがないと、地形の先と山のあいだに空の色が水色の帯になって見えていた）
+      { const fg = new T.BufferGeometry(), NR = 96, pp = [], ii = []; for (let i = 0; i <= NR; i++) { const a = i / NR * Math.PI * 2; for (const r of [40, 206]) pp.push(Math.cos(a) * r, -14, Math.sin(a) * r); } for (let i = 0; i < NR; i++) { const q = i * 2; ii.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } fg.setAttribute('position', new T.BufferAttribute(new Float32Array(pp), 3)); { const cl = new T.Color('#2e4a30'), ca = []; for (let i = 0; i < pp.length / 3; i++) ca.push(cl.r, cl.g, cl.b); fg.setAttribute('color', new T.BufferAttribute(new Float32Array(ca), 3)); } fg.setIndex(ii); const fm = new T.Mesh(fg, new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, fog: true, toneMapped: false, side: T.DoubleSide })); fm.userData.keep = true; fm.renderOrder = -2; scene.add(fm); ctx.floor = fm; } // v15.78f20 山なみの裾から手前の地面（ここがないと、地形の先と山のあいだに空の色が水色の帯になって見えていた）
       ridge(205, 7.7, 0.74, false, 2); // v15.74k7 山なみは3重：近い(0.4〜6km)・中(6〜18km)・遠い(18〜45km)。30m標高から前もって計算した見上げ角（jnr1981_dem）
       ridge(175, 1.3, 0.44, false, 1);
       ridge(150, 4.1, 0.13, true, 0);
@@ -3072,7 +3076,7 @@
         d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
       }
       { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
-        (this.ctx.ridges || []).forEach(({ m, k, near }) => { m.material.color.set(near ? '#2f6034' : '#3b5a3c').multiplyScalar(lit).lerp(haze, k); }); if (this.ctx.floor) this.ctx.floor.material.color.set('#2e4a30').multiplyScalar(lit).lerp(haze, 0.22); }
+        (this.ctx.ridges || []).forEach(({ m, k, near }) => { m.material.color.set(near ? '#2f6034' : '#3b5a3c').multiplyScalar(lit).lerp(haze, k); }); if (this.ctx.floor) this.ctx.floor.material.color.set('#ffffff').multiplyScalar(lit); }
       this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
     }
 
@@ -3463,7 +3467,7 @@
       if (R.vtop && R.v > R.vtop) R.v = R.vtop; // v15.78f16 車の最高速度（113系などは100km/h）をこえない
       R._uiT = (R._uiT || 0) + dt; if (R._uiT > 1.5) { R._uiT = 0; this._rideUI(false); } // v15.78f16 つぎの駅・見どころまでの距離をときどき書きかえる
       if (window.JNR_1981_DEM && R.landSegs && this.ctx.ridges) { const sNow = (t.x - (R.uDep || 0)) * (R.dir || 1); // v15.74k7 山なみを500mごとに本物の見上げ角へ
-        if (R._skyS == null || Math.abs(sNow - R._skyS) > 500) { R._skyS = sNow; const H = demSkyRide(R, sNow); if (H) this.ctx.ridges.forEach((e) => { e.Ht = Float32Array.from(H[e.band]); if (!e.Hc || e.Hc.length !== e.Ht.length) e.Hc = Float32Array.from(e.Ht); }); } } // 少しずつ変える（z17 の Ht/Hc）
+        if (R._skyS == null || Math.abs(sNow - R._skyS) > 500) { R._skyS = sNow; const H = demSkyRide(R, sNow); if (H) { for (const Hb of H) for (let i = 0; i < Hb.length; i++) if (Hb[i] < 0) Hb[i] = -20; floorSea(this.ctx.floor, H[0], R, sNow); } if (H) this.ctx.ridges.forEach((e) => { e.Ht = Float32Array.from(H[e.band]); if (!e.Hc || e.Hc.length !== e.Ht.length) e.Hc = Float32Array.from(e.Ht); }); } } // 少しずつ変える（z17 の Ht/Hc）
       const arrMin = R.stop ? ((R.stop.arr % 1440) + 1440) % 1440 : null;
       let rs = arrMin == null ? Infinity : ahead(arrMin, this.clock) * 60; if (rs > 600 * 60) rs = 0; // 遅れた時はすぐ止まる
       if (R.mode === 'stopped') {
@@ -3822,7 +3826,7 @@
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob2 + dir.y, p.z + dir.z);
         if (this.cine && this.cine.I) { const lm = this.ctx.lights.lamp; lm.position.set(p.x, 2.05, p.z); lm.intensity = Q() ? 2.6 : 1.0; } // 車内の明かり
         else this.ctx.lights.lamp.position.set(p.x, p.h + 3.0, p.z);
-        if (this.cine && this.cine.R && this.ctx.ridges) { this.ctx.ridges.forEach(({ m }) => { m.position.x = p.x; m.position.z = p.z; }); const fl = this.ctx.floor, Rr = this.cine.R; if (fl) { fl.position.x = p.x; fl.position.z = p.z; fl.visible = !(Rr.sea && (Rr.sea[1] || Rr.sea[-1])) && !Rr.show; } } // 遠い山なみはいっしょに動く
+        if (this.cine && this.cine.R && this.ctx.ridges) { this.ctx.ridges.forEach(({ m }) => { m.position.x = p.x; m.position.z = p.z; }); const fl = this.ctx.floor, Rr = this.cine.R; if (fl) { fl.position.x = p.x; fl.position.z = p.z; fl.visible = !Rr.show; } } // 遠い山なみはいっしょに動く
         { const rideV = !!(this.cine && this.cine.R && this.cine.R.hidden), F = this.scene.fog; // v15.74z14 走っている間は遠くまで見通す（空気のかすみはゆるやかに）
           const far = rideV ? 1500 : 260, near = rideV ? 90 : 30; if (F && (F.far !== far || F.near !== near)) { F.far = far; F.near = near; this.camera.far = rideV ? 1100 : 500; this.camera.updateProjectionMatrix(); if (this.ctx.sky) this.ctx.sky.dome.scale.set(rideV ? 3.8 : 1, rideV ? 1.4 : 1, rideV ? 3.8 : 1); (this.ctx.ridges || []).forEach(({ m }) => m.scale.setScalar(rideV ? 4.2 : 1)); if (this.ctx.floor) { this.ctx.floor.scale.setScalar(rideV ? 4.2 : 1); this.ctx.floor.visible = !!rideV; } }
           if (this.cine && this.cine.R && this.cine.R.show) this.cine.R.show.frame(this); } // 山なみも地形(〜470m)の外へ
