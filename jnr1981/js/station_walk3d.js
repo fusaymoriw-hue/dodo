@@ -1953,10 +1953,10 @@
     const portalW = (u) => { if (!tun) return 1; const a = nbF(-1, 1) ? 1 : smo((u - x0) / 22), b = nbF(1, 1) ? 1 : smo((x0 + RIDE_CH - u) / 22); return Math.min(a, b); };
     const TH = (u, s, d, sh) => { // 線路の道床（-1.06）からの高さ
       let h1, h2; if (sh) { h1 = sh.h1; h2 = sh.h2; } else { const hl = R.hilly != null ? R.hilly : 0.4; h2 = hl * 70 * (fbm(u / 300, s * 3.7) - 0.25); h1 = Math.max(0, h2) * 0.2; }
-      const seaArr = R.arrSeaX != null && Math.abs(cx - R.arrSeaX) < 220; if (arr && s === V && !seaArr) { h1 *= 0.15; h2 *= 0.5; }
+      const seaArr = (R.arrSeaX != null && Math.abs(cx - R.arrSeaX) < 220) || (arr && s === V && stSteep(R, R.arriveX != null ? R.arriveX : cx, V)) /* v15.78f31 崖の下の駅（青海川）は裏の崖を平らにしない */; if (arr && s === V && !seaArr) { h1 *= 0.15; h2 *= 0.5; }
       const c = clsAt(sh, d), flatC = c === 1 || c === 7 || c === 9 || c === 14 || c === 15 || c === 11;
       let h = d < 10 ? 0 : d < 150 ? h1 * (1 - Math.pow(1 - (d - 10) / 140, 1.7)) : d < 400 ? h1 + (h2 - h1) * smo((d - 150) / 250) : h2 + Math.max(0, h2) * 0.3 * Math.min(1, (d - 400) / 120);
-      const demP = (dd) => { const Y = sh.dem, O = DEM_OFF; if (dd < 10) return 0; if (dd < O[0]) return Y[0] * smo((dd - 10) / (O[0] - 10)); if (dd >= O[6]) return Y[6] + (Y[6] - Y[5]) * Math.min(0.5, (dd - O[6]) / (O[6] - O[5])); let i = 0; while (dd >= O[i + 1]) i++; return Y[i] + (Y[i + 1] - Y[i]) * (dd - O[i]) / (O[i + 1] - O[i]); };
+      const demP = (dd) => { const Y = sh.dem, O = DEM_OFF; if (dd < 10) return 0; if (dd < O[0]) return Y[0] * smo((dd - 10) / (O[0] - 10)); if (dd >= O[6]) return Y[6] + (Y[6] - Y[5]) * Math.min(0.5, (dd - O[6]) / (O[6] - O[5])); let i = 0; while (dd >= O[i + 1]) i++; let t = (dd - O[i]) / (O[i + 1] - O[i]); const r = Y[i + 1] - Y[i], g = r / (O[i + 1] - O[i]), gN = i < 5 ? (Y[i + 2] - Y[i + 1]) / (O[i + 2] - O[i + 1]) : 0; if (r > 12 && g > 0.22 && gN < g * 0.4) t = 1 - Math.pow(1 - t, 2.2); /* v15.78f31 崖の上が平らな所（海岸段丘など）は下で急に、上でゆるく（なだらかな草の坂に見えた） */ return Y[i] + r * t; };
       const useDem = sh && sh.dem && !(arr && s === V && !seaArr); if (useDem) { const nat = d < DEM_OFF[0] ? sh.dem[0] : demP(d), oR = row && row.length > 33 && row[s === (R.dir || 1) ? 33 : 31] !== 255 ? row[s === (R.dir || 1) ? 33 : 31] * 5 : 0, oKq = oR ? row[s === (R.dir || 1) ? 34 : 32] : 0, dS = Math.max(4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0), oR && oR <= 30 && (oKq & 7) && (oKq & 7) < 4 && oKq < 8 ? oR + 7 : 0); // v15.78f15 すぐ横を並ぶ線路は同じ高さに（となりの道床が高い所に乗って暗い壁になっていた） // v15.74k7 本物の地形（30m標高、左右7点を直線でつなぐ）
         const natU = nat > 0 && (flatC || c === 8) && d < 140 ? nat * smo((d - 30) / 110) : nat; // v15.78f15 町・田の30m標高は建物や木の高さを含むので、線路の近くでは上げない（町なかで窓の下半分が切り通しの暗い壁になっていた）
         h = d < dS ? 0 : natU > 0 ? Math.min(natU, (d - dS) * 1.0) : Math.max(natU, -(d - dS) / 1.5); } // v15.74k9 築堤（のり 1:1.5）と切り通し（1:1）：線路の肩から本物の地面まで
@@ -1987,11 +1987,11 @@
       const pos = [], col = [], uv = [], idx = [], idxF = [], fv = [], nd = D.length; let water = null;
       const shoreU = []; // v15.78f3 波打ちぎわ（u ごとの海のはじまり）
       for (const u of U) { const F = R.F(u), sh = sideH(u, s), el = elU(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi); shoreU.push(null);
-        for (const d of D) { const h = lift(u, s, d, TH(u, s, d, sh), sh, rrC);
+        let hP = null, dP = 0; for (const d of D) { const h = lift(u, s, d, TH(u, s, d, sh), sh, rrC), stp = hP != null && d - dP > 1 ? Math.abs(h - hP) / (d - dP) : 0; hP = h; dP = d;
           const wd = brg ? (brRun.river ? 1 : 1 - 0.25 * Math.min(1, d / 470)) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0, y = -1.07 + h - el * wd; // v15.74z15 鉄橋の谷は線路と直角に（川の流れの向き）
           pos.push(F.x + s * d * sn, y, F.z + s * d * cs); uv.push(u, s * d);
           const c = clsAt(sh, d), n = fbm(u / 23 + 7, s * d / 23); let hex = d < 9 ? '#6d7550' : TCOL[c] || TCOL[0]; if (c === 14 && R.show) hex = n > 0.5 ? '#8f8a7e' : '#a39d8e'; // v15.78f3 見本の区間の浜は石の浜（根府川・真鶴）
-          if ((c === 0 || c === 6 || c === 9 || c === 10 || c === 13) && h > (R.sea && (R.sea[1] || R.sea[-1]) ? 9 : 18)) hex = TCOL[5]; /* v15.78f26 海ぞいの山の斜面は森（青海川で草原に見えた） */ const fo = hex === TCOL[5] && d > 14; if (fo) hex = h > 70 ? '#4a6a45' : '#55744a'; fv.push(fo ? 1 : 0);
+          if ((c === 0 || c === 6 || c === 9 || c === 10 || c === 13) && (h > (R.sea && (R.sea[1] || R.sea[-1]) ? 9 : 18) || (stp > 0.55 && Math.abs(h) > 6 && d > 20))) hex = TCOL[5]; else if ((c === 1 || c === 2 || c === 4) && stp > 0.28 && h > 9 && d > 20) hex = TCOL[5]; /* v15.78f31 急な斜面（崖）は草でなく森 */ /* v15.78f26 海ぞいの山の斜面は森（青海川で草原に見えた） */ const fo = hex === TCOL[5] && d > 14; if (fo) hex = h > 70 ? '#4a6a45' : '#55744a'; fv.push(fo ? 1 : 0);
           const cc = tcol(hex), k = 0.8 + n * 0.42 + (nz2(u / 6.3 + 3, s * d / 6.3 + 11) - 0.5) * 0.16; let cr = cc.r * k, cg = cc.g * k, cb = cc.b * k; // v15.74k4 細かいまだら
           if (!fo && (c === 1 || c === 2 || c === 4) && h < 18) { const PU = c === 1 ? 28 : 19, PD = c === 1 ? 21 : 13, sd = s * d, pu = Math.floor(u / PU), pd = Math.floor(sd / PD), hs = Math.abs(Math.sin(pu * 127.1 + pd * 311.7 + s * 17) * 43758.5) % 1; // 田畑は区画ごとの色（パッチワーク）と畦
             const pal = c === 1 ? LAND_PADDY : LAND_FIELD, pc = tcol(pal[Math.floor(hs * pal.length)]), eu = Math.min(u - pu * PU, (pu + 1) * PU - u), ed = Math.min(sd - pd * PD, (pd + 1) * PD - sd), aze = Math.min(eu, ed) < 2.6 ? 0.55 : 0;
