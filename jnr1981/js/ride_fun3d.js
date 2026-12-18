@@ -2,7 +2,7 @@
 // station_walk3d.js の中の道具（window.__swKit）を使って StationWalk に足す。station_walk3d.js のあとに読む。
 (function () {
   const K = window.__swKit; if (!K) return;
-  const { T, rideMats, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH } = K;
+  const { ac, T, rideMats, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH } = K;
   // ===== v15.78f1 車窓の遊び①：すれ違う列車（本物の24hダイヤ＋貨物列車）・単線の駅での行き違い・踏切の警報灯 =====
   let HUB_TR = null; // 駅（ハブ）→ そこに止まる・通る列車 [{tr, i}]
   const hubTrains = () => { if (HUB_TR) return HUB_TR; HUB_TR = new Map(); const rf = window.jnrApp && window.jnrApp.liveRail && window.jnrApp.liveRail.routeFinder, S = rf && rf.schedule; if (!S) return HUB_TR;
@@ -82,12 +82,28 @@
     R.opp.push(o); return o;
   };
 
-  let SPD_AT = 0, SPD_V = -1, SPD_C = null; setInterval(() => { if (performance.now() - SPD_AT > 1500) document.querySelectorAll('.sw-speed').forEach((e) => { e.style.display = 'none'; }); }, 1000);
+  let SPD_AT = 0, SPD_V = -1, SPD_C = null; setInterval(() => { if (performance.now() - SPD_AT > 1500) { document.querySelectorAll('.sw-speed').forEach((e) => { e.style.display = 'none'; }); if (MOT) MOT.set(0, 0, 0); } }, 1000);
+  // v15.78f3 走る音：電車はモーターのうなり（力行で高く大きく、惰行で静か）、気動車はエンジン、どの車もレールの転がる音
+  let MOT = null;
+  const motor = () => { if (MOT) return MOT; const a = ac(); if (!a) return null;
+    const out = a.createGain(); out.gain.value = 0; out.connect(a.destination);
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(out);
+    const o1 = a.createOscillator(), o2 = a.createOscillator(), g1 = a.createGain(), g2 = a.createGain(); o1.type = 'sawtooth'; o2.type = 'triangle'; g1.gain.value = 0; g2.gain.value = 0; o1.connect(g1); o2.connect(g2); g1.connect(lp); g2.connect(lp); o1.start(); o2.start();
+    const n = a.sampleRate * 2, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < n; i++) { last = last * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = last * 6; }
+    const ns = a.createBufferSource(); ns.buffer = b; ns.loop = true; const nf = a.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 300; const ng = a.createGain(); ng.gain.value = 0; ns.connect(nf); nf.connect(ng); ng.connect(out); ns.start();
+    const T0 = () => a.currentTime;
+    MOT = { set: (vol, f, roll, kind) => { const t = T0() + 0.12; out.gain.setTargetAtTime(vol > 0 || roll > 0 ? 1 : 0, T0(), 0.2);
+      if (kind === 'diesel') { o1.frequency.setTargetAtTime(28 + f * 0.6, T0(), 0.3); o2.frequency.setTargetAtTime(56 + f * 1.2, T0(), 0.3); } else { o1.frequency.setTargetAtTime(Math.max(30, f), T0(), 0.08); o2.frequency.setTargetAtTime(Math.max(30, f * 1.5), T0(), 0.08); }
+      g1.gain.setTargetAtTime(vol, T0(), 0.15); g2.gain.setTargetAtTime(vol * 0.6, T0(), 0.15); ng.gain.setTargetAtTime(roll, T0(), 0.3); nf.frequency.setTargetAtTime(160 + roll * 2600, T0(), 0.3); void t; } };
+    return MOT; };
   StationWalk.prototype._rideFun = function (dt) {
     const c = this.cine, R = c && c.R; if (!R || !this.rw) return; if (!R.meets) this._rideFunStart();
     const t = this.train, ds = t.dirSign, camU = t.x + c.carX + c.lx, now = this.clock;
     { const row = landRowAt(R, (camU - R.uDep) * ds), inT = !!(row && row[7] === 1) && R.mode !== 'stopped', m = matCache.winRefl; if (m) m.opacity += ((inT ? 0.12 : 0) - m.opacity) * Math.min(1, dt * 3); } // v15.78f1 トンネルでは窓に車内が映る
     if (matCache.surf) matCache.surf.opacity = 0.42 + 0.24 * Math.max(0, Math.sin(performance.now() / 1300)); // v15.78f3 波が寄せては返す
+    { const m = motor(); if (m) { const car = this.state && this.state.pick && this.state.pick.tr && this.state.pick.tr.car, emu = car === 'shonan' || car === 'limited', dsl = car === 'kiha', kmh = R.v * 3.6, pwr = R.mode === 'run' && !R.coast && !R.cbrk && R.v > 0.3, brk = R.mode === 'brake' || R.cbrk, tun = (landRowAt(R, (camU - R.uDep) * ds) || [])[7] === 1;
+      const roll = R.v < 0.3 ? 0 : Math.min(0.09, 0.012 + R.v * 0.0035) * (tun ? 1.8 : 1);
+      if (emu) m.set(pwr ? 0.028 : brk && kmh > 8 ? 0.012 : 0, kmh * 13 + 40, roll, 'emu'); else if (dsl) m.set(R.mode === 'stopped' ? 0.02 : pwr ? 0.05 : 0.018, pwr ? 40 + kmh : 20, roll, 'diesel'); else m.set(0, 0, roll, 'loco'); } }
     { let el = this.root && this.root.querySelector('.sw-speed'); if (this.root && !el) { el = document.createElement('div'); el.className = 'sw-speed'; el.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:104px;background:rgba(15,23,42,.72);color:#e2e8f0;font:700 13px/1.2 system-ui,sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none;z-index:5'; this.root.appendChild(el); }
       if (el) { SPD_AT = performance.now(); el.style.display = ''; const kmh = Math.round(R.v * 3.6); if (kmh !== SPD_V || (R.coast + 2 * !!R.cbrk) !== SPD_C) { SPD_V = kmh; SPD_C = R.coast + 2 * !!R.cbrk; el.textContent = R.mode === 'stopped' ? '停車中' : `時速 ${kmh} km${R.mode === 'brake' || R.cbrk ? '・ブレーキ' : R.coast ? '・惰行' : '・力行'}`; } } } // v15.78f1 速度計（乗り鉄むけ）
     // 早送りで過ぎたものは捨てる

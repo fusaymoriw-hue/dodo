@@ -2228,7 +2228,8 @@
       const b0 = rs ? 19 : 12, dem = q.a.length > 12 && q.a[b0] !== 255 && q.b[b0] !== 255 ? DEM_OFF.map((_, i) => demH(q.a[b0 + i]) * (1 - q.t) + demH(q.b[b0 + i]) * q.t) : null;
       const ro = q.near.length > 26 && q.near[26] !== 255 ? q.near[rs ? 28 : 26] : 0, rc = ro ? q.near[rs ? 29 : 27] : 0, rw = rc >= 3 ? 8.5 : rc === 2 ? 6.5 : 4.2, no = dbl && Math.sign(R.dz2) === s ? 8.5 : 5.5; // v15.74k8 並ぶ道（線路からの距離 d・幅 w・種類 c）
       const road = ro > 0 && ro < 30 && rc > 0 ? { d: no + Math.max(rw / 2 + 1.5, ro * 5 - no), w: rw, c: rc } : null;
-      return { h1: L(rs ? 10 : 8), h2: L(rs ? 11 : 9), c: [q.near[rs ? 4 : 1], q.near[rs ? 5 : 2], q.near[rs ? 6 : 3]], tun: q.near[7] === 1, dem, road }; };
+      const shOf = (r) => { for (let j = 0; j < 3; j++) { const v = r[(rs ? 4 : 1) + j]; if (v === 14 || v === 15) return [12, 90, 175][j]; } return null; }, sA = shOf(q.a), sB = shOf(q.b), shore = sA == null ? sB : sB == null ? sA : sA + (sB - sA) * q.t; // v15.78f3 海までの距離は前後の行でなめらかに（区画の境に崖ができていた）
+      return { h1: L(rs ? 10 : 8), h2: L(rs ? 11 : 9), c: [q.near[rs ? 4 : 1], q.near[rs ? 5 : 2], q.near[rs ? 6 : 3]], tun: q.near[7] === 1, dem, road, shore }; };
     const clsAt = (sh, d) => !sh ? 0 : sh.c[d < 90 ? 0 : d < 175 ? 1 : 2];
     const nbF = (k, f) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === f); };
     const elU = (u) => { if (tun) return 0; if (brg) { const tw = Math.max(14, EL * 0.9), a = nbF(-1, 2) ? 1 : smo((u - x0) / tw), b = nbF(1, 2) ? 1 : smo((x0 + RIDE_CH - u) / tw); return EL * Math.min(a, b); }
@@ -2245,7 +2246,7 @@
       const amp = (sh && sh.dem ? 0.35 : 1) * (1.2 + 0.2 * Math.abs(h) + (sh ? 0 : 0.6)) * Math.min(1, Math.max(0, (d - 12) / 70)) * (flatC ? 0.35 : 1);
       h += (fbm(u / 75, s * d / 75 + 5) - 0.47) * 2 * amp;
       const hsS = R.show && sh ? R.show.hsAt(sOf(u), s) : 0; // v15.74z15 見本の区間：崖の上を走る（海は線路より hs m 下）
-      let seaF = null; if (hsS > 1.5) { const k = [0, 1, 2].find((j) => sh.c[j] === 15 || sh.c[j] === 14), shore = k == null ? null : [12, 90, 175][k];
+      let seaF = null; if (hsS > 1.5) { const shore = sh.shore;
         if (shore != null) { if (!(sh.dem && sh.dem[1] > 8)) seaF = (dd) => dd >= shore ? 1e9 : 1.2 - (hsS + 1) * Math.pow(Math.max(0, dd - 7) / Math.max(2, shore - 7), 0.8); // v15.78f1 線路の肩から海へ下る斜面（窓から崖の下の海が見えるように）
           if (d >= shore) h = c === 15 ? -hsS - 3.2 : c === 14 ? -hsS + 0.6 : -hsS + Math.max(0, h);
           else if (!seaF) h -= hsS * Math.pow(Math.max(0, d - 10) / Math.max(2, shore - 10), 1.5); // 岬（トンネルの山）はそのまま
@@ -4110,7 +4111,7 @@
   // ---------- スタイル ----------
   // 見た目（CSS）は js/station_walk3d_css.js
 
-  window.__swKit = { T, rideMats, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
+  window.__swKit = { ac, T, rideMats, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
   const walk = new StationWalk();
   window.JNR_STATION_WALK = walk;
   walk._depsFor = departuresAt;
