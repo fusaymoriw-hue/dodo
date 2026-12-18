@@ -405,6 +405,13 @@
         let deg = 0;
         for (let i = 0; i < pts.length - 1; i++) deg += Math.hypot(pts[i + 1][0] - pts[i][0], (pts[i + 1][1] - pts[i][1]) * 0.793);
         this.edgeKmCache[ek] = Math.max(2.2, deg * 106.0);
+        // v15.74m2 地図の線が本物の線路の形になったので、その長さを地球の上の km で測る（緯度ごとの経度の縮みも入れる）。
+        // 本物の線路の長さは営業キロとほぼ同じ（東京〜大阪 554.8km/営業キロ556.4、上野〜青森 739.2/739.2、米原〜金沢 176.9/176.6）。
+        if (this.data.meta && this.data.meta.mapLinesReal && pts.length > 2) {
+          let km = 0;
+          for (let i = 0; i < pts.length - 1; i++) km += Math.hypot((pts[i + 1][0] - pts[i][0]) * 110.95, (pts[i + 1][1] - pts[i][1]) * 111.32 * Math.cos((pts[i][0] + pts[i + 1][0]) * Math.PI / 360));
+          this.edgeKmCache[ek] = Math.max(0.5, km);
+        }
       }
       for (const tr of this.schedule.trains) {
         const stops = tr.stops, isLoc = (tr.type === 'local' || tr.type === 'mixed');

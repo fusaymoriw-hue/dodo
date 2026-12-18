@@ -13,6 +13,7 @@ const cssText = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
 const gridJson = fs.readFileSync(path.join(ROOT, 'assets', 'japan_grid.json'), 'utf8');
 const dataJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_data.js'), 'utf8');
 const allStJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_all_stations.js'), 'utf8');
+const mapLinesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_maplines.js'), 'utf8'); // 地図の線路の形（N05）
 const stampJs = fs.readFileSync(path.join(ROOT, 'js', 'stamp_stations_1980.js'), 'utf8');
 const topoJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_topo.js'), 'utf8');
 const tourJs = fs.readFileSync(path.join(ROOT, 'js', 'tour_mode.js'), 'utf8');
@@ -49,6 +50,7 @@ const checkFiles = [
   'assets/japan_grid.json',
   'js/jnr1981_data.js',
   'js/jnr1981_all_stations.js',
+  'js/jnr1981_maplines.js',
   'js/jnr1981_topo.js',
   'js/tour_mode.js',
   'js/window_view.js',
@@ -80,6 +82,10 @@ single = single.replace(
 single = single.replace(
   '<script src="./js/jnr1981_all_stations.js"></script>',
   () => `<script>\n${allStJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/jnr1981_maplines.js"></script>',
+  () => `<script>\n${mapLinesJs}\n</script>`
 );
 single = single.replace(
   '<script src="./js/jnr1981_topo.js"></script>',
