@@ -2229,6 +2229,11 @@
           continue; }
         if (kind === 'waste') { for (let k = 0; k < 6; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * rnd() * dz, R, pick, 'bush'); // やぶ
           for (let k = 0; k < 2; k++) if (rnd() < 0.5) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (2 + rnd() * (dz - 3)), R, pick); continue; }
+        if (kind === 'orchard' && R.grape) { const cG = SEASON === 'autumn' ? ['#8a9a3c', '#9aa246', '#7f9138'] : SEASON === 'winter' ? null : ['#4f7a2e', '#5a8434', '#46702a']; let nG = 0; /* v15.78f32 ぶどう棚：高さ2mの平らな棚を柱で支える（勝沼など） */
+          for (let x = x0 + 4; x < x0 + RIDE_CH - 2; x += 8) for (let zz = 5; zz < dz - 3; zz += 8) { const z = zA + s * zz; if (onRoad(z, 4) || Math.abs(GH(x - 3.5, z) - GH(x + 3.5, z)) > 6 || Math.abs(GH(x, z - 3.5) - GH(x, z + 3.5)) > 6) continue; nG++;
+            if (cG) { const m = vb(7.8, 0.18, 7.8, x, 0.75, z, pick(cG)); m.userData.lx = x; m.userData.lz = z; }
+            for (const [px, pz] of [[-3.9, -3.9], [0, 0], [3.9, 3.9]]) vb(0.1, 2.2, 0.1, x + px, -0.25, z + pz, '#6b5d4a'); }
+          if (nG) { vbS(RIDE_CH, 0.6, dz, cx, -1.61, zm, '#5b5440'); continue; } }
         if (kind === 'orchard') { const cold = R.region === 'hokkaido' || R.region === 'snow', frC = SEASON === 'autumn' || SEASON === 'winter' ? (cold ? '#b8322a' : '#e8901c') : null; if (row && Math.abs(GH(cx, zA + s * 2) - GH(cx, zB - s * 2)) > 2.5 && terr(zA, dz, !cold, frC || '#3f6b2c')) continue; // 斜面の果樹園は段々に（暖かい所は石垣のみかん畑、寒い所は草の土手のりんご畑）
           if (!(row && (Math.abs(GH(cx, zA + s * 2) - GH(cx, zB - s * 2)) > 2.5 || Math.abs(GH(x0 + 3, zm) - GH(x0 + RIDE_CH - 3, zm)) > 1.5))) vbS(RIDE_CH, 0.6, dz, cx, -1.61, zm, pick(RIDE_COL.soil)); for (let x = x0 + 3; x < x0 + RIDE_CH; x += 6) for (let zz = 3; zz < dz - 2; zz += 6) treeR(g, vb, x + (rnd() - 0.5), zA + s * zz, R, pick, 'bush'); continue; }
         if (kind === 'paddy' || kind === 'field') { if (row && (Math.abs(GH(cx, zA + s * 2) - GH(cx, zB - s * 2)) > 2.5 || Math.abs(GH(x0 + 3, zm) - GH(x0 + RIDE_CH - 3, zm)) > 1.5)) { if (Math.abs(GH(cx, zA + s * 2) - GH(cx, zB - s * 2)) > 2.5) terr(zA, dz, kind === 'field' && (R.region === 'south' || R.region === 'mild'), null); continue; } // v15.78f19 斜面の田は草の土手の棚田、畑は暖かい所なら石垣の段々畑 /* v15.78f8 前後の傾きも見る（斜面に田の板が浮いていた） */ // 斜面は地形の色だけ
@@ -2256,7 +2261,7 @@
         else if (!row) for (let q = 0; q < 2; q++) { const h = new T.Mesh(sph(1, 12, 6, Math.PI / 2), M.vc); h.userData.col = pick(['#3f5a36', '#46603a', '#3a5232', '#4a5a34']); h.scale.set(RIDE_CH * (0.5 + rnd() * 0.5), 4 + rnd() * 9, dz * (0.3 + rnd() * 0.3)); h.position.set(x0 + rnd() * RIDE_CH, -1.5, zm + s * (rnd() - 0.3) * dz * 0.5); h.receiveShadow = true; g.add(h); } // 低い丘（里山）
       }
       // v15.74z13 山肌と谷は地形メッシュ（terrain）で。ここでは木と谷底の川だけ
-      if (row && (h1 >= 30 || h2 >= 60)) { const plant = rnd() < 0.55; /* v15.78f28 杉の植林はかたまりで（区画ごとに杉林か雑木林） */ for (let k = 0; k < 64; k++) { const d = 13 + Math.pow(rnd(), 1.6) * 110; treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (d - 5), R, pick, plant ? (rnd() < 0.9 ? 'cedar' : null) : (rnd() < 0.12 ? 'cedar' : 'broad')); } for (let k = 0; k < 8; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (8 + rnd() * 6), R, pick, 'bush'); } // 杉の植林と林の縁のやぶ
+      if (row && (h1 >= 30 || h2 >= 60)) { const plant = rnd() < 0.55, shT = sideH(cx, s), NOF = [1, 2, 3, 4, 7, 8, 11, 12, 14, 15]; /* v15.78f28 杉の植林はかたまりで（区画ごとに杉林か雑木林） */ for (let k = 0; k < 64; k++) { const d = 13 + Math.pow(rnd(), 1.6) * 110; const cT = shT ? clsAt(shT, d) : -1; if (NOF.includes(cT) || ((cT === 9 || cT === 10) && !shT.c.some((v) => v === 0 || v === 5 || v === 6 || v === 13) && rnd() < 0.8) || (arr && s === V && d < 170)) continue; /* v15.78f32 田畑・果樹園・村の中には山の林を置かない（勝沼のぶどう畑が杉林になっていた） */ treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (d - 5), R, pick, plant ? (rnd() < 0.9 ? 'cedar' : null) : (rnd() < 0.12 ? 'cedar' : 'broad')); } for (let k = 0; k < 8; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (8 + rnd() * 6), R, pick, 'bush'); } // 杉の植林と林の縁のやぶ
       else if (valley) { const wet = row[rightS ? 5 : 2] === 12 || row[rightS ? 6 : 3] === 12 || row[rightS ? 5 : 2] === 11;
         for (let k = 0; k < 5; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (12 + rnd() * 50), R, pick);
         if (wet) { const hb = Math.min(h1, h2 * 0.8) - 1.5; box(g, RIDE_CH + 0.4, 0.03, 34, cx, -1.05 + hb, near0 + s * 150, M.water).userData.noLift = true; } }
@@ -2665,6 +2670,8 @@
     const hh = Math.min(60, -m); return { shore, hs: hh > 2.5 ? hh - 1 : 0 }; };
   const PAGODA_RE = /^(善通寺|東寺|教王護国寺|法隆寺|明王院|仁和寺|醍醐寺|法観寺|備中国分寺|池上本門寺|輪王寺|海住山寺)$/; // v15.78f22 五重塔のある寺（遠くからも見える）
   let ONSEN_P = null; const ONSEN_N = new Set('鳴子 赤湯 越後湯沢 水上 湯檜曽 熱海 伊東 湯河原 上諏訪 下呂 由布院 別府 指宿 浅虫 天童 大鰐 月岡 あつみ温泉 作並 戸倉 石和 岩室 加賀温泉 粟津 芦原温泉 和倉温泉 白浜 紀伊勝浦 玉造温泉 温泉津 川棚温泉 城崎 湯田温泉 武雄温泉 海潟温泉 上山 かみのやま 飯坂温泉 湯野浜温泉 皆生 三朝 有馬温泉'.split(' ')); // v15.78f22 1981年の駅名で、駅のそばに温泉町がある所
+  const GRAPE_B = [[35.52, 35.78, 138.42, 138.82], [38.0, 38.3, 140.08, 140.3], [36.07, 36.16, 137.88, 138.0], [34.63, 34.75, 133.65, 133.95]]; /* v15.78f32 ぶどう棚の産地（甲府盆地・山形の上山〜赤湯・塩尻の桔梗ヶ原・岡山） */
+  const grapeAt = (lat, lon) => GRAPE_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
   const onsenNear = (lat, lon) => { if (!ONSEN_P) ONSEN_P = (window.JNR_1981_ALL_STATIONS.all || []).filter((r) => ONSEN_N.has(r[0])).map((r) => [r[1], r[2]]); let best = 1e9; for (const [a, b] of ONSEN_P) { const dy = (a - lat) * 111000, dx = (b - lon) * 111000 * Math.cos(lat * Math.PI / 180), d = dx * dx + dy * dy; if (d < best) best = d; } return Math.sqrt(best) < 1600 ? 1 : 0; };
   const landRowAt = (R, s) => { const L = R.landSegs; if (!L || !L.length) return null; let g = L[0]; for (const q of L) if (q.s0 <= s) g = q; const N = g.rows.length; return g.rows[Math.max(0, Math.min(N - 1, Math.floor((s - g.s0) / g.Dtot * N)))]; };
   const routePts = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row) return null;
@@ -3539,7 +3546,7 @@
       let j = 1; while (j < g.cum.length - 1 && g.cum[j] < f) j++;
       const a = g.pts[j - 1], b = g.pts[j], u = Math.max(0, Math.min(1, (f - g.cum[j - 1]) / Math.max(1e-6, g.cum[j] - g.cum[j - 1])));
       const lat = a[0] + (b[0] - a[0]) * u, lon = a[1] + (b[1] - a[1]) * u, hd = brgOf({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }) + (this.train.dirSign > 0 ? 0 : 180);
-      const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)]; R.onsen = onsenNear(lat, lon);
+      const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)]; R.onsen = onsenNear(lat, lon); R.grape = grapeAt(lat, lon);
       if (R.beta0 != null && !(window.JNR_1981_DEM && demSkyRide(R, s))) (this.ctx.ridges || []).forEach((e) => { e.Ht = skyline(lat, lon, R.beta0, la.urban, e.near); if (!e.Hc) e.Hc = Float32Array.from(e.Ht); });
     }
 
