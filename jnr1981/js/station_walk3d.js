@@ -1872,7 +1872,8 @@
       br(w / 2, h, -Math.PI / 2, 70, 9);
       for (const [cx, cy, r] of [[128, 92, 62], [80, 120, 42], [176, 116, 44], [104, 62, 40], [156, 64, 38], [128, 140, 40]]) leafBlob(g, cx + (rnd() - 0.5) * 10, cy + (rnd() - 0.5) * 10, r, '#4f7a3a', 520, true); },
     cedar(g, w, h) { g.clearRect(0, 0, w, h); g.fillStyle = '#4a3a2c'; g.fillRect(w / 2 - 4, h * 0.55, 8, h * 0.45);
-      for (let y = 10; y < h * 0.9; y += 5) { const t = y / (h * 0.9), hw = 8 + t * 74; for (let k = 0; k < 9; k++) { const x = w / 2 + (rnd() - 0.5) * 2 * hw; g.fillStyle = shade('#3a5a34', 0.6 + rnd() * 0.35 + (x < w / 2 ? 0.12 : -0.05)); g.beginPath(); g.ellipse(x, y + rnd() * 4, 3 + rnd() * 5, 2 + rnd() * 2.5, (x - w / 2) * 0.01, 0, 7); g.fill(); } } },
+      g.fillStyle = shade('#2f4a2b', 0.8); g.beginPath(); g.moveTo(w / 2, 8); for (let y = 14; y <= h * 0.8; y += 6) { const t = y / (h * 0.9); g.lineTo(w / 2 + (6 + t * 66) * (0.8 + rnd() * 0.25), y); } for (let y = h * 0.8; y >= 14; y -= 6) { const t = y / (h * 0.9); g.lineTo(w / 2 - (6 + t * 66) * (0.8 + rnd() * 0.25), y); } g.closePath(); g.fill(); /* v15.78f29 杉の芯の濃い円すい（すけて見えないように） */
+      for (let y = 10; y < h * 0.82; y += 5) { const t = y / (h * 0.9), hw = 8 + t * 74; for (let k = 0; k < 6 + hw / 4; k++) { const x = w / 2 + (rnd() - 0.5) * 2 * hw; g.fillStyle = shade('#3a5a34', 0.6 + rnd() * 0.35 + (x < w / 2 ? 0.12 : -0.05)); g.beginPath(); g.ellipse(x, y + rnd() * 4, 3 + rnd() * 5, 2 + rnd() * 2.5, (x - w / 2) * 0.01, 0, 7); g.fill(); } } },
     pine(g, w, h) { g.clearRect(0, 0, w, h); g.strokeStyle = '#4e3a2a'; g.lineCap = 'round'; let x = w / 2, y = h; g.lineWidth = 9; g.beginPath(); g.moveTo(x, y); const pts = [];
       for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 30; y -= 34; g.lineTo(x, y); pts.push([x, y]); } g.stroke();
       for (const [px, py] of pts.slice(1)) { const d = rnd() < 0.5 ? -1 : 1, ex = px + d * (30 + rnd() * 40), ey = py - 10 + rnd() * 16; g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); leafBlob(g, ex, ey - 4, 26, '#36532f', 170, true); }
@@ -2498,7 +2499,7 @@
     const s = kind === 'cedar' ? 0.8 + rnd() * 0.4 : 0.75 + rnd() * 0.55; // v15.78f28 木の大きさを本物に（杉は高さ11〜18m・幅3〜5m、広葉樹は幅7〜13m）
     if (kind === 'palm') { const add = (geo, col, px, py, pz, sx, sy, sz) => { const m = new T.Mesh(geo, M.vc); m.userData.col = col; m.userData.lx = x; m.userData.lz = z; m.position.set(px, py, pz); m.scale.set(sx, sy, sz); g.add(m); return m; };
       add(cyl(0.12 * s, 0.2 * s, 3 * s, 6), RIDE_COL.trunk, x, -1 + 1.5 * s, z, 1, 1, 1); add(sph(1.6, 7, 4), '#3f6b2e', x, -1 + 3.2 * s, z, s, 0.4 * s, s); return; }
-    const [W, H] = kind === 'cedar' ? [5.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bush' ? [3.4, 2.2] : [10, 10.5];
+    const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bush' ? [3.4, 2.2] : [10, 10.5];
     const m = new T.Mesh(cardGeo(), M.trees[kind]); const k = 0.86 + rnd() * 0.22; m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15, z); m.rotation.y = rnd() * 3.14; m.scale.set(W * s, H * s, W * s); m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
