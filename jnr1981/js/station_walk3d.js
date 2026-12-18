@@ -2375,12 +2375,17 @@
       roof('irimoya', 13, 10, x, 5.0, zh, '#3f4247', 0.62, 2.2); at(zh, b2);
       for (let k = 0; k < 6; k++) { const a = rnd() * Math.PI * 2, r = 11 + rnd() * 10; tree(g, vb, x + Math.cos(a) * r, zh + Math.sin(a) * r * 0.8, R, pick, rnd() < 0.5 ? 'pine' : 'broad'); }
       return; }
-    if (q.kd === 'k') { const z = zc + s * Math.max(150, Math.min(420, q.d)), k1 = 1.25, b = g.children.length; // 城：石垣の上に三重の天守
-      vb(34 * k1, 2, 30 * k1, x, -1.0, z, '#4d5a3a'); vb(28 * k1, 10, 24 * k1, x, 0, z, '#8d877a', true); let y = 10, w = 20 * k1, d = 16 * k1;
-      for (let t = 0; t < 3; t++) { const h = t === 2 ? 5.5 : 6; vb(w, h, d, x, y, z, '#f2efe6', true); for (let wx = -w / 2 + 2; wx < w / 2 - 1; wx += 3.2) vb(1.0, 1.1, 0.1, x + wx, y + h * 0.45, z - s * (d / 2 + 0.05), '#2a2a2a');
-        const rf = roof(t === 2 ? 'irimoya' : 'hip', w, d, x, y + h, z, '#3b3f44', 0.42, 1.6); y = t === 2 ? rf.top : y + h + rf.rise * 0.45; w *= 0.72; d *= 0.72; }
-      for (const dx of [-3, 3]) vb(0.6, 1.4, 0.6, x + dx, y - 1.2, z, '#c9a13c'); // しゃちほこ
-      at(z, b); return; }
+    if (q.kd === 'k') { const z = zc + s * Math.max(150, Math.min(420, q.d)), b = g.children.length, hs = Math.abs(Math.sin((q.s || 0) * 0.013 + x * 0.001) * 43758.5) % 1; // v15.78f21 城：見本の区間（小田原城）と同じ作りを全国に。堀・段々の石垣・四重の天守（両面に窓）・しゃちほこ・松
+      const B = (w, h, dd, y, col, m) => { const o = box(g, w, h, dd, x, y, z, m || M.vc); o.userData.col = col; o.castShadow = o.receiveShadow = true; return o; };
+      B(66, 1.6, 60, -2.62, '#5f7a46'); const mw = B(60, 0.05, 54, -0.97, '#4d6470', M.water || M.vc); mw.castShadow = false; B(50, 2.2, 44, -2.7, '#5f7a46'); // 水堀と、その内の草地
+      for (let k = 0; k < 4; k++) B(30 - k * 1.6, 2.4, 26 - k * 1.6, -1.0 + k * 2.4, '#a8a08c', M.stone || M.vc); // 石垣（反りの代わりに段々）
+      const sc = 0.85 + hs * 0.35, wall = /^(松本|岡山|熊本|松江|広島|丸岡)/.test(q.name || '') ? '#2b2b2e' : '#f1efe8', fl = [[19, 15, 5.2], [16, 12.5, 4.2], [12.5, 10, 3.8], [9, 7.5, 3.6]].map(([w, dd, h]) => [w * sc, dd * sc, h]); let y = -1.0 + 9.6; // 黒い下見板の天守（松本城・岡山城・熊本城・松江城・広島城・丸岡城）
+      fl.forEach(([w, dd, h], k) => { B(w, h, dd, y, wall, M.wallP || M.vc); if (wall !== '#f1efe8') B(w + 0.06, 0.55, dd + 0.06, y + h - 0.55, '#efece4'); /* 黒い天守も軒下は白い漆喰 */ for (const sz of [-1, 1]) for (let wx = -w / 2 + 1.6; wx < w / 2 - 1; wx += 2.6) { const o = box(g, 0.9, 0.9, 0.06, x + wx, y + h * 0.45, z + sz * (dd / 2 + 0.03), M.vc); o.userData.col = wall === '#f1efe8' ? '#2a2a2a' : '#d8d4c8'; }
+        y += h; const rf = roof(k === 3 ? 'irimoya' : 'hip', w, dd, x, y, z, '#4a4f55', k === 3 ? 0.55 : 0.32, k === 3 ? 1.3 : 1.6); if (k < 3) y += 0.9; else y = rf.top; });
+      for (const sx of [-1, 1]) { const o = box(g, 0.5, 1.4, 0.5, x + sx * 3.2 * sc, y - 1.0, z, M.vc); o.userData.col = '#c9a227'; } // しゃちほこ
+      at(z, b);
+      for (let k = 0; k < 9; k++) { const ang = rnd() * 6.28, r = 18 + rnd() * 3.5, tx = x + Math.cos(ang) * r, tz = z + Math.sin(ang) * r * 0.85; tree(g, vb, tx, tz, R, pick, rnd() < 0.7 ? 'pine' : null); } // 城の松
+      return; }
   };
   // 景色の家（地域の屋根の色・壁の色）。夜は窓に明かり
   let LM_CLEAR = [];
