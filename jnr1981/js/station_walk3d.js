@@ -2076,17 +2076,17 @@
     const floorM = retro ? mat('#5b4030', 'wood') : mat('#76786a'), ceilM = mat('#efeee6');
     const seatM = mat(tr.car === 'limited' ? '#4a5f96' : '#3e5f8a', 'cloth'), seatBaseM = mat('#3a3f45'), metalM = Q() ? (matCache.rack || (matCache.rack = new T.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.3, metalness: 0.8 }))) : mat('#c8ccd0');
     const frameM = mat('#a8aca8'), coverM = mat('#f6f4ee'), doorM = mat(retro ? '#6a4630' : '#9aa0a0');
-    const { DOORS, DW, ranges, isEnd, boxes, wins } = carPlan(tr), WY0 = 0.85, WY1 = 1.65, ZW = 1.38;
+    const { DOORS, DW, ranges, isEnd, boxes, wins } = carPlan(tr), WY0 = 0.85, WY1 = 1.65, ZW = 1.38, WH = style === 'box' ? 0.62 : 0.55, WW = WH * 2; // v15.78f3 ボックスの車は窓を少し広く（柱が海を隠しすぎていた）
     box(g, 19.8, 0.05, 2.8, 0, 0.1, 0, floorM); box(g, 19.8, 0.05, 2.8, 0, 2.3, 0, ceilM);
     for (const sz of [-1, 1]) {
       const z = sz * ZW;
       for (const [a, b] of ranges) {
         box(g, b - a, WY0 - 0.15, 0.04, (a + b) / 2, 0.15, z, wallM); box(g, b - a, 2.3 - WY1, 0.04, (a + b) / 2, WY1, z, wallM);
         const ws = wins.filter((x) => x > a && x < b).sort((p, q) => p - q); let x = a;
-        for (const wx of ws) { if (wx - 0.55 > x) box(g, wx - 0.55 - x, WY1 - WY0, 0.04, (x + wx - 0.55) / 2, WY0, z, wallM); x = wx + 0.55;
-          box(g, 1.1, 0.03, 0.12, wx, WY0 - 0.03, z - sz * 0.05, frameM); box(g, 1.1, 0.04, 0.03, wx, 1.28, z, frameM); box(g, 1.1, 0.04, 0.03, wx, WY1 - 0.04, z, frameM);
-          if (!retro && style !== 'recl') box(g, 1.1, 0.08, 0.03, wx, WY1 - 0.12, z - sz * 0.02, mat('#d8d2bc')); // 巻き上げ式の日よけ
-          box(g, 1.1, WY1 - WY0, 0.01, wx, WY0, z + sz * 0.01, matCache.winRefl || (matCache.winRefl = new T.MeshBasicMaterial({ color: '#cfc6ae', transparent: true, opacity: 0, depthWrite: false }))); } // v15.78f1 トンネルの中で窓ガラスに車内の明かりが映る（ふだんは透明）
+        for (const wx of ws) { if (wx - WH > x) box(g, wx - WH - x, WY1 - WY0, 0.04, (x + wx - WH) / 2, WY0, z, wallM); x = wx + WH;
+          box(g, WW, 0.03, 0.12, wx, WY0 - 0.03, z - sz * 0.05, frameM); box(g, WW, 0.04, 0.03, wx, 1.28, z, frameM); box(g, WW, 0.04, 0.03, wx, WY1 - 0.04, z, frameM);
+          if (!retro && style !== 'recl') box(g, WW, 0.08, 0.03, wx, WY1 - 0.12, z - sz * 0.02, mat('#d8d2bc')); // 巻き上げ式の日よけ
+          box(g, WW, WY1 - WY0, 0.01, wx, WY0, z + sz * 0.01, matCache.winRefl || (matCache.winRefl = new T.MeshBasicMaterial({ color: '#cfc6ae', transparent: true, opacity: 0, depthWrite: false }))); } // v15.78f1 トンネルの中で窓ガラスに車内の明かりが映る（ふだんは透明）
         if (b > x) box(g, b - x, WY1 - WY0, 0.04, (x + b) / 2, WY0, z, wallM);
       }
       for (const dx of DOORS) { box(g, DW * 2, 0.3, 0.04, dx, 2.0, z, wallM);
@@ -2259,12 +2259,13 @@
       const DS = [2, 6, 10, 14, 19, 25, 32, 40, 50, 62, 76, 92, 110, 130, 155, 185, 220, 265, 320, 390, 470], D0 = (tun ? [0].concat(DS) : DS).concat([4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0)]).sort((a, b) => a - b) /* v15.74k9 線路の肩（のりの始まり） */, rrC = (sideH(cx, s) || {}).road, D = rrC ? D0.concat([-7, -1.3, 0, 1.3, 7].map((o) => rrC.d + Math.sign(o) * (rrC.w / 2) * (o !== 0) + o)).filter((x) => x >= 0 && x <= 470).sort((a, b) => a - b).filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8) : D0, U = []; // v15.74k8 道の両端に地形の段を足す
       for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) U.push(u);
       const pos = [], col = [], uv = [], idx = [], idxF = [], fv = [], nd = D.length; let water = null;
-      for (const u of U) { const F = R.F(u), sh = sideH(u, s), el = elU(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi);
+      const shoreU = []; // v15.78f3 波打ちぎわ（u ごとの海のはじまり）
+      for (const u of U) { const F = R.F(u), sh = sideH(u, s), el = elU(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi); shoreU.push(null);
         let top = 0; if (tun) { const hh = Math.max(30, sh ? (sideH(u, -s) ? (sh.h1 + sideH(u, -s).h1) / 2 : sh.h1) : 30), w = portalW(u); top = 9.5 + (hh - 9.5) * w; }
         for (const d of D) { let h = TH(u, s, d, sh); if (tun) h = Math.max(h, top - Math.max(0, d - 14) * 0.12);
           const wd = brg ? 1 - 0.25 * Math.min(1, d / 470) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0, y = -1.07 + h - el * wd; // v15.74z15 鉄橋の谷は線路と直角に（川の流れの向き）
           pos.push(F.x + s * d * sn, y, F.z + s * d * cs); uv.push(u, s * d);
-          const c = clsAt(sh, d), n = fbm(u / 23 + 7, s * d / 23); let hex = d < 9 ? '#6d7550' : TCOL[c] || TCOL[0];
+          const c = clsAt(sh, d), n = fbm(u / 23 + 7, s * d / 23); let hex = d < 9 ? '#6d7550' : TCOL[c] || TCOL[0]; if (c === 14 && R.show) hex = n > 0.5 ? '#8f8a7e' : '#a39d8e'; // v15.78f3 見本の区間の浜は石の浜（根府川・真鶴）
           if ((c === 0 || c === 6 || c === 10 || c === 13) && h > 18) hex = TCOL[5]; const fo = hex === TCOL[5] && d > 14; if (fo) hex = h > 70 ? '#4a6a45' : '#55744a'; fv.push(fo ? 1 : 0);
           const cc = tcol(hex), k = 0.8 + n * 0.42 + (nz2(u / 6.3 + 3, s * d / 6.3 + 11) - 0.5) * 0.16; let cr = cc.r * k, cg = cc.g * k, cb = cc.b * k; // v15.74k4 細かいまだら
           if (!fo && (c === 1 || c === 2 || c === 4) && h < 18) { const PU = c === 1 ? 28 : 19, PD = c === 1 ? 21 : 13, sd = s * d, pu = Math.floor(u / PU), pd = Math.floor(sd / PD), hs = Math.abs(Math.sin(pu * 127.1 + pd * 311.7 + s * 17) * 43758.5) % 1; // 田畑は区画ごとの色（パッチワーク）と畦
@@ -2273,13 +2274,17 @@
           else if (!fo && (c === 8 || c === 9 || c === 10 || c === 6)) { const m = Math.max(0, Math.min(1, (fbm(u / 14 + 5, s * d / 14 + 2) - 0.38) / 0.22)) * 0.65, gr = tcol(TCOL[0]); cr += (gr.r * k - cr) * m; cg += (gr.g * k - cg) * m; cb += (gr.b * k - cb) * m; } // 空き地や線路わきの土地に草のまだら
           { const sn = c === 15 || c === 11 || c === 12 ? 0 : snowAmt(R, h) * (fo ? 0.45 : 0.92) * (0.85 + n * 0.3); if (sn > 0) { cr += (0.86 - cr) * sn; cg += (0.89 - cg) * sn; cb += (0.93 - cb) * sn; } else if (SEASON === 'winter' && !fo && c !== 15) { const st2 = tcol('#8f8660'); cr += (st2.r * k - cr) * 0.4; cg += (st2.g * k - cg) * 0.4; cb += (st2.b * k - cb) * 0.4; } } // v15.74k9 冬の雪
           col.push(cr, cg, cb);
-          if (c === 15 && (!water || d < water)) water = d; } }
+          if (c === 15 && (!water || d < water)) water = d; if (c === 15 && shoreU[shoreU.length - 1] == null) shoreU[shoreU.length - 1] = d; } }
       for (let a = 0; a < U.length - 1; a++) for (let b = 0; b < nd - 1; b++) { const p = a * nd + b, q = p + nd, L = fv[p] + fv[q] + fv[p + 1] + fv[q + 1] >= 2 ? idxF : idx; if (s < 0) L.push(p, q, p + 1, q, q + 1, p + 1); else L.push(p, p + 1, q, q, p + 1, q + 1); }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); geo.setIndex(idx.concat(idxF)); geo.computeVertexNormals();
       for (const [L, mt] of [[idx, M.terr], [idxF, M.forest]]) { if (!L.length) continue; const g2 = new T.BufferGeometry(); for (const k of ['position', 'color', 'uv', 'normal']) g2.setAttribute(k, geo.attributes[k]); g2.setIndex(L); const m = new T.Mesh(g2, mt); m.receiveShadow = true; G.add(m); }
       if (water != null) { const wp = [], wu = [], wi = [], W0 = Math.max(10, water - 35); for (const u of U) { const F = R.F(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi); const hsW = R.show ? R.show.hsAt(sOf(u), s) : 0; for (const d of [W0, 470]) { wp.push(F.x + s * d * sn, -1.22 - hsW, F.z + s * d * cs); wu.push(0, 0); } }
         for (let a = 0; a < U.length - 1; a++) { const p = a * 2; if (s < 0) wi.push(p, p + 2, p + 1, p + 2, p + 3, p + 1); else wi.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); }
-        const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('uv', new T.BufferAttribute(new Float32Array(wu), 2)); wg.setIndex(wi); wg.computeVertexNormals(); G.add(new T.Mesh(wg, R.show && Q() ? (matCache.seaShow || (matCache.seaShow = new T.MeshStandardMaterial({ color: '#2c6d8c', roughness: 0.22, metalness: 0.25 }))) : M.water)); } }; // v15.78f1 見本の区間の相模湾は青く
+        const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('uv', new T.BufferAttribute(new Float32Array(wu), 2)); wg.setIndex(wi); wg.computeVertexNormals();
+        { const fp = [], fi = []; let n = 0; for (let a = 0; a < U.length; a++) { const dd = shoreU[a] != null ? shoreU[a] : (shoreU.find((x) => x != null) || water), F = R.F(U[a]), sn = Math.sin(F.phi), cs = Math.cos(F.phi), hsW = R.show ? R.show.hsAt(sOf(U[a]), s) : 0, y = -1.2 - hsW, w2 = 2.2 + 1.6 * nz2(U[a] / 9, s * 3.1);
+            for (const d of [dd - 3, dd + w2]) fp.push(F.x + s * d * sn, y, F.z + s * d * cs); if (a) { const p = (a - 1) * 2; if (s < 0) fi.push(p, p + 2, p + 1, p + 2, p + 3, p + 1); else fi.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); } n++; }
+          const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(new Float32Array(fp), 3)); fg.setIndex(fi); fg.computeVertexNormals(); const fm = new T.Mesh(fg, matCache.surf || (matCache.surf = new T.MeshBasicMaterial({ color: '#f4f7f8', transparent: true, opacity: 0.62, depthWrite: false }))); fm.renderOrder = 1; G.add(fm); } // v15.78f3 打ち寄せる白い波（波打ちぎわの帯）
+        G.add(new T.Mesh(wg, R.show && Q() ? (matCache.seaShow || (matCache.seaShow = new T.MeshStandardMaterial({ color: '#2c6d8c', roughness: 0.22, metalness: 0.25 }))) : M.water)); } }; // v15.78f1 見本の区間の相模湾は青く
     const finish = () => { G.updateMatrixWorld(true); const ms = []; G.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => G.attach(o)); G.children.slice().forEach((o) => { if (!o.isMesh) G.remove(o); }); SNOW_K = snowAmt(R, 0) > 0.3 ? 0.85 : 0; staticMerge(G); SNOW_K = 0; return G; };
     // 線路（道床・まくら木・レール・架線・通信線）を10mずつ
     const pz = zc + V * (elecH ? 4.2 : 3.4);
@@ -3694,7 +3699,9 @@
       let rs = arrMin == null ? Infinity : ahead(arrMin, this.clock) * 60; if (rs > 600 * 60) rs = 0; // 遅れた時はすぐ止まる
       if (R.mode === 'stopped') {
         const depMin = ((R.stop.dep % 1440) + 1440) % 1440, w = ahead(depMin, this.clock); R.stopT = (R.stopT || 0) + dt;
-        if (R.next && (w < 0.02 || w > 1000) && (R.wantGo || R.stopT > 25) && !R.holdOpp) this._rideContinue(true); // 停車が短い駅でも25秒は止まって、降りる時間をとる
+        // v15.78f3 乗り鉄の感想「小駅でも停車がもっさり」：時刻表は1分きざみなので、着発が同じか1分差の駅は小駅20秒・ほか28秒で出る（待避など2分以上の停車は発車時刻まで）
+        const gap = ahead(depMin, ((R.stop.arr % 1440) + 1440) % 1440), small = String(R.stop.st).startsWith('#m') || (R.stop.small), dMin = gap <= 1 ? (small ? 20 : 28) : 25, early = gap <= 1 ? 0.55 : 0.02;
+        if (R.next && (w < early || w > 1000) && (R.wantGo || R.stopT > dMin) && !R.holdOpp) this._rideContinue(true); // 降りる時間はとる
       } else if (R.mode === 'brake') {
         const rem = R.brake.dist - Math.abs(t.x - R.brake.x0);
         R.v = rem > 0.05 ? Math.max(0.35, Math.sqrt(2 * R.a * rem)) : 0;

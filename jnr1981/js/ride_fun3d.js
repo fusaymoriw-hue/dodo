@@ -87,6 +87,7 @@
     const c = this.cine, R = c && c.R; if (!R || !this.rw) return; if (!R.meets) this._rideFunStart();
     const t = this.train, ds = t.dirSign, camU = t.x + c.carX + c.lx, now = this.clock;
     { const row = landRowAt(R, (camU - R.uDep) * ds), inT = !!(row && row[7] === 1) && R.mode !== 'stopped', m = matCache.winRefl; if (m) m.opacity += ((inT ? 0.12 : 0) - m.opacity) * Math.min(1, dt * 3); } // v15.78f1 トンネルでは窓に車内が映る
+    if (matCache.surf) matCache.surf.opacity = 0.42 + 0.24 * Math.max(0, Math.sin(performance.now() / 1300)); // v15.78f3 波が寄せては返す
     { let el = this.root && this.root.querySelector('.sw-speed'); if (this.root && !el) { el = document.createElement('div'); el.className = 'sw-speed'; el.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:104px;background:rgba(15,23,42,.72);color:#e2e8f0;font:700 13px/1.2 system-ui,sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none;z-index:5'; this.root.appendChild(el); }
       if (el) { SPD_AT = performance.now(); el.style.display = ''; const kmh = Math.round(R.v * 3.6); if (kmh !== SPD_V || (R.coast + 2 * !!R.cbrk) !== SPD_C) { SPD_V = kmh; SPD_C = R.coast + 2 * !!R.cbrk; el.textContent = R.mode === 'stopped' ? '停車中' : `時速 ${kmh} km${R.mode === 'brake' || R.cbrk ? '・ブレーキ' : R.coast ? '・惰行' : '・力行'}`; } } } // v15.78f1 速度計（乗り鉄むけ）
     // 早送りで過ぎたものは捨てる
