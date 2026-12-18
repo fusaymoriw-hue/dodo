@@ -50,7 +50,7 @@
     for (let k = 0, x = bx - [16, 34, 46][size]; k < nS; k++) { const w = size === 2 && Math.random() < 0.4 ? 14 + Math.random() * 8 : 7 + Math.random() * 3, d = 8, fl = size === 2 ? (w > 13 ? 4 + Math.floor(Math.random() * 4) : 2 + Math.floor(Math.random() * 2)) : size ? 2 : 1 + (Math.random() < 0.4 ? 1 : 0), h = fl * 3.1, cz = zS + V * d / 2, cx2 = x + w / 2;
       const col = fl > 3 ? pick2(['#cfcac0', '#b9b4aa', '#d8d0bf', '#a7a298']) : pick2(['#e6dfcd', '#d8cdb0', '#c9b79a', '#8b6a48', '#ece6d6']);
       vb(w, h + 2, d, cx2, -3.0, cz, col, true); const fz2 = cz - V * (d / 2 + 0.06);
-      vb(w - 0.6, 2.2, 0.1, cx2, -1.0, fz2, '#3b4146'); vb(w, 0.35, 1.4, cx2, 1.25, fz2 - V * 0.65, pick2(['#b91c1c', '#1e3a8a', '#3f6212', '#9a6a2a', '#c2410c', '#e8e4da'])); // 店先（ガラス戸）とひさし
+      vb(w - 0.6, 2.2, 0.1, cx2, -1.0, fz2, '#3b4146'); if (R.region === 'snow' && fl <= 3) { vb(w + 0.5, 0.3, 2.6, cx2, 1.75, fz2 - V * 1.3, pick2(['#5a4a3a', '#4f4234', '#6b5644'])); for (let px = -w / 2 + 0.3; px <= w / 2; px += 2.4) vb(0.18, 2.75, 0.18, cx2 + px, -1.0, fz2 - V * 2.5, '#5b4a3a'); } /* v15.78f50 雪国の町の雁木（店の前の木のアーケード） */ else vb(w, 0.35, 1.4, cx2, 1.25, fz2 - V * 0.65, pick2(['#b91c1c', '#1e3a8a', '#3f6212', '#9a6a2a', '#c2410c', '#e8e4da'])); // 店先（ガラス戸）とひさし
       for (let f = 1; f < fl; f++) for (let wx = -w / 2 + 1.6; wx < w / 2 - 1; wx += 2.6) vb(1.5, 1.1, 0.08, cx2 + wx, -1.0 + f * 3.1 + 0.9, fz2, '#55687a');
       const nm = SHOPS[Math.floor(Math.random() * SHOPS.length)];
       if (fl > 1 || size) sign(g, signTex([nm], { bg: pick2(['#ffffff', '#fef3c7', '#f2f0ea']), fg: pick2(['#111827', '#7f1d1d', '#1e3a8a']), w: 256, h: 96, border: '#374151' }), Math.min(w - 1, 3.6), 1.1, cx2, -1.0 + Math.min(h - 0.9, 3.6), fz2 - V * 0.05, rotF, false);
