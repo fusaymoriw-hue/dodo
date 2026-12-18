@@ -1934,7 +1934,9 @@
       const ro = q.near.length > 26 && q.near[26] !== 255 ? q.near[rs ? 28 : 26] : 0, rc = ro ? q.near[rs ? 29 : 27] : 0, rw = rc >= 3 ? 8.5 : rc === 2 ? 6.5 : 4.2, no = dbl && Math.sign(R.dz2) === s ? 8.5 : 5.5; // v15.74k8 並ぶ道（線路からの距離 d・幅 w・種類 c）
       const road = ro > 0 && ro < 30 && rc > 0 ? { d: no + Math.max(rw / 2 + 1.5, ro * 5 - no), w: rw, c: rc } : null;
       const shOf = (r) => { for (let j = 0; j < 3; j++) { const v = r[(rs ? 4 : 1) + j]; if (v === 14 || v === 15) return [12, 90, 175][j]; } return null; }, sA = shOf(q.a), sB = shOf(q.b), shore = sA == null ? sB : sB == null ? sA : sA + (sB - sA) * q.t; // v15.78f3 海までの距離は前後の行でなめらかに（区画の境に崖ができていた）
-      return { h1: L(rs ? 10 : 8), h2: L(rs ? 11 : 9), c: [q.near[rs ? 4 : 1], q.near[rs ? 5 : 2], q.near[rs ? 6 : 3]], tun: q.near[7] === 1, dem, road, shore }; };
+      return { h1: L(rs ? 10 : 8), h2: L(rs ? 11 : 9), c: [q.near[rs ? 4 : 1], q.near[rs ? 5 : 2], q.near[rs ? 6 : 3]], tun: q.near[7] === 1, dem, road: road && shore != null && road.d + road.w / 2 > shore - 4 ? null : road, shore }; }; // v15.78f18 海の上に道を置かない（笠島で国道が海の上の堤に見えた）
+    const hsMemo = new Map(), hsNat = (u, s2) => { const k = s2 * 1e6 + Math.round(u / 8); let v = hsMemo.get(k); if (v == null) { const n = seaNat(R, sOf(Math.round(u / 8) * 8), s2); v = n ? n.hs : 0; hsMemo.set(k, v); } return v; }; // 区画の中は8mごとに覚えておく（頂点ごとに数えると重い）
+    const hsOf = (u, s2) => (R.show ? R.show.hsAt(sOf(u), s2) : hsNat(u, s2));
     const clsAt = (sh, d) => !sh ? 0 : sh.c[d < 90 ? 0 : d < 175 ? 1 : 2];
     const nbF = (k, f) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === f); };
     const elU = (u) => { if (tun) return 0; if (brg) { const tw = Math.max(14, EL * 0.9), a = nbF(-1, 2) ? 1 : smo((u - x0) / tw), b = nbF(1, 2) ? 1 : smo((x0 + RIDE_CH - u) / tw); return EL * Math.min(a, b); }
@@ -1952,7 +1954,7 @@
         h = d < dS ? 0 : natU > 0 ? Math.min(natU, (d - dS) * 1.0) : Math.max(natU, -(d - dS) / 1.5); } // v15.74k9 築堤（のり 1:1.5）と切り通し（1:1）：線路の肩から本物の地面まで
       const amp = (sh && sh.dem ? 0.35 : 1) * (1.2 + 0.2 * Math.abs(h) + (sh ? 0 : 0.6)) * Math.min(1, Math.max(0, (d - 12) / 70)) * (flatC ? 0.35 : 1);
       h += (fbm(u / 75, s * d / 75 + 5) - 0.47) * 2 * amp;
-      const hsS = R.show && sh ? R.show.hsAt(sOf(u), s) : 0; // v15.74z15 見本の区間：崖の上を走る（海は線路より hs m 下）
+      const hsS = sh ? hsOf(u, s) : 0; // v15.74z15 見本の区間：崖の上を走る（海は線路より hs m 下）
       let seaF = null; if (hsS > 1.5) { const shore = sh.shore;
         if (shore != null) { if (!(sh.dem && sh.dem[1] > 8)) seaF = (dd) => dd >= shore ? 1e9 : 1.2 - (hsS + 1) * Math.pow(Math.max(0, dd - 7) / Math.max(2, shore - 7), 0.8); // v15.78f1 線路の肩から海へ下る斜面（窓から崖の下の海が見えるように）
           if (d >= shore) h = c === 15 ? -hsS - 3.2 : c === 14 ? -hsS + 0.6 : -hsS + Math.max(0, h);
@@ -1992,13 +1994,13 @@
       for (let a = 0; a < U.length - 1; a++) for (let b = 0; b < nd - 1; b++) { const p = a * nd + b, q = p + nd, L = fv[p] + fv[q] + fv[p + 1] + fv[q + 1] >= 2 ? idxF : idx; if (s < 0) L.push(p, q, p + 1, q, q + 1, p + 1); else L.push(p, p + 1, q, q, p + 1, q + 1); }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); geo.setIndex(idx.concat(idxF)); geo.computeVertexNormals();
       for (const [L, mt] of [[idx, M.terr], [idxF, M.forest]]) { if (!L.length) continue; const g2 = new T.BufferGeometry(); for (const k of ['position', 'color', 'uv', 'normal']) g2.setAttribute(k, geo.attributes[k]); g2.setIndex(L); const m = new T.Mesh(g2, mt); m.receiveShadow = true; G.add(m); }
-      if (water != null) { const wp = [], wu = [], wi = [], W0 = Math.max(10, water - 35); for (const u of U) { const F = R.F(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi); const hsW = R.show ? R.show.hsAt(sOf(u), s) : 0; for (const d of [W0, 470]) { wp.push(F.x + s * d * sn, -1.22 - hsW, F.z + s * d * cs); wu.push(0, 0); } }
+      if (water != null) { const wp = [], wu = [], wi = [], W0 = Math.max(10, water - 35); for (const u of U) { const F = R.F(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi); const hsW = hsOf(u, s); for (const d of [W0, 470]) { wp.push(F.x + s * d * sn, -1.22 - hsW, F.z + s * d * cs); wu.push(0, 0); } }
         for (let a = 0; a < U.length - 1; a++) { const p = a * 2; if (s < 0) wi.push(p, p + 2, p + 1, p + 2, p + 3, p + 1); else wi.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); }
         const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('uv', new T.BufferAttribute(new Float32Array(wu), 2)); wg.setIndex(wi); wg.computeVertexNormals();
-        { const fp = [], fi = []; let n = 0; for (let a = 0; a < U.length; a++) { const dd = shoreU[a] != null ? shoreU[a] : (shoreU.find((x) => x != null) || water), F = R.F(U[a]), sn = Math.sin(F.phi), cs = Math.cos(F.phi), hsW = R.show ? R.show.hsAt(sOf(U[a]), s) : 0, y = -1.2 - hsW, w2 = 2.2 + 1.6 * nz2(U[a] / 9, s * 3.1);
+        { const fp = [], fi = []; let n = 0; for (let a = 0; a < U.length; a++) { const dd = shoreU[a] != null ? shoreU[a] : (shoreU.find((x) => x != null) || water), F = R.F(U[a]), sn = Math.sin(F.phi), cs = Math.cos(F.phi), hsW = hsOf(U[a], s), y = -1.2 - hsW, w2 = 2.2 + 1.6 * nz2(U[a] / 9, s * 3.1);
             for (const d of [dd - 3, dd + w2]) fp.push(F.x + s * d * sn, y, F.z + s * d * cs); if (a) { const p = (a - 1) * 2; if (s < 0) fi.push(p, p + 2, p + 1, p + 2, p + 3, p + 1); else fi.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); } n++; }
           const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(new Float32Array(fp), 3)); fg.setIndex(fi); fg.computeVertexNormals(); const fm = new T.Mesh(fg, matCache.surf || (matCache.surf = new T.MeshBasicMaterial({ color: '#f4f7f8', transparent: true, opacity: 0.62, depthWrite: false }))); fm.renderOrder = 1; G.add(fm); } // v15.78f3 打ち寄せる白い波（波打ちぎわの帯）
-        G.add(new T.Mesh(wg, R.show && Q() ? (matCache.seaShow || (matCache.seaShow = new T.MeshStandardMaterial({ color: '#2c6d8c', roughness: 0.22, metalness: 0.25 }))) : M.water)); } }; // v15.78f1 見本の区間の相模湾は青く
+        G.add(new T.Mesh(wg, Q() ? (matCache.seaShow || (matCache.seaShow = new T.MeshStandardMaterial({ color: '#2c6d8c', roughness: 0.22, metalness: 0.25 }))) : M.water)); } }; // v15.78f1 見本の区間の相模湾は青く
     const finish = () => { G.updateMatrixWorld(true); const ms = []; G.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => G.attach(o)); G.children.slice().forEach((o) => { if (!o.isMesh) G.remove(o); }); SNOW_K = snowAmt(R, 0) > 0.3 ? 0.85 : 0; staticMerge(G); SNOW_K = 0; return G; };
     // 線路（道床・まくら木・レール・架線・通信線）を10mずつ
     const pz = zc + V * (elecH ? 4.2 : 3.4);
@@ -2467,7 +2469,7 @@
     for (const bx of [-12, 10]) { vb(1.8, 0.08, 0.45, ax + bx, 0.42, zm + V * 1.8, '#8a5a3a'); vb(0.1, 0.42, 0.4, ax + bx - 0.8, 0, zm + V * 1.8, '#3a3a3a'); vb(0.1, 0.42, 0.4, ax + bx + 0.8, 0, zm + V * 1.8, '#3a3a3a'); }
     const tex = signTex([name, { text: `${prev ? `← ${prev}` : ''}　　${next ? `${next} →` : ''}`, size: 30, y: 0.8 }], { bg: '#ffffff', fg: '#111827', w: 512, h: 200, border: '#1f2937' }); if (R.night) tex.userData.lit = true;
     for (const sx of [-22, 18]) { const sg = sign(g, tex, 2.6, 1.0, ax + sx, 1.9, ze + V * 1.4, V > 0 ? Math.PI : 0, false); void sg; vb(0.08, 1.4, 0.08, ax + sx - 1.1, 0, ze + V * 1.42, '#374151'); vb(0.08, 1.4, 0.08, ax + sx + 1.1, 0, ze + V * 1.42, '#374151'); }
-    const seaQ = R.show && R.show.at((ax - R.uDep) * (R.dir || 1)), seaV = !!(seaQ && R.show.loc(seaQ.p, seaQ.p.d.sea) === V && R.show.hsAt((ax - R.uDep) * (R.dir || 1), V) > 5);
+    const seaQ = R.show && R.show.at((ax - R.uDep) * (R.dir || 1)), seaN = !R.show && seaNat(R, (ax - R.uDep) * (R.dir || 1), V), seaV = R.show ? !!(seaQ && R.show.loc(seaQ.p, seaQ.p.d.sea) === V && R.show.hsAt((ax - R.uDep) * (R.dir || 1), V) > 5) : !!(seaN && seaN.hs > 4 && seaN.shore < 120); // v15.78f18 全国：海が近くて線路が高い駅は海の見えるホームに
     if (seaV) { // v15.78f1 見本の区間：海の側のホーム（根府川）は駅舎を置かず、柵の向こうは崖と相模湾
       R.arrSeaX = ax; const fz = zm + V * 2.95; vb(len - 4, 0.06, 0.06, ax, 1.0, fz, '#e8e6e0'); vb(len - 4, 0.06, 0.06, ax, 0.55, fz, '#e8e6e0');
       for (let x = -len / 2 + 2; x <= len / 2 - 2; x += 2.5) vb(0.07, 1.05, 0.07, ax + x, 0, fz, '#d6d3cc');
@@ -2475,7 +2477,10 @@
     else { const bw = 16, bd = 7, bzz = zm + V * (3 + bd / 2 + 0.5); vb(bw, 3.4, bd, ax + 6, -1.0, bzz, pick2(['#e9e4d8', '#d8cdb0', '#8b5a2b']), true);
     const before = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: 0.45, over: 0.6 }, bw, bd, ax + 6, 2.4, bzz, M.vc, M.vc); g.children.slice(before).forEach((m, k) => { m.userData.col = k === 0 ? '#4a4f57' : '#e9e4d8'; });
     vb(len + 40, 0.02, 60, ax, -1.06, zm + V * 33, '#6f7f50'); }
-    { const W = -V, city = (R.urban || 0) > 0.35; // v15.78f17 ホームの反対側（窓から見える側）：草原だけだった→向こうのホーム・線路・柵・町
+    const seaWn = !R.show && seaNat(R, (ax - R.uDep) * (R.dir || 1), -V), seaW = R.show ? (seaQ && R.show.loc(seaQ.p, seaQ.p.d.sea) === -V) : !!(seaWn && seaWn.shore < 120); // v15.78f18 反対側が海なら、町や草原の板で海をふさがない
+    if (seaW) { const zf = zc + (Math.sign(R.dz2 || 0) === -V ? R.dz2 : 0) - V * 3.4; for (let x = -len / 2; x <= len / 2; x += 2.5) vb(0.08, 1.1, 0.08, ax + x, -1.05, zf, '#d6d3cc'); for (const yy of [-0.5, 0.0]) vb(len, 0.05, 0.05, ax, yy, zf, '#e8e6e0');
+      if (seaWn) { const hw = seaWn.hs, zs = zf - V * Math.max(3, Math.min(seaWn.shore - 7, 16)); vb(len + 20, 1.6, 2.4, ax, -1.9 - hw, zs, '#8e8a80'); for (let x = -len / 2 - 8; x < len / 2 + 8; x += 2.6) for (const k of [0, 1]) { const t = vb(1.7, 1.5, 1.7, ax + x + k * 1.3, -2.4 - hw, zs - V * (2.4 + k * 1.6), k ? '#85817a' : '#9c988f'); t.rotation.set(0.6, x * 0.7, 0.4); } } } // v15.78f18 海の側：波打ちぎわの護岸と消波ブロック（海と柵がまっすぐ接していた）
+    else { const W = -V, city = (R.urban || 0) > 0.35; // v15.78f17 ホームの反対側（窓から見える側）：草原だけだった→向こうのホーム・線路・柵・町
       if (city) { const zi = zc + W * 8.7; vb(len, 1.0, 6, ax, -1.0, zi, '#b8b2a7'); for (const e of [-1, 1]) vb(len, 0.012, 0.18, ax, 0.0, zi + e * 2.75, '#f5f5f4');
         for (let x = -30; x <= 30; x += 6) vb(0.2, 3.0, 0.2, ax + x, 0, zi, '#6b7280', true); vb(66, 0.12, 5.2, ax, 3.0, zi, '#4b5563', true);
         for (const sx of [-20, 16]) vb(2.4, 0.9, 0.08, ax + sx, 1.9, zi, '#f4f4f0');
@@ -2647,6 +2652,10 @@
       case 't': return `${sd}に${nm}`;
     } return nm; };
   // 走る距離 s（乗った所からの道のり）の土地の行
+  const seaNat = (R, s, side) => { const q = landRows(R, s); if (!q) return null; const rs = side === (R.dir || 1), b0 = rs ? 19 : 12; // v15.78f18 全国の海ぞい：海までの距離と、線路が海よりどれだけ高いか（30m標高の海の点から）
+    const shOf = (r) => { for (let j = 0; j < 3; j++) { const v = r[(rs ? 4 : 1) + j]; if (v === 14 || v === 15) return [12, 90, 175][j]; } return null; }, sA = shOf(q.a), sB = shOf(q.b), shore = sA == null ? sB : sB == null ? sA : sA + (sB - sA) * q.t;
+    if (shore == null || !(q.a.length > 12 && q.a[b0] !== 255 && q.b[b0] !== 255)) return null; let m = 0; DEM_OFF.forEach((o2, i2) => { if (o2 >= shore - 5) m = Math.min(m, demH(q.a[b0 + i2]) * (1 - q.t) + demH(q.b[b0 + i2]) * q.t); });
+    const hh = Math.min(60, -m); return { shore, hs: hh > 2.5 ? hh - 1 : 0 }; };
   const landRowAt = (R, s) => { const L = R.landSegs; if (!L || !L.length) return null; let g = L[0]; for (const q of L) if (q.s0 <= s) g = q; const N = g.rows.length; return g.rows[Math.max(0, Math.min(N - 1, Math.floor((s - g.s0) / g.Dtot * N)))]; };
   const routePts = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row) return null;
     if (typeof toHub === 'string' && toHub.startsWith('#m')) { const me = minorEdge(toHub); if (!me) return null; const kf = posOn(me, stIdx); if (kf < 0) return null;
