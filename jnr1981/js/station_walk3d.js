@@ -1412,7 +1412,7 @@
   // ---------- 列車 ----------
   // v15.74z6 車種(kind)ごとの顔と形：k103=103/101系、k113=113/115系、k117=117系、kiha=気動車、k485=485系ボンネット、k24=24系、kyu=旧型客車。loco=先頭の機関車
   const LOOK = {
-    shonan: { body: '#2f7d32', band: '#f08300', roof: '#6b7280', label: '113系（湘南色）', kind: 'k113', num: 'モハ113-2' },
+    shonan: { body: '#2f7d32', band: '#f08300', roof: '#6b7280', label: '113系・115系（湘南色）', kind: 'k113', num: 'モハ115-' },
     kiha: { body: '#efe2c4', band: '#c8372d', roof: '#6b7280', label: 'キハ58系（急行色）', skirt: true, kind: 'kiha', num: 'キハ58-' },
     limited: { body: '#f2e6c9', band: '#b91c1c', roof: '#9ca3af', label: '485系 特急形', nose: true, skirt: true, kind: 'k485', num: 'モハ484-' },
     bluetrain: { body: '#1e3a8a', band: '#f8fafc', roof: '#1e3a8a', label: '24系 ブルートレイン（EF65がけん引）', stripes: true, kind: 'k24', loco: 'ef65', num: 'オハネ25-' },
@@ -1425,6 +1425,12 @@
     [/横須賀/, { body: '#1f3a68', band: '#ece3c6', roof: '#6b7280', label: '113系（スカ色）', kind: 'k113', num: 'モハ113-1' }],
     [/武蔵野線/, { body: '#f08a24', band: '#f08a24', roof: '#6b7280', label: '101系（オレンジ）', kind: 'k103', num: 'モハ101-' }],
     [/新快速/, { body: '#efe6cf', band: '#7a2a2a', roof: '#6b7280', label: '117系（新快速）', kind: 'k117', num: 'モハ117-' }],
+    [(tr) => /中央線/.test(tr.name || '') && /^(東京|御茶ノ水|中野|三鷹|武蔵小金井|国分寺|立川|豊田|八王子|高尾)$/.test(tr.dest || ''), { body: '#f08a24', band: '#f08a24', roof: '#6b7280', label: '101系（中央線快速・オレンジ）', kind: 'k103', num: 'モハ101-' }], // v15.78f15 新宿の中央線が113系だった
+    [/普通（中央線）|篠ノ井線|大糸線/, { body: '#1f3a68', band: '#ece3c6', roof: '#6b7280', label: '115系（スカ色）', kind: 'k113', num: 'モハ115-' }],
+    // v15.78f15 交流・交直流の区間の電車（奥羽線に113系が来ていた）。九州・常磐線は415系、東北・奥羽・羽越・北陸は急行形の455/475系が普通にも、北海道は711系
+    [/鹿児島線|日豊線|長崎線|筑豊線|常磐線|水戸線/, { body: '#c45a6a', band: '#ece0bf', roof: '#6b7280', label: '415系（交直流・赤13号とクリーム）', kind: 'k113', num: 'モハ415-' }],
+    [(tr) => /奥羽線|羽越線|仙山線|磐越西線|北陸線|もりおか|ときわ|仙山|ざおう|ばんだい|あいづ|まつしま|きたかみ|くりこま|立山|ゆのくに|越前|くずりゅう/.test(tr.name || '') || /北陸本線/.test(tr.name || '') || (/東北線/.test(tr.name || '') && !/上野|大宮|宇都宮|黒磯|小山|古河|赤羽|小金井/.test(tr.dest || '')), { body: '#c45a6a', band: '#ece0bf', roof: '#6b7280', label: '455系（交直流急行形・赤13号とクリーム）', kind: 'kiha', emu: true, num: 'モハ455-' }],
+    [/函館線|千歳線|室蘭線/, { body: '#9e2f2a', band: '#eadfbf', roof: '#6b7280', label: '711系（北海道の交流電車）', kind: 'kiha', emu: true, num: 'クハ711-' }],
   ];
   // 気動車の普通は 首都圏色(朱色5号)のキハ40 か 一般色(クリームと朱色)のキハ20、旧型客車は ぶどう色2号 も（列車ごとに決まる）
   const KIHA_LOCAL = [{ body: '#d9643f', band: '#d9643f', roof: '#6b7280', label: 'キハ40系（首都圏色）', kind: 'kiha', num: 'キハ40-' }, { body: '#ece0c0', band: '#cf5a3c', roof: '#6b7280', label: 'キハ20系（一般色）', lower: true, kind: 'kiha', num: 'キハ20-' }];
@@ -1433,7 +1439,7 @@
   const doorsOf = (look) => (look.kind === 'k103' ? [-7.15, -2.4, 2.4, 7.15] : look.kind === 'k113' ? [-6.6, 0, 6.6] : [-6, 6]);
   const nearDoor = (D, x, m) => D.some((d) => Math.abs(x - d) < m);
   const lookFor = (tr) => {
-    if (tr.car === 'shonan') for (const [re, lk] of LIVERY) if (re.test(tr.name || '')) return lk;
+    if (tr.car === 'shonan') for (const [re, lk] of LIVERY) if (typeof re === 'function' ? re(tr) : re.test(tr.name || '')) return lk;
     const hh = hashName(`${tr.id || ''}|${tr.name || ''}|${tr.dest || ''}`);
     if (tr.car === 'kiha' && tr.type !== 'exp' && !/急行/.test(tr.typeLabel || '')) return KIHA_LOCAL[hh % 2];
     if (tr.car === 'retro' && hh % 3 === 0) return RETRO_BROWN;
@@ -1697,7 +1703,7 @@
         // 床下の機器（大きさのちがう箱をならべる）と台車
         srnd = 500 + i * 37 + (hashName(kind) % 97);
         for (let ux = -4.6; ux < 4.6;) { const lw = 0.8 + rnd() * 1.6, hh = 0.28 + rnd() * 0.24; if (rnd() < 0.8) box(g, lw, hh, 1.4 + rnd() * 0.8, x + ux + lw / 2, -0.1 - hh, (rnd() - 0.5) * 0.4, underM); ux += lw + 0.15 + rnd() * 0.4; }
-        if (kind === 'kiha') { box(g, 2.4, 0.5, 1.9, x - 2.5, -0.6, 0, M.bogie); const tk = new T.Mesh(cyl(0.3, 0.3, 1.8, 12), M.bogie); tk.rotation.z = Math.PI / 2; tk.position.set(x + 2.6, -0.42, 0.55); g.add(tk); } // エンジンと燃料タンク
+        if (kind === 'kiha' && !look.emu) { box(g, 2.4, 0.5, 1.9, x - 2.5, -0.6, 0, M.bogie); const tk = new T.Mesh(cyl(0.3, 0.3, 1.8, 12), M.bogie); tk.rotation.z = Math.PI / 2; tk.position.set(x + 2.6, -0.42, 0.55); g.add(tk); } // エンジンと燃料タンク
         box(g, 19.4, 0.1, 0.05, x, -0.18, 1.36, M.bogie); box(g, 19.4, 0.1, 0.05, x, -0.18, -1.36, M.bogie); // すその台わく
         for (const b of [-6.9, 6.9]) bogie(g, x + b, M);
         if (i < cars - 1 && i + 1 !== locoAt) { for (const dx of [10.08, 10.25, 10.42]) box(g, 0.1, 2.0, 1.18, x + dx, 0.0, 0, M.bogie); box(g, 0.6, 0.22, 0.3, x + 10.25, -0.35, 0, underM); } // ほろ・連結器
@@ -1707,7 +1713,7 @@
         else if (kind === 'k24') { for (const ax of [-5, 5]) box(g, 2.4, 0.35, 1.8, x + ax, 2.5, 0, mat('#b8bcc0')); }
         else if (kind === 'k113' || kind === 'k103' || kind === 'k117') { box(g, 2.6, 0.38, 2.0, x - (pc ? 4 : 0), 2.48, 0, mat('#b8bcc0')); for (const vx of [-7.5, 7.5]) { const v = new T.Mesh(cyl(0.3, 0.34, 0.2, 10), mat('#8a8c88')); v.position.set(x + vx, 2.62, 0); g.add(v); } } // AU75 クーラー
         else for (const vx of [-7.5, -2.5, 2.5, 7.5]) { const v = new T.Mesh(cyl(0.3, 0.34, 0.2, 10), mat('#8a8c88')); v.position.set(x + vx, 2.62, 0); g.add(v); } // 屋根の通風器
-        if (kind === 'kiha') { const ex = new T.Mesh(cyl(0.1, 0.12, 0.45, 8), M.pan); ex.position.set(x + 6, 2.68, 0.5); g.add(ex); box(g, 1.4, 0.18, 1.2, x - 6, 2.5, 0, M.under); } // 排気管・放熱器
+        if (kind === 'kiha' && !look.emu) { const ex = new T.Mesh(cyl(0.1, 0.12, 0.45, 8), M.pan); ex.position.set(x + 6, 2.68, 0.5); g.add(ex); box(g, 1.4, 0.18, 1.2, x - 6, 2.5, 0, M.under); } // 排気管・放熱器
         for (const gz of [-1.44, 1.44]) box(g, 19.6, 0.05, 0.06, x, 2.2, gz, mat('#3a3a38')); // 雨どい
       }
       for (const [isCab, s] of [[cabA, -1], [cabB, 1]]) {
@@ -1755,7 +1761,7 @@
 
 
   // ---------- v15.74x 車内（乗った1両だけ作る）。車体の箱は外向きの面だけなので、中からは窓の穴ごしに外が見える ----------
-  const seatStyle = (tr) => (tr.car === 'limited' ? 'recl' : tr.car === 'shonan' && /山手線|京浜東北|根岸線|阪和線|武蔵野線/.test(tr.name || '') ? 'long' : 'box');
+  const seatStyle = (tr) => (tr.car === 'limited' ? 'recl' : tr.car === 'shonan' && (/山手線|京浜東北|根岸線|阪和線|武蔵野線/.test(tr.name || '') || lookFor(tr).kind === 'k103') ? 'long' : 'box');
   const AD_TEXT = [['いい日旅立ち', '国鉄', '#b91c1c'], ['フルムーン', '夫婦グリーンパス', '#7c2d12'], ['秋の行楽は', '国鉄で', '#166534'], ['週刊 ニュース', '今週号 発売中', '#1e3a8a'], ['○○百貨店', '秋の大売出し', '#9a3412'], ['ディスカバー', 'ジャパン', '#334155']];
   const adTex = (i) => { const k = `ad${i}`; if (texCache[k]) return texCache[k]; const [a, b, c] = AD_TEXT[i % AD_TEXT.length];
     return (texCache[k] = canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
@@ -1783,7 +1789,7 @@
         box(g, b - a, WY0 - 0.15, 0.04, (a + b) / 2, 0.15, z, wallM); box(g, b - a, 2.3 - WY1, 0.04, (a + b) / 2, WY1, z, wallM);
         const ws = wins.filter((x) => x > a && x < b).sort((p, q) => p - q); let x = a;
         for (const wx of ws) { if (wx - WH > x) box(g, wx - WH - x, WY1 - WY0, 0.04, (x + wx - WH) / 2, WY0, z, wallM); x = wx + WH;
-          box(g, WW, 0.03, 0.12, wx, WY0 - 0.03, z - sz * 0.05, frameM); box(g, WW, 0.04, 0.03, wx, 1.28, z, frameM); box(g, WW, 0.04, 0.03, wx, WY1 - 0.04, z, frameM);
+          box(g, WW, 0.03, 0.12, wx, WY0 - 0.03, z - sz * 0.05, frameM); if (style !== 'recl') box(g, WW, 0.03, 0.03, wx, 1.44, z, frameM); // v15.78f15 2段窓の合わせ目は目の高さより上に（景色を横切っていた）、特急の固定窓はなし box(g, WW, 0.04, 0.03, wx, WY1 - 0.04, z, frameM);
           if (!retro && style !== 'recl') box(g, WW, 0.08, 0.03, wx, WY1 - 0.12, z - sz * 0.02, mat('#d8d2bc')); // 巻き上げ式の日よけ
           box(g, WW, WY1 - WY0, 0.01, wx, WY0, z + sz * 0.01, matCache.winRefl || (matCache.winRefl = new T.MeshBasicMaterial({ color: '#cfc6ae', transparent: true, opacity: 0, depthWrite: false }))); } // v15.78f1 トンネルの中で窓ガラスに車内の明かりが映る（ふだんは透明）
         if (b > x) box(g, b - x, WY1 - WY0, 0.04, (x + b) / 2, WY0, z, wallM);
@@ -1933,6 +1939,7 @@
     const nbF = (k, f) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === f); };
     const elU = (u) => { if (tun) return 0; if (brg) { const tw = Math.max(14, EL * 0.9), a = nbF(-1, 2) ? 1 : smo((u - x0) / tw), b = nbF(1, 2) ? 1 : smo((x0 + RIDE_CH - u) / tw); return EL * Math.min(a, b); }
       if (!R.elev) return 0; const pdu = R.platX && R.platX.length ? Math.min(...R.platX.map((x) => Math.abs(u - x))) : 1e9; return 7 * Math.max(0, Math.min(1, (Math.min(Math.abs(u - R.stX), pdu, R.arriveX != null ? Math.abs(u - R.arriveX) : 1e9) - 240) / 160)); };
+    const brRun = brg ? (() => { let b = 0, f = 0; while (b < 40 && nbF(-b - 1, 2)) b++; while (f < 40 && nbF(f + 1, 2)) f++; return { n: b + f + 1, b, col: ['#6f777b', '#4f6b5c', '#7b3d2e', '#8c9189'][(Math.abs(Math.round(sOf(x0 - b * RIDE_CH) / 50)) * 7) % 4] }; })() : null; // v15.78f15 鉄橋の長さ（150m以上は下路トラス、短いのは下路ガーダー）と色
     const portalW = (u) => { if (!tun) return 1; const a = nbF(-1, 1) ? 1 : smo((u - x0) / 22), b = nbF(1, 1) ? 1 : smo((x0 + RIDE_CH - u) / 22); return Math.min(a, b); };
     const TH = (u, s, d, sh) => { // 線路の道床（-1.06）からの高さ
       let h1, h2; if (sh) { h1 = sh.h1; h2 = sh.h2; } else { const hl = R.hilly != null ? R.hilly : 0.4; h2 = hl * 70 * (fbm(u / 300, s * 3.7) - 0.25); h1 = Math.max(0, h2) * 0.2; }
@@ -1940,8 +1947,9 @@
       const c = clsAt(sh, d), flatC = c === 1 || c === 7 || c === 9 || c === 14 || c === 15 || c === 11;
       let h = d < 10 ? 0 : d < 150 ? h1 * (1 - Math.pow(1 - (d - 10) / 140, 1.7)) : d < 400 ? h1 + (h2 - h1) * smo((d - 150) / 250) : h2 + Math.max(0, h2) * 0.3 * Math.min(1, (d - 400) / 120);
       const demP = (dd) => { const Y = sh.dem, O = DEM_OFF; if (dd < 10) return 0; if (dd < O[0]) return Y[0] * smo((dd - 10) / (O[0] - 10)); if (dd >= O[6]) return Y[6] + (Y[6] - Y[5]) * Math.min(0.5, (dd - O[6]) / (O[6] - O[5])); let i = 0; while (dd >= O[i + 1]) i++; return Y[i] + (Y[i + 1] - Y[i]) * (dd - O[i]) / (O[i + 1] - O[i]); };
-      const useDem = sh && sh.dem && !(arr && s === V && !seaArr); if (useDem) { const nat = d < DEM_OFF[0] ? sh.dem[0] : demP(d), dS = 4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0); // v15.74k7 本物の地形（30m標高、左右7点を直線でつなぐ）
-        h = d < dS ? 0 : nat > 0 ? Math.min(nat, (d - dS) * 1.0) : Math.max(nat, -(d - dS) / 1.5); } // v15.74k9 築堤（のり 1:1.5）と切り通し（1:1）：線路の肩から本物の地面まで
+      const useDem = sh && sh.dem && !(arr && s === V && !seaArr); if (useDem) { const nat = d < DEM_OFF[0] ? sh.dem[0] : demP(d), oR = row && row.length > 33 && row[s === (R.dir || 1) ? 33 : 31] !== 255 ? row[s === (R.dir || 1) ? 33 : 31] * 5 : 0, oKq = oR ? row[s === (R.dir || 1) ? 34 : 32] : 0, dS = Math.max(4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0), oR && oR <= 30 && (oKq & 7) && (oKq & 7) < 4 && oKq < 8 ? oR + 7 : 0); // v15.78f15 すぐ横を並ぶ線路は同じ高さに（となりの道床が高い所に乗って暗い壁になっていた） // v15.74k7 本物の地形（30m標高、左右7点を直線でつなぐ）
+        const natU = nat > 0 && (flatC || c === 8) && d < 140 ? nat * smo((d - 30) / 110) : nat; // v15.78f15 町・田の30m標高は建物や木の高さを含むので、線路の近くでは上げない（町なかで窓の下半分が切り通しの暗い壁になっていた）
+        h = d < dS ? 0 : natU > 0 ? Math.min(natU, (d - dS) * 1.0) : Math.max(natU, -(d - dS) / 1.5); } // v15.74k9 築堤（のり 1:1.5）と切り通し（1:1）：線路の肩から本物の地面まで
       const amp = (sh && sh.dem ? 0.35 : 1) * (1.2 + 0.2 * Math.abs(h) + (sh ? 0 : 0.6)) * Math.min(1, Math.max(0, (d - 12) / 70)) * (flatC ? 0.35 : 1);
       h += (fbm(u / 75, s * d / 75 + 5) - 0.47) * 2 * amp;
       const hsS = R.show && sh ? R.show.hsAt(sOf(u), s) : 0; // v15.74z15 見本の区間：崖の上を走る（海は線路より hs m 下）
@@ -2008,9 +2016,21 @@
         for (const [y, dz] of [[6.12, -0.7], [6.12, -0.25], [6.12, 0.25], [6.12, 0.7], [5.42, -0.5], [5.42, 0.5]]) vb(10.1, 0.02, 0.02, qc, y, pz + dz, RIDE_COL.wire);
         if (EL > 0) { // 高架橋：床版・かべ（高欄）・橋脚と、その下の町の地面
           const z0 = Math.min(...tz) - 2.3, z1 = Math.max(...tz) + 2.3, zw = z1 - z0, zmid = (z0 + z1) / 2;
-          if (brg && R.show && R.show.elAt(sOf(qc))) { /* v15.74z15 見本の区間の橋は showcase3d.js で */ } else if (brg) { // 鋼の桁（上路プレートガーダー）・歩み板・手すり、20mごとに石の橋脚
-            for (const z of tz) { for (const sd of [-1, 1]) vb(10.15, 1.5, 0.22, qc, -2.65, z + sd * 0.8, '#5e2a22', true); vb(10.15, 0.12, 2.8, qc, -1.15, z, '#4a3a30'); }
-            for (const ez of [z0 + 1.2, z1 - 1.2]) { vb(10.15, 0.06, 0.06, qc, 0.0, ez, '#5e2a22'); if (q % 2 === 0) vb(0.08, 1.1, 0.08, qa + 0.5, -1.06, ez, '#5e2a22'); }
+          if (brg && R.show && R.show.elAt(sOf(qc))) { /* v15.74z15 見本の区間の橋は showcase3d.js で */ } else if (brg && brRun.n >= 3) { // v15.78f15 下路トラス（窓の外を斜めの部材が流れる）。1区画＝1連50m、つなぎ目に橋脚
+            const C = brRun.col, Ht = elecH ? 7.4 : 6.4, yb = -1.35, yt = yb + Ht, zL = Math.min(...tz) - 2.75, zR = Math.max(...tz) + 2.75, zm = (zL + zR) / 2;
+            const mb = (xa, ya, xb, yb2, z, th) => { const m = vb(Math.hypot(xb - xa, yb2 - ya) + th * 0.6, th, th, 0, 0, z, C); m.position.set((xa + xb) / 2, (ya + yb2) / 2, z); m.rotation.z = Math.atan2(yb2 - ya, xb - xa); };
+            vb(10.15, 0.55, zR - zL, qc, yb - 0.6, zm, '#4c4a46'); for (const z of tz) vb(10.15, 0.12, 2.8, qc, -1.15, z, '#4a3a30');
+            for (const z of [zL, zR]) { vb(10.15, 0.6, 0.5, qc, yb - 0.3, z, C);
+              if (q === 0) mb(qa, yb, qb, yt, z, 0.55); else if (q === 4) mb(qa, yt, qb, yb, z, 0.55);
+              else { vb(10.15, 0.5, 0.5, qc, yt - 0.25, z, C); if (q !== 3) mb(qa, yt, qb, yb, z, 0.36); if (q !== 1) mb(qa, yb, qb, yt, z, 0.36); }
+              if (q >= 1) vb(0.32, Ht, 0.32, qa, yb, z, C); }
+            if (q >= 1) { vb(0.3, 0.3, zR - zL, qa, yt - 0.45, zm, C); if (q === 1 || q === 4) vb(0.5, 1.1, zR - zL, qa, yt - 1.6, zm, C); }
+            for (const z of [zL + 0.9, zR - 0.9]) vb(10.15, 0.06, 0.06, qc, -0.1, z, C); // 歩み板の手すり
+            if (q === 0) vb(3.2, EL - 0.6, zR - zL + 1.5, qa + 0.4, -1.35 - EL, zm, '#8f8a7e', true);
+          } else if (brg) { // v15.78f15 下路プレートガーダー（窓の下を桁の腹が流れる）、20mごとに石の橋脚
+            const C = brRun.col, zL = Math.min(...tz) - 2.15, zR = Math.max(...tz) + 2.15, zm = (zL + zR) / 2;
+            vb(10.15, 0.5, zR - zL, qc, -1.85, zm, '#4c4a46'); for (const z of tz) vb(10.15, 0.12, 2.8, qc, -1.15, z, '#4a3a30');
+            for (const z of [zL, zR]) { vb(10.15, 1.85, 0.2, qc, -1.5, z, C, true); vb(10.15, 0.08, 0.55, qc, 0.35, z, C); for (let x = qa + 1.25; x < qb; x += 2.5) vb(0.1, 1.75, 0.16, x, -1.45, z + Math.sign(z - zm) * 0.16, C); }
             if (q % 2 === 0) vb(2.2, EL - 1.4, zw - 1.8, qa + 0.2, -1.06 - EL, zmid, '#8f8a7e', true);
             if (wetRow) box(g, 14.5, 0.02, 110, qc, -1.0 - EL, zmid, M.water); // 川（まわりの地面は地形で下げる）
           } else {
@@ -2020,7 +2040,7 @@
         } else {
         if (!inStation && !wet) vb(14.5, 0.02, 3, qc, -1.06, zc, RIDE_COL.grass[0]);
         }
-        if (elecH && q === 0 && !tun) { const zs = [Math.min(...tz) - 2.6, Math.max(...tz) + 2.6];
+        if (elecH && q === 0 && !tun && !(brRun && brRun.n >= 3)) { const zs = [Math.min(...tz) - 2.6, Math.max(...tz) + 2.6];
           zs.forEach((z) => vb(0.25, 7.0, 0.25, qa + 0.5, -1.0, z, '#8a8a84', true)); vb(0.15, 0.25, zs[1] - zs[0], qa + 0.5, 4.9, (zs[0] + zs[1]) / 2, '#8a8a84'); }
         if ((q === 1 || q === 3) && !EL && !tun) { vb(0.22, 7.5, 0.22, qa + 2, -1.0, pz, RIDE_COL.pole, true); vb(0.1, 0.1, 1.6, qa + 2, 6.0, pz, RIDE_COL.pole); vb(0.1, 0.1, 1.2, qa + 2, 5.3, pz, RIDE_COL.pole); }
         // v15.74z14 線路わき：道床の肩・ケーブルのトラフ・切り通しの擁壁/石垣・町なかの柵・キロポスト・閉そく信号
@@ -2145,7 +2165,8 @@
         if (kind === 'water') { box(g, RIDE_CH + 0.2, 0.02, dz - 2, cx, -1.3, zm, M.water).userData.noLift = true; continue; } // 川・池（地形がくぼむ）
         if (kind === 'beach') { for (let k = 0; k < 2; k++) if (rnd() < 0.4) vb(4 + rnd() * 3, 0.6, 1.6, x0 + rnd() * RIDE_CH, -1.0, zA + s * rnd() * dz, '#6a5a44'); continue; } // 浜（砂の色は地形）と小舟
         if (kind === 'open') { // v15.74z14 空き地・工場・道：のこぎり屋根の工場や倉庫、金網、やぶ
-          if (b0 < 26) { vb(RIDE_CH, 1.8, 0.05, cx, -1.0, zA + s * 1.2, '#6f7470'); for (let px = x0 + 1; px < x0 + RIDE_CH; px += 3) vb(0.07, 1.9, 0.07, px, -1.0, zA + s * 1.2, '#5a5e5a'); for (let k = 0; k < 3; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (3 + rnd() * (dz - 4)), R, pick, 'bush'); continue; }
+          if (b0 < 26) { const fM = matCache.fenceNet || (matCache.fenceNet = new T.MeshStandardMaterial({ color: '#a4aaae', roughness: 0.6, metalness: 0.3, alphaTest: 0.4, map: canvasTex(256, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 1.6; for (let k = -12; k < 34; k++) { c.beginPath(); c.moveTo(k * 12.8, 0); c.lineTo(k * 12.8 + h, h); c.stroke(); c.beginPath(); c.moveTo(k * 12.8, 0); c.lineTo(k * 12.8 - h, h); c.stroke(); } c.fillStyle = '#fff'; c.fillRect(0, 0, w, 4); c.fillRect(0, h - 4, w, 4); }) })); // v15.78f15 金網は向こうが透けて見えるように（灰色の板で窓の下半分がふさがっていた）
+            for (let px = x0 + 1; px < x0 + RIDE_CH; px += 3) { vb(0.07, 1.9, 0.07, px, -1.0, zA + s * 1.2, '#5a5e5a'); if (px + 3 <= x0 + RIDE_CH + 1) { const m = box(g, 3, 1.75, 0.02, px + 1.5, -0.95, zA + s * 1.2, fM); m.receiveShadow = true; } } vb(RIDE_CH, 0.05, 0.05, cx, 0.85, zA + s * 1.2, '#5a5e5a'); for (let k = 0; k < 3; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (3 + rnd() * (dz - 4)), R, pick, 'bush'); continue; }
           const rk = rnd();
           if (rk > (R.urban > 0.3 ? 0.6 : 0.3) && rk < 0.8) { // 学校（鉄筋三階の校舎と土の校庭）・公園
             if (rnd() < 0.55) { const Ls = Math.min(RIDE_CH - 2, 34 + rnd() * 12), sz = zA + s * (dz - 9), sx = x0 + RIDE_CH / 2; vb(Ls, 9.6, 9, sx, -1.0, sz, '#e8e4d8', true); vb(Ls + 0.4, 0.4, 9.4, sx, 8.6, sz, '#cfcabd');
@@ -2169,8 +2190,10 @@
           const n = 2 + Math.floor(rnd() * 2), wseg = RIDE_CH / n;
           for (let k = 0; k < n; k++) { const xa = x0 + k * wseg; const zz = zA + s * dz * 0.02, SL = SEASON_LAND[SEASON], cut = rnd() < SL.cut, snowP = snowAmt(R, 0) > 0.5;
             const col = snowP ? pick(['#eef1f4', '#e6eaee', '#f2f4f6']) : kind === 'field' ? pick(RIDE_COL.soil) : SL.rc && !cut ? pick(SL.rc) : cut ? pick(RIDE_COL.cut) : pick(RIDE_COL.paddy);
-            { const pm = vbS(wseg - 0.6, 0.6, dz - 0.6, xa + wseg / 2, -1.61, zm, col); if (kind === 'paddy' && !snowP) pm.material = (cut ? M.stub : SEASON === 'spring' ? (M.water || M.rice) : M.rice) || pm.material; } // v15.74k4 稲の列・刈り株
-            vb(0.5, 0.68, dz, xa + 0.25, -1.62, zm, RIDE_COL.aze);
+            { const nz = Math.max(1, Math.ceil(dz / 16)); for (let j = 0; j < nz; j++) { const za2 = zA + s * dz * j / nz, zb2 = zA + s * dz * (j + 1) / nz, zt = (za2 + zb2) / 2; // v15.78f15 田は16mごとの板に分け、下へ厚くして段の田に（板の横腹が宙に浮いていた）
+              if (row && (Math.abs(GH(xa + wseg / 2, za2) - GH(xa + wseg / 2, zb2)) > 1.3 || Math.abs(GH(xa + 1, zt) - GH(xa + wseg - 1, zt)) > 1.0)) continue;
+              const pm = vbS(wseg - 0.6, 2.0, dz / nz - 0.6, xa + wseg / 2, -3.01, zt, col); if (kind === 'paddy' && !snowP) pm.material = (cut ? M.stub : SEASON === 'spring' ? (M.water || M.rice) : M.rice) || pm.material; // v15.74k4 稲の列・刈り株
+              vb(0.5, 2.08, dz / nz, xa + 0.25, -3.02, zt, RIDE_COL.aze); if (j) vb(wseg - 0.6, 2.08, 0.45, xa + wseg / 2, -3.02, za2, RIDE_COL.aze); } }
             if (kind === 'field' && !snowP && SEASON !== 'winter') for (let q = 1; q < 8; q++) vb(wseg - 1.5, 0.12, 0.35, xa + wseg / 2, -1.02, zA + s * dz * q / 8, RIDE_COL.crop);
             else if (cut && SEASON === 'autumn' && b0 < 72 && rnd() < 0.55) { const hz = zA + s * (2 + rnd() * (dz - 4)), hl = Math.min(wseg - 3, 8 + rnd() * 8), hx = xa + wseg / 2; // はざ掛け
               for (let q = 0; q <= 4; q++) vb(0.08, 2.0, 0.08, hx - hl / 2 + q * hl / 4, -1.0, hz, '#6b5a40'); vb(hl, 0.9, 0.35, hx, 0.0, hz, RIDE_COL.haze, true); }
@@ -2301,7 +2324,7 @@
   };
   // v15.74z19 地図データの目印を3Dで：神社（鳥居と社殿と杉）・寺（山門と本堂）・城（石垣と天守）。q.d＝線路からの距離
   // v15.74k9 学校（校庭・校舎・体育館・桜）・大学・病院・墓地・競技場を、地図データの位置と大きさで。q.d＝線路からいちばん近い所、q.len＝線路にそった長さ、q.dep＝奥行き
-  const bigPlace = (g, vb, q, x, zc, s, R, pick) => { const M = rideMats(), n0 = g.children.length, NT = R.night, d0 = Math.max(14, q.d), L = Math.max(20, Math.min(q.len, 140)), DP = Math.max(16, Math.min(q.dep, 150));
+  const bigPlace = (g, vb, q, x, zc, s, R, pick) => { const M = rideMats(), n0 = g.children.length, NT = R.night, d0 = Math.max(22, q.d), L = Math.max(20, Math.min(q.len, 140)), DP = Math.max(16, Math.min(q.dep, 150));
     const zAt = (dd) => zc + s * (d0 + dd), G = M.glass || M.vc, gl = () => (NT && rnd() < 0.5 ? M.lit : G);
     const block = (w, h, dp, cx2, dd, wall, fl) => { const z = zAt(dd); vb(w, h, dp, cx2, -1.0, z, wall, true); const fz = z - s * (dp / 2 + 0.03); for (let f = 0; f < fl; f++) { const y = -1.0 + 1.0 + f * (h - 1.2) / fl; const m = box(g, w - 1.2, 1.35, 0.05, cx2, y, fz, gl()); m.userData.col = '#55687a'; } vb(w + 0.2, 0.5, dp + 0.2, cx2, h - 1.1, z, '#cfcbc0'); return z; };
     if (q.kd === 'S' || q.kd === 'U') {
@@ -3822,7 +3845,7 @@
   // ---------- スタイル ----------
   // 見た目（CSS）は js/station_walk3d_css.js
 
-  window.__swKit = { ac, T, rideMats, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
+  window.__swKit = { ac, T, rideMats, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH, lookFor }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
   const walk = new StationWalk();
   window.JNR_STATION_WALK = walk;
   walk._depsFor = departuresAt;
