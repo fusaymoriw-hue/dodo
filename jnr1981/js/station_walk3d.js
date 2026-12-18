@@ -2256,6 +2256,7 @@
       if (sh && sh.road && !tun && !(arr && s === V)) { const rd = sh.road, hw = rd.w / 2 + 1.3, ed = Math.abs(d - rd.d); if (ed < hw + 6) { const hr = Math.min(useDem ? demP(rd.d) : h, seaF ? seaF(rd.d) : 1e9); h += (hr - h) * (ed <= hw ? 1 : 1 - (ed - hw) / 6); } } // v15.74k8 道の所は平らに（山の斜面は削って棚に）
       return h; };
     const GH = (xl, zl) => { const d = Math.abs(zl - zc), s = zl >= zc ? 1 : -1, el = EL ? elU(xl) * (brg ? 1 - 0.25 * Math.min(1, d / 470) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0) : 0; return TH(xl, s, d, sideH(xl, s)) - el; }; // v15.74z15 橋の下の下げた土地にも物をのせる
+    const aprN = tun || EL || isRiver ? 0 : nbF(1, 1) ? 1 : nbF(-1, 1) ? -1 : 0;
     const terrain = (s) => {
       const DS = [2, 6, 10, 14, 19, 25, 32, 40, 50, 62, 76, 92, 110, 130, 155, 185, 220, 265, 320, 390, 470], D0 = (tun ? [0].concat(DS) : DS).concat([4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0)]).sort((a, b) => a - b) /* v15.74k9 線路の肩（のりの始まり） */, rrC = (sideH(cx, s) || {}).road, D = rrC ? D0.concat([-7, -1.3, 0, 1.3, 7].map((o) => rrC.d + Math.sign(o) * (rrC.w / 2) * (o !== 0) + o)).filter((x) => x >= 0 && x <= 470).sort((a, b) => a - b).filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8) : D0, U = []; // v15.74k8 道の両端に地形の段を足す
       for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) U.push(u);
@@ -2263,7 +2264,8 @@
       const shoreU = []; // v15.78f3 波打ちぎわ（u ごとの海のはじまり）
       for (const u of U) { const F = R.F(u), sh = sideH(u, s), el = elU(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi); shoreU.push(null);
         let top = 0; if (tun) { const hh = Math.max(30, sh ? (sideH(u, -s) ? (sh.h1 + sideH(u, -s).h1) / 2 : sh.h1) : 30), w = portalW(u); top = 9.5 + (hh - 9.5) * w; }
-        for (const d of D) { let h = TH(u, s, d, sh); if (tun) h = Math.max(h, top - Math.max(0, d - 14) * 0.12);
+        const apF = aprN ? smo(1 - (aprN > 0 ? x0 + RIDE_CH - u : u - x0) / 45) : 0, apD = (dbl && Math.sign(R.dz2) === s ? 8.2 : 4.2) + 0.8; // v15.78f5 坑門の手前は山が下りてくる切り通し（山が宙に浮いて見えていた）
+        for (const d of D) { let h = TH(u, s, d, sh); if (tun) { const pw = portalW(u), onRd = rrC && Math.abs(d - rrC.d) < rrC.w / 2 + 1.5; if (!onRd) h = Math.max(h, top - Math.max(0, d - (8 + 6 * pw)) * (0.6 - 0.48 * pw)); } /* v15.78f5 坑口のまわりは山が左右へ下がる（横一文字の壁にしない）・並ぶ道はうめない */ else if (apF > 0 && d > apD) { let cap = (d - apD) * 1.5; if (rrC) { const e0 = rrC.d - rrC.w / 2 - 1.5, e1 = rrC.d + rrC.w / 2 + 1.5; cap = d < e0 ? Math.min(cap, (e0 - d) * 1.5) : d < e1 ? 0 : Math.min(cap, (d - e1) * 1.5); } h = Math.max(h, apF * Math.min(9.5 - Math.max(0, d - 8) * 0.6, cap)); } // 道はうめない
           const wd = brg ? 1 - 0.25 * Math.min(1, d / 470) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0, y = -1.07 + h - el * wd; // v15.74z15 鉄橋の谷は線路と直角に（川の流れの向き）
           pos.push(F.x + s * d * sn, y, F.z + s * d * cs); uv.push(u, s * d);
           const c = clsAt(sh, d), n = fbm(u / 23 + 7, s * d / 23); let hex = d < 9 ? '#6d7550' : TCOL[c] || TCOL[0]; if (c === 14 && R.show) hex = n > 0.5 ? '#8f8a7e' : '#a39d8e'; // v15.78f3 見本の区間の浜は石の浜（根府川・真鶴）
@@ -2342,14 +2344,14 @@
       const nb = (k) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === 1); };
       piece(cx, () => {
         const zl = Math.min(...tz) - 2.4, zr = Math.max(...tz) + 2.4, zm2 = (zl + zr) / 2, w = zr - zl, hh = Math.max(30, ((row[8] + row[10]) / 2 - 3) * 20);
-        vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zl - 0.35, '#3b3936'); vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zr + 0.35, '#3b3936'); { const ar = w / 2, ay = 3.0, am = matCache.tunArch || (matCache.tunArch = new T.MeshLambertMaterial({ color: '#3a3835', side: T.DoubleSide })); const ac = new T.Mesh((geoCache['ta' + ar.toFixed(2)] || ((geoCache['ta' + ar.toFixed(2)] = new T.CylinderGeometry(ar, ar, RIDE_CH, 14, 1, true, 0, Math.PI)).userData.cached = true, geoCache['ta' + ar.toFixed(2)])), am); ac.rotation.z = Math.PI / 2; ac.position.set(cx, ay, zm2); g.add(ac); vb(RIDE_CH, 0.8, w + 1.4, cx, ay + ar + 0.1, zm2, '#2f2d2b'); } // v15.78f5 天井は馬てい形のアーチ vb(RIDE_CH, 0.12, w + 0.2, cx, -1.2, zm2, '#3a3733'); // v15.74z15 トンネルの床（すき間から空が見えないように）
+        vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zl - 0.35, '#3b3936'); vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zr + 0.35, '#3b3936'); { const ar = Math.max(w / 2, 2.9), ay = 3.2, am = matCache.tunArch || (matCache.tunArch = new T.MeshLambertMaterial({ color: '#3a3835', side: T.DoubleSide })); const ac = new T.Mesh((geoCache['ta' + ar.toFixed(2)] || ((geoCache['ta' + ar.toFixed(2)] = new T.CylinderGeometry(ar, ar, RIDE_CH, 14, 1, true, 0, Math.PI)).userData.cached = true, geoCache['ta' + ar.toFixed(2)])), am); ac.rotation.z = Math.PI / 2; ac.position.set(cx, ay, zm2); g.add(ac); vb(RIDE_CH, 0.8, w + 1.4, cx, ay + ar + 0.1, zm2, '#2f2d2b'); } // v15.78f5 天井は馬てい形のアーチ vb(RIDE_CH, 0.12, w + 0.2, cx, -1.2, zm2, '#3a3733'); // v15.74z15 トンネルの床（すき間から空が見えないように）
         for (const [zw, off] of [[zl + 0.04, 6], [zr - 0.04, 16]]) for (let x = x0 + off; x < x0 + RIDE_CH; x += 25) { box(g, 0.6, 0.2, 0.1, x, 1.75, zw, M.lit); vb(0.8, 0.07, 0.16, x, 1.68, zw, '#55524c'); } // v15.78f1 両側の壁に明かり（流れていく）
         { const bandM = matCache.tunBand || (matCache.tunBand = new T.MeshBasicMaterial({ color: '#5b5446' })); for (const zw of [zl + 0.03, zr - 0.03]) box(g, RIDE_CH, 0.75, 0.02, cx, 0.75, zw, bandM); // 窓からもれる車内の明かりが壁に当たる帯
           for (const zw of [zl + 0.035, zr - 0.035]) for (let x = x0 + 3; x < x0 + RIDE_CH; x += 7 + (Math.floor(x) % 3)) vb(0.12, 0.75, 0.02, x, 0.75, zw, '#3a3834'); } // 壁のすす・継ぎ目
         void hh; // 山は地形（terrain）で
         for (const [k, xe] of [[-1, x0], [1, x0 + RIDE_CH]]) if (!nb(k)) { // 坑門（コンクリートの面）
-          const ar = w / 2, top = 3.0 + ar + 2.2; vb(1.2, top + 1.2, 4, xe, -1.2, zl - 2, '#9c978b', true); vb(1.2, top + 1.2, 4, xe, -1.2, zr + 2, '#9c978b', true); // v15.78f5 坑門はアーチの口
-          const NS = 14; for (let i = 0; i < NS; i++) { const z1 = zl + w * i / NS, z2 = zl + w * (i + 1) / NS, zc = (z1 + z2) / 2, dz = Math.min(ar, Math.max(Math.abs(z1 - zm2), Math.abs(z2 - zm2))), yb = 3.0 + Math.sqrt(Math.max(0, ar * ar - dz * dz)); vb(1.2, top - yb, z2 - z1 + 0.02, xe, yb, zc, '#9c978b', true); }
+          const ar = Math.max(w / 2, 2.9), top = 3.2 + ar + 2.2; vb(1.2, top + 1.2, 4, xe, -1.2, zl - 2, '#9c978b', true); vb(1.2, top + 1.2, 4, xe, -1.2, zr + 2, '#9c978b', true); // v15.78f5 坑門はアーチの口
+          const NS = 14; for (let i = 0; i < NS; i++) { const z1 = zl + w * i / NS, z2 = zl + w * (i + 1) / NS, zc = (z1 + z2) / 2, dz = Math.min(ar, Math.max(Math.abs(z1 - zm2), Math.abs(z2 - zm2))), yb = 3.2 + Math.sqrt(Math.max(0, ar * ar - dz * dz)); vb(1.2, top - yb, z2 - z1 + 0.02, xe, yb, zc, '#9c978b', true); }
           vb(1.3, 0.35, w + 8.6, xe, top, zm2, '#8a857a', true); vb(1.0, 0.5, w + 9.4, xe, top + 0.35, zm2, '#8a857a', true);
           }
       });
