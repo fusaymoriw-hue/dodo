@@ -1965,6 +1965,7 @@
       if (c === 15) h = Math.min(h, -3.2); else if (c === 14 && !R.show) h = Math.max(h, -hsS + 0.35); /* v15.78f23 砂浜は海の面より上に（30m標高では浜が海より低く、砂が水の下に沈んで波の帯が沖に浮いていた） */ else if (c === 11 || c === 12) h = Math.min(h, -2.2); else if (c === 1) h -= 0.25;
       if (sh && !(hsS > 5 && d < 200) && (c === 5 || ((c === 0 || c === 6 || c === 10 || c === 13) && Math.abs(h) > 18)) && d > 16) h += (4.5 + 7 * nz2(u / 7.5, s * d / 7.5 + 3)) * Math.min(1, (d - 16) / 14); // 森：こずえの凹凸
       if (sh && sh.road && !tun && !(arr && s === V)) { const rd = sh.road, hw = rd.w / 2 + 1.3, ed = Math.abs(d - rd.d); if (ed < hw + 6) { const hr = Math.min(useDem ? demP(rd.d) : h, seaF ? seaF(rd.d) : 1e9); h += (hr - h) * (ed <= hw ? 1 : 1 - (ed - hw) / 6); } } // v15.74k8 道の所は平らに（山の斜面は削って棚に）
+      if (arr && s === V && !seaArr) h *= smo((d - 75) / 60); // v15.78f24 着く駅の駅前（広場・通り・商店）は平らに
       return h; };
     const GH = (xl, zl, raw) => { const d = Math.abs(zl - zc), s = zl >= zc ? 1 : -1, el = EL ? elU(xl) * (brg ? (brRun.river ? 1 : 1 - 0.25 * Math.min(1, d / 470)) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0) : 0; const sh = sideH(xl, s), h0 = TH(xl, s, d, sh); return (raw ? h0 : lift(xl, s, d, h0, sh, (sideH(cx, s) || {}).road)) - el; }; // raw: 擁壁を決めるときは坑口の山を入れない（窓が壁でふさがれていた） // v15.74z15 橋の下の下げた土地にも物をのせる
     let aprP = null; if (!tun && !EL && !isRiver) for (let k = 1; k <= 2 && aprP == null; k++) { if (nbF(k, 1)) aprP = x0 + k * RIDE_CH; else if (nbF(-k, 1)) aprP = x0 - (k - 1) * RIDE_CH; } // v15.78f5 いちばん近い坑口（3区画まで）
@@ -2167,6 +2168,7 @@
         return n; };
       for (const [b0, b1] of [[0, 26], [26, 72], [72, 150]]) {
         if (valley && b0 >= 72) continue; // 谷の底は地形と川で
+        if (arr && s === V && b0 < 72 && R.arriveX != null && Math.abs(cx - R.arriveX) < 110) continue; // v15.78f24 駅前の町は ride_town3d.js で
         const zA = near0 + s * b0, zB = near0 + s * b1, zm = (zA + zB) / 2, dz = Math.abs(zB - zA);
         const town = R.urban + (R.nearSt || 0), r = rnd();
         const sea = R.sea && R.sea[s] && b0 >= 26; // 海ぞい：その側の中・遠い帯は海
@@ -2494,47 +2496,7 @@
   };
 
   // 着く駅のホーム（車窓から見える側）。駅名標・上屋・待つ人・小さな駅舎
-  const arrivalPlatform = (R, ax, name, prev, next) => {
-    const M = rideMats(), g = new T.Group(), V = R.view, zc = R.zc, ze = zc + V * 1.6, zm = zc + V * 4.6, len = 150;
-    const vb = (w, h, d, x, y, z, col, cast) => { const m = box(g, w, h, d, x, y, z, M.vc); m.userData.col = col; m.receiveShadow = true; m.castShadow = !!cast; return m; };
-    vb(len, 1.0, 6, ax, -1.0, zm, '#b8b2a7'); vb(len, 0.012, 0.18, ax, 0.0, ze + V * 0.25, '#f5f5f4');
-    if (R.night) box(g, 70, 0.006, 5.6, ax, 0.0, zm, matCache.platLit || (matCache.platLit = new T.MeshBasicMaterial({ color: '#77736a' }))); // 夜は上屋の明かりに照らされたホーム vb(len, 0.02, 0.5, ax, -0.03, ze + V * 0.02, '#d8d4cc');
-    for (let x = -30; x <= 30; x += 6) vb(0.2, 3.0, 0.2, ax + x, 0, zm + V * 0.8, '#6b7280', true);
-    vb(66, 0.12, 4.6, ax, 3.0, zm + V * 0.4, '#4b5563', true); vb(66, 0.4, 0.08, ax, 2.7, zm - V * 1.9, '#3f4652');
-    if (R.night) for (let x = -27; x <= 27; x += 6) { const t = box(g, 1.2, 0.06, 0.1, ax + x, 2.9, zm, ctxTube()); void t; }
-    for (const bx of [-12, 10]) { vb(1.8, 0.08, 0.45, ax + bx, 0.42, zm + V * 1.8, '#8a5a3a'); vb(0.1, 0.42, 0.4, ax + bx - 0.8, 0, zm + V * 1.8, '#3a3a3a'); vb(0.1, 0.42, 0.4, ax + bx + 0.8, 0, zm + V * 1.8, '#3a3a3a'); }
-    const tex = signTex([name, { text: `${prev ? `← ${prev}` : ''}　　${next ? `${next} →` : ''}`, size: 30, y: 0.8 }], { bg: '#ffffff', fg: '#111827', w: 512, h: 200, border: '#1f2937' }); if (R.night) tex.userData.lit = true;
-    for (const sx of [-22, 18]) { const sg = sign(g, tex, 2.6, 1.0, ax + sx, 1.9, ze + V * 1.4, V > 0 ? Math.PI : 0, false); void sg; vb(0.08, 1.4, 0.08, ax + sx - 1.1, 0, ze + V * 1.42, '#374151'); vb(0.08, 1.4, 0.08, ax + sx + 1.1, 0, ze + V * 1.42, '#374151'); }
-    const seaQ = R.show && R.show.at((ax - R.uDep) * (R.dir || 1)), seaN = !R.show && seaNat(R, (ax - R.uDep) * (R.dir || 1), V), seaV = R.show ? !!(seaQ && R.show.loc(seaQ.p, seaQ.p.d.sea) === V && R.show.hsAt((ax - R.uDep) * (R.dir || 1), V) > 5) : !!(seaN && seaN.hs > 4 && seaN.shore < 120); // v15.78f18 全国：海が近くて線路が高い駅は海の見えるホームに
-    if (seaV) { // v15.78f1 見本の区間：海の側のホーム（根府川）は駅舎を置かず、柵の向こうは崖と相模湾
-      R.arrSeaX = ax; const fz = zm + V * 2.95; vb(len - 4, 0.06, 0.06, ax, 1.0, fz, '#e8e6e0'); vb(len - 4, 0.06, 0.06, ax, 0.55, fz, '#e8e6e0');
-      for (let x = -len / 2 + 2; x <= len / 2 - 2; x += 2.5) vb(0.07, 1.05, 0.07, ax + x, 0, fz, '#d6d3cc');
-      for (const px of [-40, -16, 8, 30]) { vb(1.6, 0.45, 0.5, ax + px, 0, zm + V * 2.4, '#8a6a4a'); for (let k = 0; k < 5; k++) vb(0.22, 0.22, 0.22, ax + px - 0.6 + k * 0.3, 0.5, zm + V * 2.4, pick2(['#e05a7a', '#f2c94c', '#f4f1ea', '#c86bd0'])); } } // 花壇
-    else { const bw = 16, bd = 7, bzz = zm + V * (3 + bd / 2 + 0.5); vb(bw, 3.4, bd, ax + 6, -1.0, bzz, pick2(['#e9e4d8', '#d8cdb0', '#8b5a2b']), true);
-    const before = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: 0.45, over: 0.6 }, bw, bd, ax + 6, 2.4, bzz, M.vc, M.vc); g.children.slice(before).forEach((m, k) => { m.userData.col = k === 0 ? '#4a4f57' : '#e9e4d8'; });
-    vb(len + 40, 0.02, 60, ax, -1.06, zm + V * 33, '#6f7f50'); }
-    const seaWn = !R.show && seaNat(R, (ax - R.uDep) * (R.dir || 1), -V), seaW = R.show ? (seaQ && R.show.loc(seaQ.p, seaQ.p.d.sea) === -V) : !!(seaWn && seaWn.shore < 120); // v15.78f18 反対側が海なら、町や草原の板で海をふさがない
-    if (seaW) { const zf = zc + (Math.sign(R.dz2 || 0) === -V ? R.dz2 : 0) - V * 3.4; for (let x = -len / 2; x <= len / 2; x += 2.5) vb(0.08, 1.1, 0.08, ax + x, -1.05, zf, '#d6d3cc'); for (const yy of [-0.5, 0.0]) vb(len, 0.05, 0.05, ax, yy, zf, '#e8e6e0');
-      if (seaWn) { const hw = seaWn.hs, zs = zf - V * Math.max(3, Math.min(seaWn.shore - 7, 16)); vb(len + 20, 1.6, 2.4, ax, -1.9 - hw, zs, '#8e8a80'); for (let x = -len / 2 - 8; x < len / 2 + 8; x += 2.6) for (const k of [0, 1]) { const t = vb(1.7, 1.5, 1.7, ax + x + k * 1.3, -2.4 - hw, zs - V * (2.4 + k * 1.6), k ? '#85817a' : '#9c988f'); t.rotation.set(0.6, x * 0.7, 0.4); } } } // v15.78f18 海の側：波打ちぎわの護岸と消波ブロック（海と柵がまっすぐ接していた）
-    else { const W = -V, city = (R.urban || 0) > 0.35; // v15.78f17 ホームの反対側（窓から見える側）：草原だけだった→向こうのホーム・線路・柵・町
-      if (city) { const zi = zc + W * 8.7; vb(len, 1.0, 6, ax, -1.0, zi, '#b8b2a7'); for (const e of [-1, 1]) vb(len, 0.012, 0.18, ax, 0.0, zi + e * 2.75, '#f5f5f4');
-        for (let x = -30; x <= 30; x += 6) vb(0.2, 3.0, 0.2, ax + x, 0, zi, '#6b7280', true); vb(66, 0.12, 5.2, ax, 3.0, zi, '#4b5563', true);
-        for (const sx of [-20, 16]) vb(2.4, 0.9, 0.08, ax + sx, 1.9, zi, '#f4f4f0');
-        const zt = zc + W * 13.4; vb(len + 60, 0.25, 3.4, ax, -1.3, zt, '#6b6255'); for (const e of [-0.53, 0.53]) vb(len + 60, 0.13, 0.07, ax, -1.05, zt + e, '#6e6a64'); for (let x = -len / 2 - 28; x < len / 2 + 30; x += 1.2) vb(0.22, 0.07, 2.1, ax + x, -1.08, zt, '#5b4636'); }
-      const zf = zc + W * (city ? 16.5 : 7.5); for (let x = -len / 2; x <= len / 2; x += 2.5) vb(0.12, 1.4, 0.12, ax + x, -1.05, zf, '#a8a397'); for (const yy of [-0.4, 0.15]) vb(len, 0.05, 0.04, ax, yy, zf, '#5d6266');
-      vb(len + 80, 0.02, 90, ax, -1.07, zf + W * 45, city ? '#8a857a' : '#6f7f50');
-      for (let x = -len / 2 - 20; x < len / 2 + 20;) { const bw = city ? 10 + Math.random() * 12 : 8 + Math.random() * 4, bd = city ? 9 + Math.random() * 6 : 7, h = city ? (Math.random() < 0.4 ? 10 + Math.random() * 14 : 4 + Math.random() * 4) : 3.2, bz = zf + W * (5 + bd / 2 + Math.random() * (city ? 6 : 20)), col = pick2(city ? ['#d8d2c4', '#c9c2b2', '#b9b4a8', '#e4ded0', '#a9a59a'] : ['#e9e4d8', '#d8cdb0', '#8b5a2b']);
-        vb(bw, h, bd, ax + x + bw / 2, -1.0, bz, col, true);
-        if (h > 6) for (let f = 1; f * 3 < h - 1; f++) vb(bw - 1, 1.1, 0.1, ax + x + bw / 2, -1.0 + f * 3 - 1.6, bz - W * (bd / 2 + 0.04), '#55687a');
-        else { const before = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: 0.45, over: 0.5 }, bw, bd, ax + x + bw / 2, -1.0 + h, bz, M.vc, M.vc); g.children.slice(before).forEach((m, k) => { m.userData.col = k === 0 ? pick2(['#4a4f57', '#6b3a2a', '#3f4c5a']) : col; }); }
-        x += bw + (city ? 1 + Math.random() * 3 : 6 + Math.random() * 14); } }
-    const ppl = new T.Group(); for (let i = 0; i < 6; i++) person(ppl, ax - 25 + Math.random() * 50, zm + V * (-1 + Math.random() * 2.5), V > 0 ? Math.PI : 0, {});
-    ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => g.attach(o));
-    const f = R.F(ax), G = new T.Group(), pg = new T.Group(); pg.position.set(f.x, 0, f.z); pg.rotation.y = f.phi; g.position.set(-ax, 0, -zc); pg.add(g); G.add(pg); // 線路の曲がりにそって置く
-    G.updateMatrixWorld(true); const ms2 = []; G.traverse((o) => { if (o.isMesh) ms2.push(o); }); ms2.forEach((o) => G.attach(o)); G.remove(pg);
-    staticMerge(G); return G;
-  };
-  const pick2 = (a) => a[Math.floor(Math.random() * a.length)];
+  const arrivalPlatform = (...a) => window.__swRide.arrivalPlatform(...a); // v15.78f24 着く駅のホームと駅前は js/ride_town3d.js へ（PLiCy の1ファイル上限）
 
   const hubIndex = (hub) => { if (typeof hub === 'string' && hub.startsWith('#m')) return +hub.slice(2); const A = window.JNR_1981_ALL_STATIONS.all; for (let i = 0; i < A.length; i++) if (A[i][5] === -1 && A[i][4] === hub) return i; return -1; };
   // ---------- v15.74y 線路の形：駅の位置（国土数値情報の駅座標）から、駅と駅のあいだの大きな曲がりを取り出す ----------
@@ -3918,7 +3880,7 @@
   // ---------- スタイル ----------
   // 見た目（CSS）は js/station_walk3d_css.js
 
-  window.__swKit = { ac, T, rideMats, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH, lookFor }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
+  window.__swKit = { ac, T, rideMats, putRoof, sign, signTex, person, ctxTube, seaNat, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH, lookFor }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
   const walk = new StationWalk();
   window.JNR_STATION_WALK = walk;
   walk._depsFor = departuresAt;
