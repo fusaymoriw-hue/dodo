@@ -154,10 +154,49 @@
   };
 
   // ---------- 3Dの中のお題の表示 ----------
+  const hm = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  const D = () => window.JNR_1981_DATA && window.JNR_1981_DATA.stations;
+  const kmTo = (lat, lon, g) => Math.round(Math.hypot((g.lat - lat) * 111, (g.lon - lon) * 89));
+  // この駅の発車標から、目的地へ近づく列車をひとつえらぶ
+  const hintCache = { k: '', v: '' };
+  const towardHint = (w, goalKey) => {
+    const ST = D(), g = ST && ST[goalKey]; if (!g || !w.ctx) return '';
+    const key = `${w.ctx.stIdx}|${goalKey}|${Math.floor(w.clock)}`; if (hintCache.k === key) return hintCache.v;
+    const row = S().all[w.ctx.stIdx], here = row[5] === -1 ? [row[4]] : String(row[4] || '').split('|');
+    const d0 = kmTo(row[1], row[2], g); let best = null;
+    for (const o of w._upcoming(40)) {
+      if (o.wait > 90) continue;
+      const st = o.tr.stops.map((q) => q.st), k = Math.max(...here.map((h) => st.indexOf(h))); if (k < 0) continue;
+      let bd = 1e9, via = '';
+      for (let i = k + 1; i < st.length; i++) { if (o.tr.stops[i].pass) continue; const p = ST[st[i]]; if (!p) continue; const d = st[i] === goalKey ? 0 : kmTo(p.lat, p.lon, g); if (d < bd) { bd = d; via = p.label || st[i]; } }
+      if (bd < d0 - 8 && (!best || bd < best.bd - 15 || (Math.abs(bd - best.bd) <= 15 && o.wait < best.o.wait))) best = { o, bd, via };
+    }
+    const v = best ? (best.bd === 0 ? `👉 ${hm(best.o.dep)}発 ${best.o.tr.name || ''} ${best.o.tr.dest}行（${best.o.track}番線）が直通` : `👉 ${hm(best.o.dep)}発 ${best.o.tr.dest}行（${best.o.track}番線）で${best.via}まで近づける`) : '👉 この駅から近づく列車は、しばらくありません。乗りかえ駅をさがそう';
+    hintCache.k = key; hintCache.v = v; return v;
+  };
   const nowTick = () => {
     const w = W(); if (!w || !w.open || !w.root) return;
     const b = w.root.querySelector('.od-btn'); const pm = playing();
     if (b) b.textContent = pm ? '🎯 お題中' : '🎯 お題';
+    let el = w.root.querySelector('.od-now'); if (!el) { el = document.createElement('div'); el.className = 'od-now'; w.root.appendChild(el); }
+    const a = app(), riding = !!(w.cine && w.cine.R), row = S().all[w.ctx.stIdx], ST = D();
+    let line1 = '', goal = null;
+    if (pm === 'quest' && a.quest && a.quest.active && !a.quest.finished) {
+      const q = a.quest; goal = ST && Object.keys(ST).find((k) => (ST[k].label || k) === q.goalName);
+      line1 = `💴 やりくり旅：🏁 ${q.goalName}まで 約${kmTo(row[1], row[2], { lat: q.goalLat, lon: q.goalLon })}km　¥${Math.round(q.money).toLocaleString()}　⏰ ${hm(q.targetMin)}までに`;
+    } else if (pm === 'chase' && a.chase && a.chase.active && !a.chase.finished) {
+      const c = a.chase, nx = (c.checkpoints || []).find((k) => !c.collectedCPs.has(k)) || c.goalHub;
+      goal = nx && ST[nx] ? nx : null;
+      const oni = c.huntersReleased ? `👹 鬼まで約${Math.round(c.dangerDistKm || 0)}km` : `👹 鬼は${hm(c.releaseMin)}に出発`;
+      line1 = c.ruleType === 'survival' ? `🚨 鬼ごっこ：${hm(c.endMin)}までにげきる　${oni}` : `🚨 鬼ごっこ：${goal ? `${(c.collectedCPs.has(nx) ? '' : '🚩 ')}${ST[nx].label || nx}まで 約${kmTo(row[1], row[2], ST[nx])}km` : ''}　${oni}　¥${Math.round(c.money).toLocaleString()}`;
+    } else if (pm === 'tour') {
+      let st = null; try { st = a.tour.getStats(); } catch (_e) { /* なし */ }
+      line1 = st ? `🎫 乗りつぶし：${st.pct.toFixed(1)}%　完乗 ${st.compLines}/${st.totalLines}線　🍱 ${st.ekibenCount}/${st.ekibenTotal}` : '';
+    }
+    if (!line1) { el.style.display = 'none'; return; }
+    const hint = goal && !riding ? towardHint(w, goal) : '';
+    el.innerHTML = esc(line1) + (hint ? `<div style="font-weight:600;color:#e2e8f0;margin-top:2px">${esc(hint)}</div>` : '');
+    el.style.display = 'block';
   };
 
   const hook = () => {
