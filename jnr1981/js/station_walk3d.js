@@ -2281,6 +2281,11 @@
               put(vb(w, hh, dd, hx, -1.0, hz, pick(RL.walls)[0]), hx, hz); put(vb(w + 0.9, 1.7, dd + 1.0, hx, hh - 1.0, hz, rf), hx, hz); put(vb(w * 0.55, 1.2, dd * 0.4, hx, hh + 0.4, hz, rf), hx, hz); }
             for (let q = 0, nq = 4 + Math.floor(rnd() * 4); q < nq; q++) { const t = new T.Mesh(sph(1, 9, 5, Math.PI / 2), M.vc), tx = x + (rnd() - 0.5) * 30, tz = z2 + s * (5 + rnd() * 12); // 屋敷林（家の裏をかこむ高い木）
               t.userData.col = pick(['#3d5634', '#455f38', '#364d30', '#4b6440', '#2f4529']); t.scale.set(4 + rnd() * 5, 8 + rnd() * 10, 4 + rnd() * 4); t.position.set(tx, -1.6, tz); g.add(put(t, tx, tz)); } }
+          if (R.region === 'hokkaido') { const mk = (geo, col, x, y, z) => { const m = new T.Mesh(geo, M.vc); m.userData.col = col; m.position.set(x, y, z); g.add(put(m, x, z)); return m; }; /* v15.78f35 北海道の畑：防風林の列・赤いマンサード屋根の牛舎・サイロ */
+            if (Math.abs(Math.round(sOf(cx) / 50)) % 6 === 0) for (let dd = 40; dd < 420; dd += 4.5) { const tz = near0 + s * dd, tx = x0 + 25 + (rnd() - 0.5) * 1.5, th = 11 + rnd() * 10; if (onRoad(tz, 4) || rnd() < 0.08) continue; mk(cyl(0, 2.3, th, 6), pick(['#2f4a2c', '#3a5532', '#344f2e', '#41593a']), tx, -1.2 + th / 2, tz); }
+            if (rnd() < 0.45) { const bx = x0 + 10 + rnd() * (RIDE_CH - 20), bz = near0 + s * (130 + rnd() * 250), w = 14 + rnd() * 6, col = pick(['#9b2d24', '#a3362a', '#7d6a55']);
+              put(vb(w, 4.2, 9, bx, -1.0, bz, col), bx, bz); const rf = mk(cyl(4.7, 4.7, w + 0.6, 10), pick(['#6b2620', '#3f5a6b', '#7a2a22']), bx, 3.0, bz); rf.rotation.z = Math.PI / 2; rf.scale.set(1, 1, 0.62);
+              const sx = bx + w / 2 + 3, sil = mk(cyl(2.1, 2.1, 13, 10), pick(['#cfc9bb', '#bdb6a6', '#8c8f8a']), sx, 5.3, bz); mk(sph(2.1, 10, 5, Math.PI / 2), '#6b2620', sx, 11.8, bz); void sil; } }
           const seg = Math.floor(ka / 4200), on = hsh(seg * 3.7 + s * 1.3) < 0.4;
           if (on) { const dL = 170 + hsh(seg * 5.1 + s) * 170, zL = near0 + s * dL, kt = Math.ceil(ka / 320) * 320 - ka, H = 34 + hsh(seg) * 10, GR = '#8f949a';
             if (kt < RIDE_CH) { const tx = x0 + kt;
