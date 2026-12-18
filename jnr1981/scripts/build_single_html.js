@@ -40,7 +40,7 @@ const curvesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_curves.js'), 'ut
 const myStJs = fs.readFileSync(path.join(ROOT, 'js', 'my_station_now.js'), 'utf8');
 const main3dJs = fs.readFileSync(path.join(ROOT, 'js', 'main3d.js'), 'utf8');
 // v15.74z11 車窓の土地（いくつかのファイルに分かれている）
-const landFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => /^jnr1981_land_\d+\.js$/.test(f));
+const landFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => /^jnr1981_(land|dem)_\d+\.js$/.test(f));
 
 // PLiCy個別ファイルサイズ上限チェック (< 500 KB)
 const checkFiles = [
