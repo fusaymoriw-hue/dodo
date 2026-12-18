@@ -280,10 +280,36 @@
         this.normEdgeSeq[nk].sort((a, b) => a.permille - b.permille);
         m.u = cu; m.v = cv; m.permille = pm;
       }
+      this._snapMinorsToTrack();
       this.famousMinors = [];
       for (const [lbl, nm] of [['🍀幸福','幸福'],['🌅下灘','下灘'],['🌉餘部','餘部'],['🚉小幌','小幌']]) {
         const hit = Object.values(this.minorMetaByIdx).find((m) => m.name === nm);
         if (hit) this.famousMinors.push({ label: lbl, name: nm, stIdx: hit.stIdx });
+      }
+    }
+
+    // 地図の線が本物の線路の形（jnr1981_maplines.js）になったので、小駅の「区間の何‰か」を、
+    // その線の上で駅にいちばん近い所の長さの割合に合わせる（列車が地図上で駅の点を通るように）。
+    // 線から 3km 以上はなれた駅（区間の割り当てちがい）は今の値のまま。
+    _snapMinorsToTrack() {
+      if (!(this.data.meta && this.data.meta.mapLinesReal)) return;
+      for (const [key, list] of Object.entries(this.normEdgeSeq)) {
+        const ec = this.edgeCache[key];
+        if (!ec || ec.pts.length < 3) continue;
+        const pts = ec.pts, cum = ec.cum;
+        for (const it of list) {
+          let bd = 0.03, bs = -1;
+          for (let i = 0; i + 1 < pts.length; i++) {
+            const ay = pts[i][0], ax = pts[i][1] * 0.793, dy = pts[i + 1][0] - ay, dx = pts[i + 1][1] * 0.793 - ax;
+            const L = dx * dx + dy * dy, py = it.lat, px = it.lon * 0.793;
+            const t = L > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+            const d = Math.hypot(ax + dx * t - px, ay + dy * t - py);
+            if (d < bd) { bd = d; bs = cum[i] + (cum[i + 1] - cum[i]) * t; }
+          }
+          if (bs >= 0) it.permille = Math.max(5, Math.min(995, Math.round(bs / ec.total * 1000)));
+        }
+        list.sort((a, b) => a.permille - b.permille);
+        for (const it of list) { const m = this.minorMetaByIdx[it.stIdx]; if (m && canonEdge(m.u, m.v) === key) m.permille = it.permille; }
       }
     }
 
