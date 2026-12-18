@@ -118,8 +118,12 @@
   };
 
   // ---------- 時刻表（24hダイヤ） ----------
+  let carsFixed = false; const fixCars = (rf) => { if (carsFixed || !rf.schedule || !rf.schedule.trains) return; carsFixed = true; const key = (q) => q.st ?? q.name ?? q.station, E = new Set(), TT = rf.schedule.trains; /* v15.78f41 時刻表の取りこみで「特急＝電車」「快速＝電車」としていたので、四国・山陰・北海道の特急や快速まで電車（架線つき）になっていた。普通の電車が止まらない駅ばかり走る特急・快速は気動車に */
+    for (const t of TT) if (t.car === 'shonan' && t.type !== 'rapid' && t.stops) for (const q of t.stops) E.add(key(q));
+    for (const t of TT) if (t.stops && ((t.car === 'shonan' && t.type === 'rapid') || t.car === 'limited') && t.stops.filter((q) => !q.pass && !E.has(key(q))).length >= 2) t.car = 'kiha'; }; /* 電車の走れない駅（普通の電車が来ない駅）に2つ以上止まるなら気動車 */
   const departuresAt = (stIdx) => {
     const app = window.jnrApp, lr = app && app.liveRail, rf = lr && lr.routeFinder;
+    if (rf) fixCars(rf);
     const row = window.JNR_1981_ALL_STATIONS.all[stIdx];
     const out = [];
     if (!rf) return out;
@@ -2618,7 +2622,7 @@
         if (nearVia(la, lo)) { if (a == null) a = ss; } else if (a != null) { out.push([a, ss]); a = null; } } }
     if (a != null) out.push([a, g.s0 + g.Dtot]); return out; };
   const STE = {};
-  const stElec = (idx) => idx in STE ? STE[idx] : (STE[idx] = departuresAt(idx).some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited'));
+  const stElec = (idx) => idx in STE ? STE[idx] : (STE[idx] = departuresAt(idx).some((d) => (d.tr.car === 'shonan' && d.tr.type !== 'rapid') || d.tr.car === 'limited'));
   const marksOf = (key) => { if (key in MARKC) return MARKC[key]; const raw = window.JNR_1981_MARKS && window.JNR_1981_MARKS.e[key];
     return (MARKC[key] = raw ? raw.split('|').map((t) => { const a = t.split(','); return { k: +a[0], kd: a[1][0], sd: +a[1][1], d: +a[2], nm: a[3], v: a[4] != null ? +a[4] : null }; }) : []); };
   const KEEP = /^(弘前|松本|犬山|彦根|姫路|松江|備中松山|丸亀|松山|伊予松山|宇和島|高知|丸岡|大阪|名古屋|小田原|熊本|広島|岡山|和歌山|岐阜|浜松|岸和田|福山|若松|会津若松|鶴ヶ|鶴ケ|島原|平戸|小倉|唐津|中津|岩国|大垣|郡上八幡|伊賀上野|上野|洲本|今治|富山|松前|千葉|岡崎|熱海|伏見桃山|墨俣)城$/; // 1981年に天守（復興を含む）が立っていた城
