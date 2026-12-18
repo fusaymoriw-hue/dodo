@@ -2156,7 +2156,7 @@
         if (rCls <= 2) for (let px = x0 + 4 + ((i * 11) % 13); px < x0 + RIDE_CH; px += 30) { const pz = zR + s * (rW / 2 + 0.9); for (const o of [vb(0.26, 8.8, 0.26, px, -1.0, pz, '#8a857a', true), vb(1.6, 0.1, 0.1, px, 6.9, pz, '#4a4036')]) { o.userData.lx = px; o.userData.lz = pz; } }
         if (rnd() < (rCls >= 3 ? 0.7 : rCls === 2 ? 0.45 : 0.15)) { const n0 = g.children.length, cxz = x0 + 5 + rnd() * (RIDE_CH - 10), lane = rCls >= 2 ? (rnd() < 0.5 ? -1 : 1) * rW * 0.22 : 0; carQ(g, cxz, zR + lane, lane > 0 ? Math.PI : 0, pick(['#e8e4da', '#b91c1c', '#1e3a8a', '#d6d3c8', '#3f6212', '#0f766e']), rCls >= 3 && rnd() < 0.25 ? 'bus' : 'car');
           for (let k = n0; k < g.children.length; k++) { const o = g.children[k]; o.position.y += -0.78; o.userData.lx = cxz; o.userData.lz = zR; } } }
-      LM_CLEAR = []; if (R.lm3 && !tun && !inStation && !arr) for (const q of R.lm3) { const u = R.uDep + q.s * (R.dir || 1); if (u < x0 - 30 || u >= x0 + RIDE_CH + 30 || !q.look || q.look * (R.dir || 1) !== s) continue; const dd = q.kd === 'k' ? Math.max(150, Math.min(420, q.d)) : Math.max(16, Math.min(150, q.d)), a = zc + s * (dd - (q.kd === 'k' ? 40 : 8)), b = zc + s * (dd + (q.kd === 'k' ? 40 : 36)); LM_CLEAR.push({ x0: u - (q.kd === 'k' ? 40 : 16), x1: u + (q.kd === 'k' ? 40 : 16), z0: Math.min(a, b), z1: Math.max(a, b) }); } // v15.74z19 目印の所は家を建てない
+      LM_CLEAR = []; if (R.lm3 && !tun && !inStation && !arr) for (const q of R.lm3) { const u = R.uDep + q.s * (R.dir || 1); if (u < x0 - 30 || u >= x0 + RIDE_CH + 30 || !q.look || q.look * (R.dir || 1) !== s) continue; const dd = q.kd === 'k' ? Math.max(150, Math.min(420, q.d)) : Math.max(16, Math.min(q.kd === 't' && PAGODA_RE.test(q.name || '') ? 600 : 150, q.d)), a = zc + s * (dd - (q.kd === 'k' ? 40 : 8)), b = zc + s * (dd + (q.kd === 'k' ? 40 : 36)); LM_CLEAR.push({ x0: u - (q.kd === 'k' ? 40 : 16), x1: u + (q.kd === 'k' ? 40 : 16), z0: Math.min(a, b), z1: Math.max(a, b) }); } // v15.74z19 目印の所は家を建てない
       if (R.blds && !tun && !inStation && !arr) for (const q of R.blds) { const u = R.uDep + q.s * (R.dir || 1); if (Math.abs(u - cx) > q.len / 2 + 80 || q.look * (R.dir || 1) !== s) continue; const a = zc + s * Math.max(12, q.d - 2), b = zc + s * (Math.max(12, q.d) + Math.min(q.dep, 120) + 4); LM_CLEAR.push({ x0: u - q.len / 2 - 4, x1: u + q.len / 2 + 4, z0: Math.min(a, b), z1: Math.max(a, b) }); } // v15.74k9 学校・病院・墓地の所は家を建てない
       const terr = (zA, dz, stone, fruit) => { let n = 0; const gy = g.position.y; for (let dd = 3; dd < dz - 3; dd += 8.5) for (let x = x0 + 0.5; x < x0 + RIDE_CH - 0.5; x += 10) { // v15.78f19 全国：斜面の段々（見本の区間のみかんの石垣と同じ作り）。石垣か草の土手
           const z = zA + s * dd, z2 = z + s * Math.min(8.5, dz - dd), h0 = GH(x + 5, z), h1 = GH(x + 5, z2), hw = Math.abs(h1 - h0); if (hw < 0.6 || hw > 6 || onRoad(z, 3)) continue;
@@ -2194,6 +2194,15 @@
             else if (rnd() < 0.4) { vb(3.2, 3, 3.2, fx - L * 0.3, -1.0 + H, fz, '#b0aea6'); } // 屋上の水槽
           } else { vb(RIDE_CH, 0.05, dz - 2, cx, -1.02, zm, '#8a857a'); if (rnd() < 0.5) for (let k = 0; k < 2 + Math.floor(rnd() * 3); k++) vb(6.5, 2.6, 2.3, x0 + rnd() * RIDE_CH, -1.0, zA + s * (4 + rnd() * (dz - 8)), pick(['#2f5d8a', '#b91c1c', '#e8e4da', '#3f6212']), true); } // 資材置き場・トラック
           for (let k = 0; k < 2; k++) if (rnd() < 0.6) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (1 + rnd() * 3), R, pick, 'bush');
+          continue; }
+        if (R.onsen && (kind === 'town' || kind === 'village') && b0 >= 26 && !onRoad(zm, 8) && rnd() < 0.6) { // v15.78f22 全国の温泉町：見本の区間（湯河原）の宿と同じ木造三〜四階・入母屋の旅館
+          for (let k = 0; k < 2; k++) { if (k && rnd() < 0.4) continue; const hotel = rnd() < 0.3, fl = hotel ? 5 + Math.floor(rnd() * 4) : 2 + Math.floor(rnd() * 2), w = hotel ? 24 + rnd() * 14 : 22 + rnd() * 14, dd = hotel ? 13 : 12, h = fl * 3.1, x = x0 + 8 + rnd() * (RIDE_CH - 16), z = zA + s * Math.min(dz - 6, dd / 2 + 3 + rnd() * Math.max(1, dz - dd - 6)), n0 = g.children.length;
+            const wc = hotel ? pick(['#f2efe6', '#e9e2d0', '#dcd8cc']) : pick(['#efe9da', '#e4dccb', '#d8cfbb', '#cbb89a']); const b2 = box(g, w, h, dd, x, -1.0, z, M.wallP || M.vc); b2.userData.col = wc; b2.castShadow = b2.receiveShadow = true;
+            for (let f = 0; f < fl; f++) { const r2 = box(g, w + 0.8, 0.2, dd + 1.2, x, -1.0 + (f + 1) * 3.1 - 0.3, z, M.vc); r2.userData.col = '#6a5a48'; const wn = box(g, w - 2, 1.2, 0.06, x, -1.0 + f * 3.1 + 1.1, z - s * (dd / 2 + 0.04), R.night && rnd() < 0.8 ? M.lit : M.vc); if (wn.material === M.vc) wn.userData.col = '#3a3530'; }
+            if (hotel) { const pr = box(g, w + 0.4, 0.6, dd + 0.4, x, h - 1.0, z, M.vc); pr.userData.col = '#d8d4ca'; for (let f = 0; f < fl; f++) { const bl = box(g, w + 0.2, 0.25, 1.0, x, -1.0 + f * 3.1 + 0.1, z - s * (dd / 2 + 0.45), M.vc); bl.userData.col = '#e8e4da'; } } else { const b4 = g.children.length; putRoof(g, { kind: 'irimoya', axis: 'x', rise: 0.3, over: 1.1 }, w, dd, x, h - 1.0, z, M.roofK, M.wallP); g.children.slice(b4).forEach((m, j) => { m.userData.col = j === 0 ? '#555a5e' : wc; }); for (let f = 1; f < fl; f++) { const bl = box(g, w - 1, 0.9, 1.1, x, -1.0 + f * 3.1, z - s * (dd / 2 + 0.55), M.vc); bl.userData.col = '#7a5a40'; } } // 大きな旅館は低く横に長い木造（手すりの縁）、3割は鉄筋のホテル
+            if (hotel && rnd() < 0.6) { const sg = box(g, Math.min(10, w * 0.5), 2.2, 0.3, x, h - 0.4, z, M.vc); sg.userData.col = pick(['#f4f1e8', '#c81e1e', '#1d4ed8']); } // 屋上の看板
+            for (let k2 = n0; k2 < g.children.length; k2++) { const o2 = g.children[k2]; o2.userData.lx = x; o2.userData.lz = z; } }
+          for (let k = 0; k < 2; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (1 + rnd() * 3), R, pick, rnd() < 0.5 ? 'pine' : null);
           continue; }
         if (kind === 'waste') { for (let k = 0; k < 6; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * rnd() * dz, R, pick, 'bush'); // やぶ
           for (let k = 0; k < 2; k++) if (rnd() < 0.5) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (2 + rnd() * (dz - 3)), R, pick); continue; }
@@ -2369,10 +2378,13 @@
       const b2 = g.children.length; vb(3.2, 0.12, 14, x, -1.0, zt + s * 8, '#cfc8b4'); vb(7.5, 3.4, 6.5, x, -0.6, zh, '#7a5236', true); vb(8.2, 0.4, 7.2, x, -1.0, zh, '#8f8a7e'); roof('irimoya', 7.5, 6.5, x, 2.8, zh, pick(['#4f7a6a', '#5a4636', '#3d4246']), 0.6, 1.1); at(zh, b2);
       for (let k = 0; k < 9; k++) { const a = rnd() * Math.PI * 2, r = 9 + rnd() * 12; tree(g, vb, x + Math.cos(a) * r, zh + Math.sin(a) * r * 0.8, R, pick, 'cedar'); } // 鎮守の森
       return; }
-    if (q.kd === 't') { const zg = zc + s * Math.max(18, Math.min(150, q.d)), zh = zg + s * 22, b = g.children.length;
+    if (q.kd === 't') { const zg = zc + s * Math.max(18, Math.min(PAGODA_RE.test(q.name || '') ? 600 : 150, q.d)), zh = zg + s * 22, b = g.children.length;
       vb(7, 0.5, 4, x, -1.0, zg, '#8f8a7e'); for (const dx of [-2.4, 2.4]) vb(0.5, 4, 0.5, x + dx, -0.5, zg, '#6b4a30', true); roof('irimoya', 7, 4, x, 3.5, zg, '#3f4247', 0.55, 1.2); at(zg, b); // 山門
       const b2 = g.children.length; vb(4, 0.12, 18, x, -1.0, zg + s * 11, '#cfc8b4'); vb(15, 1.2, 12, x, -1.0, zh, '#8f8a7e'); vb(13, 4.8, 10, x, 0.2, zh, '#6e4a2e', true); vb(13.2, 0.4, 10.2, x, 4.4, zh, '#e8e2d2');
       roof('irimoya', 13, 10, x, 5.0, zh, '#3f4247', 0.62, 2.2); at(zh, b2);
+      if (PAGODA_RE.test(q.name || '')) { const px = x + 20, b3 = g.children.length; let y = -1.0; vb(46, 0.12, 36, x + 8, -1.06, zh, '#bfb8a4'); for (let k = 0; k < 10; k++) { const a2 = 1.2 + rnd() * 3.9, tx = x + 8 + Math.cos(a2) * 26, tz = zh + Math.sin(a2) * 20; tree(g, vb, tx, tz, R, pick, rnd() < 0.5 ? 'pine' : 'broad'); } vb(12, 1.2, 12, px, y, zh, '#8f8a7e'); y += 1.2; /* 境内の砂利 */ // v15.78f22 五重塔（見どころの寺）
+        for (let t = 0; t < 5; t++) { const w = 8.4 - t * 0.7, h = t ? 3.0 : 4.0; vb(w, h, w, px, y, zh, '#6b5338', true); vb(w + 0.3, 0.5, w + 0.3, px, y + h - 0.5, zh, '#e8e2d2'); y += h; const rf = roof('hip', w, w, px, y - 0.1, zh, '#4a4a48', 0.3, 3.4); y = y - 0.1 + rf.rise * 0.75; }
+        vb(0.45, 10, 0.45, px, y, zh, '#8a6a3a'); for (let k = 0; k < 9; k++) vb(1.3, 0.16, 1.3, px, y + 2 + k * 0.8, zh, '#8a6a3a'); at(zh, b3); }
       for (let k = 0; k < 6; k++) { const a = rnd() * Math.PI * 2, r = 11 + rnd() * 10; tree(g, vb, x + Math.cos(a) * r, zh + Math.sin(a) * r * 0.8, R, pick, rnd() < 0.5 ? 'pine' : 'broad'); }
       return; }
     if (q.kd === 'k') { const z = zc + s * Math.max(150, Math.min(420, q.d)), b = g.children.length, hs = Math.abs(Math.sin((q.s || 0) * 0.013 + x * 0.001) * 43758.5) % 1; // v15.78f21 城：見本の区間（小田原城）と同じ作りを全国に。堀・段々の石垣・四重の天守（両面に窓）・しゃちほこ・松
@@ -2668,6 +2680,9 @@
     const shOf = (r) => { for (let j = 0; j < 3; j++) { const v = r[(rs ? 4 : 1) + j]; if (v === 14 || v === 15) return [12, 90, 175][j]; } return null; }, sA = shOf(q.a), sB = shOf(q.b), shore = sA == null ? sB : sB == null ? sA : sA + (sB - sA) * q.t;
     if (shore == null || !(q.a.length > 12 && q.a[b0] !== 255 && q.b[b0] !== 255)) return null; let m = 0; DEM_OFF.forEach((o2, i2) => { if (o2 >= shore - 5) m = Math.min(m, demH(q.a[b0 + i2]) * (1 - q.t) + demH(q.b[b0 + i2]) * q.t); });
     const hh = Math.min(60, -m); return { shore, hs: hh > 2.5 ? hh - 1 : 0 }; };
+  const PAGODA_RE = /^(善通寺|東寺|教王護国寺|法隆寺|明王院|仁和寺|醍醐寺|法観寺|備中国分寺|池上本門寺|輪王寺|海住山寺)$/; // v15.78f22 五重塔のある寺（遠くからも見える）
+  let ONSEN_P = null; const ONSEN_N = new Set('鳴子 赤湯 越後湯沢 水上 湯檜曽 熱海 伊東 湯河原 上諏訪 下呂 由布院 別府 指宿 浅虫 天童 大鰐 月岡 あつみ温泉 作並 戸倉 石和 岩室 加賀温泉 粟津 芦原温泉 和倉温泉 白浜 紀伊勝浦 玉造温泉 温泉津 川棚温泉 城崎 湯田温泉 武雄温泉 海潟温泉 上山 かみのやま 飯坂温泉 湯野浜温泉 皆生 三朝 有馬温泉'.split(' ')); // v15.78f22 1981年の駅名で、駅のそばに温泉町がある所
+  const onsenNear = (lat, lon) => { if (!ONSEN_P) ONSEN_P = (window.JNR_1981_ALL_STATIONS.all || []).filter((r) => ONSEN_N.has(r[0])).map((r) => [r[1], r[2]]); let best = 1e9; for (const [a, b] of ONSEN_P) { const dy = (a - lat) * 111000, dx = (b - lon) * 111000 * Math.cos(lat * Math.PI / 180), d = dx * dx + dy * dy; if (d < best) best = d; } return Math.sqrt(best) < 1600 ? 1 : 0; };
   const landRowAt = (R, s) => { const L = R.landSegs; if (!L || !L.length) return null; let g = L[0]; for (const q of L) if (q.s0 <= s) g = q; const N = g.rows.length; return g.rows[Math.max(0, Math.min(N - 1, Math.floor((s - g.s0) / g.Dtot * N)))]; };
   const routePts = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row) return null;
     if (typeof toHub === 'string' && toHub.startsWith('#m')) { const me = minorEdge(toHub); if (!me) return null; const kf = posOn(me, stIdx); if (kf < 0) return null;
@@ -3541,7 +3556,7 @@
       let j = 1; while (j < g.cum.length - 1 && g.cum[j] < f) j++;
       const a = g.pts[j - 1], b = g.pts[j], u = Math.max(0, Math.min(1, (f - g.cum[j - 1]) / Math.max(1e-6, g.cum[j] - g.cum[j - 1])));
       const lat = a[0] + (b[0] - a[0]) * u, lon = a[1] + (b[1] - a[1]) * u, hd = brgOf({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }) + (this.train.dirSign > 0 ? 0 : 180);
-      const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)];
+      const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)]; R.onsen = onsenNear(lat, lon);
       if (R.beta0 != null && !(window.JNR_1981_DEM && demSkyRide(R, s))) (this.ctx.ridges || []).forEach((e) => { e.Ht = skyline(lat, lon, R.beta0, la.urban, e.near); if (!e.Hc) e.Hc = Float32Array.from(e.Ht); });
     }
 
@@ -3581,7 +3596,7 @@
         for (const c of cand) { if (all().some((q) => q.name === c.name && Math.abs(q.s - c.s) < (/[rq]/.test(c.kd) ? 8000 : c.kd === 'p' ? 40000 : c.minor ? 12000 : 3000))) continue; // 手作りの見せ場（多摩川など）と同じ物は出さない
           if (all().some((q) => Math.abs(q.s - c.s) < (c.minor ? (q.minor ? 1500 : 500) : q.minor ? 300 : 900))) continue; acc.push(c); }
         for (const c of acc) add.push(c);
-        R.lm3 = (R.lm3 || []).filter((q) => q.s < s0).concat(cand.filter((c) => (c.kd === 's' || c.kd === 't') ? c.d <= 160 : c.kd === 'k' && c.d <= 1500 && KEEP.test(c.name))); } // 3Dで置く（神社の鳥居・寺の本堂・城）
+        R.lm3 = (R.lm3 || []).filter((q) => q.s < s0).concat(cand.filter((c) => (c.kd === 's' || c.kd === 't') ? c.d <= 160 || (c.kd === 't' && c.d <= 900 && PAGODA_RE.test(c.name || '')) : c.kd === 'k' && c.d <= 1500 && KEEP.test(c.name))); } // 3Dで置く（神社の鳥居・寺の本堂・城）
       if (lr && lr.length > 2) { const N = lr.length, step = Dtot / N, near = (s) => add.concat(out).some((q) => Math.abs(q.s - s) < 1500);
         for (let k = 0; k < N;) { const f = lr[k][7]; if (f !== 1 && f !== 2) { k++; continue; } let e = k; while (e + 1 < N && lr[e + 1][7] === f) e++; const len = (e - k + 1) * step, s = s0 + k * step;
           const tn = tunnelName(lr, k, e, f), lenT = len >= 1000 ? `およそ${(len / 1000).toFixed(1)}キロ` : `およそ${Math.round(len / 10) * 10}メートル`; // v15.74k9 トンネル・鉄橋の名前（OSM、なければ有名な長いトンネル）
