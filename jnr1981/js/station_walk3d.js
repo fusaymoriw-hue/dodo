@@ -781,7 +781,7 @@
       // v15.74k5 山肌の陰影：尾根は明るく谷筋は暗く、斜面の向きで片側に日が当たる、森のまだら
       const cur = h - (at(i - 3) + at(i + 3)) / 2, sl = at(i + 1) - at(i - 1), base = Math.max(0.72, Math.min(1.22, 1 + cur * 0.035)) * Math.max(0.84, Math.min(1.16, 1 + sl * 0.03)) * (0.86 + nz2(i * 0.21 + (e.seed || 0), 3.7) * 0.28), hb = h > 0 ? (nz2(i * 1.9 + (e.seed || 0) * 3, 0.5) - 0.5) * Math.min(1.6, h * 0.08) : 0; // hb：木の並ぶ稜線のでこぼこ
       for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = h <= -10 ? -30 : r === 0 ? -14 : h < 0 ? -2 + t * (h + 2) : -2 + Math.sqrt(t) * (h + 2.3) + (r === ROWS ? hb : 0); /* v15.78f20 山なみの裾は地面の輪（-14）までおろす */ P.setXYZ(i * (ROWS + 1) + r, Math.cos(a) * rr, y, Math.sin(a) * rr);
-        if (C) { const fold = 0.78 + nz2(i * 0.33 + t * 1.6 + (e.seed || 0), 5.1 + t * 0.4) * 0.44; /* 斜面をくだる尾根と谷のすじ */ const v = (0.62 + 0.38 * t) * base * fold * (0.92 + nz2(i * 0.9 + 11, r * 1.7 + (e.seed || 0)) * 0.16); let cr = v, cg = v * 1.01, cb = v * 0.98; if (sT && h > 0 && r > 0 && snL < 9e4) { const ln = snL * (0.92 + nz2(i * 0.47 + (e.seed || 0), 2.3) * 0.16) - (i % 5 === 0 ? 0 : (nz2(i * 2.3, r * 1.1) - 0.5) * snL * 0.12), w = Math.max(0, Math.min(1, (y * snS + 100 - ln) / 90)); if (w > 0) { const f = (0.86 + 0.14 * base) * (0.9 + 0.1 * t); cr += w * (sT.r * f / Math.max(0.02, mc.r) - cr); cg += w * (sT.g * f / Math.max(0.02, mc.g) - cg); cb += w * (sT.b * f / Math.max(0.02, mc.b) - cb); } } C.setXYZ(i * (ROWS + 1) + r, cr, cg, cb); } } }
+        if (C) { const fold = 0.78 + nz2(i * 0.33 + t * 1.6 + (e.seed || 0), 5.1 + t * 0.4) * 0.44; /* 斜面をくだる尾根と谷のすじ */ const v = (0.62 + 0.38 * t) * base * fold * (0.92 + nz2(i * 0.9 + 11, r * 1.7 + (e.seed || 0)) * 0.16); let cr = v, cg = v * 1.01, cb = v * 0.98; if (sT && e.band > 0 && h > 0 && r > 0 && snL < 9e4) { const ln = snL * (0.92 + nz2(i * 0.47 + (e.seed || 0), 2.3) * 0.16) - (i % 5 === 0 ? 0 : (nz2(i * 2.3, r * 1.1) - 0.5) * snL * 0.12), w = Math.max(0, Math.min(1, (y * snS + 100 - ln) / 90)); if (w > 0) { const f = (0.86 + 0.14 * base) * (0.9 + 0.1 * t); cr += w * (sT.r * f / Math.max(0.02, mc.r) - cr); cg += w * (sT.g * f / Math.max(0.02, mc.g) - cg); cb += w * (sT.b * f / Math.max(0.02, mc.b) - cb); } } C.setXYZ(i * (ROWS + 1) + r, cr, cg, cb); } } }
     P.needsUpdate = true; if (C) C.needsUpdate = true; m.geometry.computeBoundingSphere(); };
   const buildScene = (ctx) => {
     const { L, type, name, dirs, electrified } = ctx;
@@ -1328,8 +1328,8 @@
         const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: T.DoubleSide }));
         m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS, seed, band }; ctx.ridges.push(e); const DS = demSkyStation(ctx.name, beta0, land0.urban); setRidge(e, DS ? DS[band] : band === 2 ? new Float32Array(N + 1).fill(-1.4) : skyline(row0[1], row0[2], beta0, land0.urban, near)); };
       { const fg = new T.BufferGeometry(), NR = 96, pp = [], ii = []; for (let i = 0; i <= NR; i++) { const a = i / NR * Math.PI * 2; for (const r of [40, 206]) pp.push(Math.cos(a) * r, -14, Math.sin(a) * r); } for (let i = 0; i < NR; i++) { const q = i * 2; ii.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } fg.setAttribute('position', new T.BufferAttribute(new Float32Array(pp), 3)); { const cl = new T.Color('#2e4a30'), ca = []; for (let i = 0; i < pp.length / 3; i++) ca.push(cl.r, cl.g, cl.b); fg.setAttribute('color', new T.BufferAttribute(new Float32Array(ca), 3)); } fg.setIndex(ii); const fm = new T.Mesh(fg, new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, fog: true, toneMapped: false, side: T.DoubleSide })); fm.userData.keep = true; fm.renderOrder = -2; scene.add(fm); ctx.floor = fm; } // v15.78f20 山なみの裾から手前の地面（ここがないと、地形の先と山のあいだに空の色が水色の帯になって見えていた）
-      ridge(205, 7.7, 0.74, false, 2); // v15.74k7 山なみは3重：近い(0.4〜6km)・中(6〜18km)・遠い(18〜45km)。30m標高から前もって計算した見上げ角（jnr1981_dem）
-      ridge(175, 1.3, 0.44, false, 1);
+      ridge(205, 7.7, 0.6, false, 2); // v15.74k7 山なみは3重：近い(0.4〜6km)・中(6〜18km)・遠い(18〜45km)。30m標高から前もって計算した見上げ角（jnr1981_dem）
+      ridge(175, 1.3, 0.36, false, 1);
       ridge(150, 4.1, 0.13, true, 0);
     } else {
       const hillM = mat('#4d6b4a');
@@ -1870,7 +1870,7 @@
     autumn: { paddy: LAND_PADDY.slice(), field: LAND_FIELD.slice(), rc: null, cut: 0.45 },
     winter: { paddy: ['#8a7a58', '#7d6f52', '#94835e', '#857556', '#9a8a66', '#7a6c50'], field: ['#6e5236', '#7a5c3c', '#76664a', '#6b5a40', '#8a6a48', '#73603f'], rc: ['#8a7a58', '#94835e'], cut: 1 } };
   let SEASON = 'autumn'; try { const v = localStorage.getItem('jnr1981_season'); if (SEASON_LAND[v]) SEASON = v; } catch (e) {}
-  let SNOW_LAT = 36; const snowLine = () => { const la = SNOW_LAT; return SEASON === 'winter' ? Math.max(250, 1300 - (la - 33) * 120) : SEASON === 'spring' ? 2200 - (la - 35) * 150 : SEASON === 'autumn' ? 3300 - (la - 35) * 200 : 1e5; }; // v15.78f44 雪線（m）
+  let SNOW_LAT = 36; const snowLine = () => { const la = SNOW_LAT; return SEASON === 'winter' ? Math.max(350, 1550 - (la - 33) * 130) : SEASON === 'spring' ? 2200 - (la - 35) * 150 : SEASON === 'autumn' ? 3300 - (la - 35) * 200 : 1e5; }; // v15.78f44 雪線（m）
   const setSeason = (v) => { if (!SEASON_LAND[v]) return; SEASON = v; LAND_PADDY = SEASON_LAND[v].paddy; LAND_FIELD = SEASON_LAND[v].field; try { localStorage.setItem('jnr1981_season', v); } catch (e) {} };
   setSeason(SEASON);
   const snowAmt = (R, h) => SEASON !== 'winter' ? 0 : R.region === 'hokkaido' ? 1 : R.region === 'snow' ? 0.9 : Math.max(0, Math.min(0.85, ((h || 0) + (R.hilly || 0) * 120 - 140) / 200)); // 雪国はまっ白、ほかは山の上だけ // v15.74k4 田（実り・刈り取り後・青田）と畑（土・作物）の区画の色
@@ -1968,7 +1968,7 @@
             const pal = c === 1 ? LAND_PADDY : LAND_FIELD, pc = tcol(pal[Math.floor(hs * pal.length)]), eu = Math.min(u - pu * PU, (pu + 1) * PU - u), ed = Math.min(sd - pd * PD, (pd + 1) * PD - sd), aze = Math.min(eu, ed) < 2.6 ? 0.55 : 0;
             const kk = 0.9 + n * 0.2; cr = cr * 0.3 + pc.r * kk * 0.7; cg = cg * 0.3 + pc.g * kk * 0.7; cb = cb * 0.3 + pc.b * kk * 0.7; if (aze) { const az = tcol('#6a7a46'); cr += (az.r - cr) * aze; cg += (az.g - cg) * aze; cb += (az.b - cb) * aze; } }
           else if (!fo && (c === 8 || c === 9 || c === 10 || c === 6)) { const m = Math.max(0, Math.min(1, (fbm(u / 14 + 5, s * d / 14 + 2) - 0.38) / 0.22)) * 0.65, gr = tcol(TCOL[0]); cr += (gr.r * k - cr) * m; cg += (gr.g * k - cg) * m; cb += (gr.b * k - cb) * m; } // 空き地や線路わきの土地に草のまだら
-          { const sn = c === 15 || c === 11 || c === 12 ? 0 : snowAmt(R, h) * (fo ? 0.45 : 0.92) * (0.85 + n * 0.3); if (sn > 0) { cr += (0.86 - cr) * sn; cg += (0.89 - cg) * sn; cb += (0.93 - cb) * sn; } else if (SEASON === 'winter' && !fo && c !== 15) { const st2 = tcol('#8f8660'); cr += (st2.r * k - cr) * 0.4; cg += (st2.g * k - cg) * 0.4; cb += (st2.b * k - cb) * 0.4; } } // v15.74k9 冬の雪
+          { const sn = c === 15 || c === 11 || c === 12 ? 0 : snowAmt(R, h) * (fo ? 0.45 : 0.92) * (0.85 + n * 0.3); if (sn > 0) { cr += (0.86 - cr) * sn; cg += (0.89 - cg) * sn; cb += (0.93 - cb) * sn; } else if (SEASON === 'winter' && !fo && c !== 15) { const st2 = tcol('#8f8660'); cr += (st2.r * k - cr) * 0.4; cg += (st2.g * k - cg) * 0.4; cb += (st2.b * k - cb) * 0.4; } else if (fo && (SEASON === 'winter' || SEASON === 'autumn')) { const wt = SEASON === 'winter' ? 0.38 * (0.6 + n * 0.8) : Math.max(0, n - 0.45) * 0.9, st3 = tcol(SEASON === 'winter' ? '#6a6050' : n > 0.62 ? '#9a5a2a' : '#8f7a32'); cr += (st3.r - cr) * wt; cg += (st3.g - cg) * wt; cb += (st3.b - cb) * wt; } } /* v15.78f49 冬の森は落葉した灰茶色まじり、秋はまだらに紅葉 */ // v15.74k9 冬の雪
           col.push(cr, cg, cb);
           if (c === 15 && (!water || d < water)) water = d; if (c === 15 && shoreU[shoreU.length - 1] == null) shoreU[shoreU.length - 1] = d; } }
       for (let a = 0; a < U.length - 1; a++) for (let b = 0; b < nd - 1; b++) { const p = a * nd + b, q = p + nd, L = fv[p] + fv[q] + fv[p + 1] + fv[q + 1] >= 2 ? idxF : idx; if (s < 0) L.push(p, q, p + 1, q, q + 1, p + 1); else L.push(p, p + 1, q, q, p + 1, q + 1); }
@@ -2331,6 +2331,7 @@
       add(cyl(0.12 * s, 0.2 * s, 3 * s, 6), RIDE_COL.trunk, x, -1 + 1.5 * s, z, 1, 1, 1); add(sph(1.6, 7, 4), '#3f6b2e', x, -1 + 3.2 * s, z, s, 0.4 * s, s); return; }
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bush' ? [3.4, 2.2] : [10, 10.5];
     const m = new T.Mesh(cardGeo(), M.trees[kind]); const k = 0.86 + rnd() * 0.22; m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
+    if (kind === 'broad' || kind === 'bush') { const sv = rnd(); if (SEASON === 'winter' && kind === 'broad') { const ad = (geo, col, px, py, sx, sy) => { const q = new T.Mesh(geo, M.vc); q.userData.col = col; q.userData.lx = x; q.userData.lz = z; q.position.set(px, py, z); q.scale.set(sx, sy, sx); g.add(q); }; ad(cyl(0.12, 0.22, 1, 5), RIDE_COL.trunk, x, -1 + 2 * s, 1, 4 * s); ad(sph(1, 7, 5), pick(['#7d6e5f', '#86786a', '#74685a', '#8a7a68']), x, -1 + 5.8 * s, 3.6 * s, 3.2 * s); return; } else if (SEASON === 'winter') m.userData.col = pick(['#a8957e', '#9c8a74', '#b09c84', '#8f8270']); else if (SEASON === 'autumn' && sv < 0.3) m.userData.col = pick(['#f0b050', '#e88a48', '#d86a40', '#e8c060']); else if (SEASON === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']); } // v15.78f49 広葉樹の季節の色（冬は枯れ色、秋は3割が紅葉、春は若葉）
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15, z); m.rotation.y = rnd() * 3.14; m.scale.set(W * s, H * s, W * s); m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
 
@@ -2922,7 +2923,7 @@
         d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
       }
       { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
-        (this.ctx.ridges || []).forEach((e) => { const { m, k, near } = e; m.material.color.set(near ? '#2f6034' : '#3b5a3c').multiplyScalar(lit).lerp(haze, k); e.snowT = new T.Color('#f6f9fc').multiplyScalar(lit * 1.1).lerp(haze, k * 0.38); if (e.H0) setRidge(e, e.H0); }); if (this.ctx.floor) this.ctx.floor.material.color.set('#ffffff').multiplyScalar(lit); }
+        (this.ctx.ridges || []).forEach((e) => { const { m, k, near } = e; m.material.color.set(SEASON === 'winter' ? (near ? '#4a5040' : '#4c5446') : SEASON === 'autumn' ? (near ? '#4a5a30' : '#475838') : near ? '#2f6034' : '#3b5a3c') /* v15.78f49 冬の山は落葉で灰茶色まじり、秋は少し黄ばむ */.multiplyScalar(lit).lerp(haze, k); e.snowT = new T.Color('#f6f9fc').multiplyScalar(lit * 1.1).lerp(haze, k * 0.38); if (e.H0) setRidge(e, e.H0); }); if (this.ctx.floor) this.ctx.floor.material.color.set('#ffffff').multiplyScalar(lit); }
       this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
     }
 
