@@ -2293,6 +2293,7 @@
       if (!trackOK(qc)) continue;
       const wet = isRiver && qb > rx - 12 && qa < rx + 12;
       piece(qc, () => {
+        if (!wet) { const za = Math.min(...tz), zb = Math.max(...tz), m = vb(10.2, 0.1, zb - za + 4.6, qc, -1.1, (za + zb) / 2, '#6b6559'); m.material = M.bal || M.vc; } // v15.78f5 線路の間と肩のすき間（空が見えていた）
         for (const z of tz) {
           if (!wet) { const m = vb(10.2, 0.12, 3.4, qc, -1.02, z, RIDE_COL.ballast); m.material = M.bal || M.vc; }
           for (let x = qa + 0.5; x < qb; x += 1.0) vb(0.22, 0.07, 2.1, x, -0.92, z, R.pc ? '#8a857b' : RIDE_COL.sleeper);
@@ -2341,13 +2342,15 @@
       const nb = (k) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === 1); };
       piece(cx, () => {
         const zl = Math.min(...tz) - 2.4, zr = Math.max(...tz) + 2.4, zm2 = (zl + zr) / 2, w = zr - zl, hh = Math.max(30, ((row[8] + row[10]) / 2 - 3) * 20);
-        vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zl - 0.35, '#3b3936'); vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zr + 0.35, '#3b3936'); vb(RIDE_CH, 0.8, w + 1.4, cx, 5.3, zm2, '#2f2d2b'); vb(RIDE_CH, 0.12, w + 0.2, cx, -1.2, zm2, '#3a3733'); // v15.74z15 トンネルの床（すき間から空が見えないように）
+        vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zl - 0.35, '#3b3936'); vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zr + 0.35, '#3b3936'); { const ar = w / 2, ay = 3.0, am = matCache.tunArch || (matCache.tunArch = new T.MeshLambertMaterial({ color: '#3a3835', side: T.DoubleSide })); const ac = new T.Mesh((geoCache['ta' + ar.toFixed(2)] || ((geoCache['ta' + ar.toFixed(2)] = new T.CylinderGeometry(ar, ar, RIDE_CH, 14, 1, true, 0, Math.PI)).userData.cached = true, geoCache['ta' + ar.toFixed(2)])), am); ac.rotation.z = Math.PI / 2; ac.position.set(cx, ay, zm2); g.add(ac); vb(RIDE_CH, 0.8, w + 1.4, cx, ay + ar + 0.1, zm2, '#2f2d2b'); } // v15.78f5 天井は馬てい形のアーチ vb(RIDE_CH, 0.12, w + 0.2, cx, -1.2, zm2, '#3a3733'); // v15.74z15 トンネルの床（すき間から空が見えないように）
         for (const [zw, off] of [[zl + 0.04, 6], [zr - 0.04, 16]]) for (let x = x0 + off; x < x0 + RIDE_CH; x += 25) { box(g, 0.6, 0.2, 0.1, x, 1.75, zw, M.lit); vb(0.8, 0.07, 0.16, x, 1.68, zw, '#55524c'); } // v15.78f1 両側の壁に明かり（流れていく）
         { const bandM = matCache.tunBand || (matCache.tunBand = new T.MeshBasicMaterial({ color: '#5b5446' })); for (const zw of [zl + 0.03, zr - 0.03]) box(g, RIDE_CH, 0.75, 0.02, cx, 0.75, zw, bandM); // 窓からもれる車内の明かりが壁に当たる帯
           for (const zw of [zl + 0.035, zr - 0.035]) for (let x = x0 + 3; x < x0 + RIDE_CH; x += 7 + (Math.floor(x) % 3)) vb(0.12, 0.75, 0.02, x, 0.75, zw, '#3a3834'); } // 壁のすす・継ぎ目
         void hh; // 山は地形（terrain）で
         for (const [k, xe] of [[-1, x0], [1, x0 + RIDE_CH]]) if (!nb(k)) { // 坑門（コンクリートの面）
-          vb(1.2, 7.6, 4, xe, -1.2, zl - 2.7, '#9c978b', true); vb(1.2, 7.6, 4, xe, -1.2, zr + 2.7, '#9c978b', true); vb(1.2, 4.6, w + 9.4, xe, 5.0, zm2, '#9c978b', true); vb(1.0, 0.5, w + 10.4, xe, 9.6, zm2, '#8a857a', true);
+          const ar = w / 2, top = 3.0 + ar + 2.2; vb(1.2, top + 1.2, 4, xe, -1.2, zl - 2, '#9c978b', true); vb(1.2, top + 1.2, 4, xe, -1.2, zr + 2, '#9c978b', true); // v15.78f5 坑門はアーチの口
+          const NS = 14; for (let i = 0; i < NS; i++) { const z1 = zl + w * i / NS, z2 = zl + w * (i + 1) / NS, zc = (z1 + z2) / 2, dz = Math.min(ar, Math.max(Math.abs(z1 - zm2), Math.abs(z2 - zm2))), yb = 3.0 + Math.sqrt(Math.max(0, ar * ar - dz * dz)); vb(1.2, top - yb, z2 - z1 + 0.02, xe, yb, zc, '#9c978b', true); }
+          vb(1.3, 0.35, w + 8.6, xe, top, zm2, '#8a857a', true); vb(1.0, 0.5, w + 9.4, xe, top + 0.35, zm2, '#8a857a', true);
           }
       });
       return finish();
