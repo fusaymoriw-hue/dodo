@@ -806,7 +806,7 @@
     for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, h = H[i];
       // v15.74k5 山肌の陰影：尾根は明るく谷筋は暗く、斜面の向きで片側に日が当たる、森のまだら
       const cur = h - (at(i - 3) + at(i + 3)) / 2, sl = at(i + 1) - at(i - 1), base = Math.max(0.72, Math.min(1.22, 1 + cur * 0.035)) * Math.max(0.84, Math.min(1.16, 1 + sl * 0.03)) * (0.86 + nz2(i * 0.21 + (e.seed || 0), 3.7) * 0.28), hb = h > 0 ? (nz2(i * 1.9 + (e.seed || 0) * 3, 0.5) - 0.5) * Math.min(1.6, h * 0.08) : 0; // hb：木の並ぶ稜線のでこぼこ
-      for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = h < 0 ? -2 + t * (h + 2) : -2 + Math.sqrt(t) * (h + 2.3) + (r === ROWS ? hb : 0); P.setXYZ(i * (ROWS + 1) + r, Math.cos(a) * rr, y, Math.sin(a) * rr);
+      for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = r === 0 ? -14 : h < 0 ? -2 + t * (h + 2) : -2 + Math.sqrt(t) * (h + 2.3) + (r === ROWS ? hb : 0); /* v15.78f20 山なみの裾は地面の輪（-14）までおろす */ P.setXYZ(i * (ROWS + 1) + r, Math.cos(a) * rr, y, Math.sin(a) * rr);
         if (C) { const fold = 0.78 + nz2(i * 0.33 + t * 1.6 + (e.seed || 0), 5.1 + t * 0.4) * 0.44; /* 斜面をくだる尾根と谷のすじ */ const v = (0.62 + 0.38 * t) * base * fold * (0.92 + nz2(i * 0.9 + 11, r * 1.7 + (e.seed || 0)) * 0.16); C.setXYZ(i * (ROWS + 1) + r, v, v * 1.01, v * 0.98); } } }
     P.needsUpdate = true; if (C) C.needsUpdate = true; m.geometry.computeBoundingSphere(); };
   const buildScene = (ctx) => {
@@ -1353,6 +1353,7 @@
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 1) * (ROWS + 1) * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(Cc), 3)); g.setIndex(I);
         const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: T.DoubleSide }));
         m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS, seed, band }; ctx.ridges.push(e); const DS = demSkyStation(ctx.name, beta0, land0.urban); setRidge(e, DS ? DS[band] : band === 2 ? new Float32Array(N + 1).fill(-1.4) : skyline(row0[1], row0[2], beta0, land0.urban, near)); };
+      { const fg = new T.BufferGeometry(), NR = 96, pp = [], ii = []; for (let i = 0; i <= NR; i++) { const a = i / NR * Math.PI * 2; for (const r of [40, 206]) pp.push(Math.cos(a) * r, -14, Math.sin(a) * r); } for (let i = 0; i < NR; i++) { const q = i * 2; ii.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } fg.setAttribute('position', new T.BufferAttribute(new Float32Array(pp), 3)); fg.setIndex(ii); const fm = new T.Mesh(fg, new T.MeshBasicMaterial({ color: '#4a5e44', fog: false, toneMapped: false, side: T.DoubleSide })); fm.userData.keep = true; fm.renderOrder = -2; scene.add(fm); ctx.floor = fm; } // v15.78f20 山なみの裾から手前の地面（ここがないと、地形の先と山のあいだに空の色が水色の帯になって見えていた）
       ridge(205, 7.7, 0.74, false, 2); // v15.74k7 山なみは3重：近い(0.4〜6km)・中(6〜18km)・遠い(18〜45km)。30m標高から前もって計算した見上げ角（jnr1981_dem）
       ridge(175, 1.3, 0.44, false, 1);
       ridge(150, 4.1, 0.13, true, 0);
@@ -1897,7 +1898,7 @@
   const setSeason = (v) => { if (!SEASON_LAND[v]) return; SEASON = v; LAND_PADDY = SEASON_LAND[v].paddy; LAND_FIELD = SEASON_LAND[v].field; try { localStorage.setItem('jnr1981_season', v); } catch (e) {} };
   setSeason(SEASON);
   const snowAmt = (R, h) => SEASON !== 'winter' ? 0 : R.region === 'hokkaido' ? 1 : R.region === 'snow' ? 0.9 : Math.max(0, Math.min(0.85, ((h || 0) + (R.hilly || 0) * 120 - 140) / 200)); // 雪国はまっ白、ほかは山の上だけ // v15.74k4 田（実り・刈り取り後・青田）と畑（土・作物）の区画の色
-  const TCOL = { 0: '#6f7f50', 1: '#7b8a4c', 2: '#736a4a', 3: '#5f7342', 4: '#5f7342', 5: '#3c5632', 6: '#7f8a55', 7: '#85837a', 8: '#717c4c', 9: '#7f7d6c', 10: '#7e8a5a', 11: '#5a6150', 12: '#6a6e58', 13: '#7f8a55', 14: '#c9bb96', 15: '#5a625a' };
+  const TCOL = { 0: '#6f7f50', 1: '#7b8a4c', 2: '#736a4a', 3: '#5f7342', 4: '#5f7342', 5: '#3c5632', 6: '#7f8a55', 7: '#85837a', 8: '#717c4c', 9: '#7f7d6c', 10: '#7e8a5a', 11: '#5c6b47', 12: '#66724c', 13: '#7f8a55', 14: '#c9bb96', 15: '#5a625a' };
   const TCC = new Map(); const tcol = (hex) => { let c = TCC.get(hex); if (!c) { c = new T.Color(); c.set(hex); TCC.set(hex, c); } return c; };
   const rideChunk = (i, R) => {
     const M = rideMats(), G = new T.Group(), x0 = i * RIDE_CH, cx = x0 + RIDE_CH / 2, zc = R.zc, V = R.view;
@@ -2064,7 +2065,7 @@
       });
     }
     if (brRun && brRun.river && (brRun.b === 0 || brRun.f === 0)) for (const xL of [brRun.b === 0 ? x0 - 7 : null, brRun.f === 0 ? x0 + RIDE_CH + 7 : null]) { if (xL == null) continue; for (const sd of [-1, 1]) { const zm2 = zc + sd * 239, w1 = vb(12, 2.4, 462, xL, -1.9, zm2, '#6f8a4c'); w1.userData.noLift = true; const w2 = vb(4.2, 0.08, 462, xL, 0.5, zm2, '#9a9488'); w2.userData.noLift = true; } } // v15.78f16 川の土手（線路のところはあける）
-    if (brRun && brRun.river && brRun.b >= 1 && brRun.f >= 1) { const w = box(g, RIDE_CH + 0.4, 0.02, 940, cx, -0.75 - EL, zc, M.water); w.userData.noLift = true; } // v15.78f16 大きな川：橋の両はしの区画は河川敷（草）と土手、あいだは水面を左右いっぱいに（草の帯が水に浮いて海のように見えていた）
+    if (brRun && brRun.river && brRun.b >= 1 && brRun.f >= 1) { const w = box(g, RIDE_CH + 0.4, 0.02, brRun.n >= 8 ? 940 : Math.max(200, brRun.n * 90), cx, -0.75 - EL, zc, M.water); w.userData.noLift = true; } /* v15.78f20 小さな川は水面を短く（山あいで地形の先まで水が帯になって見えていた） */ // v15.78f16 大きな川：橋の両はしの区画は河川敷（草）と土手、あいだは水面を左右いっぱいに（草の帯が水に浮いて海のように見えていた）
     if (inStation) return finish();
     terrain(-1); terrain(1);
     if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d, ph = Math.max(6.2, 13.1 - Math.max(0, rd.d - rd.w / 2 - 14) * 0.22); vb(1.4, ph, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 4.4, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.5, 0.6, rd.w * 0.8, aprP, 3.1, zR, '#151413'); vb(1.5, 0.5, rd.w * 0.5, aprP, 3.65, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, ph - 1.3, zR, '#8a857a'); { const sg = aprP === x0 ? -1 : 1, bm = vb(7, 0.6, rd.w + 13, 0, 0, 0, '#5d7a4c'); bm.position.set(aprP + sg * 3.4, ph + 0.4, zR); bm.rotation.z = sg * 0.45; } }); } // v15.78f5 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
@@ -2117,7 +2118,7 @@
     if (R.rivers) for (const rv of R.rivers) { // v15.74k9 鉄橋の下の川：水の流れ（川はば）と両岸の堤防（上に砂利道）
       const ua = R.uDep + rv.a * (R.dir || 1), ub = R.uDep + rv.b * (R.dir || 1), lo = Math.min(ua, ub), hi = Math.max(ua, ub); if (hi < x0 - 20 || lo > x0 + RIDE_CH + 20) continue;
       const elv = EL || 6, yW = -1.0 - elv + 0.9, w = Math.max(12, Math.min(hi - lo - 30, rv.w > 0 ? rv.w : (hi - lo) * 0.45)), mid = (lo + hi) / 2, wa = Math.max(x0, mid - w / 2), wb = Math.min(x0 + RIDE_CH, mid + w / 2);
-      if (wb > wa + 0.5) { const m = box(g, wb - wa, 0.06, 940, (wa + wb) / 2, yW, zc, M.water); m.userData.noLift = true; }
+      if (wb > wa + 0.5) { const m = box(g, wb - wa, 0.06, rv.big || hi - lo >= 300 ? 940 : Math.max(160, (hi - lo) * 3), (wa + wb) / 2, yW, zc, M.water); m.userData.noLift = true; }
       if (rv.big || hi - lo >= 100) for (const [ue, dir] of [[lo + 7, 1], [hi - 7, -1]]) { if (ue < x0 || ue >= x0 + RIDE_CH) continue; // 堤防：天端は線路より少し低く、川の側へのり
         for (const sd of [-1, 1]) { const z1 = zc + sd * 6, L2 = 470; const top = vb(6, 0.5, L2, ue, -1.9, z1 + sd * L2 / 2, '#8a8478'); top.userData.noLift = true; const sl = vb(elv * 1.6, 0.4, L2, ue + dir * (3 + elv * 0.7), -1.9 - elv / 2, z1 + sd * L2 / 2, '#6f8150'); sl.rotation.z = dir * Math.atan2(elv, elv * 1.6); sl.userData.noLift = true; } } }
     { const rq = R.rxings && !tun && !inStation ? R.rxings.filter((q) => q.s >= sLo && q.s < sHi) : [];
@@ -3077,7 +3078,7 @@
         d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
       }
       { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
-        (this.ctx.ridges || []).forEach(({ m, k, near }) => { m.material.color.set(near ? '#2f6034' : '#3b5a3c').multiplyScalar(lit).lerp(haze, k); }); }
+        (this.ctx.ridges || []).forEach(({ m, k, near }) => { m.material.color.set(near ? '#2f6034' : '#3b5a3c').multiplyScalar(lit).lerp(haze, k); }); if (this.ctx.floor) this.ctx.floor.material.color.set('#2e4a30').multiplyScalar(lit).lerp(haze, 0.22); }
       this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
     }
 
@@ -3612,7 +3613,7 @@
     _hideStation() {
       const keep = new Set([this.train.g, this.rw, this.ctx.lights.sun.target]);
       if (this.ctx.sky) ['dome', 'stars', 'glow'].forEach((k) => keep.add(this.ctx.sky[k]));
-      (this.ctx.ridges || []).forEach(({ m }) => keep.add(m));
+      (this.ctx.ridges || []).forEach(({ m }) => keep.add(m)); if (this.ctx.floor) keep.add(this.ctx.floor);
       this.scene.children.forEach((o) => { if (!keep.has(o) && !o.isLight) o.visible = false; });
       (this.people || []).forEach((q) => { q.g.visible = false; });
     }
@@ -3827,9 +3828,9 @@
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob2 + dir.y, p.z + dir.z);
         if (this.cine && this.cine.I) { const lm = this.ctx.lights.lamp; lm.position.set(p.x, 2.05, p.z); lm.intensity = Q() ? 2.6 : 1.0; } // 車内の明かり
         else this.ctx.lights.lamp.position.set(p.x, p.h + 3.0, p.z);
-        if (this.cine && this.cine.R && this.ctx.ridges) this.ctx.ridges.forEach(({ m }) => { m.position.x = p.x; m.position.z = p.z; }); // 遠い山なみはいっしょに動く
+        if (this.cine && this.cine.R && this.ctx.ridges) { this.ctx.ridges.forEach(({ m }) => { m.position.x = p.x; m.position.z = p.z; }); const fl = this.ctx.floor, Rr = this.cine.R; if (fl) { fl.position.x = p.x; fl.position.z = p.z; fl.visible = !(Rr.sea && (Rr.sea[1] || Rr.sea[-1])) && !Rr.show; } } // 遠い山なみはいっしょに動く
         { const rideV = !!(this.cine && this.cine.R && this.cine.R.hidden), F = this.scene.fog; // v15.74z14 走っている間は遠くまで見通す（空気のかすみはゆるやかに）
-          const far = rideV ? 820 : 260, near = rideV ? 70 : 30; if (F && (F.far !== far || F.near !== near)) { F.far = far; F.near = near; this.camera.far = rideV ? 1100 : 500; this.camera.updateProjectionMatrix(); if (this.ctx.sky) this.ctx.sky.dome.scale.set(rideV ? 3.8 : 1, rideV ? 1.4 : 1, rideV ? 3.8 : 1); (this.ctx.ridges || []).forEach(({ m }) => m.scale.setScalar(rideV ? 4.2 : 1)); }
+          const far = rideV ? 1500 : 260, near = rideV ? 90 : 30; if (F && (F.far !== far || F.near !== near)) { F.far = far; F.near = near; this.camera.far = rideV ? 1100 : 500; this.camera.updateProjectionMatrix(); if (this.ctx.sky) this.ctx.sky.dome.scale.set(rideV ? 3.8 : 1, rideV ? 1.4 : 1, rideV ? 3.8 : 1); (this.ctx.ridges || []).forEach(({ m }) => m.scale.setScalar(rideV ? 4.2 : 1)); if (this.ctx.floor) { this.ctx.floor.scale.setScalar(rideV ? 4.2 : 1); this.ctx.floor.visible = !!rideV; } }
           if (this.cine && this.cine.R && this.cine.R.show) this.cine.R.show.frame(this); } // 山なみも地形(〜470m)の外へ
         if (this.ctx.sky) { this.ctx.sky.dome.position.x = p.x; this.ctx.sky.dome.position.z = p.z; this.ctx.sky.stars.position.x = p.x; this.ctx.sky.stars.position.z = p.z; }
         if (this._sunDir && this.ctx.sky && this.ctx.sky.glow) { const gl = this.ctx.sky.glow; gl.position.copy(this.camera.position).addScaledVector(this._sunDir, 220); gl.lookAt(this.camera.position); }
