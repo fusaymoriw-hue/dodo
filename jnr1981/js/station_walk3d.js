@@ -2054,7 +2054,7 @@
           for (const zw of [zl + 0.035, zr - 0.035]) for (let x = x0 + 3; x < x0 + RIDE_CH; x += 7 + (Math.floor(x) % 3)) vb(0.12, 0.75, 0.02, x, 0.75, zw, '#3a3834'); } // 壁のすす・継ぎ目
         void hh; // 山は地形（terrain）で
         for (const [k, xe] of [[-1, x0], [1, x0 + RIDE_CH]]) if (!nb(k)) { // 坑門（コンクリートの面）
-          const ar = Math.max(w / 2, 2.9), top = 3.2 + ar + 2.2; vb(1.2, top + 1.2, 7, xe, -1.2, zl - 3.5, '#9c978b', true); vb(1.2, top + 1.2, 7, xe, -1.2, zr + 3.5, '#9c978b', true); // v15.78f5 坑門はアーチの口
+          const ar = Math.max(w / 2, 2.9), top = 3.2 + ar + 2.2; const pb = nbF(k, 2) || !landRowAt(R, sOf(xe + k * 25)) ? 20 : 0; vb(1.2, top + 1.2 + pb, 7, xe, -1.2 - pb, zl - 3.5, '#9c978b', true); vb(1.2, top + 1.2 + pb, 7, xe, -1.2 - pb, zr + 3.5, '#9c978b', true); if (pb) vb(1.2, pb, w + 0.2, xe, -1.2 - pb, zm2, '#9c978b'); // 鉄橋の先は坑門の足を谷まで // v15.78f5 坑門はアーチの口
           const NS = 24; for (let i = 0; i < NS; i++) { const z1 = zl + w * i / NS, z2 = zl + w * (i + 1) / NS, zc = (z1 + z2) / 2, dz = Math.min(ar, Math.max(Math.abs(z1 - zm2), Math.abs(z2 - zm2))), yb = 3.2 + Math.sqrt(Math.max(0, ar * ar - dz * dz)); vb(1.2, top - yb, z2 - z1 + 0.02, xe, yb, zc, '#9c978b', true); }
           vb(1.3, 0.35, w + 8.6, xe, top, zm2, '#8a857a', true); vb(1.0, 0.5, w + 9.4, xe, top + 0.35, zm2, '#8a857a', true);
           { const X = xe - k * 0.9, pw2 = w / 2 + 6, brgN = nbF(k, 2) || !landRowAt(R, sOf(xe + k * 25)); for (const sd of [-1, 1]) { const m = vb(1.0, 40, 30, X, -20, 0, brgN ? '#4f6640' : '#5d7a4c'); m.position.set(X, -13, zm2 + sd * (pw2 + 10)); m.rotation.x = sd * 0.35; } if (brgN) vb(1.0, 38.6, 2 * pw2 + 1, X, -40, zm2, '#4f5a42');
