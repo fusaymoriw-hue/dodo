@@ -2256,7 +2256,7 @@
       if (sh && sh.road && !tun && !(arr && s === V)) { const rd = sh.road, hw = rd.w / 2 + 1.3, ed = Math.abs(d - rd.d); if (ed < hw + 6) { const hr = Math.min(useDem ? demP(rd.d) : h, seaF ? seaF(rd.d) : 1e9); h += (hr - h) * (ed <= hw ? 1 : 1 - (ed - hw) / 6); } } // v15.74k8 道の所は平らに（山の斜面は削って棚に）
       return h; };
     const GH = (xl, zl) => { const d = Math.abs(zl - zc), s = zl >= zc ? 1 : -1, el = EL ? elU(xl) * (brg ? 1 - 0.25 * Math.min(1, d / 470) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0) : 0; return TH(xl, s, d, sideH(xl, s)) - el; }; // v15.74z15 橋の下の下げた土地にも物をのせる
-    const aprN = tun || EL || isRiver ? 0 : nbF(1, 1) ? 1 : nbF(-1, 1) ? -1 : 0;
+    let aprP = null; if (!tun && !EL && !isRiver) for (let k = 1; k <= 3 && aprP == null; k++) { if (nbF(k, 1)) aprP = x0 + k * RIDE_CH; else if (nbF(-k, 1)) aprP = x0 - (k - 1) * RIDE_CH; } // v15.78f5 いちばん近い坑口（3区画まで）
     const terrain = (s) => {
       const DS = [2, 6, 10, 14, 19, 25, 32, 40, 50, 62, 76, 92, 110, 130, 155, 185, 220, 265, 320, 390, 470], D0 = (tun ? [0].concat(DS) : DS).concat([4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0)]).sort((a, b) => a - b) /* v15.74k9 線路の肩（のりの始まり） */, rrC = (sideH(cx, s) || {}).road, D = rrC ? D0.concat([-7, -1.3, 0, 1.3, 7].map((o) => rrC.d + Math.sign(o) * (rrC.w / 2) * (o !== 0) + o)).filter((x) => x >= 0 && x <= 470).sort((a, b) => a - b).filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8) : D0, U = []; // v15.74k8 道の両端に地形の段を足す
       for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) U.push(u);
@@ -2264,8 +2264,8 @@
       const shoreU = []; // v15.78f3 波打ちぎわ（u ごとの海のはじまり）
       for (const u of U) { const F = R.F(u), sh = sideH(u, s), el = elU(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi); shoreU.push(null);
         let top = 0; if (tun) { const hh = Math.max(30, sh ? (sideH(u, -s) ? (sh.h1 + sideH(u, -s).h1) / 2 : sh.h1) : 30), w = portalW(u); top = 9.5 + (hh - 9.5) * w; }
-        const apF = aprN ? smo(1 - (aprN > 0 ? x0 + RIDE_CH - u : u - x0) / 45) : 0, apD = (dbl && Math.sign(R.dz2) === s ? 8.2 : 4.2) + 0.8; // v15.78f5 坑門の手前は山が下りてくる切り通し（山が宙に浮いて見えていた）
-        for (const d of D) { let h = TH(u, s, d, sh); if (tun) { const pw = portalW(u), onRd = rrC && Math.abs(d - rrC.d) < rrC.w / 2 + 1.5; if (!onRd) h = Math.max(h, top - Math.max(0, d - (8 + 6 * pw)) * (0.6 - 0.48 * pw)); } /* v15.78f5 坑口のまわりは山が左右へ下がる（横一文字の壁にしない）・並ぶ道はうめない */ else if (apF > 0 && d > apD) { let cap = (d - apD) * 1.5; if (rrC) { const e0 = rrC.d - rrC.w / 2 - 1.5, e1 = rrC.d + rrC.w / 2 + 1.5; cap = d < e0 ? Math.min(cap, (e0 - d) * 1.5) : d < e1 ? 0 : Math.min(cap, (d - e1) * 1.5); } h = Math.max(h, apF * Math.min(9.5 - Math.max(0, d - 8) * 0.6, cap)); } // 道はうめない
+        const apF = aprP != null ? smo(1 - Math.abs(aprP - u) / 130) : 0, rdCap = (d) => { if (!rrC) return 1e9; const e0 = rrC.d - rrC.w / 2 - 1.5, e1 = rrC.d + rrC.w / 2 + 1.5; return d < e0 ? (e0 - d) * 0.9 : d < e1 ? 0 : (d - e1) * 0.9; }, apD = (dbl && Math.sign(R.dz2) === s ? 8.2 : 4.2) + 0.8; // v15.78f5 坑門の手前は山が下りてくる切り通し（山が宙に浮いて見えていた）
+        for (const d of D) { let h = TH(u, s, d, sh); if (tun) { const pw = portalW(u); h = Math.max(h, top - Math.max(0, d - (8 + 6 * pw)) * (0.22 - 0.1 * pw)); } /* v15.78f5 坑口のまわりは山が左右へ下がる（横一文字の壁にしない）・並ぶ道はうめない */ else if (apF > 0 && d > apD) { const dp = Math.abs(aprP - u); h = Math.max(h, apF * Math.min(9.5 - Math.max(0, d - 8) * 0.22, (d - apD) * (0.9 + 4 * smo(1 - dp / 20)), rdCap(d))); } // 道はうめない
           const wd = brg ? 1 - 0.25 * Math.min(1, d / 470) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0, y = -1.07 + h - el * wd; // v15.74z15 鉄橋の谷は線路と直角に（川の流れの向き）
           pos.push(F.x + s * d * sn, y, F.z + s * d * cs); uv.push(u, s * d);
           const c = clsAt(sh, d), n = fbm(u / 23 + 7, s * d / 23); let hex = d < 9 ? '#6d7550' : TCOL[c] || TCOL[0]; if (c === 14 && R.show) hex = n > 0.5 ? '#8f8a7e' : '#a39d8e'; // v15.78f3 見本の区間の浜は石の浜（根府川・真鶴）
@@ -2340,6 +2340,7 @@
     }
     if (inStation) return finish();
     terrain(-1); terrain(1);
+    if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d; vb(1.4, 11.5, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 5.2, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, 10.2, zR, '#8a857a'); }); } // v15.78f5 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
     if (tun) { // v15.74z11 トンネル：内壁・天井・明かり、上に山。入口・出口は坑門
       const nb = (k) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === 1); };
       piece(cx, () => {
@@ -2350,9 +2351,10 @@
           for (const zw of [zl + 0.035, zr - 0.035]) for (let x = x0 + 3; x < x0 + RIDE_CH; x += 7 + (Math.floor(x) % 3)) vb(0.12, 0.75, 0.02, x, 0.75, zw, '#3a3834'); } // 壁のすす・継ぎ目
         void hh; // 山は地形（terrain）で
         for (const [k, xe] of [[-1, x0], [1, x0 + RIDE_CH]]) if (!nb(k)) { // 坑門（コンクリートの面）
-          const ar = Math.max(w / 2, 2.9), top = 3.2 + ar + 2.2; vb(1.2, top + 1.2, 4, xe, -1.2, zl - 2, '#9c978b', true); vb(1.2, top + 1.2, 4, xe, -1.2, zr + 2, '#9c978b', true); // v15.78f5 坑門はアーチの口
+          const ar = Math.max(w / 2, 2.9), top = 3.2 + ar + 2.2; vb(1.2, top + 1.2, 7, xe, -1.2, zl - 3.5, '#9c978b', true); vb(1.2, top + 1.2, 7, xe, -1.2, zr + 3.5, '#9c978b', true); // v15.78f5 坑門はアーチの口
           const NS = 14; for (let i = 0; i < NS; i++) { const z1 = zl + w * i / NS, z2 = zl + w * (i + 1) / NS, zc = (z1 + z2) / 2, dz = Math.min(ar, Math.max(Math.abs(z1 - zm2), Math.abs(z2 - zm2))), yb = 3.2 + Math.sqrt(Math.max(0, ar * ar - dz * dz)); vb(1.2, top - yb, z2 - z1 + 0.02, xe, yb, zc, '#9c978b', true); }
           vb(1.3, 0.35, w + 8.6, xe, top, zm2, '#8a857a', true); vb(1.0, 0.5, w + 9.4, xe, top + 0.35, zm2, '#8a857a', true);
+          if (nbF(k, 2) || !landRowAt(R, sOf(xe + k * 25))) { const X = xe - k * 0.9, pw2 = w / 2 + 6; for (const sd of [-1, 1]) vb(1.0, 48, 24, X, -40, zm2 + sd * (pw2 + 11.5), '#4f5a42'); vb(1.0, 38.6, 2 * pw2 + 1, X, -40, zm2, '#4f5a42'); } // v15.78f5 鉄橋のすぐ先の坑口：山の端を岩の面で下までつなぐ（下が抜けて見えていた）
           }
       });
       return finish();
