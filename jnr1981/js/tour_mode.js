@@ -234,11 +234,15 @@
 
     getLineProgressRatio(ln) {
       if (!ln.edgeKeys || ln.edgeKeys.length === 0) return 0;
-      let done = 0;
+      // v15.78d3 区間の長さで重みづけ（短い区間1つで長い線の何割も塗られないように）
+      if (!this._edgeLen) { this._edgeLen = {}; for (const u in this.adj) for (const e of this.adj[u]) this._edgeLen[e.edgeKey] = e.degLen; }
+      let done = 0, all = 0;
       for (const ek of ln.edgeKeys) {
-        if (this.riddenEdges.has(ek)) done++;
+        const w = this._edgeLen[ek] > 0 ? this._edgeLen[ek] : 1;
+        all += w;
+        if (this.riddenEdges.has(ek)) done += w;
       }
-      return done / ln.edgeKeys.length;
+      return all > 0 ? done / all : 0;
     }
 
     getStats() {

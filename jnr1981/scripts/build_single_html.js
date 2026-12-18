@@ -166,7 +166,7 @@ single = single.replace(
   '<script src="./js/my_station_now.js"></script>',
   () => `<script>\n${myStJs}\n</script>`
 );
-for (const f of ['jnr1981_showcase.js', 'showcase3d.js', 'post3d.js', 'ride_play.js', 'ride_fun3d.js', 'station_walk3d_css.js'].concat(fs.readdirSync(path.join(ROOT, 'js')).filter((n) => /^jnr1981_tex_\w+\.js$/.test(n)))) { const js = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); single = single.replace(`<script src="./js/${f}"></script>`, () => `<script>\n${js}\n</script>`); } // v15.74z15 見本の区間
+for (const f of ['jnr1981_showcase.js', 'showcase3d.js', 'post3d.js', 'ride_play.js', 'ride_fun3d.js', 'journey_home.js', 'journey_odai.js', 'journey_book.js', 'station_walk3d_css.js'].concat(fs.readdirSync(path.join(ROOT, 'js')).filter((n) => /^jnr1981_tex_\w+\.js$/.test(n)))) { const js = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); single = single.replace(`<script src="./js/${f}"></script>`, () => `<script>\n${js}\n</script>`); } // v15.74z15 見本の区間
 for (const f of landFiles) { const js = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); single = single.replace(`<script src="./js/${f}"></script>`, () => `<script>\n${js}\n</script>`); }
 single = single.replace(
   '<script src="./js/main3d.js"></script>',
