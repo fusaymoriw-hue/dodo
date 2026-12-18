@@ -7,7 +7,7 @@
   //   小：木造の駅舎と小さな広場・よろず屋（小駅）。中：モルタル2階の駅舎、広場にバス・タクシー、商店の並び。大：鉄筋の駅ビル、広場の先にビルの商店街。
   const SHOPS = ['たばこ', '食堂', 'みやげ', '旅館', '喫茶', '薬局', '書店', '酒店', 'パン', '時計', 'ふとん', '写真', '理容', '果物', '菓子', '電器'];
   const stationFront = (R, g, vb, ax, zm, V, len, M, name) => {
-    const { putRoof, sign, signTex } = K(), u = R.urban || 0, D = window.JNR_1981_DATA, st = D && D.stations && D.stations[name], size = st ? (st.major || u > 0.55 ? 2 : 1) : u > 0.4 ? 1 : 0, /* 主な駅（時刻表の駅）は中、major は大。小駅は町の度合いで */ rotF = V > 0 ? Math.PI : 0;
+    const { putRoof, sign, signTex, stSteep } = K(), steep = stSteep(R, ax, V), u = R.urban || 0, D = window.JNR_1981_DATA, st = D && D.stations && D.stations[name], size = steep ? 0 : st ? (st.major || u > 0.55 ? 2 : 1) : u > 0.4 ? 1 : 0, /* 主な駅（時刻表の駅）は中、major は大。小駅は町の度合いで */ rotF = V > 0 ? Math.PI : 0;
     const roof = (w, d, x, y, z, col, rise) => { const b0 = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: rise || 0.45, over: 0.6 }, w, d, x, y, z, M.vc, M.vc); g.children.slice(b0).forEach((m, k) => { m.userData.col = k === 0 ? col : '#e9e4d8'; }); };
     const z0 = zm + V * 3.4; // ホームの外の端
     // 駅舎
@@ -26,6 +26,7 @@
     if (size) { const tex = signTex([name + '駅'], { bg: '#ffffff', fg: '#111827', w: 512, h: 128, border: '#1f2937' }); sign(g, tex, Math.min(bw * 0.5, 7), 1.6, bx, -1.0 + bh - 1.4, fz - V * 0.05, rotF, false); }
     // 駅前の地面（広場＋町）
     const zP = bz + V * (bd / 2), pd = [10, 22, 30][size], pw = size ? Math.max(bw + 30, 60) : bw + 14;
+    if (steep) return; /* 裏が山の斜面の駅は駅舎だけ（地形はそのまま） */
     vb(len + 40, 0.02, 60, ax, -1.07, zm + V * 33, size ? '#7d7a70' : '#6f7f50'); vb(pw, 2.1, pd, bx, -3.0, zP + V * pd / 2, '#6e6c66'); vb(bw + 2, 2.1, bd + 1.4, bx, -3.05, bz, '#8a877f'); /* 広場は厚い板（地形が少し高くても見える） */
     for (const ex of [-1, 1]) vb(0.3, 0.2, pd, bx + ex * pw / 2, -0.95, zP + V * pd / 2, '#b7b2a6');
     if (size) { const rx = bx + (size === 2 ? -6 : -bw / 2 - 2), rzz = zP + V * pd * 0.45; vb(16, 0.3, 4.5, rx, -1.0, rzz, '#a9a397'); vb(14, 0.06, 3.5, rx, -0.7, rzz, '#5f7a42'); for (const k of [-5, 0, 5]) { vb(0.3, 4.5, 0.3, rx + k, -0.7, rzz, '#4a5a48', true); vb(1.8, 1.8, 1.8, rx + k, 3.2, rzz, '#3f6a34'); } // ロータリーの島と木
