@@ -61,11 +61,12 @@
     const c = this.cine, R = c.R, t = this.train, ds = t.dirSign, night = skyFor(this.clock).night >= 0.5, camU = t.x + c.carX + c.lx;
     const o = { m, parts: [], how, v: how === 'arrive' ? 13 : R.mode === 'stopped' || R.mode === 'brake' ? Math.min(m.v, 16) : m.v, g: new T.Group(), built: false };
     const dir = ds > 0 ? 'up' : 'down';
-    if (m.freight) { const fake = { id: `kamotsu${Math.round(m.t * 10)}`, name: '', dest: '', car: R.elec ? 'bluetrain' : 'retro', type: 'exp', dir };
+    if (m.freight) { const [la, lo] = R.envAt || [35, 137], lk = !R.elec || R.region === 'hokkaido' ? ['DD51'] : la < 34 && lo < 131.95 ? ['ED76', '#b8322a'] : la > 37.05 && lo > 139.95 ? ['ED75', '#b8322a'] : (la > 36.2 && lo < 139.6 && R.region === 'snow') || (la > 38.4 && lo < 140.3) ? ['EF81', '#d9798a'] : la > 35.3 && la < 36.7 && lo > 137.6 && lo < 139.15 ? ['EF64', '#2b4c9b'] : ['EF65', '#2b4c9b']; // v15.78f56 貨物の機関車は地域で（九州 ED76・東北 ED75・日本海側 EF81・中央線 EF64・非電化と北海道 DD51。どこでも EF65 だった）
+      const fake = { id: `kamotsu${Math.round(m.t * 10)}`, name: '', dest: '', car: lk[0] === 'DD51' ? 'retro' : 'bluetrain', type: 'exp', dir, locoName: lk[0], locoCol: lk[1] };
       const lg = buildTrain(fake, 2, night, dir === 'up' ? 0 : 1, {}); o.parts.push({ g: lg, off: 9 });
       let off = 18.5, n = Math.min(m.n, Q() ? 22 : 12); for (let k = 0; k < n; k++) { const kind = m.kind === 'mix' ? ['wam', 'taki', 'wam', 'koki'][k % 4] : m.kind, L = WAGON[kind] + 0.6; o.parts.push({ g: buildWagon(kind, k + Math.round(m.t)), off: off + L / 2 }); off += L; }
       if (m.kind !== 'koki') o.parts.push({ g: buildWagon('yo', 1), off: off + WAGON.yo / 2 + 0.3 });
-      o.label = `貨物列車（${R.elec ? 'EF65' : 'DD51'}＋${{ koki: 'コンテナ車', wam: '有がい車', taki: 'タンク車', mix: 'いろいろな貨車' }[m.kind]}）`; }
+      o.label = `貨物列車（${lk[0]}＋${{ koki: 'コンテナ車', wam: '有がい車', taki: 'タンク車', mix: 'いろいろな貨車' }[m.kind]}）`; }
     else { const trP = Object.assign(Object.create(m.tr), { dir }), n = Math.min(carsFor(m.tr, { len: 400 }), Q() ? 12 : 7), sh = {};
       for (let j = 0; j < n; j++) { const cg = buildTrain(trP, n, night, j, sh); o.parts.push({ g: cg, off: (ds > 0 ? j : n - 1 - j) * CAR_LEN }); }
       o.label = `${m.tr.typeLabel || '普通'} ${shortName(m.tr) || ''} ${m.tr.dest}行`.replace(/\s+/g, ' '); }

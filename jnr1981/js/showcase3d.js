@@ -101,8 +101,8 @@
     const row = window.__swDev && window.__swDev.landRowAt(this.R, a.sOf(a.cx)); if (!row) return; const right = sd === (this.R.dir || 1);
     const cl = [row[(right ? 4 : 1)], row[(right ? 5 : 2)], row[(right ? 6 : 3)]]; const g = a.g, M = a.M;
     for (let dd = 16; dd < 170; dd += 8.5) { const c = cl[dd < 90 ? 0 : 1]; if (c !== 2) continue;
-      for (let x = a.x0 + 0.5; x < a.x0 + a.RIDE_CH - 0.5; x += 10) { const z = a.zc + sd * dd, h0 = a.GH(x + 5, z), h1 = a.GH(x + 5, z + sd * 8.5); const hw = Math.abs(h1 - h0); if (hw < 0.6) continue;
-        const w = a.box(g, 10.2, hw + 0.6, 0.6, x + 5, Math.min(h0, h1) - 1.3, z + sd * 0.3, M.stone); w.userData.col = '#9a927e'; w.receiveShadow = true; w.userData.noLift = true; }
+      for (let x = a.x0 + 0.5; x < a.x0 + a.RIDE_CH - 0.5; x += 10) { const z = a.zc + sd * dd, h0 = a.GH(x + 5, z), h1 = a.GH(x + 5, z + sd * 8.5); const hw = Math.abs(h1 - h0), lo = Math.min(h0, h1, a.GH(x + 0.5, z), a.GH(x + 9.5, z)); if (hw < 0.6 || hw > 6 || Math.max(h0, h1) - lo > hw + 1.5) continue; // v15.78f56 横に傾いた所は石垣を置かない（宙に浮いた台に見えた）、下は地面に埋める
+        const w = a.box(g, 10.2, Math.max(h0, h1) - lo + 2.6, 0.6, x + 5, lo - 3.3, z + sd * 0.3, M.stone); w.userData.col = '#9a927e'; w.receiveShadow = true; w.userData.noLift = true; }
       for (let k = 0; k < 5; k++) { const tx = a.x0 + 2 + a.rnd() * (a.RIDE_CH - 4), tz = a.zc + sd * (dd + 2 + a.rnd() * 4), n0 = g.children.length; a.tree(g, a.vb, tx, tz, this.R, a.pick, 'bush'); lift(n0, tx, tz);
         for (let f = 0; f < 3; f++) { const m = a.vb(0.22, 0.22, 0.22, tx + (a.rnd() - 0.5) * 2.2, 0.3 + a.rnd() * 1.2, tz + (a.rnd() - 0.5) * 2.2, '#e8901c'); m.position.y += a.GH(tx, tz); m.userData.noLift = true; } } }
   };
