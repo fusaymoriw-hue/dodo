@@ -12,7 +12,7 @@
     const z0 = zm + V * 3.4; // ホームの外の端
     // 駅舎
     const bw = [15, 26, 44][size], bd = [7, 10, 14][size], bh = [3.4, 6.6, 12.5][size], bx = ax + 6, bz = z0 + V * (bd / 2 + 0.6);
-    const wall = [pick2(['#8b6a48', '#7a5a3a', '#e9e4d8']), pick2(['#e6dfcd', '#d8cdb0', '#ece6d6']), pick2(['#d9d4c8', '#c9c3b5', '#e2ddd2'])][size];
+    const wall = [pick2(['#8b6a48', '#7a5a3a', '#6e5238']), pick2(['#e6dfcd', '#d8cdb0', '#ece6d6']), pick2(['#d9d4c8', '#c9c3b5', '#e2ddd2'])][size];
     vb(bw, bh, bd, bx, -1.0, bz, wall, true);
     if (size < 2) roof(bw, bd, bx, -1.0 + bh, bz, size ? '#4a4f57' : pick2(['#3f4c5a', '#5a3a2a', '#4a4f57']), size ? 0.35 : 0.5); else vb(bw + 0.6, 0.6, bd + 0.6, bx, -1.0 + bh, bz, '#a9a397');
     const fz = bz - V * (bd / 2 + 0.06); // ホーム側の壁
@@ -26,7 +26,14 @@
     if (size) { const tex = signTex([name + '駅'], { bg: '#ffffff', fg: '#111827', w: 512, h: 128, border: '#1f2937' }); sign(g, tex, Math.min(bw * 0.5, 7), 1.6, bx, -1.0 + bh - 1.4, fz - V * 0.05, rotF, false); }
     // 駅前の地面（広場＋町）
     const zP = bz + V * (bd / 2), pd = [10, 22, 30][size], pw = size ? Math.max(bw + 30, 60) : bw + 14;
-    if (steep) return; /* 裏が山の斜面の駅は駅舎だけ（地形はそのまま） */
+    let rough = false; { const T = K().T, ms = []; for (const v of (R.chunks ? R.chunks.values() : [])) if (v && v.g && v.g !== g) v.g.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) ms.push(o); }); const f = R.F(ax), sn = Math.sin(f.phi), cs = Math.cos(f.phi), pts = [];
+      for (const du of [-50, -20, 10, 40]) for (const dd of [14, 30, 48]) { const w2 = V * (4.6 + dd); pts.push([f.x + du * cs + w2 * sn, f.z - du * sn + w2 * cs]); }
+      const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]), X0 = Math.min(...xs) - 1, X1 = Math.max(...xs) + 1, Z0 = Math.min(...zs) - 1, Z1 = Math.max(...zs) + 1, A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0];
+      const tf = (P, i, e, o2) => { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); o2[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; o2[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; o2[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; };
+      for (const o of ms) { if (rough) break; o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements, P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
+        for (let t = 0; t + 2 < n && !rough; t += 3) { tf(P, I ? I.getX(t) : t, e, A); tf(P, I ? I.getX(t + 1) : t + 1, e, B); tf(P, I ? I.getX(t + 2) : t + 2, e, C); if (Math.max(A[1], B[1], C[1]) <= 0.8 || Math.max(A[0], B[0], C[0]) < X0 || Math.min(A[0], B[0], C[0]) > X1 || Math.max(A[2], B[2], C[2]) < Z0 || Math.min(A[2], B[2], C[2]) > Z1) continue;
+          for (const [x, z] of pts) { const d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]); if (Math.abs(d) < 1e-6) continue; const l1 = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / d, l2 = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / d, l3 = 1 - l1 - l2; if (l1 < 0 || l2 < 0 || l3 < 0) continue; if (l1 * A[1] + l2 * B[1] + l3 * C[1] > 0.8) { rough = true; break; } } } } } /* 区画がもう作られていて、駅前が山や家にかかるなら町は置かない */
+    if (steep || rough) return; /* 裏が山の斜面の駅は駅舎だけ（地形はそのまま） */
     vb(len + 40, 0.02, 60, ax, -1.07, zm + V * 33, size ? '#7d7a70' : '#6f7f50'); vb(pw, 2.1, pd, bx, -3.0, zP + V * pd / 2, '#6e6c66'); vb(bw + 2, 2.1, bd + 1.4, bx, -3.05, bz, '#8a877f'); /* 広場は厚い板（地形が少し高くても見える） */
     for (const ex of [-1, 1]) vb(0.3, 0.2, pd, bx + ex * pw / 2, -0.95, zP + V * pd / 2, '#b7b2a6');
     if (size) { const rx = bx + (size === 2 ? -6 : -bw / 2 - 2), rzz = zP + V * pd * 0.45; vb(16, 0.3, 4.5, rx, -1.0, rzz, '#a9a397'); vb(14, 0.06, 3.5, rx, -0.7, rzz, '#5f7a42'); for (const k of [-5, 0, 5]) { vb(0.3, 4.5, 0.3, rx + k, -0.7, rzz, '#4a5a48', true); vb(1.8, 1.8, 1.8, rx + k, 3.2, rzz, '#3f6a34'); } // ロータリーの島と木

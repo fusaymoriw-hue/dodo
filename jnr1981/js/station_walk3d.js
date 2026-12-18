@@ -786,7 +786,7 @@
     return (DEMS[key] = { ss: sk[0], pts }); };
   // 見上げ角（度、方角は北から5°ごと×3帯）→ 3つの輪の高さ。輪の半径に tan をかけるので、見える角度は本物どおり（強めない）
   const stSteep = (R, ax, V) => { const row = landRowAt(R, (ax - R.uDep) * (R.dir || 1)); if (!row || row.length < 11) return false; return (row[V === (R.dir || 1) ? 10 : 8] - 3) * 20 > 12; }; // v15.78f24b 駅の裏が山の斜面か（青海川など。駅前の広場や町を置かず、地形も平らにしない）
-  const floorSea = (fl, H0, R, s) => { if (!fl) return; const P = fl.geometry.attributes.position, C = fl.geometry.attributes.color, NR = P.count / 2 - 1, cL = new T.Color('#2e4a30'), cS = new T.Color('#2a7196'); // v15.78f25 海の向きの地面の輪は海の色・海の高さに（水平線に灰色の板が見えていた）
+  const floorSea = (fl, H0, R, s) => { if (!fl) return; const P = fl.geometry.attributes.position, C = fl.geometry.attributes.color, NR = P.count / 2 - 1, cL = new T.Color('#2e4a30'), cS = new T.Color('#2487b5'); // v15.78f25 海の向きの地面の輪は海の色・海の高さに（水平線に灰色の板が見えていた）
     let hs = 0; for (const sd of [-1, 1]) { const n = seaNat(R, s, sd); if (n) hs = Math.max(hs, n.hs); }
     for (let i = 0; i <= NR; i++) { const sea = H0[Math.round(i / NR * (H0.length - 1))] < 0, c = sea ? cS : cL; for (const k of [0, 1]) { const v = i * 2 + k; P.setY(v, sea ? (-1.4 - hs) / 4.2 : -14); C.setXYZ(v, c.r, c.g, c.b); } }
     P.needsUpdate = true; C.needsUpdate = true; };
@@ -811,7 +811,7 @@
     for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, h = H[i];
       // v15.74k5 山肌の陰影：尾根は明るく谷筋は暗く、斜面の向きで片側に日が当たる、森のまだら
       const cur = h - (at(i - 3) + at(i + 3)) / 2, sl = at(i + 1) - at(i - 1), base = Math.max(0.72, Math.min(1.22, 1 + cur * 0.035)) * Math.max(0.84, Math.min(1.16, 1 + sl * 0.03)) * (0.86 + nz2(i * 0.21 + (e.seed || 0), 3.7) * 0.28), hb = h > 0 ? (nz2(i * 1.9 + (e.seed || 0) * 3, 0.5) - 0.5) * Math.min(1.6, h * 0.08) : 0; // hb：木の並ぶ稜線のでこぼこ
-      for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = r === 0 ? -14 : h < 0 ? -2 + t * (h + 2) : -2 + Math.sqrt(t) * (h + 2.3) + (r === ROWS ? hb : 0); /* v15.78f20 山なみの裾は地面の輪（-14）までおろす */ P.setXYZ(i * (ROWS + 1) + r, Math.cos(a) * rr, y, Math.sin(a) * rr);
+      for (let r = 0; r <= ROWS; r++) { const t = r / ROWS, rr = R - t * t * 22, y = h <= -10 ? -30 : r === 0 ? -14 : h < 0 ? -2 + t * (h + 2) : -2 + Math.sqrt(t) * (h + 2.3) + (r === ROWS ? hb : 0); /* v15.78f20 山なみの裾は地面の輪（-14）までおろす */ P.setXYZ(i * (ROWS + 1) + r, Math.cos(a) * rr, y, Math.sin(a) * rr);
         if (C) { const fold = 0.78 + nz2(i * 0.33 + t * 1.6 + (e.seed || 0), 5.1 + t * 0.4) * 0.44; /* 斜面をくだる尾根と谷のすじ */ const v = (0.62 + 0.38 * t) * base * fold * (0.92 + nz2(i * 0.9 + 11, r * 1.7 + (e.seed || 0)) * 0.16); C.setXYZ(i * (ROWS + 1) + r, v, v * 1.01, v * 0.98); } } }
     P.needsUpdate = true; if (C) C.needsUpdate = true; m.geometry.computeBoundingSphere(); };
   const buildScene = (ctx) => {
@@ -2171,6 +2171,9 @@
           const w = stone ? box(g, 10.2, hw + 0.6, 0.6, x + 5, Math.min(h0, h1) - 1.3 - gy, (h1 > h0 ? z2 : z), M.stone) : vb(10.2, hw + 0.5, 0.9, x + 5, Math.min(h0, h1) - 1.3 - gy, (h1 > h0 ? z2 : z), '#6d7f45'); if (stone) w.userData.col = '#9a927e'; w.receiveShadow = true; w.userData.noLift = true; n++;
           if (fruit && rnd() < 0.5) { const tx = x + 2 + rnd() * 6, tz = (z + z2) / 2, n0 = g.children.length; treeR(g, vb, tx, tz, R, pick, 'bush'); if (g.children.length > n0) for (let f = 0; f < 3; f++) { const m = vb(0.22, 0.22, 0.22, tx + (rnd() - 0.5) * 2.2, 0.3 + rnd() * 1.2, tz + (rnd() - 0.5) * 2.2, fruit); m.userData.lx = tx; m.userData.lz = tz; } } }
         return n; };
+      if (!R.show && !tun && !brg && !inStation) { const shW = sideH(cx, s); if (shW && shW.shore != null && shW.shore < 40 && !arr) { const hW = hsOf(cx, s), dW = Math.max(6, shW.shore - 2), zW = zc + s * dW, yTop = Math.min(-0.6, GH(cx, zW) - g.position.y + 0.5); // v15.78f27 全国：海ぞいの線路と浜のあいだの護岸（コンクリートの壁）と消波ブロック
+          const w0 = vb(RIDE_CH + 0.3, yTop + 2.6 + hW, 0.8, cx, -2.6 - hW, zW, '#9d998f'); w0.userData.noLift = true; const w1 = vb(RIDE_CH + 0.3, 0.45, 0.5, cx, yTop, zW + s * 0.15, '#b3afa5'); w1.userData.noLift = true; /* 波返しのついた壁 */
+          if ((shW.bw != null ? shW.bw : 45) < 25) for (let k = 0; k < 9; k++) { const t = vb(1.7, 1.5, 1.7, x0 + 3 + k * 5.4 + rnd() * 1.5, -2.2 - hW, zW + s * (2.6 + rnd() * 2.4), pick(['#b9b6ae', '#a9a69e', '#c4c0b6'])); t.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); t.userData.noLift = true; } } }
       for (const [b0, b1] of [[0, 26], [26, 72], [72, 150]]) {
         if (valley && b0 >= 72) continue; // 谷の底は地形と川で
         if (arr && s === V && b0 < 72 && R.arriveX != null && Math.abs(cx - R.arriveX) < 110 && !stSteep(R, R.arriveX, V)) continue; // v15.78f24 駅前の町は ride_town3d.js で
@@ -3452,7 +3455,7 @@
       { const lr = landRoute(fromStIdx, toK);
         if (lr) for (const m of lr.meta || []) { const only = TUNNEL_ONLY[m.key]; if (only && !only.test(String(this.state.pick.tr.name || ''))) for (let k = m.k0; k <= m.k1 && k < lr.length; k++) if (lr[k][7] === 1) lr[k][7] = 0; }
         this._rideSpots(s0, Dtot, R.geo && R.geo[R.geo.length - 1] && R.geo[R.geo.length - 1].s0 === s0 ? R.geo[R.geo.length - 1] : null, lr);
-        if (lr && lr.length) { const sg = { s0, Dtot, rows: lr, meta: lr.meta }; (R.landSegs = R.landSegs || []).push(sg); const NL = lr.length; // v15.74k8 本物の踏切・跨線橋を走る距離に
+        (R.platX = R.platX || []).push(R.uDep + this.train.dirSign * (s0 + Dtot)); /* v15.78f27 止まる駅の位置も先に（駅前を平らにする区画が早く作られても） */ if (lr && lr.length) { const sg = { s0, Dtot, rows: lr, meta: lr.meta }; (R.landSegs = R.landSegs || []).push(sg); const NL = lr.length; // v15.74k8 本物の踏切・跨線橋を走る距離に
         for (const m of lr.meta || []) { const rd = roadEdge(m.key); if (!rd) continue; for (const q of rd.x) { const oc = m.st > 0 ? m.k0 + (q.p - m.ia) : m.k0 + (m.ia + 1 - q.p); if (oc < m.k0 || oc > m.k1 + 1) continue; (R.xings = R.xings || []).push({ s: s0 + oc / NL * Dtot, kind: q.kind, cls: q.cls }); } } for (const m of lr.meta || []) { for (const q of bldgOf(m.key)) { const off = (q.k - m.ia) * m.st; if (off < 0 || off > m.k1 - m.k0) continue; (R.blds = R.blds || []).push({ s: s0 + (m.k0 + off + 0.5) / NL * Dtot, kd: q.kd, look: (q.sd === 1) === (m.st > 0) ? -1 : 1, d: q.d, len: q.len, dep: q.dep, name: q.nm }); } } for (const m of lr.meta || []) { const hw = hwyEdge(m.key); if (!hw) continue; for (const q of hw.x) { const oc = m.st > 0 ? m.k0 + (q.p - m.ia) : m.k0 + (m.ia + 1 - q.p); if (oc < m.k0 || oc > m.k1 + 1) continue; (R.hxings = R.hxings || []).push({ s: s0 + oc / NL * Dtot, kind: 'H', cls: q.cls }); } } for (const m of lr.meta || []) { const rl = railEdge(m.key); if (!rl) continue; for (const q of rl.x) { const oc = m.st > 0 ? m.k0 + (q.p - m.ia) : m.k0 + (m.ia + 1 - q.p); if (oc < m.k0 || oc > m.k1 + 1) continue; (R.rxings = R.rxings || []).push({ s: s0 + oc / NL * Dtot, kind: q.kind, cls: q.cls }); } } if (window.JNR_SHOW) window.JNR_SHOW.attach(R, sg, lr.meta || []); } } // v15.74z11 本物の土地
       R.n05 = (R.n05 || 0) + (rt ? 1 : 0); R.realL = rt ? Math.round(rt.L) : null;
       R.turns = (R.turns || 0) + cv.length;
