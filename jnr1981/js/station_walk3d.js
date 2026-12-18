@@ -676,7 +676,7 @@
     hokkaido: { walls: [['#e8dfc4', 'siding'], ['#cfdcc8', 'siding'], ['#d8cdb0', 'siding'], ['#e9e4d8', 'stucco'], ['#c9d6dc', 'siding']], roofs: [['#8a2b22', 'corrugated'], ['#2b4a7a', 'corrugated'], ['#3c6a4a', 'corrugated'], ['#5a3a2a', 'corrugated']], rise: 0.55, chimney: 0.9, windbreak: 0.95, porch: 0.15, label: '北海道の駅舎（とたん屋根・風除室・ストーブの煙突）' },
     snow: { walls: [['#8b5a2b', 'siding'], ['#6e4a2e', 'siding'], ['#e9e4d8', 'stucco'], ['#d8cdb0', 'siding']], roofs: [['#7a2b22', 'corrugated'], ['#3a4a6a', 'corrugated'], ['#374151', 'kawara'], ['#4a5a3a', 'corrugated']], rise: 0.5, chimney: 0.5, windbreak: 0.3, porch: 0.35, label: '雪国の駅舎（急な屋根）' },
     mild: { walls: [['#8b5a2b', 'siding'], ['#e7e5e4', 'stucco'], ['#d8cdb0', 'stucco'], ['#a16207', 'siding'], ['#6e4a2e', 'siding']], roofs: [['#374151', 'kawara'], ['#374151', 'kawara'], ['#4b5563', 'kawara'], ['#7a2b22', 'corrugated'], ['#3a4a6a', 'corrugated']], rise: 0.38, chimney: 0.05, windbreak: 0, porch: 0.45, label: '瓦屋根の木造駅舎' },
-    south: { walls: [['#e7e5e4', 'stucco'], ['#efe8d8', 'stucco'], ['#8b5a2b', 'siding'], ['#d8cdb0', 'stucco']], roofs: [['#8a4a30', 'kawara'], ['#374151', 'kawara'], ['#6a3a28', 'kawara']], rise: 0.32, chimney: 0, windbreak: 0, porch: 0.4, label: '南国の駅舎（ゆるい瓦屋根・白壁）' },
+    south: { walls: [['#e7e5e4', 'stucco'], ['#efe8d8', 'stucco'], ['#8b5a2b', 'siding'], ['#d8cdb0', 'stucco']], roofs: [['#374151', 'kawara'], ['#4b5563', 'kawara'], ['#374151', 'kawara'], ['#8a4a30', 'kawara']], rise: 0.32, chimney: 0, windbreak: 0, porch: 0.4, label: '南国の駅舎（ゆるい瓦屋根・白壁）' },
   };
   // 史実の駅舎（1981年に建っていたもの）。形の特徴をとらえた再現で、細部は推定
   const LANDMARKS = (window.__SW_DATA || {}).LANDMARKS || {};;
@@ -2240,6 +2240,9 @@
         for (let k = 0; k < 5; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (12 + rnd() * 50), R, pick);
         if (wet) { const hb = Math.min(h1, h2 * 0.8) - 1.5; box(g, RIDE_CH + 0.4, 0.03, 34, cx, -1.05 + hb, near0 + s * 150, M.water).userData.noLift = true; } }
       { const cF = row ? row[(rightS ? 4 : 1) + 2] : (R.urban > 0.5 ? 7 : 0); // v15.74z14 遠くの町並み（150〜330m）：かんたんな家を道の格子に
+        if (R.ind && (cF === 7 || cF === 9 || cF === 10) && rnd() < 0.45) { const fx = x0 + 8 + rnd() * (RIDE_CH - 16), fz = near0 + s * (200 + rnd() * 120), H = 45 + rnd() * 45, put2 = (o) => { o.userData.lx = fx; o.userData.lz = fz; return o; }; /* 煙突（紅白）と大きな工場の建屋 */
+          for (let k = 0; k < 6; k++) { const m = new T.Mesh(cyl(1.9 - k * 0.12, 2.0 - k * 0.12, H / 6, 10), M.vc); m.userData.col = k % 2 ? '#e8e4da' : '#b3392d'; m.position.set(fx, -1 + H / 12 + k * H / 6, fz); g.add(put2(m)); }
+          put2(vb(34 + rnd() * 20, 14 + rnd() * 10, 22, fx - 20, -1.0, fz + s * 14, pick(['#8f8d86', '#7d7c76', '#a09d94']))); if (rnd() < 0.5) put2(vb(9, 38, 9, fx + 14, -1.0, fz - s * 4, '#5f5a52')); }
         if ((cF === 7 || cF === 8) && !(arr && s === V)) { const RL = REGION_LOOK[R.region] || REGION_LOOK.mild, dens = cF === 7 ? (R.urban > 0.55 ? 0.9 : 0.75) : 0.3;
           for (let rd = 152; rd < 330; rd += 15) for (let x = x0 + 2 + rnd() * 4; x < x0 + RIDE_CH - 3; x += 9 + rnd() * 4) { if (rnd() > dens) continue;
             const w = 6 + rnd() * 3, dd = 6 + rnd() * 2, hh = rnd() < (R.urban > 0.6 ? 0.25 : 0.06) ? 9 + rnd() * 12 : rnd() < 0.5 ? 5.2 : 2.9, z2 = near0 + s * (rd - 5.5 + rnd() * 2);
@@ -2652,6 +2655,8 @@
   const GRAPE_B = [[35.52, 35.78, 138.42, 138.82], [38.0, 38.3, 140.08, 140.3], [36.07, 36.16, 137.88, 138.0], [34.63, 34.75, 133.65, 133.95]]; /* v15.78f32 ぶどう棚の産地（甲府盆地・山形の上山〜赤湯・塩尻の桔梗ヶ原・岡山） */
   const TEA_B = [[34.72, 35.02, 137.95, 138.42], [35.78, 35.9, 139.3, 139.5], [34.84, 34.96, 135.74, 135.86], [31.25, 31.65, 130.25, 130.65], [33.15, 33.3, 130.5, 130.75]]; /* v15.78f36 茶畑の産地（静岡の牧之原〜金谷・狭山・宇治・知覧・八女） */
   const teaAt = (lat, lon) => TEA_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
+  const IND_B = [[33.85, 33.92, 130.74, 130.88], [35.48, 35.54, 139.66, 139.76], [34.93, 35.0, 136.6, 136.66], [42.3, 42.36, 140.95, 141.02], [33.0, 33.06, 130.42, 130.47], [35.55, 35.62, 140.05, 140.12]]; /* v15.78f42 工業地帯（八幡・戸畑、川崎・鶴見、四日市、室蘭、大牟田、千葉）：煙突と製鉄所 */
+  const indAt = (lat, lon) => IND_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
   const grapeAt = (lat, lon) => GRAPE_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
   const onsenNear = (lat, lon) => { if (!ONSEN_P) ONSEN_P = (window.JNR_1981_ALL_STATIONS.all || []).filter((r) => ONSEN_N.has(r[0])).map((r) => [r[1], r[2]]); let best = 1e9; for (const [a, b] of ONSEN_P) { const dy = (a - lat) * 111000, dx = (b - lon) * 111000 * Math.cos(lat * Math.PI / 180), d = dx * dx + dy * dy; if (d < best) best = d; } return Math.sqrt(best) < 1600 ? 1 : 0; };
   const landRowAt = (R, s) => { const L = R.landSegs; if (!L || !L.length) return null; let g = L[0]; for (const q of L) if (q.s0 <= s) g = q; const N = g.rows.length; return g.rows[Math.max(0, Math.min(N - 1, Math.floor((s - g.s0) / g.Dtot * N)))]; };
@@ -3527,7 +3532,7 @@
       let j = 1; while (j < g.cum.length - 1 && g.cum[j] < f) j++;
       const a = g.pts[j - 1], b = g.pts[j], u = Math.max(0, Math.min(1, (f - g.cum[j - 1]) / Math.max(1e-6, g.cum[j] - g.cum[j - 1])));
       const lat = a[0] + (b[0] - a[0]) * u, lon = a[1] + (b[1] - a[1]) * u, hd = brgOf({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }) + (this.train.dirSign > 0 ? 0 : 180);
-      const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)]; R.onsen = onsenNear(lat, lon); R.grape = grapeAt(lat, lon); R.tea = teaAt(lat, lon);
+      const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)]; R.onsen = onsenNear(lat, lon); R.grape = grapeAt(lat, lon); R.ind = indAt(lat, lon); R.tea = teaAt(lat, lon);
       if (R.beta0 != null && !(window.JNR_1981_DEM && demSkyRide(R, s))) (this.ctx.ridges || []).forEach((e) => { e.Ht = skyline(lat, lon, R.beta0, la.urban, e.near); if (!e.Hc) e.Hc = Float32Array.from(e.Ht); });
     }
 
