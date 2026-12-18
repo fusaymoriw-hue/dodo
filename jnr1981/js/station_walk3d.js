@@ -1049,8 +1049,36 @@
     return { rise, eave: ax ? y : y0, top: y0 + rise };
   };
   // 山なみの形を高さの列 H で作りなおす（上の段ほど高く。H<0 は海の向きで、地平線の下にしずめる）
+  // v15.74k7 30m標高（Copernicus DEM）の車窓データ：線路わきの高さ（左右7点）と山なみの見上げ角
+  const DEMC = {}, DEMS = {};
+  const demAL = () => (window.JNR_1981_DEM && window.JNR_1981_DEM.al) || '';
+  const demEdge = (key) => { if (key in DEMC) return DEMC[key]; const D = window.JNR_1981_DEM, raw = D && D.e[key]; if (!raw) return (DEMC[key] = null); const AL = demAL();
+    const dec = (st) => { const out = []; let i = 0; while (i < st.length) { const v = AL.indexOf(st[i++]); let n = 0, had = false; while (i < st.length) { const c = st.charCodeAt(i); if (c < 97 || c > 122) break; n = n * 26 + c - 97; i++; had = true; } const k = had ? n + 1 : 1; for (let j = 0; j < k; j++) out.push(v); } return out; };
+    return (DEMC[key] = raw.split(';').map(dec)); };
+  const DEM_OFF = [20, 45, 80, 130, 200, 300, 460];
+  const demH = (q) => 4 * Math.sinh((q - 31) / 5.85);
+  const demSkyPts = (key) => { if (key in DEMS) return DEMS[key]; const D = window.JNR_1981_DEM, sk = D && D.s[key]; if (!sk) return (DEMS[key] = null); const AL = demAL();
+    const pts = sk[1].map((st) => { const out = []; let i = 0; while (i < st.length) { const ch = st[i++]; let n = 0, had = false; while (i < st.length) { const c = st.charCodeAt(i); if (c < 97 || c > 122) break; n = n * 26 + c - 97; i++; had = true; } const k = had ? n + 1 : 1; const v = ch === '~' ? -1 : Math.pow(AL.indexOf(ch) / 62, 2) * 40; for (let j = 0; j < k; j++) out.push(v); } return out; });
+    return (DEMS[key] = { ss: sk[0], pts }); };
+  // 見上げ角（度、方角は北から5°ごと×3帯）→ 3つの輪の高さ。輪の半径に tan をかけるので、見える角度は本物どおり（強めない）
+  const demRings = (ang, beta, urban) => { const D = window.JNR_1981_DEM, ND = D.sky.dirs, N = 240, RR = [150, 175, 205];
+    return RR.map((Rr, b) => { const H = new Float32Array(N + 1);
+      for (let i = 0; i <= N; i++) { const f = ((((beta + (i / N) * 360) % 360) + 360) % 360) / (360 / ND), j = Math.floor(f) % ND, j2 = (j + 1) % ND, t = f - Math.floor(f), A = ang[b * ND + j], B = ang[b * ND + j2];
+        if (A < 0 || B < 0) { H[i] = (A < 0 && B < 0) || (t < 0.5 ? A < 0 : B < 0) ? -1.4 : Math.tan(Math.max(0, A < 0 ? B : A) * Math.PI / 180) * Rr; continue; }
+        H[i] = Math.max(0, Math.tan((A + (B - A) * t) * Math.PI / 180) * Rr - urban * (b === 0 ? 6 : 3)); }
+      H[N] = H[0]; return H; }); };
+  const demSkyStation = (name, beta, urban) => { const D = window.JNR_1981_DEM; if (!D || !name) return null;
+    for (const key in D.s) { const [u, v] = key.split('|'); if (u !== name && v !== name) continue; const P = demSkyPts(key); if (!P) continue; return demRings(u === name ? P.pts[0] : P.pts[P.pts.length - 1], beta, urban); }
+    return null; };
+  // 走る距離 s の山なみ（区間の4kmごとの点のあいだをまぜる）
+  const demSkyRide = (R, s) => { const D = window.JNR_1981_DEM, Ls = R.landSegs; if (!D || !Ls || !Ls.length || R.beta == null) return null; let g = Ls[0]; for (const q of Ls) if (q.s0 <= s) g = q;
+    const N = g.rows.length, k = Math.max(0, Math.min(N - 1, Math.floor((s - g.s0) / g.Dtot * N))), m = (g.meta || []).find((q) => q.k0 <= k && k <= q.k1); if (!m) return null;
+    const P = demSkyPts(m.key); if (!P) return null; const L = P.ss[P.ss.length - 1], se = (m.ia + (k - m.k0) * m.st + 0.5) / m.n * L;
+    let j = 0; while (j < P.ss.length - 2 && P.ss[j + 1] <= se) j++; const t = Math.max(0, Math.min(1, (se - P.ss[j]) / Math.max(1, P.ss[j + 1] - P.ss[j]))), a = P.pts[j], b = P.pts[Math.min(P.pts.length - 1, j + 1)];
+    const ang = a.map((x, i) => (x < 0 || b[i] < 0 ? (t < 0.5 ? x : b[i]) : x + (b[i] - x) * t));
+    return demRings(ang, R.beta, R.urban || 0); };
   const setRidge = (e, H0) => { const { m, R, N, ROWS } = e, P = m.geometry.attributes.position, C = m.geometry.attributes.color;
-    const H = e.mul ? H0.map((_, i) => { const h = H0[(i + (e.shift || 0)) % H0.length]; return h < 0 ? h : h * e.mul + 3; }) : H0, at = (i) => H[((i % N) + N) % N];
+    const H = H0, at = (i) => H[((i % N) + N) % N];
     for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, h = H[i];
       // v15.74k5 山肌の陰影：尾根は明るく谷筋は暗く、斜面の向きで片側に日が当たる、森のまだら
       const cur = h - (at(i - 3) + at(i + 3)) / 2, sl = at(i + 1) - at(i - 1), base = Math.max(0.72, Math.min(1.22, 1 + cur * 0.035)) * Math.max(0.84, Math.min(1.16, 1 + sl * 0.03)) * (0.86 + nz2(i * 0.21 + (e.seed || 0), 3.7) * 0.28), hb = h > 0 ? (nz2(i * 1.9 + (e.seed || 0) * 3, 0.5) - 0.5) * Math.min(1.6, h * 0.08) : 0; // hb：木の並ぶ稜線のでこぼこ
@@ -1595,15 +1623,15 @@
       ctx.ridges = [];
       const row0 = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx], beta0 = lineBearing(ctx.stIdx, ctx.deps), land0 = landAt(row0[1], row0[2], beta0);
       ctx.land = land0; ctx.beta = beta0;
-      const ridge = (R, seed, k, near, mul, shift) => { const N = 240, ROWS = 8, Cc = [], I = [];
+      const ridge = (R, seed, k, near, band) => { const N = 240, ROWS = 8, Cc = [], I = [];
         for (let i = 0; i <= N; i++) { srnd = 1000 + i * 7 + seed * 13; const tone = 0.82 + rnd() * 0.18; for (let r = 0; r <= ROWS; r++) { const v = (0.62 + 0.38 * (r / ROWS)) * tone; Cc.push(v, v, v); } }
         for (let i = 0; i < N; i++) for (let r = 0; r < ROWS; r++) { const q = i * (ROWS + 1) + r, n = q + ROWS + 1; I.push(q, q + 1, n, n, q + 1, n + 1); }
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 1) * (ROWS + 1) * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(Cc), 3)); g.setIndex(I);
         const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: T.DoubleSide }));
-        m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS, seed, mul, shift }; ctx.ridges.push(e); setRidge(e, skyline(row0[1], row0[2], beta0, land0.urban, near)); };
-      ridge(205, 7.7, 0.74, false, 1.3, 37); // v15.74k5 いちばん奥の高い山なみ（青くかすむ）
-      ridge(175, 1.3, 0.44, false);
-      ridge(150, 4.1, 0.13, true);
+        m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS, seed, band }; ctx.ridges.push(e); const DS = demSkyStation(ctx.name, beta0, land0.urban); setRidge(e, DS ? DS[band] : band === 2 ? new Float32Array(N + 1).fill(-1.4) : skyline(row0[1], row0[2], beta0, land0.urban, near)); };
+      ridge(205, 7.7, 0.74, false, 2); // v15.74k7 山なみは3重：近い(0.4〜6km)・中(6〜18km)・遠い(18〜45km)。30m標高から前もって計算した見上げ角（jnr1981_dem）
+      ridge(175, 1.3, 0.44, false, 1);
+      ridge(150, 4.1, 0.13, true, 0);
     } else {
       const hillM = mat('#4d6b4a');
       for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, r = 170 + (i % 3) * 15; const m = new T.Mesh(new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM); m.position.set(Math.cos(a) * r, 5, Math.sin(a) * r); scene.add(m); }
@@ -2157,7 +2185,8 @@
     const tz = [zc].concat(R.double ? [zc + R.dz2] : []);
     // v15.74z13 地形（区画の線路の形にそって、左右それぞれ 5m×21段の起伏メッシュ）
     const sideH = (u, s) => { const q = landRows(R, sOf(u)); if (!q) return null; const rs = s === (R.dir || 1), L = (k) => ((q.a[k] + (q.b[k] - q.a[k]) * q.t) - 3) * 20;
-      return { h1: L(rs ? 10 : 8), h2: L(rs ? 11 : 9), c: [q.near[rs ? 4 : 1], q.near[rs ? 5 : 2], q.near[rs ? 6 : 3]], tun: q.near[7] === 1 }; };
+      const b0 = rs ? 19 : 12, dem = q.a.length > 12 && q.a[b0] !== 255 && q.b[b0] !== 255 ? DEM_OFF.map((_, i) => demH(q.a[b0 + i]) * (1 - q.t) + demH(q.b[b0 + i]) * q.t) : null;
+      return { h1: L(rs ? 10 : 8), h2: L(rs ? 11 : 9), c: [q.near[rs ? 4 : 1], q.near[rs ? 5 : 2], q.near[rs ? 6 : 3]], tun: q.near[7] === 1, dem }; };
     const clsAt = (sh, d) => !sh ? 0 : sh.c[d < 90 ? 0 : d < 175 ? 1 : 2];
     const nbF = (k, f) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === f); };
     const elU = (u) => { if (tun) return 0; if (brg) { const tw = Math.max(14, EL * 0.9), a = nbF(-1, 2) ? 1 : smo((u - x0) / tw), b = nbF(1, 2) ? 1 : smo((x0 + RIDE_CH - u) / tw); return EL * Math.min(a, b); }
@@ -2168,7 +2197,9 @@
       if (arr && s === V) { h1 *= 0.15; h2 *= 0.5; }
       const c = clsAt(sh, d), flatC = c === 1 || c === 7 || c === 9 || c === 14 || c === 15 || c === 11;
       let h = d < 10 ? 0 : d < 150 ? h1 * (1 - Math.pow(1 - (d - 10) / 140, 1.7)) : d < 400 ? h1 + (h2 - h1) * smo((d - 150) / 250) : h2 + Math.max(0, h2) * 0.3 * Math.min(1, (d - 400) / 120);
-      const amp = (1.2 + 0.2 * Math.abs(h) + (sh ? 0 : 0.6)) * Math.min(1, Math.max(0, (d - 12) / 70)) * (flatC ? 0.35 : 1);
+      if (sh && sh.dem && !(arr && s === V)) { const Y = sh.dem, O = DEM_OFF; // v15.74k7 本物の地形（30m標高、左右7点を直線でつなぐ）
+        if (d < 10) h = 0; else if (d < O[0]) h = Y[0] * smo((d - 10) / (O[0] - 10)); else if (d >= O[6]) h = Y[6] + (Y[6] - Y[5]) * Math.min(0.5, (d - O[6]) / (O[6] - O[5])); else { let i = 0; while (d >= O[i + 1]) i++; h = Y[i] + (Y[i + 1] - Y[i]) * (d - O[i]) / (O[i + 1] - O[i]); } }
+      const amp = (sh && sh.dem ? 0.35 : 1) * (1.2 + 0.2 * Math.abs(h) + (sh ? 0 : 0.6)) * Math.min(1, Math.max(0, (d - 12) / 70)) * (flatC ? 0.35 : 1);
       h += (fbm(u / 75, s * d / 75 + 5) - 0.47) * 2 * amp;
       const hsS = R.show && sh ? R.show.hsAt(sOf(u), s) : 0; // v15.74z15 見本の区間：崖の上を走る（海は線路より hs m 下）
       if (hsS > 1.5) { const k = [0, 1, 2].find((j) => sh.c[j] === 15 || sh.c[j] === 14), shore = k == null ? null : [12, 90, 175][k];
@@ -2575,7 +2606,8 @@
     const a = e.rev ? 1 - f0 : f0, b = e.rev ? 1 - f1 : f1, cl = (x) => Math.max(0, Math.min(n - 1, x));
     const ia = cl(Math.floor(a * n)), ib = cl(Math.floor(b * n - (b > a ? 1e-6 : -1e-6))), st = ib >= ia ? 1 : -1, sw = b < a;
     if (out.meta) out.meta.push({ key: e.key, n, ia, st, k0: out.length, k1: out.length + Math.abs(ib - ia) }); // v15.74z15 見本の区間の位置合わせ用
-    for (let k = ia; ; k += st) { const row = new Uint8Array(12); for (let j = 0; j < 12; j++) row[j] = d.lanes[sw ? LSWAP[j] : j][k]; out.push(row); if (k === ib) break; }
+    const dm = demEdge(e.key), okD = dm && dm[0].length === n; // v15.74k7 行の 12..18 = 左の高さ(30m標高、off の7点)、19..25 = 右。なければ 255
+    for (let k = ia; ; k += st) { const row = new Uint8Array(26); for (let j = 0; j < 12; j++) row[j] = d.lanes[sw ? LSWAP[j] : j][k]; for (let j = 0; j < 14; j++) row[12 + j] = okD ? dm[sw ? (j + 7) % 14 : j][k] : 255; out.push(row); if (k === ib) break; }
     return true; };
   const edgeFrac = (e) => e._frac || (e._frac = (() => { const c = [0]; for (let j = 1; j < e.pts.length; j++) c.push(c[j - 1] + llDist(e.pts[j - 1], e.pts[j])); const L = c[c.length - 1] || 1; return c.map((x) => x / L); })());
   const pathLen = (P) => { let s = 0; if (!P) return Infinity; for (let j = 1; j < P.length; j++) s += llDist(P[j - 1], P[j]); return s; };
@@ -3231,10 +3263,10 @@
       const ST = window.JNR_1981_DATA.stations, nx = d.next && ST[d.next.st], here = { lat: row[1], lon: row[2] };
       const beta = nx ? brgOf(here, nx) + (t.dirSign > 0 ? 0 : 180) : (this.ctx.beta || 90), mlat = nx ? (here.lat * 2 + nx.lat) / 3 : here.lat, mlon = nx ? (here.lon * 2 + nx.lon) / 3 : here.lon;
       const la = landAt(mlat, mlon, beta), lb = landAt(here.lat, here.lon, beta), urban = Math.max(la.urban, lb.urban * 0.8);
-      (this.ctx.ridges || []).forEach((e) => setRidge(e, skyline(mlat, mlon, beta, urban, e.near)));
+      (this.ctx.ridges || []).forEach((e) => setRidge(e, e.band === 2 ? new Float32Array(e.N + 1).fill(-1.4) : skyline(mlat, mlon, beta, urban, e.near))); // 走り出すと _rideTick が30m標高の山なみに置きかえる
       const idx = d.tr.stops.indexOf(d.next);
       const vmax = { limited: 30, bluetrain: 27, retro: 18, kiha: d.tr.type === 'local' ? 17 : 22, shonan: d.tr.type === 'local' ? 20 : 25 }[d.tr.car] || 20;
-      const R = { seed: hashName(`${this.ctx.name}|${d.tr.id}`) % 100000, zc: c.trk.zc, view: c.view, dz2: -c.view * 4.0, double: L.type !== 'small', elec: this.ctx.electrified || d.tr.car === 'shonan' || d.tr.car === 'limited', pc: L.type === 'large', region, urban, hilly: la.hilly, sea: la.sea, elev: la.elev || lb.elev, night: skyFor(this.clock).night >= 0.5, stX: 0, arriveX: null, cross: [], chunks: new Map(), v: 0, vmax, a: 0.75, jd: 0, j: idx >= 0 ? idx : -1, stop: d.next || null, hidden: false };
+      const R = { seed: hashName(`${this.ctx.name}|${d.tr.id}`) % 100000, zc: c.trk.zc, view: c.view, dz2: -c.view * 4.0, double: L.type !== 'small', elec: this.ctx.electrified || d.tr.car === 'shonan' || d.tr.car === 'limited', pc: L.type === 'large', region, urban, hilly: la.hilly, sea: la.sea, elev: la.elev || lb.elev, beta, night: skyFor(this.clock).night >= 0.5, stX: 0, arriveX: null, cross: [], chunks: new Map(), v: 0, vmax, a: 0.75, jd: 0, j: idx >= 0 ? idx : -1, stop: d.next || null, hidden: false };
       c.R = R; c.stage = c.stage === 'walk' ? 'walk' : 'seated';
       { // v15.74z10 止まる駅の並び（あいだの小駅を足したもの）。普通は次の小駅に止まる
         const full = rideStops(d.tr), seq = full.filter((q) => !(q.extra && q.pass));
@@ -3265,7 +3297,7 @@
       R.segEnd = null; R.vcur = null; if (rt && rt.L > 200) { Dtot = rt.L; R.segEnd = s0 + Dtot; const k = 1 / 1.1 + 1 / (2 * R.a), T1 = Math.max(30, T0 - 20), disc = T1 * T1 - 4 * k * Dtot; R.vcur = Math.max(6, Math.min(R.vmax * 1.1, disc > 0 ? (T1 - Math.sqrt(disc)) / (2 * k) : R.vmax * 1.1)); }
       const cv = (rt && rt.L > 200 ? n05Curves(rt, Dtot) : curvesFrom(routePts(fromStIdx, stop.st), Dtot, 0)).map((q) => ({ a: q.a + s0, b: q.b + s0, k: q.k }));
       R.curv.push(...cv); R.dist0 = s0; R.Dtot = Dtot;
-      { const lr = landRoute(fromStIdx, stop.st); if (lr && lr.length) { const sg = { s0, Dtot, rows: lr }; (R.landSegs = R.landSegs || []).push(sg); if (window.JNR_SHOW) window.JNR_SHOW.attach(R, sg, lr.meta || []); } } // v15.74z11 本物の土地
+      { const lr = landRoute(fromStIdx, stop.st); if (lr && lr.length) { const sg = { s0, Dtot, rows: lr, meta: lr.meta }; (R.landSegs = R.landSegs || []).push(sg); if (window.JNR_SHOW) window.JNR_SHOW.attach(R, sg, lr.meta || []); } } // v15.74z11 本物の土地
       R.n05 = (R.n05 || 0) + (rt ? 1 : 0); R.realL = rt ? Math.round(rt.L) : null;
       R.turns = (R.turns || 0) + cv.length;
       // v15.74z10 通過する駅（快速・急行・特急）：ホームと駅名標を、走る距離の割合のところに置く
@@ -3277,6 +3309,8 @@
 
     _rideTick(dt) {
       const c = this.cine, R = c.R, t = this.train, d = this.state.pick;
+      if (window.JNR_1981_DEM && R.landSegs && this.ctx.ridges) { const sNow = (t.x - (R.uDep || 0)) * (R.dir || 1); // v15.74k7 山なみを500mごとに本物の見上げ角へ
+        if (R._skyS == null || Math.abs(sNow - R._skyS) > 500) { R._skyS = sNow; const H = demSkyRide(R, sNow); if (H) this.ctx.ridges.forEach((e) => setRidge(e, H[e.band])); } }
       const arrMin = R.stop ? ((R.stop.arr % 1440) + 1440) % 1440 : null;
       let rs = arrMin == null ? Infinity : ahead(arrMin, this.clock) * 60; if (rs > 600 * 60) rs = 0; // 遅れた時はすぐ止まる
       if (R.mode === 'stopped') {
