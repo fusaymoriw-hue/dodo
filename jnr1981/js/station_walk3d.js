@@ -2497,6 +2497,7 @@
       if (realRail) { // v15.74k9 ほかの線路をかく（10mずつ、坂は傾ける。高架は橋脚つき）
         const put = (o, x, z) => { o.userData.lx = x; o.userData.lz = z; return o; }, shin = oKd === 4 || oKd === 5, nT = oKd === 6 ? 0 : oW >= 8 ? 2 : 1, Hd = oEl ? (shin ? 8.5 : 6.5) : 0, elec = shin || oKd === 2 || oKd === 3 || (oKd === 1 ? elecH : false), CG = shin ? '#b9b5aa' : '#a9a59a';
         const tzs = nT === 2 ? [zO - 2.1, zO + 2.1] : [zO];
+        (R.parTr = R.parTr || new Map()).set(`${i}|${s}`, { z: zO - zc, Hd, kd: oKd, n: nT }); // v15.78f1 並ぶ線路を走る列車がこの位置を使う
         for (let q = 0; q < RIDE_CH / 10; q++) { const xq0 = x0 + q * 10 + 5, tilt = Math.atan2(GH(xq0 + 5, zO) - GH(xq0 - 5, zO), 10), T_ = (o) => { o.rotation.z = tilt; return put(o, xq0, zO); };
           if (oKd === 6) { T_(vb(10.1, 1.5, 0.9, xq0, -1.0 + Hd + 3, zO, '#cfcac0')); continue; } // モノレールのけた
           if (oEl) { T_(vb(10.1, 0.9, oW, xq0, -1.0 + Hd - 0.9, zO, CG)); for (const sd of [-1, 1]) T_(vb(10.1, shin ? 2.1 : 1.1, 0.25, xq0, -1.0 + Hd, zO + sd * (oW / 2 - 0.12), shin ? '#c9c6bd' : '#bdb9ae')); }
@@ -4212,13 +4213,14 @@
     const t = this.train, ds = t.dirSign, camU = t.x + c.carX + c.lx, now = this.clock;
     // 早送りで過ぎたものは捨てる
     while (R.meets.length && R.meets[0].t < now - 0.4) R.meets.shift();
-    if (R.meets.length && R.opp.length < 2 && this._ffTarget == null) { const m = R.meets[0], lead = 560 / Math.max(8, (R.v || 0) + m.v) / 60;
+    if (R.meets.length && R.opp.filter((o) => !o.par).length < 2 && this._ffTarget == null) { const m = R.meets[0], lead = 560 / Math.max(8, (R.v || 0) + m.v) / 60;
       if (now >= m.t - lead) { R.meets.shift();
         let ok = true; for (let u = 0; u <= 560; u += 40) if (!dblAt(R, camU + ds * u)) { ok = false; break; }
         if (ok) this._spawnOpp(m, R.mode === 'stopped' && m.tr && (m.tr.type === 'local' || m.tr.type === 'mixed') ? 'arrive' : 'run'); else R.pendX.push(m); } }
-    if (R.mode === 'stopped' && R.pendX.length && !R.opp.length && R.stopT > 1.5) { const m = R.pendX.shift(); if (now - m.t < 15) this._spawnOpp(m, 'arrive'); }
+    if (R.mode === 'stopped' && R.pendX.length && !R.opp.some((o) => !o.par) && R.stopT > 1.5) { const m = R.pendX.shift(); if (now - m.t < 15) this._spawnOpp(m, 'arrive'); }
     if (R.mode !== 'stopped' && R.pendX.length) R.pendX = R.pendX.filter((m) => now - m.t < 15);
-    for (const o of R.opp.slice()) {
+    this._parTick(dt);
+    for (const o of R.opp.slice()) { if (o.par) continue;
       if (o.how === 'arrive') { const rem = (o.uHead - o.stopAt) * ds; if (rem > 0.05) { o.v = Math.min(13, Math.max(0.6, Math.sqrt(2 * 0.55 * rem))); o.uHead -= ds * Math.min(rem, o.v * dt); } else { o.v = 0; o.stopT = (o.stopT || 0) + dt; if (o.stopT > 4 && o.hold) R.holdOpp = false; } }
       else o.uHead -= ds * o.v * dt;
       for (const p of o.parts) { const u = o.uHead + ds * p.off, q = sideAt(R, u, o.dz); p.g.position.set(q.x, 0, q.z); p.g.rotation.y = q.phi; }
@@ -4239,6 +4241,53 @@
           q.lamp = g; this.rw.add(g); }
         if (q.lamp) { for (const l of q.ls) l.m.material = l.k === blink ? matCache.xOn : matCache.xOff; if (!near && Math.abs(camU - q.x) > 260) { this.rw.remove(q.lamp); q.lamp = null; } } } }
   };
+
+  // ===== v15.78f1 並ぶ線路を走る列車：新幹線（0系）と私鉄・路面電車 =====
+  const parAt = (R, u, s, want) => { const e = R.parTr && R.parTr.get(`${Math.floor(u / RIDE_CH)}|${s}`); return e && e.n > 0 && want.includes(e.kd) ? e : null; }; // 並ぶ線路（景色の区画が描いた位置）
+  const PAR_LOOK = [['#e8e2cf', '#1e3a8a'], ['#5a1a1a', '#5a1a1a'], ['#d9d4c3', '#c2410c'], ['#2f6f4f', '#e7dfc6'], ['#c9c4b4', '#b91c1c'], ['#8a8f96', '#1d4ed8']];
+  const buildParCar = (kind, lead, tail, seed, night) => { // kind 'shin' | 'emu' | 'tram'
+    const g = new T.Group(), M = rideMats(), vb = (w, h, d, x, y, z, col) => { const m = box(g, w, h, d, x, y, z, M.vc); m.userData.col = col; return m; };
+    const win = night ? '#f5d98a' : '#2a3440';
+    if (kind === 'shin') { const L = 24.6; vb(L, 2.9, 3.35, 0, 0.15, 0, '#f1efe8'); vb(L - 0.2, 0.75, 3.4, 0, 1.45, 0, '#1f4aa0'); for (let x = -L / 2 + 1.6; x < L / 2 - 1.2; x += 1.25) vb(0.85, 0.5, 3.42, x, 1.55, 0, win); vb(L, 0.45, 3.4, 0, 0.0, 0, '#1f4aa0'); vb(L - 0.4, 0.3, 3.0, 0, 3.05, 0, '#d9d6cd');
+      for (const bx of [-8.8, 8.8]) vb(2.6, 0.6, 2.4, bx, -0.6, 0, '#2a2a2a');
+      for (const [on, sgn] of [[lead, 1], [tail, -1]]) if (on) { const n = new T.Mesh(sph(1.7, 14, 10), M.vc); n.scale.set(2.6, 0.95, 1.0); n.position.set(sgn * (L / 2), 1.05, 0); n.userData.col = '#f1efe8'; g.add(n);
+        const b = new T.Mesh(sph(1.72, 14, 10), M.vc); b.scale.set(2.62, 0.42, 1.01); b.position.set(sgn * (L / 2), 0.35, 0); b.userData.col = '#1f4aa0'; g.add(b);
+        vb(1.4, 0.45, 2.6, sgn * (L / 2 + 1.3), 1.9, 0, '#1b2430'); const hl = new T.Mesh(sph(0.28, 8, 6), M.vc); hl.position.set(sgn * (L / 2 + 3.9), 0.85, 0); hl.userData.col = '#f6f1d0'; g.add(hl); } }
+    else { const [body, band] = PAR_LOOK[seed % PAR_LOOK.length], L = kind === 'tram' ? 12.5 : 19.5, H = kind === 'tram' ? 2.6 : 2.9; vb(L, H, 2.8, 0, -0.35, 0, body); vb(L - 0.1, 0.45, 2.84, 0, 0.35, 0, band);
+      for (let x = -L / 2 + 1.4; x < L / 2 - 1; x += 1.6) vb(1.0, 0.85, 2.86, x, 1.0, 0, win); for (const dx of [-L / 3, 0, L / 3]) vb(1.2, 1.9, 2.87, dx, -0.1, 0, '#3a3f45');
+      vb(L - 0.3, 0.2, 2.5, 0, H - 0.35, 0, '#6b6f74'); if (kind !== 'tram') for (const bx of [-L / 2 + 2.6, L / 2 - 2.6]) vb(2.3, 0.6, 2.2, bx, -0.95, 0, '#222');
+      if (lead || tail) for (const [on, sgn] of [[lead, 1], [tail, -1]]) if (on) vb(0.08, 0.9, 2.0, sgn * (L / 2 + 0.02), 1.0, 0, '#1b2430'); }
+    staticMerge(g); return g; };
+
+  StationWalk.prototype._parSpawn = function (kind, sameDir, label, v) { // 並ぶ線路に列車を出す
+    const c = this.cine, R = c.R, t = this.train, ds = t.dirSign, camU = t.x + c.carX + c.lx, want = kind === 'shin' ? [4] : [1, 2, 3];
+    let side = 0; for (const s of [-1, 1]) for (let u = 0; u <= 270; u += 25) if (!side && parAt(R, camU + ds * u, s, want)) side = s; if (!side) return null;
+    let P0 = null; for (let u = 0; u <= 270 && !P0; u += 25) P0 = parAt(R, camU + ds * u, side, want); const kd = P0 ? P0.kd : 2, k2 = kind === 'shin' ? 'shin' : kd === 3 ? 'tram' : kd === 1 ? 'jnr' : 'emu';
+    const night = skyFor(this.clock).night >= 0.5, n = k2 === 'shin' ? (Q() ? 16 : 8) : k2 === 'tram' ? 1 : (Q() ? 6 : 4), L = k2 === 'shin' ? 25 : k2 === 'tram' ? 13 : k2 === 'jnr' ? CAR_LEN : 20, seed = Math.floor(hsh1(`${R.seed}|${Math.round(camU / 3000)}`) * 6);
+    const od = sameDir ? ds : -ds, o = { par: true, side, want, od, v, parts: [], g: new T.Group(), len: n * L, label };
+    if (k2 === 'jnr') { o.label = o.label.replace('となりの線路の電車', 'となりの線路（国鉄）の電車'); o.jnr = true; }
+    const fakeJ = { id: `par${Math.round(camU)}`, name: hsh1(`${camU}j`) < 0.5 ? '快速' : '普通', dest: '', car: 'shonan', type: 'local', dir: 'down' }, shJ = {};
+    for (let j = 0; j < n; j++) { const cg = k2 === 'jnr' ? buildTrain(fakeJ, n, night, j, shJ) : buildParCar(k2, j === 0, j === n - 1, seed, night); cg.rotation.order = 'YXZ'; o.parts.push({ g: cg, off: (j + 0.5) * L }); o.g.add(cg); }
+    o.uHead = sameDir ? camU - ds * (k2 === 'shin' ? 450 : 260) : camU + ds * (k2 === 'shin' ? 1000 : 600);
+    this.rw.add(o.g); R.opp.push(o); return o; };
+
+  StationWalk.prototype._parTick = function (dt) { // 並ぶ線路の列車を動かす・出す
+    const c = this.cine, R = c.R, t = this.train, ds = t.dirSign, camU = t.x + c.carX + c.lx, now = this.clock;
+    if (this._ffTarget == null && R.mode !== 'stopped' && !R.opp.some((o) => o.par)) {
+      R.parNext = R.parNext || { shin: now + 0.6 + hsh1(`${R.seed}s`) * 2.5, emu: now + 0.4 + hsh1(`${R.seed}e`) * 3 };
+      if (now > R.parNext.shin) { R.parNext.shin = now + 2.5 + hsh1(`${R.seed}|${Math.round(now * 10)}`) * 3.5; const same = hsh1(`${now}x`) < 0.35; const nm = same ? 'ひかり' : hsh1(`${now}k`) < 0.5 ? 'こだま' : 'ひかり';
+        this._parSpawn('shin', same, `新幹線「${nm}」（0系）${same ? 'に追い抜かれる' : 'とすれちがい'}`, 55); }
+      else if (now > R.parNext.emu) { R.parNext.emu = now + 2 + hsh1(`${R.seed}|${Math.round(now * 10)}e`) * 4; const same = hsh1(`${now}y`) < 0.45;
+        this._parSpawn('emu', same, `となりの線路の電車${same ? 'と並走' : 'とすれちがい'}`, same ? Math.max(10, R.v || 15) + 4 + hsh1(`${now}z`) * 4 : 18); } }
+    for (const o of R.opp.slice()) { if (!o.par) continue;
+      o.uHead += o.od * o.v * dt; let vis = 0;
+      for (const p of o.parts) { const u = o.uHead - o.od * p.off, P = parAt(R, u, o.side, o.want); if (!P) { p.g.visible = false; continue; } vis++;
+        const zz = P.z + (P.n === 2 ? -2.1 * o.od : 0), q = sideAt(R, u, zz), slope = 0;
+        p.g.visible = true; p.g.position.set(q.x, P.Hd, q.z); p.g.rotation.y = q.phi - slope + (o.od > 0 ? 0 : Math.PI); }
+      const rel = (o.uHead - camU) * ds;
+      if (!o.met && Math.abs(rel - (o.od === ds ? 0 : 0)) < 30 && vis) { o.met = true; R.parN = (R.parN || 0) + 1; this._toast(`${o.od === ds ? '⇉' : '↔'} ${esc(o.label)}`, 2600); noise(1.2, 0.08, o.parts.length > 8 ? 1500 : 900); }
+      const gone = o.od === ds ? rel > 900 || (rel < -(o.len + 700)) : rel < -(o.len + 250);
+      if (gone) { this.rw.remove(o.g); disposeTree(o.g); R.opp.splice(R.opp.indexOf(o), 1); } } };
 
   const walk = new StationWalk();
   window.JNR_STATION_WALK = walk;
