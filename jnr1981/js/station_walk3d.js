@@ -2217,7 +2217,7 @@
             { const nz = Math.max(1, Math.ceil(dz / 16)); for (let j = 0; j < nz; j++) { const za2 = zA + s * dz * j / nz, zb2 = zA + s * dz * (j + 1) / nz, zt = (za2 + zb2) / 2; // v15.78f15 田は16mごとの板に分け、下へ厚くして段の田に（板の横腹が宙に浮いていた）
               if (row && (Math.abs(GH(xa + wseg / 2, za2) - GH(xa + wseg / 2, zb2)) > 1.3 || Math.abs(GH(xa + 1, zt) - GH(xa + wseg - 1, zt)) > 1.0)) continue;
               const pm = vbS(wseg - 0.6, 2.0, dz / nz - 0.6, xa + wseg / 2, -3.01, zt, col); if (kind === 'paddy' && !snowP) pm.material = (cut ? M.stub : SEASON === 'spring' ? (M.water || M.rice) : M.rice) || pm.material; // v15.74k4 稲の列・刈り株
-              vb(0.5, 2.08, dz / nz, xa + 0.25, -3.02, zt, RIDE_COL.aze); if (j) vb(wseg - 0.6, 2.08, 0.45, xa + wseg / 2, -3.02, za2, RIDE_COL.aze); } }
+              vb(0.55, 2.04, dz / nz, xa + 0.25, -3.02, zt, '#74804a'); if (j) vb(wseg - 0.6, 2.04, 0.5, xa + wseg / 2, -3.02, za2, '#74804a'); /* v15.78f43 畦は低く、草の色をおさえて（緑の板が田に乗って見えた） */ } }
             if (kind === 'field' && !snowP && SEASON !== 'winter') for (let q = 1; q < 8; q++) vb(wseg - 1.5, 0.12, 0.35, xa + wseg / 2, -1.02, zA + s * dz * q / 8, RIDE_COL.crop);
             else if (cut && SEASON === 'autumn' && b0 < 72 && rnd() < 0.55) { const hz = zA + s * (2 + rnd() * (dz - 4)), hl = Math.min(wseg - 3, 8 + rnd() * 8), hx = xa + wseg / 2; // はざ掛け
               for (let q = 0; q <= 4; q++) vb(0.08, 2.0, 0.08, hx - hl / 2 + q * hl / 4, -1.0, hz, '#6b5a40'); vb(hl, 0.9, 0.35, hx, 0.0, hz, RIDE_COL.haze, true); }
