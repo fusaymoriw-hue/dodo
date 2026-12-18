@@ -25,6 +25,9 @@ moves = {}; rep = []; miss = []
 for k, s in D['stations'].items():
     names = [norm(x) for x in [s['label']] + [k] + k.split('_')]
     names = list(dict.fromkeys(names))
+    # まとめ駅（キーに _）は、表示名（label）の駅の位置を先に。時刻表の時刻もその名前で書いてある（三ノ宮・珠洲・片町）。
+    # ただし 西脇_野村・東唐津_唐津 は時刻表で野村・唐津の時刻をこの駅として書いているので、今の場所（近いほう）のまま
+    if '_' in k and k not in ('西脇_野村', '東唐津_唐津') and by.get(names[0]): names = [names[0]]
     cand = [(c, n) for n in names for c in by.get(n, [])]
     cur = (s['lat'], s['lon'])
     on = [c for c, n in cand if any(c[2].startswith(l) or l.startswith(c[2]) for l in linesOf[k])]

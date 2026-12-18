@@ -38,6 +38,38 @@ for (const [H, [lat, lon]] of Object.entries(MV)) {
 }
 console.log(`ハブの位置を動かした：${moved}駅`);
 
+// ---- 1c) まとめ駅を分ける（v15.74m4）：点の場所の駅名を表示にし、名前のほうの駅を本物の位置に小駅として足す ----
+//   西脇_野村：点は野村（時刻も野村）→ 表示「野村」、西脇は鍛冶屋線の小駅
+//   東唐津_唐津：点は唐津（唐津線の時刻も唐津）→ 表示「唐津」、東唐津は筑肥線の小駅
+//   櫛ケ浜_徳山：表示は徳山だが一覧の名前が櫛ケ浜だった → 一覧も「徳山」、櫛ケ浜は山陽本線（柳井方）の小駅
+//   三ノ宮_神戸・珠洲_蛸島・片町_京橋 は点を表示名の駅（三ノ宮・珠洲・片町）へ動かした（hub_positions.py）。神戸・蛸島・京橋はもとから小駅の点がある
+{
+  const SPLIT = [
+    { key: '西脇_野村', label: '野村', add: '西脇', at: [34.98575, 134.96783], edge: ['西脇_野村', '鍛冶屋'] },
+    { key: '東唐津_唐津', label: '唐津', add: '東唐津', at: [33.44777, 129.98769], edge: ['東唐津_唐津', '筑前前原'] },
+    { key: '櫛ケ浜_徳山', label: '徳山', add: '櫛ケ浜', at: [34.03091, 131.82914], edge: ['柳井', '櫛ケ浜_徳山'] },
+  ];
+  const retired = new Set(A.retired || []);
+  const drop = (ix) => { retired.add(ix); for (const k of Object.keys(A.edgeSeq)) A.edgeSeq[k] = A.edgeSeq[k].filter(([, i]) => i !== ix); for (const k of Object.keys(A.lineSeq)) A.lineSeq[k] = A.lineSeq[k].filter((i) => i !== ix); };
+  for (const sp of SPLIT) {
+    const st = D.stations[sp.key], hi = A.hubIdx[sp.key]; if (!st || hi == null) continue;
+    st.label = sp.label; A.all[hi][0] = sp.label;
+    // 同じ場所の同じ名前の小駅（二重）は外す
+    A.all.forEach((r, i) => { if (i !== hi && r[0] === sp.label && r[5] !== -1 && !retired.has(i) && Math.hypot(r[1] - st.lat, r[2] - st.lon) < 0.01) drop(i); });
+    if (A.all.some((r, i) => r[0] === sp.add && r[5] !== -1 && !retired.has(i) && Math.hypot(r[1] - sp.at[0], r[2] - sp.at[1]) < 0.01)) continue; // もう足してある
+    const ek = ce(sp.edge[0], sp.edge[1]);
+    const line = D.lines.find((l) => l.segs.some((sg) => sg.some((h, j) => j > 0 && ce(sg[j - 1], h) === ek)));
+    const ix = A.all.length;
+    A.all.push([sp.add, sp.at[0], sp.at[1], line.id, ek, 500]);
+    (A.edgeSeq[ek] = A.edgeSeq[ek] || []).push([500, ix]);
+    const ls = A.lineSeq[line.id];
+    if (ls) { const pos = ls.indexOf(hi), other = A.hubIdx[sp.edge[0] === sp.key ? sp.edge[1] : sp.edge[0]], po = ls.indexOf(other); if (pos >= 0) ls.splice(po > pos || po < 0 ? pos + 1 : pos, 0, ix); }
+    A.count = (A.count || 0) + 1;
+    console.log(`まとめ駅を分けた：${sp.key} は「${sp.label}」、${sp.add} を ${ek} の小駅に（${line.name}）`);
+  }
+  A.retired = [...retired].sort((a, b) => a - b);
+}
+// 足した小駅の位置の割合（‰）は 2b のあとの「位置の割合」で
 // ---- 2) 深名線：深川→朱鞠内→名寄 ----
 const SHIN = D.lines.find((l) => l.name === '深名線');
 const OLDK = ce('朱鞠内', '石狩沼田'), NEWK = ce('朱鞠内', '深川');
@@ -126,6 +158,15 @@ if (SHIN && A.edgeSeq[NEWK]) {
       if (!A.edgeSeq[k].length) delete A.edgeSeq[k];
     }
     console.log(`区間を移した小駅：${nmv}駅`);
+    // 1c で足した小駅の位置の割合（キーの左の駅から）
+    for (const nm of ['西脇', '東唐津', '櫛ケ浜']) {
+      A.all.forEach((r, i) => {
+        if (r[0] !== nm || r[5] === -1 || retired.has(i) || !P[r[4]]) return;
+        const pm = Math.max(1, Math.min(999, Math.round(proj(P[r[4]], [r[1], r[2]])[1] * 1000)));
+        r[5] = pm; A.edgeSeq[r[4]] = (A.edgeSeq[r[4]] || []).map(([q, j]) => [j === i ? pm : q, j]).sort((a, b) => a[0] - b[0]);
+        console.log(`  ${nm} ${r[4]} ${pm}‰`);
+      });
+    }
   }
 }
 save(DF); save(AF);
