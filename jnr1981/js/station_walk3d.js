@@ -2101,7 +2101,7 @@
     const bench = (x, f, sz) => { // f: 向く方向（+1で+x）。2人がけ
       box(g, 0.48, 0.25, 0.9, x + f * 0.02, 0.15, sz * 0.88, seatBaseM); box(g, 0.5, 0.12, 0.95, x, 0.4, sz * 0.88, seatM); box(g, 0.1, 0.62, 0.95, x - f * 0.3, 0.52, sz * 0.88, seatM);
       if (style === 'recl') { box(g, 0.12, 0.42, 0.95, x - f * 0.33, 1.1, sz * 0.88, seatM); box(g, 0.02, 0.24, 0.36, x - f * 0.26, 1.2, sz * 0.66, coverM); box(g, 0.02, 0.24, 0.36, x - f * 0.26, 1.2, sz * 1.1, coverM); }
-      for (const zz of [0.64, 1.12]) seats.push({ x: x + f * 0.04, z: sz * zz, face: f > 0 ? Math.PI / 2 : -Math.PI / 2, look: f > 0 ? Math.PI / 2 - sz * 0.9 : -Math.PI / 2 + sz * 0.9 }); };
+      for (const zz of [0.64, 1.12]) seats.push({ x: x + f * 0.04, z: sz * zz, face: f > 0 ? Math.PI / 2 : -Math.PI / 2, look: f > 0 ? Math.PI / 2 - sz * 1.12 : -Math.PI / 2 + sz * 1.12 }); }; // v15.78f1 窓のほうへ少し多めに
     if (style === 'long') { for (const sz of [-1, 1]) ranges.forEach(([a, b]) => longSeat(a + 0.15, b - 0.15, sz)); }
     else if (style === 'box') {
       for (const sz of [-1, 1]) for (const r of ranges) { if (isEnd(r)) { longSeat(r[0] + (r[0] <= -9.8 ? 0.15 : 0.15), r[1] - 0.15, sz); continue; } for (const cx of boxes(r)) { bench(cx - 0.42, 1, sz); bench(cx + 0.42, -1, sz); } }
@@ -2235,20 +2235,23 @@
     const portalW = (u) => { if (!tun) return 1; const a = nbF(-1, 1) ? 1 : smo((u - x0) / 22), b = nbF(1, 1) ? 1 : smo((x0 + RIDE_CH - u) / 22); return Math.min(a, b); };
     const TH = (u, s, d, sh) => { // 線路の道床（-1.06）からの高さ
       let h1, h2; if (sh) { h1 = sh.h1; h2 = sh.h2; } else { const hl = R.hilly != null ? R.hilly : 0.4; h2 = hl * 70 * (fbm(u / 300, s * 3.7) - 0.25); h1 = Math.max(0, h2) * 0.2; }
-      if (arr && s === V) { h1 *= 0.15; h2 *= 0.5; }
+      const seaArr = R.arrSeaX != null && Math.abs(cx - R.arrSeaX) < 220; if (arr && s === V && !seaArr) { h1 *= 0.15; h2 *= 0.5; }
       const c = clsAt(sh, d), flatC = c === 1 || c === 7 || c === 9 || c === 14 || c === 15 || c === 11;
       let h = d < 10 ? 0 : d < 150 ? h1 * (1 - Math.pow(1 - (d - 10) / 140, 1.7)) : d < 400 ? h1 + (h2 - h1) * smo((d - 150) / 250) : h2 + Math.max(0, h2) * 0.3 * Math.min(1, (d - 400) / 120);
       const demP = (dd) => { const Y = sh.dem, O = DEM_OFF; if (dd < 10) return 0; if (dd < O[0]) return Y[0] * smo((dd - 10) / (O[0] - 10)); if (dd >= O[6]) return Y[6] + (Y[6] - Y[5]) * Math.min(0.5, (dd - O[6]) / (O[6] - O[5])); let i = 0; while (dd >= O[i + 1]) i++; return Y[i] + (Y[i + 1] - Y[i]) * (dd - O[i]) / (O[i + 1] - O[i]); };
-      const useDem = sh && sh.dem && !(arr && s === V); if (useDem) { const nat = d < DEM_OFF[0] ? sh.dem[0] : demP(d), dS = 4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0); // v15.74k7 本物の地形（30m標高、左右7点を直線でつなぐ）
+      const useDem = sh && sh.dem && !(arr && s === V && !seaArr); if (useDem) { const nat = d < DEM_OFF[0] ? sh.dem[0] : demP(d), dS = 4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0); // v15.74k7 本物の地形（30m標高、左右7点を直線でつなぐ）
         h = d < dS ? 0 : nat > 0 ? Math.min(nat, (d - dS) * 1.0) : Math.max(nat, -(d - dS) / 1.5); } // v15.74k9 築堤（のり 1:1.5）と切り通し（1:1）：線路の肩から本物の地面まで
       const amp = (sh && sh.dem ? 0.35 : 1) * (1.2 + 0.2 * Math.abs(h) + (sh ? 0 : 0.6)) * Math.min(1, Math.max(0, (d - 12) / 70)) * (flatC ? 0.35 : 1);
       h += (fbm(u / 75, s * d / 75 + 5) - 0.47) * 2 * amp;
       const hsS = R.show && sh ? R.show.hsAt(sOf(u), s) : 0; // v15.74z15 見本の区間：崖の上を走る（海は線路より hs m 下）
-      if (hsS > 1.5) { const k = [0, 1, 2].find((j) => sh.c[j] === 15 || sh.c[j] === 14), shore = k == null ? null : [12, 90, 175][k];
-        if (shore != null) { if (d >= shore) h = c === 15 ? -hsS - 3.2 : c === 14 ? -hsS + 0.6 : -hsS + Math.max(0, h); else h -= hsS * Math.pow(Math.max(0, d - 10) / Math.max(2, shore - 10), 1.5); } }
+      let seaF = null; if (hsS > 1.5) { const k = [0, 1, 2].find((j) => sh.c[j] === 15 || sh.c[j] === 14), shore = k == null ? null : [12, 90, 175][k];
+        if (shore != null) { if (!(sh.dem && sh.dem[1] > 8)) seaF = (dd) => dd >= shore ? 1e9 : 1.2 - (hsS + 1) * Math.pow(Math.max(0, dd - 7) / Math.max(2, shore - 7), 0.8); // v15.78f1 線路の肩から海へ下る斜面（窓から崖の下の海が見えるように）
+          if (d >= shore) h = c === 15 ? -hsS - 3.2 : c === 14 ? -hsS + 0.6 : -hsS + Math.max(0, h);
+          else if (!seaF) h -= hsS * Math.pow(Math.max(0, d - 10) / Math.max(2, shore - 10), 1.5); // 岬（トンネルの山）はそのまま
+          else h = Math.min(h, seaF(d)); } }
       if (c === 15) h = Math.min(h, -3.2); else if (c === 11 || c === 12) h = Math.min(h, -2.2); else if (c === 1) h -= 0.25;
-      if (sh && (c === 5 || ((c === 0 || c === 6 || c === 10 || c === 13) && Math.abs(h) > 18)) && d > 16) h += (4.5 + 7 * nz2(u / 7.5, s * d / 7.5 + 3)) * Math.min(1, (d - 16) / 14); // 森：こずえの凹凸
-      if (sh && sh.road && !tun && !(arr && s === V)) { const rd = sh.road, hw = rd.w / 2 + 1.3, ed = Math.abs(d - rd.d); if (ed < hw + 6) { const hr = useDem ? demP(rd.d) : h; h += (hr - h) * (ed <= hw ? 1 : 1 - (ed - hw) / 6); } } // v15.74k8 道の所は平らに（山の斜面は削って棚に）
+      if (sh && !(hsS > 5 && d < 200) && (c === 5 || ((c === 0 || c === 6 || c === 10 || c === 13) && Math.abs(h) > 18)) && d > 16) h += (4.5 + 7 * nz2(u / 7.5, s * d / 7.5 + 3)) * Math.min(1, (d - 16) / 14); // 森：こずえの凹凸
+      if (sh && sh.road && !tun && !(arr && s === V)) { const rd = sh.road, hw = rd.w / 2 + 1.3, ed = Math.abs(d - rd.d); if (ed < hw + 6) { const hr = Math.min(useDem ? demP(rd.d) : h, seaF ? seaF(rd.d) : 1e9); h += (hr - h) * (ed <= hw ? 1 : 1 - (ed - hw) / 6); } } // v15.74k8 道の所は平らに（山の斜面は削って棚に）
       return h; };
     const GH = (xl, zl) => { const d = Math.abs(zl - zc), s = zl >= zc ? 1 : -1, el = EL ? elU(xl) * (brg ? 1 - 0.25 * Math.min(1, d / 470) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0) : 0; return TH(xl, s, d, sideH(xl, s)) - el; }; // v15.74z15 橋の下の下げた土地にも物をのせる
     const terrain = (s) => {
@@ -2275,7 +2278,7 @@
       for (const [L, mt] of [[idx, M.terr], [idxF, M.forest]]) { if (!L.length) continue; const g2 = new T.BufferGeometry(); for (const k of ['position', 'color', 'uv', 'normal']) g2.setAttribute(k, geo.attributes[k]); g2.setIndex(L); const m = new T.Mesh(g2, mt); m.receiveShadow = true; G.add(m); }
       if (water != null) { const wp = [], wu = [], wi = [], W0 = Math.max(10, water - 35); for (const u of U) { const F = R.F(u), sn = Math.sin(F.phi), cs = Math.cos(F.phi); const hsW = R.show ? R.show.hsAt(sOf(u), s) : 0; for (const d of [W0, 470]) { wp.push(F.x + s * d * sn, -1.22 - hsW, F.z + s * d * cs); wu.push(0, 0); } }
         for (let a = 0; a < U.length - 1; a++) { const p = a * 2; if (s < 0) wi.push(p, p + 2, p + 1, p + 2, p + 3, p + 1); else wi.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); }
-        const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('uv', new T.BufferAttribute(new Float32Array(wu), 2)); wg.setIndex(wi); wg.computeVertexNormals(); G.add(new T.Mesh(wg, M.water)); } };
+        const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3)); wg.setAttribute('uv', new T.BufferAttribute(new Float32Array(wu), 2)); wg.setIndex(wi); wg.computeVertexNormals(); G.add(new T.Mesh(wg, R.show && Q() ? (matCache.seaShow || (matCache.seaShow = new T.MeshStandardMaterial({ color: '#2c6d8c', roughness: 0.22, metalness: 0.25 }))) : M.water)); } }; // v15.78f1 見本の区間の相模湾は青く
     const finish = () => { G.updateMatrixWorld(true); const ms = []; G.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => G.attach(o)); G.children.slice().forEach((o) => { if (!o.isMesh) G.remove(o); }); SNOW_K = snowAmt(R, 0) > 0.3 ? 0.85 : 0; staticMerge(G); SNOW_K = 0; return G; };
     // 線路（道床・まくら木・レール・架線・通信線）を10mずつ
     const pz = zc + V * (elecH ? 4.2 : 3.4);
@@ -2717,9 +2720,14 @@
     for (const bx of [-12, 10]) { vb(1.8, 0.08, 0.45, ax + bx, 0.42, zm + V * 1.8, '#8a5a3a'); vb(0.1, 0.42, 0.4, ax + bx - 0.8, 0, zm + V * 1.8, '#3a3a3a'); vb(0.1, 0.42, 0.4, ax + bx + 0.8, 0, zm + V * 1.8, '#3a3a3a'); }
     const tex = signTex([name, { text: `${prev ? `← ${prev}` : ''}　　${next ? `${next} →` : ''}`, size: 30, y: 0.8 }], { bg: '#ffffff', fg: '#111827', w: 512, h: 200, border: '#1f2937' }); if (R.night) tex.userData.lit = true;
     for (const sx of [-22, 18]) { const sg = sign(g, tex, 2.6, 1.0, ax + sx, 1.9, ze + V * 1.4, V > 0 ? Math.PI : 0, false); void sg; vb(0.08, 1.4, 0.08, ax + sx - 1.1, 0, ze + V * 1.42, '#374151'); vb(0.08, 1.4, 0.08, ax + sx + 1.1, 0, ze + V * 1.42, '#374151'); }
-    const bw = 16, bd = 7, bzz = zm + V * (3 + bd / 2 + 0.5); vb(bw, 3.4, bd, ax + 6, -1.0, bzz, pick2(['#e9e4d8', '#d8cdb0', '#8b5a2b']), true);
+    const seaQ = R.show && R.show.at((ax - R.uDep) * (R.dir || 1)), seaV = !!(seaQ && R.show.loc(seaQ.p, seaQ.p.d.sea) === V && R.show.hsAt((ax - R.uDep) * (R.dir || 1), V) > 5);
+    if (seaV) { // v15.78f1 見本の区間：海の側のホーム（根府川）は駅舎を置かず、柵の向こうは崖と相模湾
+      R.arrSeaX = ax; const fz = zm + V * 2.95; vb(len - 4, 0.06, 0.06, ax, 1.0, fz, '#e8e6e0'); vb(len - 4, 0.06, 0.06, ax, 0.55, fz, '#e8e6e0');
+      for (let x = -len / 2 + 2; x <= len / 2 - 2; x += 2.5) vb(0.07, 1.05, 0.07, ax + x, 0, fz, '#d6d3cc');
+      for (const px of [-40, -16, 8, 30]) { vb(1.6, 0.45, 0.5, ax + px, 0, zm + V * 2.4, '#8a6a4a'); for (let k = 0; k < 5; k++) vb(0.22, 0.22, 0.22, ax + px - 0.6 + k * 0.3, 0.5, zm + V * 2.4, pick2(['#e05a7a', '#f2c94c', '#f4f1ea', '#c86bd0'])); } } // 花壇
+    else { const bw = 16, bd = 7, bzz = zm + V * (3 + bd / 2 + 0.5); vb(bw, 3.4, bd, ax + 6, -1.0, bzz, pick2(['#e9e4d8', '#d8cdb0', '#8b5a2b']), true);
     const before = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: 0.45, over: 0.6 }, bw, bd, ax + 6, 2.4, bzz, M.vc, M.vc); g.children.slice(before).forEach((m, k) => { m.userData.col = k === 0 ? '#4a4f57' : '#e9e4d8'; });
-    vb(len + 40, 0.02, 60, ax, -1.06, zm + V * 33, '#6f7f50');
+    vb(len + 40, 0.02, 60, ax, -1.06, zm + V * 33, '#6f7f50'); }
     const ppl = new T.Group(); for (let i = 0; i < 6; i++) person(ppl, ax - 25 + Math.random() * 50, zm + V * (-1 + Math.random() * 2.5), V > 0 ? Math.PI : 0, {});
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => g.attach(o));
     const f = R.F(ax), G = new T.Group(), pg = new T.Group(); pg.position.set(f.x, 0, f.z); pg.rotation.y = f.phi; g.position.set(-ax, 0, -zc); pg.add(g); G.add(pg); // 線路の曲がりにそって置く
@@ -3571,8 +3579,9 @@
       // 乗る車両の中を作る（座席・網棚・つり革・扇風機・中づり）と、乗っている人
       const night = skyFor(this.clock).night >= 0.5, I = buildInterior(d.tr, night);
       I.g.position.set(carX, 0, 0); t.g.add(I.g);
-      const cand = I.seats.filter((q) => Math.sign(q.z) === (I.style === 'long' ? -side : side) && (I.style === 'long' || Math.abs(q.z) > 1));
-      cand.sort((a, b) => Math.abs(a.x - dE) - Math.abs(b.x - dE));
+      const cand = I.seats.filter((q) => Math.sign(q.z) === (I.style === 'long' ? -side : side) && (I.style === 'long' || Math.abs(q.z) > 1.05)); // v15.78f1 ボックスの車両で戸口のロングシートに座って通路しか見えなかった
+      const fwd = (q) => (I.style === 'long' || Math.sign(Math.sin(q.face)) === t.dirSign ? 0 : 6); // v15.78f1 ボックスは進行方向を向く席から
+      cand.sort((a, b) => Math.abs(a.x - dE) + fwd(a) - Math.abs(b.x - dE) - fwd(b));
       const seat = cand[Math.min(cand.length - 1, Math.floor(Math.random() * 3))] || I.seats[0]; seat.taken = true;
       const h = (this.clock / 60) % 24, rush = (h >= 7 && h < 9.5) || (h >= 17 && h < 19.5), late = h >= 21.5 || h < 6;
       let frac = rush ? 0.85 : late ? 0.25 : 0.42; if (d.tr.car === 'kiha' || d.tr.car === 'retro') frac *= 0.6; if (L.type === 'small') frac *= 0.7;
@@ -3789,14 +3798,15 @@
       for (const sp of R.spots) { if (sp.done || sp.s - sNow > lead) continue; sp.done = true; if (this._ffTarget != null || sp.s - sNow < -200) continue;
         if (sp.minor) { this._toast(`📍 ${esc(sp.text)}`, 4500); continue; } // v15.74z19 小さな目印（神社・寺・小川）は字幕だけ
         Speech.say(sp.text.replace(/（[^）]*）/g, '')); this._toast(`${sp.mark ? '📍' : '👀'} ${esc(sp.text)}`, 6500);
-        if (sp.side && c.stage === 'seated' && !this._dragging) { const vz = this._visZ(), own = vz === this.train.dirSign ? 1 : -1; // その側の窓へ顔を向ける。反対側なら「空いた席へ移る」を出す
-          this.yawTarget = (vz > 0 ? 0.25 * this.train.dirSign : Math.PI - 0.25 * this.train.dirSign) + (c.theta || 0) + (sp.side === own ? 0 : Math.PI); this.pitch = -0.03;
-          if (sp.side !== own && this._swapSeat()) R.swapOffer = sp; } }
+        if (sp.side && c.stage === 'seated' && !this._dragging) { const vz = Math.sign(Math.cos(this.yaw - (c.theta || 0))) || this._visZ(), own = vz === this.train.dirSign ? 1 : -1; // その側の窓へ顔を少し向ける。反対側なら向きは変えず「空いた席へ移る」を出す（v15.78f1 通路ごしに車内を向いたままになっていた）
+          if (sp.side === own) { const rel = this.yaw - (c.theta || 0), fx = Math.sign(Math.sin(rel)) || this.train.dirSign; // 後ろ向きの席なら後ろ寄りのまま（ふり返って窓の柱を見ないように）
+            this._spotBack = { at: this.clock + 11 / 60, drag: this._lastDrag, back: rel }; this.yawTarget = (vz > 0 ? 0.25 * fx : Math.PI - 0.25 * fx) + (c.theta || 0); this.pitch = -0.03; }
+          else if (this._swapSeat()) R.swapOffer = sp; } }
       if (R.swapOffer && sNow > R.swapOffer.s + 1500) R.swapOffer = null;
     }
     _visZ() { const c = this.cine, sz = Math.sign((c.seat && c.seat.z) || c.view) || 1; return c.I.style === 'long' ? -sz : sz; } // 座った席から見る窓の側（+z/−z）
     _swapSeat() { const c = this.cine, want = -this._visZ(), sz = c.I.style === 'long' ? -want : want; let best = null, bd = 1e9;
-      for (const q of c.I.seats) { if (q.taken || Math.sign(q.z) !== sz || (c.I.style !== 'long' && Math.abs(q.z) <= 1)) continue; const d = Math.abs(q.x - c.lx); if (d < bd) { bd = d; best = q; } } return best; }
+      for (const q of c.I.seats) { if (q.taken || Math.sign(q.z) !== sz || (c.I.style !== 'long' && Math.abs(q.z) <= 1.05)) continue; const d = Math.abs(q.x - c.lx); if (d < bd) { bd = d; best = q; } } return best; }
     _nextSpot(sNow) { const R = this.cine && this.cine.R; return R && R.spots ? R.spots.find((q) => !q.done && !q.minor && q.s > sNow) : null; }
 
     _hideStation() {
@@ -4220,13 +4230,18 @@
     if (R.mode === 'stopped' && R.pendX.length && !R.opp.some((o) => !o.par) && R.stopT > 1.5) { const m = R.pendX.shift(); if (now - m.t < 15) this._spawnOpp(m, 'arrive'); }
     if (R.mode !== 'stopped' && R.pendX.length) R.pendX = R.pendX.filter((m) => now - m.t < 15);
     this._parTick(dt);
+    // 見どころで向いた顔を11秒で元の向きへ（その間に自分で動かしたらそのまま）
+    if (this._spotBack && (now > this._spotBack.at || now < this._spotBack.at - 1)) { const b = this._spotBack; this._spotBack = null; if (!this._dragging && this._lastDrag === b.drag && c.stage === 'seated') this.yawTarget = b.back + (c.theta || 0); }
+    // 見本の区間（小田原→熱海）は、座ったら海の見える側の席へ
+    if (R.show && !R.seaSeat && c.stage === 'seated' && R.mode !== 'stopped') { R.seaSeat = true; const q = R.show.at((camU - R.uDep) * ds);
+      if (q && R.show.loc(q.p, q.p.d.sea) !== this._visZ() && this._swapSeat()) { this._toast('🌊 海の見える側の空いた席へ移ります', 3500); this._rideDo('swap'); } }
     for (const o of R.opp.slice()) { if (o.par) continue;
       if (o.how === 'arrive') { const rem = (o.uHead - o.stopAt) * ds; if (rem > 0.05) { o.v = Math.min(13, Math.max(0.6, Math.sqrt(2 * 0.55 * rem))); o.uHead -= ds * Math.min(rem, o.v * dt); } else { o.v = 0; o.stopT = (o.stopT || 0) + dt; if (o.stopT > 4 && o.hold) R.holdOpp = false; } }
       else o.uHead -= ds * o.v * dt;
       for (const p of o.parts) { const u = o.uHead + ds * p.off, q = sideAt(R, u, o.dz); p.g.position.set(q.x, 0, q.z); p.g.rotation.y = q.phi; }
       const dHead = (o.uHead - camU) * ds; // 正：前にいる
       if (!o.looked && o.how === 'run' && dHead < ((R.v || 0) + o.v) * 4.5 && c.stage === 'seated' && !this._dragging && !(this._lastDrag && performance.now() - this._lastDrag < 6000)) { o.looked = true; const vzO = Math.sign(o.dz) || 1; // 向かいの窓へ顔を向けて、来る列車を見る
-        this._oppLook = { back: this.yawTarget != null ? this.yawTarget - (c.theta || 0) : (c.seat ? c.seat.look : null) }; const same = Math.sign(Math.cos(this.yaw - (c.theta || 0))) === vzO; o.side = vzO === ds ? '右' : '左'; if (same) { this.yawTarget = (vzO > 0 ? 0.3 * ds : Math.PI - 0.3 * ds) + (c.theta || 0); this.pitch = -0.02; } else this._oppLook = null; } // 反対側の窓なら向きは変えない（字幕で知らせる）
+        this._oppLook = { back: this.yawTarget != null ? this.yawTarget - (c.theta || 0) : (c.seat ? c.seat.look : null) }; const same = Math.sign(Math.cos(this.yaw - (c.theta || 0))) === vzO; o.side = vzO === ds ? '右' : '左'; if (same) { const fx = Math.sign(Math.sin(this.yaw - (c.theta || 0))) || ds; this.yawTarget = (vzO > 0 ? 0.3 * fx : Math.PI - 0.3 * fx) + (c.theta || 0); this.pitch = -0.02; } else this._oppLook = null; } // 反対側の窓なら向きは変えない（字幕で知らせる）
       if (o.looked && !o.unlooked && dHead < -(o.len + 10) && this._oppLook) { o.unlooked = true; if (!this._dragging && this._oppLook.back != null) this.yawTarget = this._oppLook.back + (c.theta || 0); this._oppLook = null; }
       if (!o.met && dHead < 25) { o.met = true; R.meetN++; this._toast(`↔ ${o.side ? `${o.side}の窓で` : ''}すれちがい：${esc(o.label)}`, 2600); if (o.how !== 'arrive') { const rel = (R.v || 0) + o.v, dur = Math.min(6, o.len / Math.max(5, rel));
           noise(Math.max(0.8, dur), 0.16, 900); noise(0.25, 0.22, 2400); c.bump = 0.7; for (let k = 0; k < Math.min(40, o.len / 10); k++) noise(0.04, 0.08, 1400, (k * 10) / Math.max(5, rel)); if (hsh1(o.label + Math.round(now)) < 0.3) { beep(300, 0.5, 'sawtooth', 0.025, 0.1); beep(360, 0.5, 'sawtooth', 0.02, 0.1); } } }

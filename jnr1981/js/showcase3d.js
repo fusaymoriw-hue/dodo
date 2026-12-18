@@ -15,7 +15,8 @@
     const ra = (sg.s0 + m.k0 / N * sg.Dtot - A) / B, rb = (sg.s0 + (m.k1 + 1) / N * sg.Dtot - A) / B;
     this.parts.push({ d, A, B, sw: st < 0, r0: Math.max(0, Math.min(ra, rb)), r1: Math.min(d.L, Math.max(ra, rb)) });
   };
-  Show.prototype.at = function (sR) { for (const p of this.parts) { const r = (sR - p.A) / p.B; if (r >= p.r0 - 1 && r <= p.r1 + 1) return { p, r: Math.max(0, Math.min(p.d.L, r)) }; } return null; };
+  Show.prototype.at = function (sR) { for (const p of this.parts) { const r = (sR - p.A) / p.B; if (r >= p.r0 - 1 && r <= p.r1 + 1) return { p, r: Math.max(0, Math.min(p.d.L, r)) }; }
+    for (const p of this.parts) { const r = (sR - p.A) / p.B; if (r > p.r1 && r <= p.r1 + 320 && r <= p.d.L) return { p, r }; } return null; }; // v15.78f1 駅の先（次の区間のデータが来る前）も少し続ける
   Show.prototype.sOf = function (p, r) { return p.A + p.B * r; };
   // 線路の左右：データの side（+1 = 小田原→熱海の向きの右）→ この車窓のローカルの z の向き
   Show.prototype.loc = function (p, side) { return (p.sw ? -side : side) * (this.R.dir || 1); };
