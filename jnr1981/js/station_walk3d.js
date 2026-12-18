@@ -1957,10 +1957,11 @@
     const GH = (xl, zl) => { const d = Math.abs(zl - zc), s = zl >= zc ? 1 : -1, el = EL ? elU(xl) * (brg ? 1 - 0.25 * Math.min(1, d / 470) : d < 45 ? 1 : d < 110 ? 1 - (d - 45) / 65 : 0) : 0; const sh = sideH(xl, s); return lift(xl, s, d, TH(xl, s, d, sh), sh, (sideH(cx, s) || {}).road) - el; }; // v15.74z15 橋の下の下げた土地にも物をのせる
     let aprP = null; if (!tun && !EL && !isRiver) for (let k = 1; k <= 3 && aprP == null; k++) { if (nbF(k, 1)) aprP = x0 + k * RIDE_CH; else if (nbF(-k, 1)) aprP = x0 - (k - 1) * RIDE_CH; } // v15.78f5 いちばん近い坑口（3区画まで）
     const lift = (u, s, d, h, sh, rrC) => { // v15.78f5 トンネルの山（坑口のまわりは左右へ下がる）と、坑口の手前の切り通し。地形と物の高さ(GH)で同じに
-      if (tun) { const pw = portalW(u), sB = sideH(u, -s), hh = Math.max(30, sh ? (sB ? (sh.h1 + sB.h1) / 2 : sh.h1) : 30), top = 9.5 + (hh - 9.5) * pw; return Math.max(h, top - Math.max(0, d - (8 + 6 * pw)) * (0.22 - 0.1 * pw)); }
+      const rs = s === (R.dir || 1), oq = row && row.length > 33 && row[rs ? 33 : 31] !== 255 && row[rs ? 33 : 31] < 40 && (row[rs ? 34 : 32] & 7) ? row[rs ? 33 : 31] * 5 : 0, oCap = oq >= 20 ? Math.max(0, Math.abs(d - oq) - 7) * 0.9 : 1e9; // v15.78f9 並ぶほかの線路も山にうめない
+      if (tun) { const pw = portalW(u), sB = sideH(u, -s), hh = Math.max(30, sh ? (sB ? (sh.h1 + sB.h1) / 2 : sh.h1) : 30), top = 9.5 + (hh - 9.5) * pw; return Math.max(h, Math.min(top - Math.max(0, d - (8 + 6 * pw)) * (0.22 - 0.1 * pw), oCap)); }
       if (aprP == null) return h; const dp = Math.abs(aprP - u), apF = smo(1 - dp / 130), apD = (dbl && Math.sign(R.dz2) === s ? 8.2 : 4.2) + 0.8; if (apF <= 0 || d <= apD) return h;
       let cap = 1e9; if (rrC) { const e0 = rrC.d - rrC.w / 2 - 1.5, e1 = rrC.d + rrC.w / 2 + 1.5; cap = d < e0 ? (e0 - d) * 0.9 : d < e1 ? 0 : (d - e1) * 0.9; } // 並ぶ道はうめない
-      return Math.max(h, apF * Math.min(9.5 - Math.max(0, d - 8) * 0.22, (d - apD) * (0.9 + 4 * smo(1 - dp / 20)), cap)); };
+      return Math.max(h, apF * Math.min(9.5 - Math.max(0, d - 8) * 0.22, (d - apD) * (0.9 + 4 * smo(1 - dp / 20)), cap, oCap)); };
     const terrain = (s) => {
       const DS = [2, 6, 10, 14, 19, 25, 32, 40, 50, 62, 76, 92, 110, 130, 155, 185, 220, 265, 320, 390, 470], D0 = (tun ? [0].concat(DS) : DS).concat([4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0)]).sort((a, b) => a - b) /* v15.74k9 線路の肩（のりの始まり） */, rrC = (sideH(cx, s) || {}).road, D = rrC ? D0.concat([-7, -1.3, 0, 1.3, 7].map((o) => rrC.d + Math.sign(o) * (rrC.w / 2) * (o !== 0) + o)).filter((x) => x >= 0 && x <= 470).sort((a, b) => a - b).filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8) : D0, U = []; // v15.74k8 道の両端に地形の段を足す
       for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) U.push(u);
@@ -2042,7 +2043,7 @@
     }
     if (inStation) return finish();
     terrain(-1); terrain(1);
-    if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d, ph = Math.max(6.2, Math.min(11.5, 10.5 - Math.max(0, rd.d - 8) * 0.22)); vb(1.4, ph, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 5.2, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, ph - 1.3, zR, '#8a857a'); }); } // v15.78f5 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
+    if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d, ph = Math.max(6.2, Math.min(11.5, 10.5 - Math.max(0, rd.d - 8) * 0.22)); vb(1.4, ph, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 4.4, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.5, 0.6, rd.w * 0.8, aprP, 3.1, zR, '#151413'); vb(1.5, 0.5, rd.w * 0.5, aprP, 3.65, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, ph - 1.3, zR, '#8a857a'); }); } // v15.78f5 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
     if (tun) { // v15.74z11 トンネル：内壁・天井・明かり、上に山。入口・出口は坑門
       const nb = (k) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === 1); };
       piece(cx, () => {
@@ -2117,7 +2118,7 @@
       const realRoad = !!rdS && !tun && !(arr && s === V), zR = realRoad ? zc + s * rdS.d : 0;
       // v15.74k9 ほかの線路（1981年にあった新幹線・私鉄・路面電車・国鉄のほかの線、OSM＋N05）：距離 oD(5m)・種別 oKd・高架 oEl
       const oD = row && row.length > 31 && row[rightS ? 33 : 31] !== 255 ? row[rightS ? 33 : 31] : 0, oK = oD ? row[rightS ? 34 : 32] : 0, oKd = oK & 7, oEl = oK >= 8 || oKd === 4 || oKd === 5 || oKd === 6;
-      const realRail = oD > 0 && oKd > 0 && oD < 40 && !tun && !inStation && !(arr && s === V), oW = oKd === 4 || oKd === 5 ? 11.6 : oKd === 6 ? 3 : oKd === 3 || oKd === 2 || (oKd === 1 && R.urban > 0.4) ? 8 : 4.4;
+      const realRail = oD > 0 && oKd > 0 && oD < 40 && !tun && !(aprP != null && Math.abs(aprP - cx) < 60) && !inStation && !(arr && s === V), oW = oKd === 4 || oKd === 5 ? 11.6 : oKd === 6 ? 3 : oKd === 3 || oKd === 2 || (oKd === 1 && R.urban > 0.4) ? 8 : 4.4;
       let zO = 0; if (realRail) { zO = zc + s * Math.max(oD * 5, Math.abs(near0 - zc) + oW / 2 + 2); if (realRoad && Math.abs(zO - zR) < (rW + oW) / 2 + 2) zO = zR + s * ((rW + oW) / 2 + 2.5); }
       // v15.74k9 1981年にあった高速道路（N06）：hD(5m)・hK 1 高速道路 2 都市高速（高架）
       const hD = row && row.length > 35 ? row[rightS ? 37 : 35] : 0, hK = hD ? row[rightS ? 38 : 36] : 0, realHwy = hD > 0 && hK > 0 && !tun && !inStation && !(arr && s === V), hW = hK === 2 ? 17 : 24;
@@ -2222,7 +2223,7 @@
         for (let q = 0; q < RIDE_CH / 10; q++) { const xq0 = x0 + q * 10 + 5, tilt = Math.atan2(GH(xq0 + 5, zO) - GH(xq0 - 5, zO), 10), T_ = (o) => { o.rotation.z = tilt; return put(o, xq0, zO); };
           if (oKd === 6) { T_(vb(10.1, 1.5, 0.9, xq0, -1.0 + Hd + 3, zO, '#cfcac0')); continue; } // モノレールのけた
           if (oEl) { T_(vb(10.1, 0.9, oW, xq0, -1.0 + Hd - 0.9, zO, CG)); for (const sd of [-1, 1]) T_(vb(10.1, shin ? 2.1 : 1.1, 0.25, xq0, -1.0 + Hd, zO + sd * (oW / 2 - 0.12), shin ? '#c9c6bd' : '#bdb9ae')); }
-          else if (oKd !== 3) T_(vb(10.2, 0.5, oW - 0.6, xq0, -1.38, zO, RIDE_COL.ballast)).material = M.bal || M.vc;
+          else if (oKd !== 3) T_(vb(10.2, 1.3, oW - 0.2, xq0, -2.18, zO, RIDE_COL.ballast)).material = M.bal || M.vc; // v15.78f9 道床の肩を少し下まで
           else T_(vb(10.2, 0.3, oW, xq0, -1.2, zO, RIDE_COL.road)).material = M.asph || M.vc; // 路面電車は道の中
           for (const tz2 of tzs) { if (!shin && oKd !== 3) for (let x = xq0 - 4.5; x < xq0 + 5; x += 1.25) put(vb(0.22, 0.07, 2.1, x, -0.92 + Hd, tz2, RIDE_COL.sleeper), x, zO);
             if (shin) T_(vb(10.1, 0.25, 2.6, xq0, -0.98 + Hd, tz2, '#9c988e')); // スラブ軌道
