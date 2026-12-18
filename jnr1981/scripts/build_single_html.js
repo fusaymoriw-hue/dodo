@@ -41,7 +41,7 @@ const curvesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_curves.js'), 'ut
 const myStJs = fs.readFileSync(path.join(ROOT, 'js', 'my_station_now.js'), 'utf8');
 const main3dJs = fs.readFileSync(path.join(ROOT, 'js', 'main3d.js'), 'utf8');
 // v15.74z11 車窓の土地（いくつかのファイルに分かれている）
-const landFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => /^jnr1981_(land|dem|roads|marks|rails|hwy)_\d+\.js$/.test(f)); // v15.74z19 沿線の目印、v15.74k9 ほかの線路も
+const landFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => /^jnr1981_(land|dem|roads|marks|rails|hwy|bldg|tnames)_\d+\.js$/.test(f)); // v15.74z19 沿線の目印、v15.74k9 ほかの線路も
 
 // PLiCy個別ファイルサイズ上限チェック (< 500 KB)
 const checkFiles = [
