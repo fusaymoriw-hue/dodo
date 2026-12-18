@@ -120,6 +120,11 @@
     // 見本の区間（小田原→熱海）は、座ったら海の見える側の席へ
     if (R.show && !R.seaSeat && c.stage === 'seated' && R.mode !== 'stopped') { R.seaSeat = true; const q = R.show.at((camU - R.uDep) * ds);
       if (q && R.show.loc(q.p, q.p.d.sea) !== this._visZ() && this._swapSeat()) { this._toast('🌊 海の見える側の空いた席へ移ります', 3500); this._rideDo('swap'); } }
+    // v15.78f39 全国の海ぞい：この先2kmが片がわだけ海なら、座ったときに一度だけ海の見える側の席へ（見本の区間と同じ）
+    if (!R.show && !R.seaSeat && K.seaNat && c.stage === 'seated' && R.mode !== 'stopped' && now > (R.seaChkT || 0)) { R.seaChkT = now + 0.3; const cnt = { 1: 0, '-1': 0 };
+      for (let k = 0; k <= 10; k++) { const sv = (camU + ds * k * 200 - R.uDep) * ds; for (const sd of [1, -1]) { const n = K.seaNat(R, sv, sd); if (n && n.shore < 150) cnt[sd]++; } }
+      const best = cnt[1] >= 4 && cnt[-1] <= 1 ? 1 : cnt[-1] >= 4 && cnt[1] <= 1 ? -1 : 0;
+      if (best) { R.seaSeat = true; if (best !== this._visZ() && this._swapSeat()) { this._toast('🌊 この先は海ぞい。海の見える側の空いた席へ移ります', 3500); this._rideDo('swap'); } } }
     for (const o of R.opp.slice()) { if (o.par) continue;
       if (o.how === 'arrive') { const rem = (o.uHead - o.stopAt) * ds; if (rem > 0.05) { o.v = Math.min(13, Math.max(0.6, Math.sqrt(2 * 0.55 * rem))); o.uHead -= ds * Math.min(rem, o.v * dt); } else { o.v = 0; o.stopT = (o.stopT || 0) + dt; if (o.stopT > 4 && o.hold) R.holdOpp = false; } }
       else o.uHead -= ds * o.v * dt;
