@@ -2043,7 +2043,7 @@
     }
     if (inStation) return finish();
     terrain(-1); terrain(1);
-    if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d, ph = Math.max(6.2, Math.min(11.5, 10.5 - Math.max(0, rd.d - 8) * 0.22)); vb(1.4, ph, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 4.4, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.5, 0.6, rd.w * 0.8, aprP, 3.1, zR, '#151413'); vb(1.5, 0.5, rd.w * 0.5, aprP, 3.65, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, ph - 1.3, zR, '#8a857a'); }); } // v15.78f5 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
+    if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d, ph = Math.max(6.2, Math.min(11.5, 10.5 - Math.max(0, rd.d - 8) * 0.22)); vb(1.4, ph, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 4.4, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.5, 0.6, rd.w * 0.8, aprP, 3.1, zR, '#151413'); vb(1.5, 0.5, rd.w * 0.5, aprP, 3.65, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, ph - 1.3, zR, '#8a857a'); { const sg = aprP === x0 ? -1 : 1, bm = vb(7, 0.6, rd.w + 13, 0, 0, 0, '#5d7a4c'); bm.position.set(aprP + sg * 3.4, ph + 0.4, zR); bm.rotation.z = sg * 0.45; } }); } // v15.78f5 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
     if (tun) { // v15.74z11 トンネル：内壁・天井・明かり、上に山。入口・出口は坑門
       const nb = (k) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === 1); };
       piece(cx, () => {
@@ -2055,9 +2055,10 @@
         void hh; // 山は地形（terrain）で
         for (const [k, xe] of [[-1, x0], [1, x0 + RIDE_CH]]) if (!nb(k)) { // 坑門（コンクリートの面）
           const ar = Math.max(w / 2, 2.9), top = 3.2 + ar + 2.2; vb(1.2, top + 1.2, 7, xe, -1.2, zl - 3.5, '#9c978b', true); vb(1.2, top + 1.2, 7, xe, -1.2, zr + 3.5, '#9c978b', true); // v15.78f5 坑門はアーチの口
-          const NS = 14; for (let i = 0; i < NS; i++) { const z1 = zl + w * i / NS, z2 = zl + w * (i + 1) / NS, zc = (z1 + z2) / 2, dz = Math.min(ar, Math.max(Math.abs(z1 - zm2), Math.abs(z2 - zm2))), yb = 3.2 + Math.sqrt(Math.max(0, ar * ar - dz * dz)); vb(1.2, top - yb, z2 - z1 + 0.02, xe, yb, zc, '#9c978b', true); }
+          const NS = 24; for (let i = 0; i < NS; i++) { const z1 = zl + w * i / NS, z2 = zl + w * (i + 1) / NS, zc = (z1 + z2) / 2, dz = Math.min(ar, Math.max(Math.abs(z1 - zm2), Math.abs(z2 - zm2))), yb = 3.2 + Math.sqrt(Math.max(0, ar * ar - dz * dz)); vb(1.2, top - yb, z2 - z1 + 0.02, xe, yb, zc, '#9c978b', true); }
           vb(1.3, 0.35, w + 8.6, xe, top, zm2, '#8a857a', true); vb(1.0, 0.5, w + 9.4, xe, top + 0.35, zm2, '#8a857a', true);
-          if (nbF(k, 2) || !landRowAt(R, sOf(xe + k * 25))) { const X = xe - k * 0.9, pw2 = w / 2 + 6; for (const sd of [-1, 1]) { const m = vb(1.0, 40, 30, X, -20, 0, '#4f6640'); m.position.set(X, -13, zm2 + sd * (pw2 + 10)); m.rotation.x = sd * 0.35; } vb(1.0, 38.6, 2 * pw2 + 1, X, -40, zm2, '#4f5a42'); } // v15.78f5 鉄橋のすぐ先の坑口：山の端を岩の面で下までつなぐ（下が抜けて見えていた）
+          { const X = xe - k * 0.9, pw2 = w / 2 + 6, brgN = nbF(k, 2) || !landRowAt(R, sOf(xe + k * 25)); for (const sd of [-1, 1]) { const m = vb(1.0, 40, 30, X, -20, 0, brgN ? '#4f6640' : '#5d7a4c'); m.position.set(X, -13, zm2 + sd * (pw2 + 10)); m.rotation.x = sd * 0.35; } if (brgN) vb(1.0, 38.6, 2 * pw2 + 1, X, -40, zm2, '#4f5a42');
+            const bm = vb(8, 0.6, w + 12, 0, 0, 0, '#5d7a4c'); bm.position.set(xe - k * 3.6, top + 2.4, zm2); bm.rotation.z = -k * 0.45; } // v15.78f5 鉄橋のすぐ先の坑口：山の端を岩の面で下までつなぐ（下が抜けて見えていた）
           }
       });
       return finish();
