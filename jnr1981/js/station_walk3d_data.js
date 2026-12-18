@@ -1,5 +1,5 @@
 // 駅ウォーク3Dのデータ（主要駅の1981年の配置 PROFILES・史実の駅舎 LANDMARKS）。station_walk3d.js から分けた（PLiCy の1ファイル上限対策）
-window.__SW_DATA = {
+window.__SW_DATA = (() => { const FASTT = (tr) => tr.type === 'ltd' || tr.type === 'exp' || tr.type === 'bluetrain'; return {
   PROFILES: {
     東京: {
       conn: 'under', elevated: true,
@@ -303,4 +303,4 @@ window.__SW_DATA = {
     嘉例川: { wall: ['#3a2c22', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'gable', rise: 0.38, porch: { x: 4, rise: 0.3, w: 7, d: 3.4 }, H: 4.0, note: '1903年の鹿児島最古の木造駅舎（無塗装の杉板、瓦の切妻、右の深い車寄せ）' },
     大隅横川: { wall: ['#4a3524', 'siding'], roof: ['#3f4448', 'kawara'], kind: 'gable', rise: 0.38, porch: { x: 3, rise: 0.3, w: 6, d: 3 }, H: 4.0, note: '1903年の木造駅舎（嘉例川駅の兄弟、茶色の板壁と瓦の車寄せ）' },
   },
-};
+}; })();
