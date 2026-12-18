@@ -2085,7 +2085,8 @@
         const ws = wins.filter((x) => x > a && x < b).sort((p, q) => p - q); let x = a;
         for (const wx of ws) { if (wx - 0.55 > x) box(g, wx - 0.55 - x, WY1 - WY0, 0.04, (x + wx - 0.55) / 2, WY0, z, wallM); x = wx + 0.55;
           box(g, 1.1, 0.03, 0.12, wx, WY0 - 0.03, z - sz * 0.05, frameM); box(g, 1.1, 0.04, 0.03, wx, 1.28, z, frameM); box(g, 1.1, 0.04, 0.03, wx, WY1 - 0.04, z, frameM);
-          if (!retro && style !== 'recl') box(g, 1.1, 0.08, 0.03, wx, WY1 - 0.12, z - sz * 0.02, mat('#d8d2bc')); } // 巻き上げ式の日よけ
+          if (!retro && style !== 'recl') box(g, 1.1, 0.08, 0.03, wx, WY1 - 0.12, z - sz * 0.02, mat('#d8d2bc')); // 巻き上げ式の日よけ
+          box(g, 1.1, WY1 - WY0, 0.01, wx, WY0, z + sz * 0.01, matCache.winRefl || (matCache.winRefl = new T.MeshBasicMaterial({ color: '#cfc6ae', transparent: true, opacity: 0, depthWrite: false }))); } // v15.78f1 トンネルの中で窓ガラスに車内の明かりが映る（ふだんは透明）
         if (b > x) box(g, b - x, WY1 - WY0, 0.04, (x + b) / 2, WY0, z, wallM);
       }
       for (const dx of DOORS) { box(g, DW * 2, 0.3, 0.04, dx, 2.0, z, wallM);
@@ -2335,7 +2336,9 @@
       piece(cx, () => {
         const zl = Math.min(...tz) - 2.4, zr = Math.max(...tz) + 2.4, zm2 = (zl + zr) / 2, w = zr - zl, hh = Math.max(30, ((row[8] + row[10]) / 2 - 3) * 20);
         vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zl - 0.35, '#3b3936'); vb(RIDE_CH, 6.4, 0.7, cx, -1.1, zr + 0.35, '#3b3936'); vb(RIDE_CH, 0.8, w + 1.4, cx, 5.3, zm2, '#2f2d2b'); vb(RIDE_CH, 0.12, w + 0.2, cx, -1.2, zm2, '#3a3733'); // v15.74z15 トンネルの床（すき間から空が見えないように）
-        for (let x = x0 + 6; x < x0 + RIDE_CH; x += 25) { box(g, 0.5, 0.22, 0.08, x, 2.4, zl + 0.04, M.lit); }
+        for (const [zw, off] of [[zl + 0.04, 6], [zr - 0.04, 16]]) for (let x = x0 + off; x < x0 + RIDE_CH; x += 25) { box(g, 0.6, 0.2, 0.1, x, 1.75, zw, M.lit); vb(0.8, 0.07, 0.16, x, 1.68, zw, '#55524c'); } // v15.78f1 両側の壁に明かり（流れていく）
+        { const bandM = matCache.tunBand || (matCache.tunBand = new T.MeshBasicMaterial({ color: '#5b5446' })); for (const zw of [zl + 0.03, zr - 0.03]) box(g, RIDE_CH, 0.75, 0.02, cx, 0.75, zw, bandM); // 窓からもれる車内の明かりが壁に当たる帯
+          for (const zw of [zl + 0.035, zr - 0.035]) for (let x = x0 + 3; x < x0 + RIDE_CH; x += 7 + (Math.floor(x) % 3)) vb(0.12, 0.75, 0.02, x, 0.75, zw, '#3a3834'); } // 壁のすす・継ぎ目
         void hh; // 山は地形（terrain）で
         for (const [k, xe] of [[-1, x0], [1, x0 + RIDE_CH]]) if (!nb(k)) { // 坑門（コンクリートの面）
           vb(1.2, 7.6, 4, xe, -1.2, zl - 2.7, '#9c978b', true); vb(1.2, 7.6, 4, xe, -1.2, zr + 2.7, '#9c978b', true); vb(1.2, 4.6, w + 9.4, xe, 5.0, zm2, '#9c978b', true); vb(1.0, 0.5, w + 10.4, xe, 9.6, zm2, '#8a857a', true);
@@ -3697,8 +3700,18 @@
         R.v = rem > 0.05 ? Math.max(0.35, Math.sqrt(2 * R.a * rem)) : 0;
         if (rem <= 0.05) this._rideArrive();
       } else {
-        R.v = Math.min(R.vcur || R.vmax, R.v + dt * (R.v < 8 ? 0.9 : 0.55));
-        const sNow = ((t.x + c.carX) - R.uDep) * t.dirSign, remD = R.segEnd != null ? R.segEnd - sNow : null, bD = R.v * R.v / (2 * R.a) + R.v * 2;
+        const sNow = ((t.x + c.carX) - R.uDep) * t.dirSign, remD = R.segEnd != null ? R.segEnd - sNow : null;
+        // v15.78f1 乗り鉄の感想「速さがずっと同じ」：カーブの手前で落とす・力行のあと惰行・遅れたら取り戻す
+        R.curT = (R.curT || 0) - dt; if (R.curT <= 0) { R.curT = 0.25; let lim = 1e9; const u0 = t.x + c.carX, look = Math.max(120, R.v * R.v / 1.2 + 60);
+          for (let d = 0; d <= look; d += 30) { const a = R.F(u0 + t.dirSign * d), b = R.F(u0 + t.dirSign * (d + 40)); let dp = Math.abs(b.phi - a.phi); if (dp > Math.PI) dp = Math.PI * 2 - dp; if (dp > 1e-4) { const rad = 40 / dp, vl = Math.sqrt(1.0 * rad); lim = Math.min(lim, Math.sqrt(vl * vl + 2 * 0.6 * Math.max(0, d - 20))); } }
+          R.curLim = Math.max(9, lim); }
+        let tgt = R.vcur || R.vmax; if (R.stop && remD != null && this._ffTarget == null) { const left = ahead(((R.stop.arr % 1440) + 1440) % 1440, this.clock) * 60 - R.v / R.a / 2 - 4; if (left > 8 && left < 3600) tgt = Math.min(R.vmax * 1.15, Math.max(tgt, remD / left)); }
+        const cl = R.curLim || 1e9, pw = Math.min(cl, R.vmax * 1.2, Math.max(tgt * 1.15, tgt + 2)); // 力行はすこし上まで→惰行でゆっくり落ちる（平均は時刻表どおり）
+        if (this._ffTarget != null) R.v = Math.min(R.vcur || R.vmax, R.v + dt * (R.v < 8 ? 0.9 : 0.55));
+        else if (R.v > cl + 0.4) { R.v = Math.max(cl, R.v - dt * 0.55); R.coast = false; R.cbrk = true; } // カーブの手前のブレーキ
+        else if (R.coast && R.v > 4) { R.cbrk = false; R.v -= dt * 0.045; if (R.v < Math.min(cl, tgt) * 0.9) R.coast = false; } // 惰行
+        else { R.cbrk = false; R.v = Math.min(pw, R.v + dt * (R.v < 8 ? 0.9 : R.v < 16 ? 0.55 : 0.32)); if (R.v >= pw - 0.05 && pw >= tgt) R.coast = true; }
+        const bD = R.v * R.v / (2 * R.a) + R.v * 2;
         if (R.stop && (remD != null ? remD <= bD : rs <= R.v / R.a + 2) && (this._ffTarget == null || remD != null)) { if (this._ffTarget != null) { this._ffTarget = null; this.root.querySelector('.sw-ff').classList.add('hidden'); } // ブレーキ：止まる位置に着く駅のホームを置く
           const dist = remD != null ? Math.max(1, remD) : R.v * R.v / (2 * R.a) + R.v * 2; R.mode = 'brake'; R.brake = { x0: t.x, dist };
           R.arriveX = t.x + c.carX + t.dirSign * dist;
@@ -3758,7 +3771,7 @@
           let side = 0; if (sp.look) { const rel = ((brgOf({ lat: sp.at[0], lon: sp.at[1] }, { lat: sp.look[0], lon: sp.look[1] }) - hd) % 360 + 360) % 360; side = rel < 180 ? 1 : -1; }
           let sS = s0 + bs / L * Dtot; // 駅の位置を結んだ線の上の割合なので数百mずれる→土地データの海・鉄橋・トンネルの始まりに合わせる
           if (lr && lr.length > 2) { const N = lr.length, step = Dtot / N, k0 = Math.round((sS - s0) / step), kind = /トンネル/.test(sp.name) ? 1 : /海|湾|松原|海岸/.test(sp.name + sp.text) && side ? 'sea' : /川|湖/.test(sp.name) ? 2 : 0;
-            const hit = (k) => k >= 0 && k < N && (kind === 'sea' ? (side < 0 ? [1, 2, 3] : [4, 5, 6]).some((j) => lr[k][j] === 15 || lr[k][j] === 14) : lr[k][7] === kind);
+            const hit = (k) => k >= 0 && k < N && (kind === 'sea' ? lr[k][7] !== 1 && (side < 0 ? [1, 2, 3] : [4, 5, 6]).some((j) => lr[k][j] === 15 || lr[k][j] === 14) : lr[k][7] === kind); // 海はトンネルの中の行を選ばない
             if (kind) { let kb = -1; for (let d = 0; d <= 18 && kb < 0; d++) { if (hit(k0 - d)) kb = k0 - d; else if (hit(k0 + d)) kb = k0 + d; }
               if (kb < 0 && kind !== 'sea') { let bl = 1; for (let k = 0; k < N;) { if (!hit(k)) { k++; continue; } let e = k; while (e + 1 < N && hit(e + 1)) e++; if (e - k + 1 > bl) { bl = e - k + 1; kb = k; } k = e + 1; } } /* 駅の並びがおかしい区間（品川〜川崎に新川崎）でも、区間でいちばん長い鉄橋・トンネルに */ if (kb >= 0) { while (kb > 0 && hit(kb - 1)) kb--; sS = s0 + kb * step - (kind === 2 ? 60 : 0); } } }
           add.push({ s: sS, name: sp.name, side, text: sp.text.replace('{side}', side > 0 ? '右手' : side < 0 ? '左手' : ''), real: true }); } }
@@ -3796,8 +3809,12 @@
       for (const q of add) out.push(Object.assign(q, { done: false })); out.sort((a, b) => a.s - b.s);
     }
     _spotTick(sNow) {
-      const c = this.cine, R = c.R; if (!R.spots) return; const lead = Math.max(450, R.v * 22);
-      for (const sp of R.spots) { if (sp.done || sp.s - sNow > lead) continue; sp.done = true; if (this._ffTarget != null || sp.s - sNow < -200) continue;
+      const c = this.cine, R = c.R; if (!R.spots) return; const lead = Math.max(450, R.v * 22), rowN = landRowAt(R, sNow), inTun = !!(rowN && rowN[7] === 1);
+      for (const sp of R.spots) { if (sp.done) continue;
+        // v15.78f1 乗り鉄の感想「案内と景色がずれる」：鉄橋・川は渡る直前（約7秒前）、トンネルは入る直前。見える物はトンネルの中や駅に止まっている間は待つ
+        const cross = /わたります|に入ります/.test(sp.text || ''), ld = cross ? Math.max(110, R.v * 7) : lead;
+        if (sp.s - sNow > ld) continue; if (this._ffTarget == null && sp.s - sNow > -200 && ((R.mode === 'stopped' && sp.s - sNow > 60) || (inTun && !/に入ります/.test(sp.text || '')))) continue;
+        sp.done = true; if (this._ffTarget != null || sp.s - sNow < -200) continue;
         if (sp.minor) { this._toast(`📍 ${esc(sp.text)}`, 4500); continue; } // v15.74z19 小さな目印（神社・寺・小川）は字幕だけ
         Speech.say(sp.text.replace(/（[^）]*）/g, '')); this._toast(`${sp.mark ? '📍' : '👀'} ${esc(sp.text)}`, 6500);
         if (sp.side && c.stage === 'seated' && !this._dragging) { const vz = Math.sign(Math.cos(this.yaw - (c.theta || 0))) || this._visZ(), own = vz === this.train.dirSign ? 1 : -1; // その側の窓へ顔を少し向ける。反対側なら向きは変えず「空いた席へ移る」を出す（v15.78f1 通路ごしに車内を向いたままになっていた）
@@ -4084,62 +4101,7 @@
   }
 
   // ---------- スタイル ----------
-  const css = `
-  #stWalk{position:fixed;inset:0;z-index:9500;background:#000;font-family:${FONT};color:#f8fafc;touch-action:none;user-select:none;-webkit-user-select:none}
-  #stWalk .sw-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-  #stWalk .sw-top{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
-  #stWalk .sw-title{background:rgba(15,23,42,.82);border:1px solid #facc15;border-radius:10px;padding:6px 10px;font-weight:800;font-size:15px}
-  #stWalk .sw-clock{font-size:13px;color:#fde68a;margin-left:4px}
-  #stWalk .sw-title small{display:block;font-weight:500;font-size:11px;color:#cbd5e1}
-  #stWalk .sw-film{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 55%,rgba(20,12,4,.38) 100%)}
-  #stWalk .sw-film::after{content:'';position:absolute;inset:0;background-image:var(--grain);opacity:.55;mix-blend-mode:overlay;animation:swGrain .5s steps(4) infinite}
-  @keyframes swGrain{0%{background-position:0 0}25%{background-position:-37px 21px}50%{background-position:43px -17px}75%{background-position:-11px -41px}}
-  @media (prefers-reduced-motion:reduce){#stWalk .sw-film::after{animation:none}}
-  #stWalk .sw-lite{position:absolute;right:10px;bottom:100px;pointer-events:auto;background:rgba(15,23,42,.6);color:#e2e8f0;border:1px solid #64748b;border-radius:14px;font-size:12px;padding:4px 10px;cursor:pointer}
-  #stWalk .sw-lite.warn{background:#fde68a;color:#1f2937;border-color:#f59e0b}
-  #stWalk .sw-x{pointer-events:auto;background:rgba(15,23,42,.85);color:#fff;border:1px solid #64748b;border-radius:10px;font-size:18px;padding:6px 12px;cursor:pointer}
-  #stWalk .sw-goal{position:absolute;left:8px;right:8px;top:66px;background:rgba(30,58,138,.88);border-radius:9px;padding:7px 10px;font-size:13.5px;font-weight:700;pointer-events:none;line-height:1.4}
-  #stWalk .sw-goal:empty{display:none}
-  #stWalk .sw-deps{position:absolute;right:8px;top:124px;width:min(330px,70vw);background:rgba(2,6,23,.74);border:1px solid #334155;border-radius:9px;padding:5px 8px;font-size:11.5px;line-height:1.55;pointer-events:none}
-  #stWalk .sw-deps b{display:block;color:#93c5fd;font-size:11px}
-  #stWalk .sw-deps span{color:#fde68a;font-weight:800}
-  #stWalk .sw-deps em{font-style:normal;color:#f8fafc;font-weight:700}
-  #stWalk .sw-deps i{font-style:normal;color:#86efac}
-  #stWalk .sw-deps small{color:#94a3b8}
-  #stWalk .sw-deps .me{background:rgba(250,204,21,.22);border-radius:5px;padding:0 3px}
-  #stWalk .sw-toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:88vw;background:rgba(15,23,42,.92);border:2px solid #facc15;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;text-align:center;pointer-events:none;line-height:1.5}
-  #stWalk .sw-ff{position:absolute;left:50%;top:55%;transform:translateX(-50%);background:rgba(2,6,23,.75);color:#fde68a;border-radius:20px;padding:6px 14px;font-weight:800;font-size:14px;pointer-events:none;animation:swb 1s infinite}
-  @keyframes swb{50%{opacity:.5}}
-  #stWalk .hidden{display:none!important}
-  #stWalk .sw-act{position:absolute;left:50%;bottom:168px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw;align-items:center}
-  #stWalk .sw-act button,#stWalk .sw-auto{background:#facc15;color:#111827;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
-  #stWalk .sw-act button.hot{background:#22c55e;color:#052e16;animation:swp 1s infinite}
-  @keyframes swp{50%{transform:scale(1.07)}}
-  #stWalk .sw-ctl{position:absolute;left:14px;right:14px;bottom:48px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-  #stWalk .sw-stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;touch-action:none}
-  #stWalk .sw-knob{width:46px;height:46px;border-radius:50%;background:rgba(250,204,21,.9)}
-  #stWalk .sw-auto{pointer-events:auto;font-size:14px;background:#38bdf8}
-  #stWalk .sw-memo{position:absolute;right:58px;top:12px;background:#7c2d12;color:#fff;border:1px solid #fdba74;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;z-index:3}
-  #stWalk .sw-memo-box p{font-size:13px;line-height:1.55;margin:8px 0}
-  #stWalk .sw-memo-box ul{font-size:12.5px;line-height:1.5;margin:6px 0;padding-left:18px}
-  #stWalk .sw-memo-box a{color:#1d4ed8}
-  #stWalk .sw-note{position:absolute;left:8px;right:8px;bottom:6px;font-size:10px;color:#cbd5e1;text-shadow:0 1px 2px #000;pointer-events:none;line-height:1.35}
-  #stWalk .sw-pick{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
-  #stWalk .sw-tk-box{background:#f5f0e1;color:#111827;border-radius:12px;padding:14px;width:min(440px,94vw);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:7px}
-  #stWalk .sw-tk-box .sub2{color:#57534e;font-size:11.5px}
-  #stWalk .sw-tk-box button{border:1px solid #a8a29e;background:#fff;border-radius:9px;padding:9px 10px;font-size:15px;font-weight:700;text-align:left;cursor:pointer;color:#111827}
-  #stWalk .sw-tk-box button .t{color:#b45309;font-weight:900}
-  #stWalk .sw-tk-box button small{display:block;font-weight:500;color:#57534e;font-size:12px}
-  #stWalk .sw-tk-box button.sub{background:#e7e5e4;text-align:center}
-  #stWalk .sw-kouken{background:#f3d9a4;color:#3b2f1e;border-radius:6px;padding:10px 16px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;min-width:240px;border:2px dashed #8b6b3e;line-height:1.5}
-  #stWalk .sw-kouken .big{font-size:24px;font-weight:900;margin:2px 0}
-  #stWalk .sw-kouken .jnr{font-size:11px;margin-top:4px}
-  #stWalk .sw-fade{position:absolute;inset:0;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;text-align:center;font-size:17px;line-height:1.8;animation:swf 1.2s}
-  #stWalk .sw-fade b{font-size:21px;color:#fde68a}
-  @keyframes swf{from{opacity:0}to{opacity:1}}
-  #btnWalkStation{background:#7c3aed!important;color:#fff!important}
-  `;
-  const stl = document.createElement('style'); stl.textContent = css; document.head.appendChild(stl);
+  // 見た目（CSS）は js/station_walk3d_css.js
 
   window.__swKit = { T, rideMats, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
   const walk = new StationWalk();
