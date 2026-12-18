@@ -2265,7 +2265,9 @@
           if (cF !== 6 && rnd() < 0.55) { const x = x0 + 8 + rnd() * (RIDE_CH - 16), z2 = near0 + s * (125 + rnd() * 310), n = 1 + Math.floor(rnd() * 3);
             for (let q = 0; q < n; q++) { const hx = x + (rnd() - 0.5) * 16, hz = z2 - s * rnd() * 6, w = 8 + rnd() * 4, dd = 6 + rnd() * 2.5, hh = rnd() < 0.45 ? 5.4 : 3.3, rf = pick(RL.roofs)[0];
               put(vb(w, hh, dd, hx, -1.0, hz, pick(RL.walls)[0]), hx, hz); put(vb(w + 0.9, 1.7, dd + 1.0, hx, hh - 1.0, hz, rf), hx, hz); put(vb(w * 0.55, 1.2, dd * 0.4, hx, hh + 0.4, hz, rf), hx, hz); }
-            for (let q = 0, nq = 4 + Math.floor(rnd() * 4); q < nq; q++) { const t = new T.Mesh(sph(1, 9, 5, Math.PI / 2), M.vc), tx = x + (rnd() - 0.5) * 30, tz = z2 + s * (5 + rnd() * 12); // 屋敷林（家の裏をかこむ高い木）
+            if (R.yashiki === 'tsuiji') { const tc = pick(['#2c4429', '#314a2c', '#28402a']); for (let q = 0; q < 9; q++) { const hx2 = x - 15 + q * 3.8, hz2 = z2 + s * 11; put(vb(4.2, 12 + rnd() * 2.5, 4.5, hx2, -1.0, hz2, tc), hx2, hz2); } for (let q = 0; q < 6; q++) { const hx2 = x - 17, hz2 = z2 + s * (q * 3.8 - 9); put(vb(4.5, 12 + rnd() * 2.5, 4.2, hx2, -1.0, hz2, tc), hx2, hz2); } } /* v15.78f47 出雲の築地松（家の西と北を刈りこんだ松の高い垣） */
+            else if (R.yashiki === 'igune') { for (let q = 0; q < 16; q++) { const lft = q < 6, tx = lft ? x - 17 + rnd() * 2 : x - 16 + q * 2.9 + rnd() * 1.5, tz = lft ? z2 + s * (q * 2.6 - 4) : z2 + s * (10 + rnd() * 3), th = 14 + rnd() * 8, t = new T.Mesh(cyl(0, 2.4, th, 6), M.vc); t.userData.col = pick(['#2a4128', '#30482c', '#263b25', '#34502f']); t.position.set(tx, -1.2 + th / 2, tz); g.add(put(t, tx, tz)); } } /* v15.78f47 仙台平野の居久根・砺波のカイニョ（杉の高い屋敷林） */
+            else for (let q = 0, nq = 4 + Math.floor(rnd() * 4); q < nq; q++) { const t = new T.Mesh(sph(1, 9, 5, Math.PI / 2), M.vc), tx = x + (rnd() - 0.5) * 30, tz = z2 + s * (5 + rnd() * 12); // 屋敷林（家の裏をかこむ高い木）
               t.userData.col = pick(['#3d5634', '#455f38', '#364d30', '#4b6440', '#2f4529']); t.scale.set(4 + rnd() * 5, 8 + rnd() * 10, 4 + rnd() * 4); t.position.set(tx, -1.6, tz); g.add(put(t, tx, tz)); } }
           if (R.region === 'hokkaido') { const mk = (geo, col, x, y, z) => { const m = new T.Mesh(geo, M.vc); m.userData.col = col; m.position.set(x, y, z); g.add(put(m, x, z)); return m; }; /* v15.78f35 北海道の畑：防風林の列・赤いマンサード屋根の牛舎・サイロ */
             if (Math.abs(Math.round(sOf(cx) / 50)) % 6 === 0) for (let dd = 40; dd < 420; dd += 4.5) { const tz = near0 + s * dd, tx = x0 + 25 + (rnd() - 0.5) * 1.5, th = 11 + rnd() * 10; if (onRoad(tz, 4) || rnd() < 0.08) continue; mk(cyl(0, 2.3, th, 6), pick(['#2f4a2c', '#3a5532', '#344f2e', '#41593a']), tx, -1.2 + th / 2, tz); }
@@ -2499,6 +2501,7 @@
   const IND_B = [[33.85, 33.92, 130.74, 130.88], [35.48, 35.54, 139.66, 139.76], [34.93, 35.0, 136.6, 136.66], [42.3, 42.36, 140.95, 141.02], [33.0, 33.06, 130.42, 130.47], [35.55, 35.62, 140.05, 140.12]]; /* v15.78f42 工業地帯（八幡・戸畑、川崎・鶴見、四日市、室蘭、大牟田、千葉）：煙突と製鉄所 */
   const DUNE_B = [[35.49, 35.56, 133.8, 134.3], [35.43, 35.55, 133.22, 133.33], [38.88, 39.06, 139.78, 139.9]]; /* v15.78f44 砂丘の浜（鳥取〜青谷、弓ヶ浜、庄内） */
   const duneAt = (lat, lon) => DUNE_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
+  const YASHIKI_B = [[37.9, 38.75, 140.75, 141.35, 'igune'], [36.55, 36.72, 136.85, 137.05, 'igune'], [35.3, 35.45, 132.6, 132.95, 'tsuiji']]; /* v15.78f47 屋敷林の地方（仙台平野・砺波・出雲） */
   const BOTA_B = [[33.55, 33.82, 130.6, 130.9]]; /* v15.78f45 筑豊炭田（飯塚・直方・田川）のボタ山 */
   const SETO_B = [[33.85, 34.5, 132.2, 134.5]]; /* v15.78f45 瀬戸内海 */
   const indAt = (lat, lon) => IND_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
@@ -3377,7 +3380,7 @@
       let j = 1; while (j < g.cum.length - 1 && g.cum[j] < f) j++;
       const a = g.pts[j - 1], b = g.pts[j], u = Math.max(0, Math.min(1, (f - g.cum[j - 1]) / Math.max(1e-6, g.cum[j] - g.cum[j - 1])));
       const lat = a[0] + (b[0] - a[0]) * u, lon = a[1] + (b[1] - a[1]) * u, hd = brgOf({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }) + (this.train.dirSign > 0 ? 0 : 180);
-      const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; SNOW_LAT = lat; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)]; R.onsen = onsenNear(lat, lon); R.grape = grapeAt(lat, lon); R.ind = indAt(lat, lon); R.dune = duneAt(lat, lon); R.bota = BOTA_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d); R.seto = SETO_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d); R.tea = teaAt(lat, lon);
+      const la = landAt(lat, lon, hd); R.urban = la.urban; R.elev = la.elev; SNOW_LAT = lat; R.hilly = la.hilly; R.sea = la.sea; R.region = regionOf(lat, lon); R.envAt = [+lat.toFixed(4), +lon.toFixed(4)]; R.onsen = onsenNear(lat, lon); R.grape = grapeAt(lat, lon); R.ind = indAt(lat, lon); R.dune = duneAt(lat, lon); R.yashiki = (YASHIKI_B.find(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d) || [])[4] || null; R.bota = BOTA_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d); R.seto = SETO_B.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d); R.tea = teaAt(lat, lon);
       if (R.beta0 != null && !(window.JNR_1981_DEM && demSkyRide(R, s))) (this.ctx.ridges || []).forEach((e) => { e.Ht = skyline(lat, lon, R.beta0, la.urban, e.near); if (!e.Hc) e.Hc = Float32Array.from(e.Ht); });
     }
 
