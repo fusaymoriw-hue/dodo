@@ -2475,6 +2475,18 @@
     else { const bw = 16, bd = 7, bzz = zm + V * (3 + bd / 2 + 0.5); vb(bw, 3.4, bd, ax + 6, -1.0, bzz, pick2(['#e9e4d8', '#d8cdb0', '#8b5a2b']), true);
     const before = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: 0.45, over: 0.6 }, bw, bd, ax + 6, 2.4, bzz, M.vc, M.vc); g.children.slice(before).forEach((m, k) => { m.userData.col = k === 0 ? '#4a4f57' : '#e9e4d8'; });
     vb(len + 40, 0.02, 60, ax, -1.06, zm + V * 33, '#6f7f50'); }
+    { const W = -V, city = (R.urban || 0) > 0.35; // v15.78f17 ホームの反対側（窓から見える側）：草原だけだった→向こうのホーム・線路・柵・町
+      if (city) { const zi = zc + W * 8.7; vb(len, 1.0, 6, ax, -1.0, zi, '#b8b2a7'); for (const e of [-1, 1]) vb(len, 0.012, 0.18, ax, 0.0, zi + e * 2.75, '#f5f5f4');
+        for (let x = -30; x <= 30; x += 6) vb(0.2, 3.0, 0.2, ax + x, 0, zi, '#6b7280', true); vb(66, 0.12, 5.2, ax, 3.0, zi, '#4b5563', true);
+        for (const sx of [-20, 16]) vb(2.4, 0.9, 0.08, ax + sx, 1.9, zi, '#f4f4f0');
+        const zt = zc + W * 13.4; vb(len + 60, 0.25, 3.4, ax, -1.3, zt, '#6b6255'); for (const e of [-0.53, 0.53]) vb(len + 60, 0.13, 0.07, ax, -1.05, zt + e, '#6e6a64'); for (let x = -len / 2 - 28; x < len / 2 + 30; x += 1.2) vb(0.22, 0.07, 2.1, ax + x, -1.08, zt, '#5b4636'); }
+      const zf = zc + W * (city ? 16.5 : 7.5); for (let x = -len / 2; x <= len / 2; x += 2.5) vb(0.12, 1.4, 0.12, ax + x, -1.05, zf, '#a8a397'); for (const yy of [-0.4, 0.15]) vb(len, 0.05, 0.04, ax, yy, zf, '#5d6266');
+      vb(len + 80, 0.02, 90, ax, -1.07, zf + W * 45, city ? '#8a857a' : '#6f7f50');
+      for (let x = -len / 2 - 20; x < len / 2 + 20;) { const bw = city ? 10 + Math.random() * 12 : 8 + Math.random() * 4, bd = city ? 9 + Math.random() * 6 : 7, h = city ? (Math.random() < 0.4 ? 10 + Math.random() * 14 : 4 + Math.random() * 4) : 3.2, bz = zf + W * (5 + bd / 2 + Math.random() * (city ? 6 : 20)), col = pick2(city ? ['#d8d2c4', '#c9c2b2', '#b9b4a8', '#e4ded0', '#a9a59a'] : ['#e9e4d8', '#d8cdb0', '#8b5a2b']);
+        vb(bw, h, bd, ax + x + bw / 2, -1.0, bz, col, true);
+        if (h > 6) for (let f = 1; f * 3 < h - 1; f++) vb(bw - 1, 1.1, 0.1, ax + x + bw / 2, -1.0 + f * 3 - 1.6, bz - W * (bd / 2 + 0.04), '#55687a');
+        else { const before = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: 0.45, over: 0.5 }, bw, bd, ax + x + bw / 2, -1.0 + h, bz, M.vc, M.vc); g.children.slice(before).forEach((m, k) => { m.userData.col = k === 0 ? pick2(['#4a4f57', '#6b3a2a', '#3f4c5a']) : col; }); }
+        x += bw + (city ? 1 + Math.random() * 3 : 6 + Math.random() * 14); } }
     const ppl = new T.Group(); for (let i = 0; i < 6; i++) person(ppl, ax - 25 + Math.random() * 50, zm + V * (-1 + Math.random() * 2.5), V > 0 ? Math.PI : 0, {});
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => g.attach(o));
     const f = R.F(ax), G = new T.Group(), pg = new T.Group(); pg.position.set(f.x, 0, f.z); pg.rotation.y = f.phi; g.position.set(-ax, 0, -zc); pg.add(g); G.add(pg); // 線路の曲がりにそって置く
@@ -3495,7 +3507,7 @@
       for (let i = t.dirSign > 0 ? i0 : i1; t.dirSign > 0 ? i <= i1 : i >= i0; i += t.dirSign) { const key = `c${i}`; if (R.chunks.has(key)) continue; if (made++ >= 1) break; const g = rideChunk(i, R); this.rw.add(g); R.chunks.set(key, { g, x: i * RIDE_CH + RIDE_CH / 2 }); }
       if (R.passes) for (const q of R.passes) if (!q.done && Math.abs(q.x - camX) < 300) { q.done = true; // 通過駅のホーム
         if (R.arriveX == null || Math.abs(q.x - R.arriveX) > 200) { const ap = arrivalPlatform(R, q.x, q.name, q.prev, q.next); this.rw.add(ap); R.chunks.set(`P${q.x.toFixed(1)}`, { g: ap, x: q.x }); this._toast(`💨 ${esc(q.name)} 通過`, 2200); } }
-      for (const [k, ch] of R.chunks) if (Math.abs(ch.x - camX) > 330) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); }
+      for (const [k, ch] of R.chunks) if (k[0] === 'A' ? (ch.x - camX) * this.train.dirSign < -330 : Math.abs(ch.x - camX) > 330) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); } // v15.78f17 着く駅のホームはブレーキをかけた所（600m先にもなる）で置くので、前にあるうちは片づけない（新大阪などでホームが消えて草原に止まっていた）
       if (R.dq && R.dq.length) disposeTree(R.dq.shift());
       if (this._rideFun) this._rideFun(dt); // v15.78f1 すれ違う列車・踏切の灯
       if (!R.hidden && Math.abs(camX) > 520) { R.hidden = true; this._hideStation(); }
@@ -3596,7 +3608,8 @@
       const nm = stationLabel(R.stop.st); this._rideLastName = nm;
       R.next = R.seq[R.j + 1] || null;
       setTimeout(() => { if (this.open && this.cine) Speech.say(`${nm}、${nm}です。${R.next ? '' : 'ご乗車ありがとうございました。'}`); }, 900);
-      this._toast(`🚉 ${esc(nm)}に着きました（${hm(((R.stop.arr % 1440) + 1440) % 1440)}）。${R.next ? `${hm(((R.stop.dep % 1440) + 1440) % 1440)}に発車します` : '終点です'}`, 4200);
+      { const dM = ((R.stop.dep % 1440) + 1440) % 1440, aM = ((R.stop.arr % 1440) + 1440) % 1440, late = ahead(this.clock, aM), lateMin = late < 720 ? Math.round(late) : 0, gone = R.next && ahead(dM, this.clock) > 720; // v15.78f17 遅れて着いたときは「すぐに発車」（10:04に「10:02に発車します」と出ていた）
+        this._toast(`🚉 ${esc(nm)}に着きました（${hm(aM)}着${lateMin >= 1 ? `・${lateMin}分遅れ` : ''}）。${!R.next ? '終点です' : gone ? '乗り降りがすんだら、すぐに発車します' : `${hm(dM)}に発車します`}`, 4200); }
       this._rideUI(true);
     }
 
