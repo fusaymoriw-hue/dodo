@@ -1132,7 +1132,52 @@
       return Math.min(1.15, elev);
     }
 
-    _createTerrainBitmap(raw, W, H, isNight) {
+    // v15.74m5 日本の陸地の形（1976年の海岸線と大きな湖、js/jnr1981_coast.js）を Path2D に。
+    //   座標は X=経度×COS_LAT, Y=緯度（描く時に変換をかける）。旧日本測地系→世界測地系はここで直す。
+    _buildCoast() {
+      const C = window.JNR_1981_COAST;
+      if (!C || typeof Path2D === 'undefined') return null;
+      const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+      const V = new Int8Array(128);
+      for (let i = 0; i < 64; i++) V[A.charCodeAt(i)] = i;
+      const out = [];
+      for (const L of C.lod) {
+        const s = L.s;
+        let i = 0;
+        const rd = () => {
+          let z = 0, sh = 0, c;
+          do { c = V[s.charCodeAt(i++)]; z += (c & 31) * Math.pow(2, sh); sh += 5; } while (c & 32);
+          return (z % 2) ? -(z + 1) / 2 : z / 2;
+        };
+        const path = new Path2D();
+        while (i < s.length) {
+          const n = rd();
+          let x = 0, y = 0;
+          for (let k = 0; k < n; k++) {
+            x += rd(); y += rd();
+            const lt = C.top - (y + 0.5) * C.dy;
+            const lo = C.west + (x + 0.5) * C.dx;
+            const lat = lt - 0.00010695 * lt + 0.000017464 * lo + 0.0046017;
+            const lon = lo - 0.000046038 * lt - 0.000083043 * lo + 0.010040;
+            if (k === 0) path.moveTo(lon * COS_LAT, lat); else path.lineTo(lon * COS_LAT, lat);
+          }
+          path.closePath();
+        }
+        out.push({ minZoom: L.minZoom || 0, path });
+      }
+      out.sort((a, b) => b.minZoom - a.minZoom);
+      return out;
+    }
+
+    _coastPath() {
+      if (this._coastLods === undefined) this._coastLods = this._buildCoast();
+      const L = this._coastLods;
+      if (!L) return null;
+      for (const l of L) if (this.zoom >= l.minZoom) return l.path;
+      return L[L.length - 1].path;
+    }
+
+    _createTerrainBitmap(raw, W, H, isNight, allLand) {
       const off = document.createElement('canvas');
       off.width = W;
       off.height = H;
@@ -1146,7 +1191,7 @@
       for (let py = 0; py < H; py++) {
         const lat = sp.latTop - (py + 0.5) * sp.latStep;
         for (let px = 0; px < W; px++) {
-          const cell = raw[gIdx++];
+          const cell = allLand ? 2 : raw[gIdx++];
           let r, g, b;
           if (cell === 0) {
             if (isNight) { r = 7; g = 14; b = 28; }
@@ -3000,8 +3045,41 @@
       if (!isNight && !this.terrainDay && sp && this._rawGrid) {
         this.terrainDay = this._createTerrainBitmap(this._rawGrid, sp.width, sp.height, false);
       }
+      const coastPath = this._coastPath();
+      if (coastPath) {
+        // 陸地を本物の海岸線で塗り、その中だけに山の色（格子の絵）を重ねる
+        const key = isNight ? 'tintNight' : 'tintDay';
+        if (!this[key] && sp && this._rawGrid) this[key] = this._createTerrainBitmap(this._rawGrid, sp.width, sp.height, isNight, true);
+        const z = this.zoom;
+        const tx = this.viewW * 0.5 - this.camLon * COS_LAT * z;
+        const ty = this.viewH * 0.5 + this.camLat * z;
+        ctx.save();
+        ctx.transform(z, 0, 0, -z, tx, ty);
+        const tint = this[key];
+        // 山の色の格子（北緯46°・東経128〜146°）の外の陸（朝鮮半島・樺太・千島）は平地の色
+        ctx.fillStyle = isNight ? '#121d30' : '#e5eacd';
+        ctx.fill(coastPath, 'evenodd');
+        if (tint) {
+          ctx.clip(coastPath, 'evenodd');
+          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          const lonRight = sp.lonStart + sp.width * sp.lonStep;
+          const latBottom = sp.latTop - sp.height * sp.latStep;
+          const [x0, y0] = this.project(sp.latTop, sp.lonStart);
+          const [x1, y1] = this.project(latBottom, lonRight);
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(tint, x0, y0, x1 - x0, y1 - y0);
+        }
+        ctx.restore();
+        ctx.save();
+        ctx.transform(z, 0, 0, -z, tx, ty);
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = isNight ? 'rgba(70, 130, 190, 0.55)' : 'rgba(80, 120, 150, 0.45)';
+        ctx.lineWidth = (isNight ? 1.3 : 0.9) / z;
+        ctx.stroke(coastPath);
+        ctx.restore();
+      }
       const bmp = isNight ? this.terrainNight : this.terrainDay;
-      if (sp && bmp) {
+      if (!coastPath && sp && bmp) {
         const lonRight = sp.lonStart + sp.width * sp.lonStep;
         const latBottom = sp.latTop - sp.height * sp.latStep;
         const [x0, y0] = this.project(sp.latTop, sp.lonStart);
