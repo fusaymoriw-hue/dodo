@@ -2255,7 +2255,7 @@
         else if (!row) for (let q = 0; q < 2; q++) { const h = new T.Mesh(sph(1, 12, 6, Math.PI / 2), M.vc); h.userData.col = pick(['#3f5a36', '#46603a', '#3a5232', '#4a5a34']); h.scale.set(RIDE_CH * (0.5 + rnd() * 0.5), 4 + rnd() * 9, dz * (0.3 + rnd() * 0.3)); h.position.set(x0 + rnd() * RIDE_CH, -1.5, zm + s * (rnd() - 0.3) * dz * 0.5); h.receiveShadow = true; g.add(h); } // 低い丘（里山）
       }
       // v15.74z13 山肌と谷は地形メッシュ（terrain）で。ここでは木と谷底の川だけ
-      if (row && (h1 >= 30 || h2 >= 60)) { for (let k = 0; k < 64; k++) { const d = 13 + Math.pow(rnd(), 1.6) * 110; treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (d - 5), R, pick, rnd() < 0.55 ? 'cedar' : null); } for (let k = 0; k < 8; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (8 + rnd() * 6), R, pick, 'bush'); } // 杉の植林と林の縁のやぶ
+      if (row && (h1 >= 30 || h2 >= 60)) { const plant = rnd() < 0.55; /* v15.78f28 杉の植林はかたまりで（区画ごとに杉林か雑木林） */ for (let k = 0; k < 64; k++) { const d = 13 + Math.pow(rnd(), 1.6) * 110; treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (d - 5), R, pick, plant ? (rnd() < 0.9 ? 'cedar' : null) : (rnd() < 0.12 ? 'cedar' : 'broad')); } for (let k = 0; k < 8; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (8 + rnd() * 6), R, pick, 'bush'); } // 杉の植林と林の縁のやぶ
       else if (valley) { const wet = row[rightS ? 5 : 2] === 12 || row[rightS ? 6 : 3] === 12 || row[rightS ? 5 : 2] === 11;
         for (let k = 0; k < 5; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, near0 + s * (12 + rnd() * 50), R, pick);
         if (wet) { const hb = Math.min(h1, h2 * 0.8) - 1.5; box(g, RIDE_CH + 0.4, 0.03, 34, cx, -1.05 + hb, near0 + s * 150, M.water).userData.noLift = true; } }
@@ -2495,10 +2495,10 @@
   };
   const tree = (g, vb, x, z, R, pick, force) => { // v15.74z14 葉の絵の板の木（十字）。force: 'cedar' など
     const M = rideMats(), kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && rnd() < 0.2 ? 'palm' : rnd() < 0.22 ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
-    const s = 0.8 + rnd() * 0.7;
+    const s = kind === 'cedar' ? 0.8 + rnd() * 0.4 : 0.75 + rnd() * 0.55; // v15.78f28 木の大きさを本物に（杉は高さ11〜18m・幅3〜5m、広葉樹は幅7〜13m）
     if (kind === 'palm') { const add = (geo, col, px, py, pz, sx, sy, sz) => { const m = new T.Mesh(geo, M.vc); m.userData.col = col; m.userData.lx = x; m.userData.lz = z; m.position.set(px, py, pz); m.scale.set(sx, sy, sz); g.add(m); return m; };
       add(cyl(0.12 * s, 0.2 * s, 3 * s, 6), RIDE_COL.trunk, x, -1 + 1.5 * s, z, 1, 1, 1); add(sph(1.6, 7, 4), '#3f6b2e', x, -1 + 3.2 * s, z, s, 0.4 * s, s); return; }
-    const [W, H] = kind === 'cedar' ? [6, 17] : kind === 'pine' ? [8, 10] : kind === 'bush' ? [3.4, 2.2] : [10, 10.5];
+    const [W, H] = kind === 'cedar' ? [5.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bush' ? [3.4, 2.2] : [10, 10.5];
     const m = new T.Mesh(cardGeo(), M.trees[kind]); const k = 0.86 + rnd() * 0.22; m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15, z); m.rotation.y = rnd() * 3.14; m.scale.set(W * s, H * s, W * s); m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
