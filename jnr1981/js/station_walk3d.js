@@ -119,8 +119,16 @@
 
   // ---------- 時刻表（24hダイヤ） ----------
   let carsFixed = false; const fixCars = (rf) => { if (carsFixed || !rf.schedule || !rf.schedule.trains) return; carsFixed = true; const key = (q) => q.st ?? q.name ?? q.station, E = new Set(), TT = rf.schedule.trains; /* v15.78f41 時刻表の取りこみで「特急＝電車」「快速＝電車」としていたので、四国・山陰・北海道の特急や快速まで電車（架線つき）になっていた。普通の電車が止まらない駅ばかり走る特急・快速は気動車に */
+    for (const t of TT) if (t.stops && (t.car === 'shonan' || t.car === 'limited')) { const st = t.stops.filter((q) => !q.pass).map(key); let bad = (t.lineIds || []).some((id) => NONE_EL.has(id)); for (let i = 1; !bad && i < st.length; i++) bad = partNon(st[i - 1], st[i]) || noneEdge(st[i - 1], st[i]); if (bad) t.car = 'kiha'; }
     for (const t of TT) if (t.car === 'shonan' && t.type !== 'rapid' && t.stops) for (const q of t.stops) E.add(key(q));
-    for (const t of TT) if (t.stops && ((t.car === 'shonan' && t.type === 'rapid') || t.car === 'limited') && t.stops.filter((q) => !q.pass && !E.has(key(q))).length >= 2) t.car = 'kiha'; }; /* 電車の走れない駅（普通の電車が来ない駅）に2つ以上止まるなら気動車 */
+    for (const t of TT) if (t.stops && ((t.car === 'shonan' && t.type === 'rapid') || t.car === 'limited') && t.stops.filter((q) => !q.pass && !E.has(key(q))).length >= 2) t.car = 'kiha'; };
+  /* v15.78f62 乗り鉄の全線乗車「非電化の線に電車と架線」：1981年10月に架線のなかった線（全線）と、一部だけ電化の線の非電化の駅間。そこを走る電車は気動車に */
+  const NONE_EL = new Set([4, 5, 13, 14, 19, 27, 32, 33, 46, 47, 48, 57, 58, 59, 62, 66, 67, 105, 113, 119, 125, 128, 130, 157, 168, 169, 173, 176, 191, 192, 205, 207, 210, 211, 212, 213, 215, 216, 218, 219, 235, 236, 238]);
+  const PART_EL = [['函館,五稜郭,大沼,森,八雲,国縫,長万部,黒松内,倶知安,小沢,余市,小樽,桑園,札幌', 'NNNNNNNNNNNE'], ['大沼,渡島砂原,森', 'NN'], ['長万部,伊達紋別,東室蘭,登別,白老,苫小牧,追分,志文,岩見沢', 'NNEEENNN'], ['郡山,会津若松,喜多方,新津', 'EEN'], ['松本,信濃大町,南小谷,糸魚川', 'EEN'],
+    ['名古屋,四日市,河原田,亀山,柘植,木津,奈良,王寺,天王寺', 'NNNNNNEE'], ['亀山,津,松阪,尾鷲,熊野市,新宮,紀伊勝浦,串本,紀伊田辺,和歌山,和歌山市', 'NNNNNEEEEE'], ['尼崎,宝塚,篠山口,谷川,福知山', 'ENNN'], ['王寺,高田,橋本_和,和歌山', 'EEN'], ['福山,府中,塩町', 'EN']].map(([a, f]) => [a.split(','), f]);
+  let STL = null; const noneEdge = (a, b) => { if (!STL) { STL = {}; for (const l of (window.JNR_1981_DATA || {}).lines || []) for (const sg of l.segs || []) for (const n of sg) (STL[n] = STL[n] || new Set()).add(l.id); } const A = STL[a], B = STL[b]; if (!A || !B) return false; const c = [...A].filter((x) => B.has(x)); return c.length > 0 && c.every((x) => NONE_EL.has(x)); }; // 駅と駅が非電化の線だけでつながる（線の名前が別の列車も）
+  const partNon = (a, b) => { for (const [L, f] of PART_EL) { const i = L.indexOf(a), j = L.indexOf(b); if (i < 0 || j < 0 || i === j) continue; for (let k = Math.min(i, j); k < Math.max(i, j); k++) if (f[k] === 'N') return true; } return false; };
+  /* 電車の走れない駅（普通の電車が来ない駅）に2つ以上止まるなら気動車 */
   const departuresAt = (stIdx) => {
     const app = window.jnrApp, lr = app && app.liveRail, rf = lr && lr.routeFinder;
     if (rf) fixCars(rf);
@@ -631,7 +639,7 @@
   const hashName = (str) => { let h = 2166136261; for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const regionOf = (lat, lon) => {
     if (lat >= 41.35 && lon >= 139.4) return 'hokkaido';
-    if (lat >= 39 || (lon >= 136.2 && lon < 137.5 && lat >= 35.8) || (lon >= 137.5 && lon <= 140 && lat >= 36.6 + (lon - 137.5) * 0.35) || (lon < 136.2 && lon >= 132.3 && lat >= 35.3) || (lon < 132.3 && lat >= 34.35 && lat < 36)) return 'snow';
+    if (lat >= 39 || (lon >= 136.2 && lon < 137.5 && lat >= 35.8) || (lon >= 137.5 && lon < 139.3 && lat >= 36.55) || (lon >= 139.3 && lon < 140.3 && lat >= 37.2) || (lon >= 140.3 && lon < 140.6 && lat >= 37.7) /* v15.78f62 湯沢・水上・猪苗代・山形も雪国（乗り鉄「真冬の上越線・磐越西線に雪がない」） */ || (lon < 136.2 && lon >= 132.3 && lat >= 35.3) || (lon < 132.3 && lat >= 34.35 && lat < 36)) return 'snow';
     if (lat < 33.95 && lon < 132.2) return 'south';
     return 'mild';
   };
@@ -1844,7 +1852,7 @@
     // v15.74z14 木は葉の絵の板（十字に2枚）。絵は広葉樹・杉・松・低木
     const card = (kind) => { const c = cv(256, 256), g = c.getContext('2d'); srnd = 991 + kind.length * 37; TREE_PAINT[kind](g, 256, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
       const o = { map: t, alphaTest: 0.42, vertexColors: true }; return Q() ? new T.MeshStandardMaterial(Object.assign(o, { roughness: 0.9 })) : new T.MeshLambertMaterial(o); };
-    const trees = { broad: card('broad'), cedar: card('cedar'), pine: card('pine'), bush: card('bush') }, conc = detail('concrete', '#e0e0e0', 2.5, 0.92), stone = detail('slab', '#d8d8d8', 1.6, 0.95), green = new T.MeshBasicMaterial({ color: '#3cf08a' });
+    const trees = { broad: card('broad'), cedar: card('cedar'), pine: card('pine'), bush: card('bush'), bare: card('bare') }, conc = detail('concrete', '#e0e0e0', 2.5, 0.92), stone = detail('slab', '#d8d8d8', 1.6, 0.95), green = new T.MeshBasicMaterial({ color: '#3cf08a' });
     const rice = detail('rice', '#bdbdbd', 3.2, 0.97, true), stub = detail('stubble', '#dcdcdc', 3.2, 0.97, true); const hedge = detail('canopy', '#cfcfcf', 3, 0.98); if (hedge.map) hedge.map.repeat.set(1 / 3, 1 / 3);
     const bal = detail('ballast', '#e6e6e6', 1.6, 1, true), asph = detail('asphalt', '#e6e6e6', 3, 0.95, true), tileW = detail('tile', '#e4e4e4', 2.4, 0.6, true); const glass = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.35 }) : vc, metal = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 }) : vc; // v15.74z16 道床の砂利・道の舗装にも絵
     return (matCache.rideVC = { trees, conc, stone, green, vc, bal, asph, glass, metal, hedge, tileW, rice, stub, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC });
@@ -1863,7 +1871,10 @@
       for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 30; y -= 34; g.lineTo(x, y); pts.push([x, y]); } g.stroke();
       for (const [px, py] of pts.slice(1)) { const d = rnd() < 0.5 ? -1 : 1, ex = px + d * (30 + rnd() * 40), ey = py - 10 + rnd() * 16; g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); leafBlob(g, ex, ey - 4, 26, '#36532f', 170, true); }
       leafBlob(g, x, y - 8, 30, '#36532f', 200, true); },
-    bush(g, w, h) { g.clearRect(0, 0, w, h); for (const [cx, cy, r] of [[128, 170, 80], [70, 200, 52], [186, 196, 56], [128, 120, 54]]) leafBlob(g, cx, cy, r, '#4c7236', 700, true); },
+    bush(g, w, h) { g.clearRect(0, 0, w, h); for (const [cx, cy, r] of [[128, 170, 80], [70, 200, 52], [186, 196, 56], [128, 120, 54]]) leafBlob(g, cx, cy, r, '#4c7236', 700, true); },    bare(g, w, h) { g.clearRect(0, 0, w, h); g.lineCap = 'round'; /* v15.78f62 冬の落葉樹：幹から枝分かれした枝と細い小枝（茶色い丸い塊に見えていた） */
+      const br = (x, y, a, l, wd, dep) => { if (l < 5 || dep > 7) { if (rnd() < 0.7) { g.fillStyle = shade('#6a5d50', 0.8 + rnd() * 0.4); g.fillRect(x - 1.5, y - 1.5, 3, 3); } return; } const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.strokeStyle = shade('#5a4c40', 0.75 + rnd() * 0.35 + dep * 0.04); g.lineWidth = Math.max(1.6, wd); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + (rnd() - 0.5) * l * 0.25, (y + y2) / 2, x2, y2); g.stroke();
+        const n = dep < 2 ? 3 : 2; for (let k = 0; k < n; k++) br(x2, y2, a + (k - (n - 1) / 2) * (0.55 + rnd() * 0.3) + (rnd() - 0.5) * 0.25, l * (0.68 + rnd() * 0.12), wd * 0.62, dep + 1); };
+      br(w / 2, h, -Math.PI / 2 + (rnd() - 0.5) * 0.1, 64, 11, 0); },
   };
   const cardGeo = () => G('treecard', () => { const P = [], N = [], U = [], I = []; for (const [ax, az] of [[1, 0], [0, 1]]) for (const f of [1, -1]) { const b = P.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((u - 0.5) * ax, v, (u - 0.5) * az); N.push(-az * 0.45 * f, 0.89, ax * 0.45 * f); U.push(u, v); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); } // 表と裏を別の面に（裏も上向きの法線で暗くならない）
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g; });
@@ -2364,7 +2375,7 @@
       add(cyl(0.12 * s, 0.2 * s, 3 * s, 6), RIDE_COL.trunk, x, -1 + 1.5 * s, z, 1, 1, 1); add(sph(1.6, 7, 4), '#3f6b2e', x, -1 + 3.2 * s, z, s, 0.4 * s, s); return; }
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bush' ? [3.4, 2.2] : [10, 10.5];
     const m = new T.Mesh(cardGeo(), M.trees[kind]); const k = 0.86 + rnd() * 0.22; m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
-    if (kind === 'broad' || kind === 'bush') { const sv = rnd(); if (SEASON === 'winter' && kind === 'broad' && rnd() < (R.region === 'south' ? 0.1 : R.region === 'mild' ? 0.35 : 0.75)) { /* 暖かい所は常緑樹が多い */ const ad = (geo, col, px, py, sx, sy) => { const q = new T.Mesh(geo, M.vc); q.userData.col = col; q.userData.lx = x; q.userData.lz = z; q.position.set(px, py, z); q.scale.set(sx, sy, sx); g.add(q); }; ad(cyl(0.12, 0.22, 1, 5), RIDE_COL.trunk, x, -1 + 2 * s, 1, 4 * s); for (let q = 0; q < 3; q++) ad(sph(1, 6, 4), pick(['#8f8274', '#988a7a', '#857a6e', '#a09282']), x + (q - 1) * 1.3 * s, -1 + (5.2 + (q % 2) * 1.4) * s, (1.9 + rnd() * 0.6) * s, (2.8 + rnd()) * s); return; } else if (SEASON === 'winter') m.userData.col = pick(['#a8957e', '#9c8a74', '#b09c84', '#8f8270']); else if (SEASON === 'autumn' && sv < 0.5 && kind === 'broad') m.userData.col = pick(['#f0b050', '#e88a48', '#d86a40', '#e8c060']); else if (SEASON === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']); } // v15.78f49 広葉樹の季節の色（冬は枯れ色、秋は3割が紅葉、春は若葉）
+    if (kind === 'broad' || kind === 'bush') { const sv = rnd(); if (SEASON === 'winter' && kind === 'broad' && rnd() < (R.region === 'south' ? 0.1 : R.region === 'mild' ? 0.35 : 0.75)) { /* 暖かい所は常緑樹が多い */ const q = new T.Mesh(cardGeo(), M.trees.bare), kb = 0.9 + rnd() * 0.25; q.userData.col = `#${new T.Color(kb, kb * 0.97, kb * 0.93).getHexString()}`; q.userData.lx = x; q.userData.lz = z; q.position.set(x, -1.15, z); q.rotation.y = rnd() * 3.14; q.scale.set(10 * s, 10.5 * s, 10 * s); g.add(q); return; } else if (SEASON === 'winter') m.userData.col = pick(['#a8957e', '#9c8a74', '#b09c84', '#8f8270']); else if (SEASON === 'autumn' && sv < 0.5 && kind === 'broad') m.userData.col = pick(['#f0b050', '#e88a48', '#d86a40', '#e8c060']); else if (SEASON === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']); } // v15.78f49 広葉樹の季節の色（冬は枯れ色、秋は3割が紅葉、春は若葉）
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15, z); m.rotation.y = rnd() * 3.14; m.scale.set(W * s, H * s, W * s); m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
 
