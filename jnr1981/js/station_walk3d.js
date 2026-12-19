@@ -843,7 +843,7 @@
       sign(scene, signTex(['国鉄バス', { text: 'のりば', size: 30 }], { bg: '#1d4ed8', fg: '#fff', w: 256, h: 160 }), 0.8, 0.5, plaza.x0 + 4, 2.3, plaza.z1 - 3, Math.PI, true);
     } else {
       box(scene, 3.0, 1.6, 0.1, -16, 0, -10, mat('#f8fafc'));
-      sign(scene, signTex(['国鉄で行こう', { text: '秋の旅', size: 40 }], { bg: '#b45309', fg: '#fff', w: 256, h: 160 }), 1.2, 0.75, -16, 0.9, -10.06, Math.PI);
+      sign(scene, signTex(['国鉄で行こう', { text: `${SEASON_W()}の旅`, size: 40 }], { bg: '#b45309', fg: '#fff', w: 256, h: 160 }), 1.2, 0.75, -16, 0.9, -10.06, Math.PI);
     }
 
     // レール・枕木・架線
@@ -1740,7 +1740,8 @@
   // ---------- v15.74x 車内（乗った1両だけ作る）。車体の箱は外向きの面だけなので、中からは窓の穴ごしに外が見える ----------
   const seatStyle = (tr) => (tr.car === 'limited' ? 'recl' : tr.car === 'shonan' && (/山手線|京浜東北|根岸線|阪和線|武蔵野線/.test(tr.name || '') || lookFor(tr).kind === 'k103') ? 'long' : 'box');
   const AD_TEXT = [['いい日旅立ち', '国鉄', '#b91c1c'], ['フルムーン', '夫婦グリーンパス', '#7c2d12'], ['秋の行楽は', '国鉄で', '#166534'], ['週刊 ニュース', '今週号 発売中', '#1e3a8a'], ['○○百貨店', '秋の大売出し', '#9a3412'], ['ディスカバー', 'ジャパン', '#334155']];
-  const adTex = (i) => { const k = `ad${i}`; if (texCache[k]) return texCache[k]; const [a, b, c] = AD_TEXT[i % AD_TEXT.length];
+  const SEASON_W = () => ({ autumn: '秋', winter: '冬', spring: '春', summer: '夏' }[SEASON] || '秋'), adSeason = (t) => (SEASON === 'winter' && t === '秋の行楽は' ? 'スキーは' : SEASON === 'winter' && t === '秋の大売出し' ? '冬の大売出し' : t.replace('秋', SEASON_W())); // v15.78f58 中づり広告も季節で
+  const adTex = (i) => { const k = `ad${i}${SEASON}`; if (texCache[k]) return texCache[k]; const [a0, b0, c] = AD_TEXT[i % AD_TEXT.length], a = adSeason(a0), b = adSeason(b0);
     return (texCache[k] = canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.font = `bold 40px ${FONT}`; g.fillText(a, w / 2, h * 0.4, w - 20); g.fillStyle = '#222'; g.font = `bold 26px ${FONT}`; g.fillText(b, w / 2, h * 0.72, w - 20); })); };
   // 1両の中の割りふり：戸・戸と戸のあいだ・窓（ボックス席は窓をボックスの中心に）。車内と外の絵の両方で使う
@@ -1866,7 +1867,7 @@
     const k = Math.max(0, Math.min(N - 1, Math.floor(f))); return { a: g.rows[k], b: g.rows[Math.min(N - 1, k + 1)], t: Math.max(0, Math.min(1, f - k)), near: g.rows[Math.max(0, Math.min(N - 1, Math.round(f)))] }; };
   let LAND_PADDY = ['#b8a04e', '#a88f45', '#8f7f4c', '#c2a957', '#7f8a4c', '#9c8a4a'], LAND_FIELD = ['#6e5236', '#7a5c3c', '#5f7342', '#7b8a4c', '#8a6a48', '#6b7a40'];
   // v15.74k9 季節：時刻表は1981年10月なので「秋（実り・稲刈り）」がふつう。車内のボタンで 春（田植え）・夏（青田）・冬（雪）にもできる
-  const SEASON_NAMES = { spring: '春（田植えのころ）', summer: '夏（青田）', autumn: '秋（実り・稲刈り）', winter: '冬（雪）' }, SEASON_ORDER = ['autumn', 'winter', 'spring', 'summer'];
+  const SEASON_NAMES = { autumn: '1981年秋（10〜11月・実り・稲刈り）', winter: '1982年冬（1〜2月・雪）', spring: '1982年春（5月・田植えのころ）', summer: '1982年夏（7〜8月・青田）' }, SEASON_SHORT = { autumn: '81秋', winter: '82冬', spring: '82春', summer: '82夏' }, SEASON_ICON = { autumn: '🍂', winter: '❄', spring: '🌱', summer: '🌻' }, SEASON_KOUKEN = { autumn: '昭和56年10月', winter: '昭和57年1月', spring: '昭和57年5月', summer: '昭和57年7月' } /* v15.78f58 季節は1981年秋〜1982年夏の1年（ユーザーの方針） */, SEASON_ORDER = ['autumn', 'winter', 'spring', 'summer'];
   const SEASON_LAND = { spring: { paddy: ['#7f9490', '#8a9c96', '#6f8a80', '#93a39a', '#7c8f7a', '#869a8e'], field: ['#6e5236', '#7a5c3c', '#6a7a44', '#7b8a4c', '#8a6a48', '#5f7342'], rc: ['#8a9e98', '#7f948c', '#93a69f'], cut: 0 },
     summer: { paddy: ['#5f8a3a', '#6a9440', '#57803a', '#729c46', '#638e3c', '#4f7a34'], field: ['#5f7342', '#6b7a40', '#4f7a3a', '#7b8a4c', '#6e5236', '#58783c'], rc: ['#5f8a3a', '#6a9440', '#57803a'], cut: 0 },
     autumn: { paddy: LAND_PADDY.slice(), field: LAND_FIELD.slice(), rc: null, cut: 0.45 },
@@ -3133,7 +3134,7 @@
         else {
           SE.ticket();
           const fast = /特急|急行/.test(o.tr.typeLabel || '');
-          this._toast(`<div class="sw-kouken"><div>${esc(name)} から</div><div class="big">${esc(o.tr.dest)} ゆき</div><div>${fast ? `${esc(o.tr.typeLabel)}券　${esc(shortName(o.tr))}　` : '普通乗車券　'}${hm(o.dep)}発</div>${(() => { const V = window.JNR_V4_FEATURES; const seat = fast && V && V.seatAssign1980 ? V.seatAssign1980(o.tr) : null; if (!seat) return ''; const ft = V.formationText1980 ? V.formationText1980(o.tr, seat.car) : ''; return `<div>${esc(seat.text)}</div>${ft ? `<div style="font-size:10px;opacity:.8">編成 ${esc(ft)}</div>` : ''}`; })()}<div>昭和56年10月　当日限り有効</div><div class="jnr">日本国有鉄道</div></div>`, 4500);
+          this._toast(`<div class="sw-kouken"><div>${esc(name)} から</div><div class="big">${esc(o.tr.dest)} ゆき</div><div>${fast ? `${esc(o.tr.typeLabel)}券　${esc(shortName(o.tr))}　` : '普通乗車券　'}${hm(o.dep)}発</div>${(() => { const V = window.JNR_V4_FEATURES; const seat = fast && V && V.seatAssign1980 ? V.seatAssign1980(o.tr) : null; if (!seat) return ''; const ft = V.formationText1980 ? V.formationText1980(o.tr, seat.car) : ''; return `<div>${esc(seat.text)}</div>${ft ? `<div style="font-size:10px;opacity:.8">編成 ${esc(ft)}</div>` : ''}`; })()}<div>${SEASON_KOUKEN[SEASON]}　当日限り有効</div><div class="jnr">日本国有鉄道</div></div>`, 4500);
         }
         this._setGoal(); this._refreshBoards(true);
     }
@@ -3511,7 +3512,7 @@
         const arr = R.stop ? hm(((R.stop.arr % 1440) + 1440) % 1440) : '';
         const sN = ((this.train.x + c.carX) - R.uDep) * this.train.dirSign, sp = this._nextSpot(sN), spOK = sp && R.mode === 'run' && this._ffTarget == null && sp.s - sN > 1500 && R.segEnd != null && sp.s < R.segEnd - 600;
         const sw = R.swapOffer && c.stage === 'seated' ? `<button data-r="swap" class="hot">👀 ${R.swapOffer.side > 0 ? '右' : '左'}側の空いた席へ移る</button>` : '';
-        html = `${sw}${spOK ? `<button data-r="spot" class="hot">⏩ 見どころ「${esc(sp.name)}」の手前まで</button>` : ''}${R.stop && R.mode !== 'brake' && this._ffTarget == null ? `<button data-r="ff">⏩ ${esc(stationLabel(R.stop.st))}（${arr}着）の手前まで</button>` : ''}${sitBtn}<button data-r="season" title="景色の季節を変える（これから見える所から）">🍂 ${esc(SEASON_NAMES[SEASON].split('（')[0])}</button>`;
+        html = `${sw}${spOK ? `<button data-r="spot" class="hot">⏩ 見どころ「${esc(sp.name)}」の手前まで</button>` : ''}${R.stop && R.mode !== 'brake' && this._ffTarget == null ? `<button data-r="ff">⏩ ${esc(stationLabel(R.stop.st))}（${arr}着）の手前まで</button>` : ''}${sitBtn}<button data-r="season" title="景色の季節を変える（これから見える所から）">${SEASON_ICON[SEASON]} ${esc(SEASON_SHORT[SEASON])}</button>`;
       } else html = sitBtn;
       const gl = this.root.querySelector('.sw-goal');
       if (R) { const tx = R.mode === 'stopped' ? `🚉 ${stationLabel(R.stop.st)}駅に停車中。降りる？ 乗り続ける？` : `🚃 ${plainName(this.state.pick.tr)} ${this.state.pick.tr.dest}行　つぎは ${R.stop ? stationLabel(R.stop.st) : '—'}${R.stop ? `（${hm(((R.stop.arr % 1440) + 1440) % 1440)}着）` : ''}${(() => { if (R.mode === 'stopped') return ''; const t = this.train, sN = ((t.x + c.carX) - R.uDep) * t.dirSign, sp = this._nextSpot(sN); return sp ? `　👀 見どころ「${sp.name}」まで${((sp.s - sN) / 1000).toFixed(1)}km` : '　ドラッグで車窓を見まわせます'; })()}`; if (gl.textContent !== tx) gl.textContent = tx; } // v15.78f16 つぎの駅・見どころの距離はボタンが変わらなくても毎回（表示が発車のときのまま残っていた）
