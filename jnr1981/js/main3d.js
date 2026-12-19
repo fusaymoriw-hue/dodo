@@ -33,7 +33,18 @@
   #stWalk .sw-mini.folded canvas,#stWalk .sw-mini.folded .mm-zoom,#stWalk .sw-mini.folded .mm-game{display:none}
   #m3Back{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9600;display:none;border:0;border-radius:999px;padding:12px 22px;font-size:17px;font-weight:800;background:#f59e0b;color:#111827;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;max-width:94vw;white-space:nowrap}
   @media (max-width:820px){#stWalk .sw-mini{right:6px;--mmw:132px;--mmh:104px}}
-  @media (max-height:560px){#stWalk .sw-mini{--mmh:100px}}`;
+  @media (max-height:560px){#stWalk .sw-mini{--mmh:100px}}
+  #stWalk.m3-ride .sw-act{bottom:10px;gap:5px;max-width:62vw}
+  #stWalk.m3-ride .sw-act button{padding:6px 10px;font-size:12.5px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  #stWalk.m3-ride .sw-mini{bottom:10px;--mmw:150px;--mmh:92px;opacity:.92}
+  #stWalk.m3-ride .sw-mini .mm-head{padding:2px 4px}
+  #stWalk.m3-ride .sw-note,#stWalk.m3-ride .sw-auto{display:none}
+  #stWalk.m3-ride .sw-ctl{bottom:10px}
+  #stWalk.m3-ride .sw-lite{bottom:auto;top:104px;right:10px}
+  #stWalk.m3-ride .sw-stick{width:72px;height:72px;opacity:.45}
+  #stWalk.m3-ride .sw-knob{width:30px;height:30px}
+  #stWalk.m3-ride .sw-toast{top:29%;font-size:13px;padding:7px 12px}
+  @media (max-width:820px){#stWalk.m3-ride .sw-mini{--mmw:112px;--mmh:72px}#stWalk.m3-ride .sw-act{max-width:56vw}}`; /* v15.78f56 乗車中は窓の景色をふさがないよう、ボタンと小さな地図を下の端へ小さく（乗り鉄の感想：景色の4割が隠れていた） */
   const stl = document.createElement('style'); stl.textContent = css; document.head.appendChild(stl);
 
   const app = () => window.jnrApp;
@@ -205,7 +216,7 @@
       const R = walk.cine && walk.cine.R, ti = root.querySelector('.sw-title'), dp = root.querySelector('.sw-deps'), tn = ti && ti.firstChild;
       if (ti && !ti.dataset.orig && tn && tn.nodeType === 3) ti.dataset.orig = tn.textContent;
       if (tn && tn.nodeType === 3) { const want = R ? `🚃 ${walk.state && walk.state.pick ? walk.state.pick.tr.name : ''}に乗車中 ` : ti.dataset.orig; if (tn.textContent !== want) tn.textContent = want; }
-      if (dp) dp.style.display = R ? 'none' : '';
+      if (dp) dp.style.display = R ? 'none' : ''; root.classList.toggle('m3-ride', !!R);
       const sm = ti && ti.querySelector('small'); if (sm) sm.style.display = R ? 'none' : '';
     }
     const p = posNow(); if (!p) return;
