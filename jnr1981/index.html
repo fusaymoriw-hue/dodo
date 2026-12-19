@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>1981年（昭和56年）国鉄2万キロ・鉄道鬼ごっこ＆汽車旅ゲーム＆完全再現マップ</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 上部ステータス＆モード切替ヘッダー -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <span class="jnr-emblem" title="日本国有鉄道 1981.10">JNR 1981</span>
+        <div class="brand-titles">
+          <h1>昭和56年10月 国鉄2万キロ・鉄道ゲーム＆完全再現図</h1>
+          <p class="sub-headline">石勝線開業直後・特定地交83線廃止ゼロ＋0系新幹線＆全国直通ブルトレ完全版（全248路線・全5,314駅）</p>
+        </div>
+      </div>
+
+      <!-- メインモード切替スイッチ（鑑賞 ⇄ 自由乗りつぶし ⇄ 予算やりくり旅 ⇄ 逃走鬼ごっこ）＋全モード常駐サウンド切替 -->
+      <div class="app-mode-switch" role="tablist" aria-label="アプリモード切替">
+        <button class="app-mode-btn active" id="btnModeViewer" data-appmode="viewer">🗺️ 鑑賞</button>
+        <button class="app-mode-btn" id="btnModeTour" data-appmode="tour">🎫 乗つぶし</button>
+        <button class="app-mode-btn" id="btnModeQuest" data-appmode="quest">💴 やりくり</button>
+        <button class="app-mode-btn" id="btnModeChase" data-appmode="chase">🚨 逃走</button>
+        <button class="app-mode-btn live-mode-btn" id="btnModeLive" data-appmode="live" title="1981年国鉄 全248路線（在来線246＋新幹線2）の24時間ダイヤ">🕰️ 24hダイヤ</button>
+      </div>
+      <div class="top-fixed-util">
+        <button id="btnOpenGuide" class="pill-btn top-fixed-help" title="どんなゲーム？遊び方・ゲーム選択を開く">❓</button>
+        <button id="btnTopFixedAudio" class="pill-btn audio-mode-btn mode-all top-fixed-audio" title="音楽(BGM)と効果音(SE)をワンタップ切替：🎵BGM+SE ⇄ 🚃SEのみ ⇄ 🔇消音">🎵</button>
+      </div>
+
+      <div class="kpi-strip" id="kpiStrip">
+        <div class="kpi-chip">
+          <span class="kpi-label">表示路線</span>
+          <strong class="kpi-val" id="kpiVisibleLines">248 線</strong>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-label">表示営業キロ</span>
+          <strong class="kpi-val" id="kpiVisibleKm">21,057 km</strong>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnHeaderHometown" class="pill-btn hometown-top-btn" title="地元・親の故郷・好きな駅から上り/下りを選んで乗車">🚉 駅検索</button>
+        <button id="btnToggleWindow" class="pill-btn window-toggle-btn" title="昭和の国鉄ボックス席・車窓ビューを開閉">🪟 車窓</button>
+        <button id="btnAudio" class="pill-btn audio-mode-btn mode-all" title="音楽(BGM)と効果音(SE)をワンタップ切替：🎵BGM+SE ⇄ 🚃SEのみ ⇄ 🔇消音">🎵 BGM+SE</button>
+        <button id="btnTheme" class="pill-btn" title="夜間ネオン地図と明るい昼の時刻表地図を切り替え">🌙 夜地図</button>
+        <button id="btnLongestTicket" class="pill-btn ticket-btn" title="1982年・史上最長片道切符（枕崎〜稚内 13,423.5km）ルートを表示">🎫 最長切符</button>
+        <button id="btnToggleDrawer" class="pill-btn drawer-toggle-btn">📖 図鑑・帳</button>
+      </div>
+    </header>
+
+    <!-- 鑑賞モード用：地域ジャンプ＆時代比較バー（スマホではワンタップ折りたたみにも対応し地図を広く表示可能！） -->
+    <nav class="quick-bar" id="viewerQuickBar" aria-label="地域ジャンプと表示プリセット">
+      <div class="quickbar-top-row">
+        <button type="button" class="quick-play-cta-btn" id="btnQuickPlayGames">🎮 3つの鉄道ゲームを選んで遊ぶ ▶</button>
+        <button type="button" class="quickbar-toggle-btn mobile-only" id="btnToggleQuickBar" aria-expanded="true">
+          <span>🗾 地域・フィルタ</span>
+          <strong id="quickBarToggleIcon">▲ たたむ</strong>
+        </button>
+      </div>
+      <div class="preset-group" id="presetGroup" role="group" aria-label="表示モード">
+        <button class="mode-chip active" data-preset="all" title="1981年10月時点の国鉄全248路線（在来線242＋連絡船4＋東海道・山陽新幹線2）を表示">✨ 全248線</button>
+        <button class="mode-chip" data-preset="sp83" title="国鉄末期に赤字廃止・三セク転換の対象となったローカル83路線を強調">🔥 赤字83線</button>
+        <button class="mode-chip" data-preset="vanished" title="鉄道が廃止されバスに転換された幻の45路線を強調">👻 消滅45線</button>
+        <button class="mode-chip" data-preset="after" title="バス転換45線が消えた後の路線網と比較">📉 廃線後比較</button>
+      </div>
+      <div class="region-group" role="group" aria-label="地域ジャンプ">
+        <button class="reg-chip active" data-reg="全国">全国</button>
+        <button class="reg-chip" data-reg="北海道">北海道</button>
+        <button class="reg-chip" data-reg="東北">東北</button>
+        <button class="reg-chip" data-reg="関東・上信越">関東信越</button>
+        <button class="reg-chip" data-reg="東海・北陸">東海北陸</button>
+        <button class="reg-chip" data-reg="関西">関西</button>
+        <button class="reg-chip" data-reg="中国">中国</button>
+        <button class="reg-chip" data-reg="四国">四国</button>
+        <button class="reg-chip" data-reg="九州">九州</button>
+        <button class="reg-chip" data-reg="筑豊" title="炭鉱路線が網の目のように密集していた福岡県・筑豊炭田エリア">筑豊炭田</button>
+      </div>
+    </nav>
+
+    <!-- 🎫 全国乗りつぶし紀行モード専用HUDバー（2段一覧で隠れボタンゼロ！） -->
+    <section class="tour-hud-bar hidden" id="tourHudBar" aria-label="乗りつぶし紀行ステータス">
+      <div class="tour-status-group">
+        <span class="tour-loc-pill">📍 <strong id="tourCurStation">東京駅</strong></span>
+        <span class="tour-rank-pill" id="tourRankBadge">週末の鈍行旅人</span>
+        <div class="tour-prog-wrap">
+          <span id="tourProgText" class="tour-prog-txt">完乗 0/248線 ｜ 0 km (0.0%)</span>
+          <div class="tour-prog-bar"><div id="tourProgFill" class="tour-prog-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="tour-action-group">
+        <button id="btnNextUnridden" class="tour-btn primary">🎲 未乗へ出発</button>
+        <button id="btnAutoTour" class="tour-btn">🤖 自動周遊</button>
+        <button id="btnSkipTrip" class="tour-btn accent hidden">⏭️ 早着</button>
+        <button id="btnOpenTickets" class="tour-btn ghost">🎫 硬券 0/24</button>
+        <button id="btnOpenEkiben" class="tour-btn ghost">🍱 駅弁 0/26</button>
+        <button id="btnTourResetMenu" class="tour-btn subtle desktop-only-btn" title="好きな出発駅・上り下りの選択">🚉 出発駅</button>
+      </div>
+    </section>
+
+    <!-- 💴 予算やりくり紀行チャレンジ専用HUDバー（普通運賃を差し引いた『自由に使える余裕金』を自動計算表示！） -->
+    <section class="tour-hud-bar quest-hud-bar hidden" id="questHudBar" aria-label="予算やりくり旅ステータス">
+      <div class="tour-status-group">
+        <span class="tour-loc-pill">🏁 <strong id="qGoalLabel">静岡駅</strong>(<span id="qRemainKm">残165km</span>)</span>
+        <span class="tour-loc-pill">🕰️ <strong id="qClockLabel">1日 08:00</strong> <span id="qDeadlineLabel" style="color:#fde047">(🎯12:30迄)</span></span>
+        <span class="tour-loc-pill">💴 <strong id="qMoneyLabel" style="color:#34d399">¥4,200</strong> <span id="qMarginLabel" style="color:#a7f3d0;font-weight:700;">(余裕+¥2,400)</span></span>
+        <span class="tour-rank-pill">✨ <strong id="qScoreLabel">0 pt</strong></span>
+      </div>
+      <div class="tour-action-group">
+        <button id="btnQuestGoGoal" class="tour-btn primary" title="現在地からゴール駅へ向かうルートで発車します">🧭 目的へ</button>
+        <button id="btnQuestBuyEkiben" class="tour-btn accent" title="路銀を使ってご当地の名物駅弁を購入（満足度アップ！）">🍱 駅弁</button>
+        <button id="btnQuestPlatform" class="tour-btn" title="駅のホームで立ち食いそば・駅スタンプ・キヨスク・待合室休憩を楽しむ">🍜 売店・印</button>
+        <button id="btnQuestToggleWin" class="tour-btn ghost mobile-only" title="車窓パネルを開閉して地図を広く見渡す">🪟 窓開閉</button>
+        <button id="btnOpenQuestModal" class="tour-btn ghost">📋 お題</button>
+      </div>
+    </section>
+
+    <!-- 🚨 鉄道リアル逃走サバイバル（鬼ごっこ）専用HUDバー -->
+    <section class="tour-hud-bar quest-hud-bar chase-hud-bar hidden" id="chaseHudBar" aria-label="逃走鬼ごっこステータス">
+      <div class="tour-status-group chase-status-row">
+        <span class="tour-loc-pill chase-obj-pill"><strong id="chTargetLabel">🚩CP残2➔水戸</strong></span>
+        <span class="tour-loc-pill"><strong id="chClockLabel">🕰️08:00(発車待機)</strong></span>
+        <span class="tour-loc-pill chase-stealth-pill" id="chStealthBadge">🕵️ 鈍行・隠密中</span>
+        <span class="tour-loc-pill chase-decoy-pill hidden" id="chDecoyBadge">🎭 おとり残45分</span>
+        <span class="tour-loc-pill">💴 <strong id="chMoneyLabel" style="color:#34d399">¥7,200</strong></span>
+        <span class="tour-loc-pill chase-dist-pill" id="chDistPill">🚔 <strong id="chDistLabel">待機中</strong></span>
+      </div>
+      <div class="tour-action-group chase-action-row">
+        <button id="btnChaseGoNext" class="tour-btn primary" title="初回無料(¥0)、2回目以降は指令ナビ電報(¥350・25分冷却)で鬼回避ルートを自動発車（乗換バーや地図からの手動選択は常時¥0！）">🧭 初回発車¥0</button>
+        <button id="btnChaseDecoy" class="tour-btn accent" title="¥600使って別方向の駅へ偽の目撃電報を打ち、45分間鬼をおびき寄せる！">🎭 偽電報¥600</button>
+        <button id="btnChasePeek" class="tour-btn" title="広域レーダー俯瞰と自車周辺ズームをワンタップ切替">📡 全体図</button>
+        <button id="btnOpenChaseModal" class="tour-btn ghost" title="チェックポイント脱出型／時間サバイバル型の切替">📋 舞台切替</button>
+        <button id="btnChaseAudio" class="tour-btn audio-mode-btn mode-all" title="音楽(BGM)と効果音(SE)をワンタップ切替：🎵BGM+SE ⇄ 🚃SEのみ ⇄ 🔇消音">🎵 BGM</button>
+      </div>
+    </section>
+
+    <!-- 🕰️ v4 24時間リアルダイヤ運行・共通時計HUDバー -->
+    <section class="tour-hud-bar live-hud-bar hidden" id="liveHudBar" aria-label="24時間リアルダイヤ制御">
+      <div class="tour-status-group live-clock-group">
+        <span class="tour-loc-pill live-clock-pill">🕰️ <strong id="liveClockText">1日目 07:50:00</strong></span>
+        <span class="tour-loc-pill" id="liveLocText">📍 東京駅ホーム</span>
+        <span class="tour-loc-pill" id="liveMoneyText">💴 ¥12,000</span>
+        <span class="tour-rank-pill" id="liveActiveCount">運行 0本</span>
+      </div>
+      <div class="live-slider-wrap">
+        <input type="range" id="liveTimeSlider" min="0" max="1439" value="470" title="00:00〜23:59 の好きな時刻へジャンプ" />
+      </div>
+      <div class="tour-action-group live-rate-group">
+        <button type="button" class="tour-btn" data-lrate="0">⏸</button>
+        <button type="button" class="tour-btn" data-lrate="1">1x</button>
+        <button type="button" class="tour-btn active" data-lrate="60">1分/秒</button>
+        <button type="button" class="tour-btn" data-lrate="240">4分/秒</button>
+        <button type="button" class="tour-btn" data-lrate="600">10分/秒</button>
+        <button type="button" class="tour-btn accent" id="btnToggleLivePanel">📖 時刻表</button>
+      </div>
+    </section>
+
+    <!-- メインワークスペース（車窓＋日本地図＋サイドドロワー） -->
+    <main class="workspace">
+      <div class="center-column">
+        <!-- 昭和56年・国鉄ボックス席リアルタイム車窓ステージ -->
+        <section class="window-stage hidden" id="windowStage" aria-label="昭和56年リアルタイム車窓ビュー">
+          <div class="window-topbar">
+            <span class="window-caption" id="windowCaptionText">🚃 東海道本線 走行中</span>
+            <!-- 逃走モード専用：ワンタップ車両切替（鈍行ステルス ⇄ 特急ダッシュ）＆ワイプ拡縮バー -->
+            <div class="chase-car-quick hidden" id="chaseCarQuickBar" aria-label="逃走車両ワンタップ切替">
+              <button type="button" class="ccq-btn active" data-car="kiha" title="追加¥0・44km/h・鬼に現在地がバレない隠密車両">🕵️キハ鈍行<span>¥0/隠密</span></button>
+              <button type="button" class="ccq-btn" data-car="shonan" title="追加¥0・55km/h・鬼に現在地がバレない快速普通電車">🍊115系普通<span>¥0/隠密</span></button>
+              <button type="button" class="ccq-btn warn" data-car="retro" title="+¥4.2/km・68km/h・鬼より速いが走行中は位置バレ！">👑急行<span>68km/h・バレ</span></button>
+              <button type="button" class="ccq-btn danger" data-car="limited" title="+¥8.5/km・92km/h・圧倒的速度で引き離すがリアルタイム位置バレ！">🚄L特急<span>92km/h・バレ!</span></button>
+              <button type="button" class="ccq-btn danger" data-car="shinkansen_0" title="+¥16/km・195km/h・0系新幹線で超高速離脱するがリアルタイム位置バレ！">🚅0系<span>195km/h・バレ!</span></button>
+              <button type="button" class="ccq-btn ghost" id="btnChasePipSize" title="車窓ワイプの標準／拡大を切り替え">➕窓大</button>
+            </div>
+            <div class="window-tools">
+              <select id="selCarriage" class="carriage-select" title="乗車する国鉄車両（予算やりくり旅では車両ごとに料金・表定速度・満足度が変わります）">
+                <option value="kiha">🚃 キハ40鈍行(¥0)</option>
+                <option value="shonan">🍊 115系普通(¥0)</option>
+                <option value="retro">👑 旧客急行(+¥4/km)</option>
+                <option value="limited">🚄 L特急(+¥8.5/km)</option>
+                <option value="bluetrain">🌙 24系寝台(+¥13/km)</option>
+                <option value="shinkansen_0">🚅 0系新幹線(+¥16/km)</option>
+              </select>
+              <select id="selWindowSpeed" class="carriage-select desktop-only-select" title="車窓と列車の運行スピード（スマホは画面下バーでワンタップ切替）">
+                <option value="0">⏸ 停車</option>
+                <option value="0.35">🐌 各駅じっくり</option>
+                <option value="1" selected>🍵 ゆったり鈍行</option>
+                <option value="3.5">🚃 普通ペース</option>
+                <option value="12">🚄 快速</option>
+                <option value="80">⚡ 早送り</option>
+              </select>
+              <select id="selWindowSide" class="carriage-select" title="座る席（進行方向の左窓・右窓・自動）を切り替え">
+                <option value="auto" selected>🪟 窓:自動(海・名峰)</option>
+                <option value="left">👈 進行方向・左の窓</option>
+                <option value="right">👉 進行方向・右の窓</option>
+              </select>
+              <button id="btnAutoTransfer" class="win-btn" title="終着駅に着いたあと自動で続きの路線へ乗り継ぐか切り替え">✋終点</button>
+              <button id="btnSkyMode" class="win-btn" title="時間帯（昼・夕暮れ・夜汽車）を切り替え">🌤️自動</button>
+              <button id="btnSnapPhoto" class="win-btn snap-btn" title="今の車窓をフィルム撮影して写真帖に保存">📷撮影</button>
+              <button id="btnOpenAlbum" class="win-btn" title="撮影した旅の写真帖を開く">📔写真</button>
+              <button id="btnExpandWindow" class="win-btn" title="車窓サイズを拡大/コンパクト切替">➕窓大</button>
+              <button id="btnCloseWindow" class="mini-close" title="車窓を閉じる（地図を広く表示）">✕</button>
+            </div>
+          </div>
+          <div class="window-canvas-wrap">
+            <canvas id="windowCanvas"></canvas>
+          </div>
+          <div class="transfer-bar hidden" id="transferBar" aria-label="乗換案内・続きの路線選択"></div>
+          <div class="scenic-bar" aria-label="1タップ絶景車窓クルーズ">
+            <button id="btnWindowPickStation" class="scenic-chip hometown-cta desktop-only-btn">🚉 好きな駅・故郷から乗る（上り/下り）</button>
+            <span class="scenic-lead">絶景旅：</span>
+            <button class="scenic-chip" data-scenic="gonou">🌅 五能線・日本海</button>
+            <button class="scenic-chip" data-scenic="fuji">🗻 東海道・富士山</button>
+            <button class="scenic-chip" data-scenic="haboro">❄️ 消えた羽幌線</button>
+            <button class="scenic-chip" data-scenic="seikan">⛴️ 青函連絡船</button>
+            <button class="scenic-chip" data-scenic="satsuma">🌋 桜島と枕崎</button>
+            <button class="scenic-chip" data-scenic="bluetrain">🌌 夜汽車ブルトレ</button>
+          </div>
+        </section>
+
+        <!-- 全モード共通：地図ピンを一切隠さない昭和テレビ番組風・1行実況＆旅テロップバー -->
+        <div class="chase-news-ticker ticker-viewer" id="chaseNewsTicker" aria-live="polite">
+          <span class="cnt-tag" id="chaseNewsTag">🗺️ 昭和56年解説</span>
+          <span class="cnt-text" id="chaseNewsText">国鉄史上最長21,057km（在来線・連絡船246線＋新幹線2線・5,314駅）を完全再現｜路線・駅・走行中の名列車22本をタップで詳細＆車窓乗車！</span>
+        </div>
+
+        <div class="map-stage" id="mapStage">
+          <canvas id="mapCanvas"></canvas>
+
+          <!-- 逃走モード専用：鬼接近警報レッドビネットフレーム＆緊急フラッシュ表示 -->
+          <div class="chase-danger-frame hidden" id="chaseDangerFrame" aria-hidden="true">
+            <span class="cdf-badge" id="chaseDangerBadge">🚨 DANGER! 鬼接近警報</span>
+          </div>
+
+          <!-- トースト通知スタック -->
+          <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+        <!-- 左上：凡例＆レイヤー個別ON/OFFカード -->
+        <section class="floating-legend" id="legendCard">
+          <div class="legend-header" id="legendToggleHeader">
+            <span id="legendTitleText">🛤️ 路線区分フィルター</span>
+            <button class="mini-collapse" id="btnCollapseLegend" aria-label="凡例を折りたたむ">−</button>
+          </div>
+          <div class="legend-body" id="legendBody">
+            <label class="layer-row">
+              <input type="checkbox" data-layer="shinkansen" checked />
+              <span class="swatch sw-shinkansen"></span>
+              <span class="layer-name">🚅 新幹線（2線・0系）</span>
+              <span class="layer-km">1,177km</span>
+            </label>
+            <label class="layer-row">
+              <input type="checkbox" data-layer="trunk" checked />
+              <span class="swatch sw-trunk"></span>
+              <span class="layer-name">幹線系（67線）</span>
+              <span class="layer-km">10,715km</span>
+            </label>
+            <label class="layer-row">
+              <input type="checkbox" data-layer="regional" checked />
+              <span class="swatch sw-regional"></span>
+              <span class="layer-name">一般地方交通線（92線）</span>
+              <span class="layer-km">6,987km</span>
+            </label>
+            <label class="layer-row">
+              <input type="checkbox" data-layer="sp_bus" checked />
+              <span class="swatch sw-sp-bus"></span>
+              <span class="layer-name">特定地交・バス廃止（45線）</span>
+              <span class="layer-km">1,843km</span>
+            </label>
+            <label class="layer-row">
+              <input type="checkbox" data-layer="sp_third" checked />
+              <span class="swatch sw-sp-third"></span>
+              <span class="layer-name">特定地交・三セク化（38線）</span>
+              <span class="layer-km">1,311km</span>
+            </label>
+            <label class="layer-row">
+              <input type="checkbox" data-layer="ferry" checked />
+              <span class="swatch sw-ferry"></span>
+              <span class="layer-name">国鉄連絡船（4航路）</span>
+              <span class="layer-km">202km</span>
+            </label>
+            <label class="layer-row">
+              <input type="checkbox" id="chkTrains" checked />
+              <span class="swatch sw-train"></span>
+              <span class="layer-name">1981年 名列車走行（22本）</span>
+              <span class="layer-km">アニメ</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 右下：ズーム＆列車再生スピードコントローラ -->
+        <div class="map-controls">
+          <div class="speed-box" title="列車・車窓の走行ペース">
+            <button class="spd-btn" data-spd="0" title="停車">⏸</button>
+            <button class="spd-btn" data-spd="0.35" title="1駅ずつじっくり余韻に浸る極上スロー">🐌じっくり</button>
+            <button class="spd-btn active" data-spd="1" title="全駅の駅名標をゆっくり読める鈍行速度">🍵ゆったり</button>
+            <button class="spd-btn" data-spd="12" title="中速クルーズ">🚄快速</button>
+            <button class="spd-btn" data-spd="80" title="全国乗りつぶし早送り">⚡早送り</button>
+          </div>
+          <div class="zoom-box">
+            <button id="btnZoomIn" title="拡大（ズームインで全5,314駅を表示）">＋</button>
+            <button id="btnZoomOut" title="縮小">−</button>
+            <button id="btnResetView" title="全国俯瞰へ戻す">🗾</button>
+          </div>
+        </div>
+
+        <!-- 史上最長片道切符バナー -->
+        <div class="ticket-banner hidden" id="ticketBanner">
+          <div class="ticket-badge">🎫 1982年 史上最長片道切符（13,423.5 km）</div>
+          <p><strong>枕崎（鹿児島）➔ 稚内（北海道）</strong>：石勝線開業（1981.10）から仁堀航路廃止（1982.6）までの9ヶ月間だけ存在した国鉄史上最長の一筆書きルート！</p>
+          <button id="btnCloseTicket" class="mini-close" aria-label="閉じる">✕</button>
+        </div>
+
+        <!-- ふるさと・好きな駅から出発（上り・下り選択）フルモーダル -->
+        <div class="start-modal hidden" id="tourStartModal">
+          <div class="start-modal-card hometown-modal-card">
+            <div class="insp-top">
+              <strong>🚉 地元・親の故郷・好きな駅から乗る（全5,314駅）</strong>
+              <button class="mini-close" id="btnCloseStartModal">✕</button>
+            </div>
+            <p class="modal-note">駅名で直接探すか、都道府県を選んで路線・駅をタップすると、その駅から<strong>「◀ 上り」「下り ▶」</strong>好きな方向へすぐ発車できます！</p>
+            <div class="ht-controls">
+              <input type="search" id="htSearchInput" class="ht-search-input" placeholder="🔍 駅名・路線名を入力（例：尾道、新津、下灘、米沢、山陰…）" />
+              <select id="htPrefSelect" class="ht-pref-select" aria-label="都道府県から探す">
+                <option value="">🗾 都道府県から駅・路線を探す…</option>
+              </select>
+            </div>
+            <div class="ht-result-list" id="htResultList"></div>
+            <div class="ht-footer-row">
+              <span>主要ターミナル：</span>
+              <button class="hub-mini-btn" data-hub="東京">東京</button>
+              <button class="hub-mini-btn" data-hub="大阪">大阪</button>
+              <button class="hub-mini-btn" data-hub="博多">博多</button>
+              <button class="hub-mini-btn" data-hub="札幌">札幌</button>
+              <button class="hub-mini-btn" data-hub="仙台">仙台</button>
+              <button class="hub-mini-btn" data-hub="高松">高松</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 💴 お小遣いやりくり汽車旅ゲーム（お題コース＆故郷ゴール設定・決算書モーダル） -->
+        <div class="start-modal hidden" id="questModal">
+          <div class="start-modal-card hometown-modal-card">
+            <div class="insp-top">
+              <strong>💴 お小遣いやりくり汽車旅ゲーム</strong>
+              <button class="mini-close" id="btnCloseQuestModal">✕</button>
+            </div>
+            <div class="ht-result-list" id="questModalBody" style="max-height:74dvh;"></div>
+          </div>
+        </div>
+
+        <!-- 🚨 鉄道鬼ごっこゲーム（逃走サバイバル・ステージ選択モーダル） -->
+        <div class="start-modal hidden" id="chaseModal">
+          <div class="start-modal-card hometown-modal-card">
+            <div class="insp-top">
+              <strong>🚨 鉄道鬼ごっこゲーム（逃走サバイバル）</strong>
+              <button class="mini-close" id="btnCloseChaseModal">✕</button>
+            </div>
+            <div class="ht-result-list" id="chaseModalBody" style="max-height:74dvh;"></div>
+          </div>
+        </div>
+
+        <!-- 🎫 全国248路線・乗りつぶし収集ゲーム（初回ルール＆1タップ出発モーダル） -->
+        <div class="start-modal hidden" id="tourIntroModal">
+          <div class="start-modal-card hometown-modal-card">
+            <div class="insp-top">
+              <strong>🎫 全国248路線・乗りつぶし収集ゲーム</strong>
+              <button class="mini-close" id="btnCloseTourIntroModal" aria-label="閉じる">✕</button>
+            </div>
+            <div class="howto-hero-box">
+              <div class="howto-goal-title">🎮 日本全国の列車に乗って「白地図の線路」を塗りつぶし、名物駅弁や記念きっぷを集める旅ゲーム！</div>
+              <div class="howto-steps">
+                <div><span class="howto-step-num">目的</span>全248路線を走って<strong>完乗率100%</strong>＆<strong>名物駅弁26種・記念きっぷ24種</strong>の図鑑コンプリートを目指そう！（時間制限・ゲームオーバーなし）</div>
+                <div><span class="howto-step-num">操作</span>駅に着くたびに出る<strong>『🆕未乗の路線ボタン』</strong>を押して進む方向を選ぶだけ！（車窓の風景もリアルタイムに変化します）</div>
+              </div>
+            </div>
+            <div class="ht-card beginner-rec-card" style="margin-top:8px;">
+              <div><span class="beginner-rec-tag">🔰 はじめての人はまずコレ！</span></div>
+              <div style="font-size:12.5px;color:#f8fafc;line-height:1.45;margin-bottom:8px;">
+                まずは1タップで列車を発車させて、線路に色がつく＆車窓が流れる気持ちよさを体験してみましょう！
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <button type="button" class="btn-dir-down" id="btnTourStartNow" style="width:100%;justify-content:center;padding:9px 12px;font-size:13px;">
+                  🎮 東京駅から今すぐゲーム開始（未乗路線へ発車）▶
+                </button>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="pill-btn" id="btnTourPickHometown" style="flex:1;justify-content:center;padding:7px 6px;font-size:11.5px;">
+                    🚉 地元・好きな駅を選ぶ
+                  </button>
+                  <button type="button" class="pill-btn" id="btnTourStayStation" style="flex:1;justify-content:center;padding:7px 6px;font-size:11.5px;">
+                    👆 自分で路線ボタンを押す
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🎮 タイトル＆ゲーム選択モーダル（初回起動＆右上❓・鑑賞バー🎮ボタンからいつでも表示） -->
+        <div class="start-modal hidden" id="welcomeModal">
+          <div class="start-modal-card hometown-modal-card">
+            <div class="insp-top">
+              <strong>🎮 昭和56年の日本列島・鉄道ゲーム＆路線図</strong>
+              <button class="mini-close" id="btnCloseWelcomeModal" aria-label="閉じる">✕</button>
+            </div>
+            <p class="modal-note" style="color:#fef08a;font-weight:700;margin:2px 0 6px;line-height:1.42;">
+              1981年当時の実在248路線（在来線・連絡船246＋新幹線2）・5,314駅が舞台！<br />下の<strong>「3つの鉄道ゲーム」</strong>または<strong>「路線図ビューア」</strong>をタップして遊べます。
+            </p>
+            <div class="welcome-sec-label">🎮 ゲームを選んで遊ぶ（初心者も1タップで開始！）</div>
+            <div class="welcome-mode-grid">
+              <button type="button" class="welcome-mode-card game-card-live" data-pickmode="live">
+                <div class="wmc-head"><strong>🕰️ 24時間リアルダイヤ（全248路線・全5,314駅・<span class="js-train-count">約1万2千</span>本、うち時刻表どおり<span class="js-real-count">約1万</span>本）</strong><span class="wmc-play-pill live">▶ 体験する</span></div>
+                <p>九州42線（有明・にちりん・かもめ・おおよど・急行平戸・筑豊＆南九州特定地交23線）が開通し、0系新幹線・寝台特急・昼行特急から普通列車まで、交通公社の時刻表（1980年10月号）から書き写した本物の時刻で走ります（📖マーク）。幸福・下灘・餘部・小幌など全5,314駅の無人駅乗降＆乗換検索に対応！</p>
+              </button>
+              <button type="button" class="welcome-mode-card game-card-chase" data-pickmode="chase">
+                <div class="wmc-head"><strong>🚨 鉄道鬼ごっこゲーム</strong><span class="wmc-play-pill chase">▶ 遊ぶ</span></div>
+                <p>駅ごとに路線ボタンで行き先を選び、追ってくる「鬼（赤マーク）」から逃げ切ってゴール駅を目指すスリルゲーム！</p>
+              </button>
+              <button type="button" class="welcome-mode-card game-card-quest" data-pickmode="quest">
+                <div class="wmc-head"><strong>💴 お小遣いやりくり汽車旅ゲーム</strong><span class="wmc-play-pill quest">▶ 遊ぶ</span></div>
+                <p>支給されたお小遣いで無料の普通列車と速い特急を使い分け、駅弁を食べながら目標時刻までにゴール駅へ行く旅ゲーム！</p>
+              </button>
+              <button type="button" class="welcome-mode-card game-card-tour" data-pickmode="tour">
+                <div class="wmc-head"><strong>🎫 全国248路線・塗りつぶし収集ゲーム</strong><span class="wmc-play-pill tour">▶ 遊ぶ</span></div>
+                <p>時間制限なし！列車に乗って白地図の線路を塗りつぶし、全国の名物駅弁26種・記念きっぷ24種を集める気まま旅ゲーム！</p>
+              </button>
+            </div>
+            <div class="welcome-sec-label" style="margin-top:6px;">🧠 1分でサクッと遊ぶ</div>
+            <div class="welcome-mode-grid">
+              <button type="button" class="welcome-mode-card game-card-quiz" data-quiz-start="1">
+                <div class="wmc-head"><strong>🧠 昭和56年 乗り鉄クイズ（10問）</strong><span class="wmc-play-pill quest">▶ 挑戦</span></div>
+                <p>「この区間を走った路線は？」「赤字ローカル線のその後は？」など、毎回ちがう10問。答えると地図上でその路線が光ります。称号と自己ベストつき！</p>
+              </button>
+            </div>
+            <div class="welcome-sec-label" style="margin-top:6px;">🗺️ ゲームなしで当時の地図・名列車を見る</div>
+            <div class="welcome-mode-grid">
+              <button type="button" class="welcome-mode-card" data-pickmode="viewer">
+                <div class="wmc-head"><strong>🗺️ 全国路線図＆名列車ビューア</strong><span class="wmc-play-pill viewer">地図を見る</span></div>
+                <p>今は消えた赤字ローカル線やブルートレインが走る1981年の全国マップ・車窓を自由に眺める鑑賞モード</p>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 選択中の路線・駅・名列車カルテ（下部フローティングカード） -->
+        <article class="inspector-card hidden" id="inspectorCard" aria-live="polite">
+          <div class="insp-top">
+            <div class="insp-badges" id="inspBadges"></div>
+            <button class="mini-close" id="btnCloseInspector" aria-label="カルテを閉じる">✕</button>
+          </div>
+          <h2 class="insp-title" id="inspTitle">石勝線</h2>
+          <div class="insp-meta" id="inspMeta">南千歳〜新得 ｜ 132.4 km</div>
+          <p class="insp-desc" id="inspDesc"></p>
+          <div class="insp-stations hidden" id="inspStationStrip"></div>
+          <div class="insp-actions">
+            <button id="btnDepartUp" class="action-btn dir-up-cta hidden">◀ 上り発車</button>
+            <button id="btnDepartDown" class="action-btn dir-down-cta hidden">下り発車 ▶</button>
+            <button id="btnRideTarget" class="action-btn ride-cta hidden">🚃 ここへゆったり乗る！</button>
+            <button id="btnStartHere" class="action-btn secondary hidden">🔀 路線・方面を選ぶ</button>
+            <button id="btnBoardTrainWindow" class="action-btn ride-cta hidden">🪟 この列車の車窓に乗る！</button>
+            <button id="btnFocusTarget" class="action-btn">🔍 ズーム</button>
+            <button id="btnFollowTrain" class="action-btn secondary hidden">🎥 追跡</button>
+          </div>
+        </article>
+
+        <!-- ローディングオーバーレイ -->
+        <div id="loadingOverlay" class="loading-overlay">
+          <div class="loader-card">
+            <div class="jnr-spinner"></div>
+            <p id="loadingText">昭和56年10月・国鉄全在来線2万キロの鉄路を展開中…</p>
+            <noscript>
+              <style>.jnr-spinner, #loadingText { display: none !important; }</style>
+              <div style="text-align:left;max-width:340px;line-height:1.65;font-size:13px;color:#f8fafc;">
+                <p style="color:#fde047;font-weight:700;font-size:14px;margin:0 0 8px;">⚠️ 簡易プレビュー画面で開かれています</p>
+                <p style="margin:0 0 8px;">Googleドライブや「ファイル」アプリ内の簡易プレビューでは、セキュリティ仕様によりプログラム（JavaScript）が動かないため開始できません。</p>
+                <p style="margin:0;color:#bae6fd;">👉 <strong>チャット画面の「プレビュー」カード</strong>から開くか、端末に保存して <strong>Chrome などのブラウザアプリ</strong>で開いてください。</p>
+              </div>
+            </noscript>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- 右サイドドロワー（路線図鑑・紀行帳・名列車・統計） -->
+      <aside class="side-drawer" id="sideDrawer">
+        <div class="drawer-header">
+          <div class="drawer-tabs">
+            <button class="d-tab active" data-tab="lines">🛤️ 全248線</button>
+            <button class="d-tab" data-tab="book">🎫 紀行帳</button>
+            <button class="d-tab" data-tab="trains">🚄 名列車</button>
+            <button class="d-tab" data-tab="stats">📊 統計</button>
+          </div>
+          <button class="mini-close mobile-only" id="btnCloseDrawer" aria-label="ドロワーを閉じる">✕</button>
+        </div>
+
+        <!-- タブ1：路線・全5,314駅一覧＆検索 -->
+        <div class="drawer-pane active" id="paneLines">
+          <div class="filter-controls">
+            <input type="search" id="searchInput" placeholder="全5,314駅・248路線を検索（例：幸福、下灘、驫木、新橋）" />
+            <div class="cat-pills">
+              <button class="c-pill active" data-cat="all">すべて(248)</button>
+              <button class="c-pill" data-cat="shinkansen">🚅 新幹線(2)</button>
+              <button class="c-pill" data-cat="unridden">未完乗のみ</button>
+              <button class="c-pill" data-cat="sp_all">特定地交(83)</button>
+              <button class="c-pill" data-cat="sp_bus">バス廃止(45)</button>
+              <button class="c-pill" data-cat="sp_third">三セク(38)</button>
+              <button class="c-pill" data-cat="trunk">幹線(67)</button>
+              <button class="c-pill" data-cat="regional">一般地交(92)</button>
+              <button class="c-pill" data-cat="ferry">連絡船(4)</button>
+            </div>
+          </div>
+          <div class="list-count" id="lineListCount">248 路線・5,314 駅を収録</div>
+          <div class="scroll-list" id="lineList"></div>
+        </div>
+
+        <!-- タブ2：乗りつぶし紀行帳（記念硬券24・名物駅弁26・写真帖・地域別達成率） -->
+        <div class="drawer-pane" id="paneTourBook">
+          <div class="book-subtabs">
+            <button class="b-sub active" data-bsub="tickets">🎫 硬券(24)</button>
+            <button class="b-sub" data-bsub="ekiben">🍱 駅弁(26)</button>
+            <button class="b-sub" data-bsub="album">📷 写真帖</button>
+            <button class="b-sub" data-bsub="regions">🗾 達成率</button>
+            <button id="btnResetTourProgress" class="b-sub reset-prog-btn" title="自動保存された完乗・硬券・駅弁の記録を0%にリセットして最初から旅を始めます">🔄 0%初期化</button>
+          </div>
+          <div class="scroll-list" id="tourBookContent"></div>
+        </div>
+
+        <!-- タブ3：名列車一覧 -->
+        <div class="drawer-pane" id="paneTrains">
+          <p class="pane-intro">1981年10月ダイヤで日本列島を縦横に走っていた代表的な寝台特急・昼行特急・連絡船・ローカル気動車です。タップで現在位置へ追跡します。</p>
+          <div class="scroll-list" id="trainList"></div>
+        </div>
+
+        <!-- タブ4：1981年統計＆歴史解説 -->
+        <div class="drawer-pane" id="paneStats">
+          <div class="stats-scroll">
+            <div class="stat-hero-box">
+              <span class="stat-eyebrow">国鉄在来線が最も長かった瞬間</span>
+              <h3>1981年10月1日の姿（全5,314駅収録）</h3>
+              <p>1981年（昭和56年）10月1日に北海道の<strong>石勝線</strong>が開業し、1983年10月23日に特定地方交通線の第1号（<strong>白糠線</strong>）が廃止されるまでの間、日本の国鉄ネットワークは史上最大の広がりを見せました。</p>
+            </div>
+
+            <div class="stat-bars">
+              <h4>路線区分別 営業キロ内訳</h4>
+              <div class="bar-item">
+                <div class="bar-head"><span>幹線系（67線）</span><strong>10,714.6 km</strong></div>
+                <div class="bar-track"><div class="bar-fill sw-trunk" style="width:51.4%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-head"><span>一般地方交通線（92線）</span><strong>6,987.2 km</strong></div>
+                <div class="bar-track"><div class="bar-fill sw-regional" style="width:33.5%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-head"><span>特定地交・バス転換廃止（45線）</span><strong>1,842.5 km</strong></div>
+                <div class="bar-track"><div class="bar-fill sw-sp-bus" style="width:8.8%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-head"><span>特定地交・三セク鉄道転換（38線）</span><strong>1,310.7 km</strong></div>
+                <div class="bar-track"><div class="bar-fill sw-sp-third" style="width:6.3%"></div></div>
+              </div>
+            </div>
+
+            <div class="stat-note-box">
+              <h4>特定地方交通線 83線の内訳・データ出典</h4>
+              <ul>
+                <li><strong>第1次選定（40線・727.4km）</strong>：白糠線、美幸線、日中線、赤谷線、清水港線、高砂線、小松島線、勝田線、三陸鉄道転換3線など。</li>
+                <li><strong>第2次選定（31線・2,087.3km）</strong>：天北線・名寄本線・標津線・池北線の「北海道長大4線」や羽幌線、大隅線、松浦線など長大路線が集中。</li>
+                <li><strong>第3次選定（12線・338.5km）</strong>：長井線、岡多線、能登線、宮津線、鍛冶屋線、大社線、中村線、筑豊の伊田・糸田・田川・宮田線、湯前線。</li>
+                <li><strong>駅・地形データ出典</strong>：全5,314駅は国土交通省「国土数値情報（鉄道時系列データ N05）」、車窓の実測標高・島嶼・湖沼メッシュは国土地理院「地球地図日本・標高タイル」をもとにオフライン加工して作成しています（外部通信ゼロ・非商用）。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 🕰️ v4 24時間リアル運行専用：右側6タブ統合パネル -->
+      <aside class="live-rail-panel hidden" id="liveRailPanel" aria-label="24時間時刻表・乗換検索・ダイヤ図・ホーム乗車">
+        <div class="lr-tabs lr-tabs-6" role="tablist">
+          <button type="button" class="lr-tab active" data-lrtab="home">🚉 ホーム</button>
+          <button type="button" class="lr-tab" data-lrtab="search">🔍 乗換検索</button>
+          <button type="button" class="lr-tab" data-lrtab="timetable">📖 時刻表</button>
+          <button type="button" class="lr-tab" data-lrtab="diagram">📈 ダイヤ図</button>
+          <button type="button" class="lr-tab" data-lrtab="plan">📌 行程メモ</button>
+          <button type="button" class="lr-tab" data-lrtab="chase">🚨 鬼＆旅帳</button>
+        </div>
+        <div class="lr-pane active" id="paneLiveHome"></div>
+        <div class="lr-pane" id="paneLiveSearch"></div>
+        <div class="lr-pane" id="paneLiveTimetable"></div>
+        <div class="lr-pane" id="paneLiveDiagram"></div>
+        <div class="lr-pane" id="paneLivePlan"></div>
+        <div class="lr-pane" id="paneLiveChase"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./js/jnr1981_data.js"></script>
+  <script src="./js/jnr1981_all_stations.js"></script>
+  <script src="./js/stamp_stations_1980.js"></script>
+  <script src="./js/jnr1981_topo.js"></script>
+  <script src="./js/tour_mode.js"></script>
+  <script src="./js/window_view.js"></script>
+  <script src="./js/quest_mode.js"></script>
+  <script src="./js/chase_mode.js"></script>
+  <script src="./js/v3_tokaido_schedule.js"></script>
+  <script src="./js/v5_hokkaido_schedule.js"></script>
+  <script src="./js/v6_chugoku_shikoku_schedule.js"></script>
+  <script src="./js/v7_hokuriku_kansai_schedule.js"></script>
+  <script src="./js/v8_kanto_joshinetsu_schedule.js"></script>
+  <script src="./js/v9_tohoku_schedule.js"></script>
+  <script src="./js/v10_kyushu_schedule.js"></script>
+  <script src="./js/v11_shinkansen_schedule.js"></script>
+  <script src="./js/v12_national_through_schedule.js"></script>
+  <script src="./js/v13_heritage_complete_schedule.js"></script>
+  <script src="./js/v15_real_timetable.js"></script>
+  <script src="./js/v4_live_features.js"></script>
+  <script src="./js/v3_live_rail.js"></script>
+  <script src="./js/viewer_app.js"></script>
+  <script src="./js/quiz_mode.js"></script>
+  <script src="./js/vendor_three_r170_min.js"></script>
+  <script src="./js/station_walk3d.js"></script>
+  <script src="./js/my_station_now.js"></script>
+</body>
+</html>

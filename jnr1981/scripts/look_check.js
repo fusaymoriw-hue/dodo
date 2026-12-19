@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+'use strict';
+// 駅ウォーク3Dの見た目を、駅・時刻・向きを決めて撮って並べる（「直した」と言う前に自分の目で見る）。
+//   node scripts/build_single_html.js && node scripts/look_check.js [駅名 HH:MM]...
+//   既定は 東京 08:10（大）・沼津 17:20（中・夕）・上総中川 21:00（小・夜）。dist/look/ に 駅_時_向き.png と描く回数を出す。
+//   window.__SWQ=0 を付けて撮ると前の見た目（くらべる時）：環境変数 SWQ=0
+// メモ：ヘッドレスはソフト描画（SwiftShader）なので速さは本物の端末と違う。見た目と描く回数(calls)だけを見る。
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+const ROOT = path.resolve(__dirname, '..');
+const html = path.join(ROOT, 'dist', fs.readdirSync(path.join(ROOT, 'dist')).find((f) => f.endsWith('.html')));
+const OUT = path.join(ROOT, 'dist', 'look'); fs.mkdirSync(OUT, { recursive: true });
+const args = process.argv.slice(2);
+const jobs = args.length ? args.reduce((a, x, i) => (i % 2 ? a : a.concat([[x, args[i + 1]]])), []) : [['東京', '08:10'], ['沼津', '17:20'], ['上総中川', '21:00']];
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  for (const [st, hm] of jobs) {
+    const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+    const [h, m] = hm.split(':').map(Number);
+    await p.clock.install({ time: new Date(2026, 9, 15, h, m, 0) });
+    if (process.env.SWQ === '0') await p.addInitScript(() => { window.__SWQ = 0; });
+    await p.goto(`file://${html}`);
+    await p.clock.runFor(4000); await p.waitForTimeout(2000);
+    await p.waitForFunction(() => window.JNR_STATION_WALK && window.jnrApp && window.JNR_1981_ALL_STATIONS, null, { timeout: 60000 });
+    const idx = await p.evaluate((n) => { const a = window.JNR_1981_ALL_STATIONS.all; const k = a.findIndex((s) => s[0] === n && s[5] === -1); return k >= 0 ? k : a.findIndex((s) => s[0] === n); }, st);
+    await p.evaluate((i) => window.JNR_STATION_WALK.start(i), idx);
+    await p.clock.runFor(1500); await p.waitForTimeout(800);
+    const views = await p.evaluate(() => { const w = window.JNR_STATION_WALK, L = w.ctx.L, P = L.platforms[0], zc = (P.z0 + P.z1) / 2;
+      return [{ n: '駅前', x: L.entry.x, z: L.entry.z, yaw: w.yaw, pitch: 0.05 }, { n: 'ホーム', x: -12, z: zc, yaw: Math.PI / 2 + 0.35, pitch: -0.05 }, { n: 'ホーム逆', x: 8, z: zc, yaw: -Math.PI / 2 - 0.5, pitch: 0 }]; });
+    for (const v of views) {
+      await p.evaluate((q) => { const w = window.JNR_STATION_WALK; w.auto = false; Object.assign(w.pos, { x: q.x, z: q.z, h: 0 }); w.yaw = q.yaw; w.pitch = q.pitch; w.yawTarget = null; }, v);
+      await p.clock.runFor(300); await p.waitForTimeout(400);
+      await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_${v.n}.png`) });
+    }
+    // 列車が入って止まったところ
+    await p.evaluate(() => { const w = window.JNR_STATION_WALK; const o = w._upcoming(10).find((x) => x.wait > 3) || w._upcoming(10)[0]; if (!o) return; w._choose(o); w.state.punched = true;
+      const P = w._myPlatform(); Object.assign(w.pos, { x: -30, z: (P.z0 + P.z1) / 2, h: 0 }); w._wait(); w._ffTarget = null; w.clock = (o.dep - 2 + 1440) % 1440; });
+    await p.clock.runFor(300); await p.waitForTimeout(300);
+    await p.evaluate(() => { const w = window.JNR_STATION_WALK; if (w.train) w.train.t = 14.97; w.yaw = Math.PI / 2 + 0.55; w.pitch = -0.02; w.yawTarget = null; });
+    await p.clock.runFor(400); await p.waitForTimeout(500);
+    await p.screenshot({ path: path.join(OUT, `${st}_${hm.replace(':', '')}_列車.png`) });
+    const info = await p.evaluate(() => { const r = window.JNR_STATION_WALK.renderer; return { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs.length }; });
+    console.log(`${st} ${hm}`, JSON.stringify(info), errs.length ? `エラー: ${errs.slice(0, 3).join(' | ')}` : 'エラーなし');
+    await p.close();
+  }
+  await b.close();
+})();
