@@ -1961,7 +1961,7 @@
           else h = Math.min(h, seaF(d)); } }
       if (c === 15) h = Math.min(h, -3.2); else if (c === 14 && !R.show) h = Math.max(h, -hsS + 0.35); /* v15.78f23 砂浜は海の面より上に（30m標高では浜が海より低く、砂が水の下に沈んで波の帯が沖に浮いていた） */ else if (c === 11 || c === 12) h = Math.min(h, -2.2); else if (c === 1) h -= 0.25;
       if (c === 14 && R.dune && sh && sh.shore != null && d > 25) { const wE = sh.shore + (sh.bw || 0), tp = Math.max(0, Math.min(1, (d - 25) / 35, (wE - d - 8) / 40)); h += tp * (1.5 + 8 * fbm(u / 70 + 3, d / 55)); } // v15.78f44 砂丘（鳥取・弓ヶ浜・庄内）：浜に低い砂の丘
-      if (sh && !R.aso && !(hsS > 5 && d < 200) && (c === 5 || ((c === 0 || c === 6 || c === 10 || c === 13) && Math.abs(h) > 18)) && d > 16) h += (4.5 + 7 * nz2(u / 7.5, s * d / 7.5 + 3)) * Math.min(1, (d - 16) / 14); // 森：こずえの凹凸
+      if (sh && !R.aso && !(hsS > 5 && d < 200) && (c === 5 || ((c === 0 || c === 6 || c === 10 || c === 13) && Math.abs(h) > 18)) && d > 32) h += (4.5 + 7 * nz2(u / 7.5, s * d / 7.5 + 3)) * Math.min(1, (d - 32) / 30); // 森：こずえの凹凸（v15.78f61 線路から32mまでは盛らない：線路ぎわの林が緑の丘の壁になって窓をふさいでいた）
       if (sh && sh.road && !tun && !(arr && s === V)) { const rd = sh.road, hw = rd.w / 2 + 1.3, ed = Math.abs(d - rd.d); if (ed < hw + 6) { const hr = Math.min(useDem ? demP(rd.d) : h, seaF ? seaF(rd.d) : 1e9); h += (hr - h) * (ed <= hw ? 1 : 1 - (ed - hw) / 6); } } // v15.74k8 道の所は平らに（山の斜面は削って棚に）
       if (arr && s === V && !seaArr && !stSteep(R, R.arriveX != null ? R.arriveX : cx, V)) h *= smo((d - 75) / 60); // v15.78f24 着く駅の駅前（広場・通り・商店）は平らに
       return h; };
