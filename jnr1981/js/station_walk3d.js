@@ -2112,7 +2112,7 @@
     // 道と踏切
     if (isCross) {
       const crL = [-1, 1].map((s2) => { const sh2 = sideH(crx, s2); return sh2 && sh2.shore != null ? Math.max(0, Math.min(45, sh2.shore - 4)) : 45; }); /* v15.78f23 踏切の道と電柱は海の手前まで（浜や海の上に道が出ていた） */
-      for (const [s2, L2] of [[-1, crL[0]], [1, crL[1]]]) if (L2 > 1) for (let q0 = 0; q0 < L2; q0 += 10) { const ql = Math.min(10, L2 - q0), qz = zc + s2 * (q0 + ql / 2), m = vb(5, 0.6, ql + 0.1, crx, -1.47, qz, RIDE_COL.road); m.material = M.asph || M.vc; if (q0 >= 8) { m.position.y += GH(crx, qz) - g.position.y; m.userData.noLift = true; m.rotation.x = -Math.max(-0.3, Math.min(0.3, Math.atan2(GH(crx, qz + 5) - GH(crx, qz - 5), 10))); } } /* v15.78f59h 踏切の道は10mごとに地面なりに（一枚の板が宙に浮いた） */ for (const z of tz) vb(5, 0.08, 2.6, crx, -0.95, z, '#6a6a66');
+      for (const [s2, L2] of [[-1, crL[0]], [1, crL[1]]]) if (L2 > 1) for (let q0 = 0; q0 < L2; q0 += 10) { const ql = Math.min(10, L2 - q0), qz = zc + s2 * (q0 + ql / 2), m = vb(5, 0.6, ql + 0.1, crx, -1.47, qz, RIDE_COL.road); m.material = M.asph || M.vc; if (q0 >= 8) { m.position.y += GH(crx, qz) - g.position.y - 0.13; m.userData.noLift = true; /* v15.78f65 田畑と同じ高さに（畑の中に板が持ち上がって見えた） */ m.rotation.x = -Math.max(-0.3, Math.min(0.3, Math.atan2(GH(crx, qz + 5) - GH(crx, qz - 5), 10))); } } /* v15.78f59h 踏切の道は10mごとに地面なりに（一枚の板が宙に浮いた） */ for (const z of tz) vb(5, 0.08, 2.6, crx, -0.95, z, '#6a6a66');
       for (const s of [-1, 1]) { const zz = zc + s * (dbl ? 6.5 : 3.6) + (s > 0 && R.dz2 > 0 ? R.dz2 : s < 0 && R.dz2 < 0 ? R.dz2 : 0) * 0;
         const px = crx + s * 3.0; vb(0.12, 3.2, 0.12, px, -1.0, zz, '#1a1a1a'); const sg = sign(g, M.crossTex || (M.crossTex = M.crossM.map), 1.1, 1.1, px, 2.0, zz, Math.PI / 2, false); sg.material = M.crossM;
         for (const dz of [-0.2, 0.2]) { const l = new T.Mesh(sph(0.12, 8, 6), M.red); l.position.set(px - s * 0.1, 1.3, zz + dz); g.add(l); }
@@ -2186,6 +2186,7 @@
             if (R.seto && rnd() < 0.45) { const big = rnd() < 0.5, L2 = big ? 34 : 22; ad(vb(L2, 2.6, 6.5, bx, yS - 0.6, bz, big ? '#f2f2ee' : '#3d4a5c')); ad(vb(L2, 0.5, 6.6, bx, yS + 0.9, bz, big ? '#2d6fb0' : '#a33a2c')); if (big) { ad(vb(L2 * 0.55, 3.2, 5.6, bx - 2, yS + 2.0, bz, '#f4f4f0')); ad(vb(L2 * 0.4, 0.45, 5.7, bx - 2, yS + 3.6, bz, '#2b3440')); ad(vb(1.6, 2.4, 1.6, bx - L2 * 0.12, yS + 5.2, bz, '#d8d8d2')); } else { ad(vb(5, 4.2, 5.2, bx - L2 * 0.38, yS + 2.0, bz, '#f0ede4')); for (let k = 0; k < 3; k++) ad(vb(3.4, 1.6, 4.8, bx - 3 + k * 5, yS + 2.0, bz, pick(['#b8642c', '#4f6b8a', '#8a8a80']))); } }
             else { ad(vb(6.2, 1.0, 2.0, bx, yS - 0.5, bz, pick(['#f2f0ea', '#e8e4da', '#2f5d8a']))); ad(vb(1.8, 1.2, 1.5, bx + 1.1, yS + 0.4, bz, '#f4f1e8')); ad(vb(0.08, 3.0, 0.08, bx - 1.4, yS + 0.4, bz, '#5b4a3a')); } } }
       for (const [b0, b1] of [[0, 26], [26, 72], [72, 150]]) {
+        srnd = ((R.seed * 31 + i * 7919 + b0 * 104729 + (s > 0 ? 7 : 3) * 15485863) % 2147483000 + 2147483000) % 2147483000 + 1; rnd(); // v15.78f65 帯ごとに乱数をそろえる（ほかの帯の直しで木や家の置き場所がずれないように）
         if (valley && b0 >= 72) continue; // 谷の底は地形と川で
         if (arr && s === V && b0 < 72 && R.arriveX != null && Math.abs(cx - R.arriveX) < 110 && !stSteep(R, R.arriveX, V)) continue; // v15.78f24 駅前の町は ride_town3d.js で
         const zA = near0 + s * b0, zB = near0 + s * b1, zm = (zA + zB) / 2, dz = Math.abs(zB - zA);

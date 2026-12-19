@@ -165,8 +165,10 @@ window.__SW_BLDG = (K) => {
     if (rnd() < 0.75) { const ax = x + (rnd() - 0.5) * w * 0.5, ay = rf.top - 0.2; vb(0.06, 2.4, 0.06, ax, ay, z, '#8a8a88'); for (const [yy, ww] of [[2.0, 1.5], [1.6, 1.1], [1.25, 0.8]]) vb(ww, 0.04, 0.04, ax, ay + yy, z, '#8a8a88'); } // テレビのアンテナ
     const lot = (wall2) => { const ly = -1.0, lw = w + 3 + rnd() * 3, ld = d + 4 + rnd() * 3, cz = z + tw * 0.6;
       const hg = (m) => { if (!wall2 && M.hedge) m.material = M.hedge; return m; };
-      hg(vb(lw, wall2 ? 1.15 : 1.3, wall2 ? 0.16 : 0.9, x, ly, cz - tw * ld / 2, wall2 ? '#a7a294' : '#6f8f5a')); // 道に面した塀・生け垣（生け垣は葉の絵）
-      for (const sd of [-1, 1]) hg(vb(wall2 ? 0.16 : 0.9, wall2 ? 1.15 : 1.3, ld * 0.7, x + sd * lw / 2, ly, cz - tw * ld * 0.15, wall2 ? '#a7a294' : '#6f8f5a')); };
+      if (wall2) { /* v15.78f65 ブロック塀は約3mごとに分けて地面なりに段をつけ、笠木と下の汚れをつける（宙に置いた白い板に見えた） */ const blk = (L, X, Z, alongX) => { const n = Math.max(1, Math.round(L / 3)), sl = L / n; for (let k = 0; k < n; k++) { const o = -L / 2 + sl * (k + 0.5), px = alongX ? X + o : X, pz = alongX ? Z : Z + o; vb(alongX ? sl + 0.02 : 0.2, 1.15, alongX ? 0.2 : sl + 0.02, px, ly - 0.25, pz, '#9d988a'); vb(alongX ? sl + 0.04 : 0.26, 0.07, alongX ? 0.26 : sl + 0.04, px, ly + 0.9, pz, '#7f7b70'); vb(alongX ? sl + 0.03 : 0.22, 0.3, alongX ? 0.22 : sl + 0.03, px, ly - 0.3, pz, '#7a776c'); } };
+        blk(lw, x, cz - tw * ld / 2, true); for (const sd of [-1, 1]) blk(ld * 0.7, x + sd * lw / 2, cz - tw * ld * 0.15, false); return; }
+      hg(vb(lw, 1.3, 0.9, x, ly, cz - tw * ld / 2, '#6f8f5a')); // 道に面した生け垣（葉の絵）
+      for (const sd of [-1, 1]) hg(vb(0.9, 1.3, ld * 0.7, x + sd * lw / 2, ly, cz - tw * ld * 0.15, '#6f8f5a')); };
     if (!dense && rnd() < 0.7) lot(R.region !== 'hokkaido' && rnd() < 0.6); else if (dense && rnd() < 0.5) vb(w + 1, 1.1, 0.16, x, -1.0, z - (Math.sign(z - R.zc) || 1) * (d / 2 + 1.2), '#a7a294'); // 町はブロック塀だけ
     if (!dense && rnd() < 0.35) { const sx = x + (rnd() < 0.5 ? -1 : 1) * (w / 2 + 2.2), sz = z + tw * (rnd() * 2); vb(3, 2.2, 2.6, sx, -1.0, sz, pick(['#6e4a2e', '#8a8478', '#5b4636'])); vb(3.4, 0.12, 3.0, sx, 1.2, sz, pick(['#7a6e62', '#4b5563', '#7a2b22'])); } // 物置
     if (rnd() < (dense ? 0.15 : 0.5)) { const n0 = g.children.length; tree(g, vb, x + (rnd() - 0.5) * (w + 3), z - tw * (d / 2 + 1.5 + rnd()), R, pick); for (let k = n0; k < g.children.length; k++) { g.children[k].userData.lx = x; g.children[k].userData.lz = z; } } // 庭木
