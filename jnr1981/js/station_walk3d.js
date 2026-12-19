@@ -400,9 +400,9 @@
         for (const dx of [0, -W, W]) { // 横につながるよう左右にも描く
           const gg = g.createRadialGradient(x + dx, y - h * 0.3, 1, x + dx, y, w); gg.addColorStop(0, C[0]); gg.addColorStop(0.55, C[1]); gg.addColorStop(1, 'rgba(0,0,0,0)');
           g.globalAlpha = C[2] * (0.35 + rnd() * 0.5) * Math.min(1, (330 - y) / 120); g.fillStyle = gg; g.beginPath(); g.ellipse(x + dx, y, w, h, 0, 0, 7); g.fill(); } }
-      if (SEASON === 'summer' && wx <= 2 && (label === '昼' || label === '夕方')) { const n = wx === 2 ? 2 : 3 + Math.floor(rnd() * 2); // v15.78f59 夏は地平線から入道雲（乗り鉄の感想：夏が秋と同じ）
+      if (SEASON === 'summer' && wx <= 2 && (label === '昼' || label === '夕方')) { const n = wx === 2 ? 1 : 1 + Math.floor(rnd() * 2); /* f59d 3つ並ぶと型押しに見えた→1〜2つ */ // v15.78f59 夏は地平線から入道雲（乗り鉄の感想：夏が秋と同じ）
         g.save(); g.beginPath(); g.rect(0, 0, W, 314); g.clip(); // 雲の底は地平線で平ら
-        for (let k = 0; k < n; k++) { const bx = rnd() * W, bw = 110 + rnd() * 80, top = 110 + rnd() * 80, col = label === '夕方' ? ['#fff1dc', '#e6bfa6'] : ['#ffffff', '#cfd7e2'];
+        for (let k = 0; k < n; k++) { const bx = rnd() * W, bw = 90 + rnd() * 140, top = 80 + rnd() * 110, col = label === '夕方' ? ['#fff1dc', '#e6bfa6'] : ['#ffffff', '#cfd7e2'];
           const P = [], nc = 3 + Math.floor(rnd() * 3); for (let c2 = 0; c2 < nc; c2++) { const ccx = bx + (rnd() - 0.5) * bw * 0.9, cw = bw * (0.3 + rnd() * 0.25), ctop = top + (c2 ? rnd() * 110 : 0); for (let j = 0; j < 34; j++) { const t = Math.pow(rnd(), 0.75), y = 316 - t * (316 - ctop); P.push([t, y, ccx + (rnd() - 0.5) * cw * (1 - 0.35 * t), cw * (0.3 + rnd() * 0.22) * (t > 0.8 ? 1.2 : 1)]); } } for (let j = 0; j < 14; j++) P.push([0.02, 312 - rnd() * 14, bx + (rnd() - 0.5) * bw * 1.3, bw * (0.14 + rnd() * 0.08)]); P.sort((a, b) => b[1] - a[1]); /* 柱を3〜5本、高さを変えて頭をもくもくに */ /* v15.78f59c 下から順に重ね、ひとつずつ上が明るく下が影の青灰色（平らな切り絵に見えた） */
           const sh = label === '夕方' ? '196,162,150' : '166,178,198', rgbOf = (h) => { const c2 = new T.Color(h); return `${Math.round(c2.r * 255)},${Math.round(c2.g * 255)},${Math.round(c2.b * 255)}`; }, hiC = rgbOf(col[0]), loC = rgbOf(col[1]);
           for (const pass of [0, 1]) for (const [t, y, x0, r0] of P) { /* 1回目は影の色で形全体、2回目に左上へずらした小さめの明るい球を重ねる */
