@@ -215,7 +215,7 @@
     { // 乗車中は、乗った駅の名前と発車標を出したままにしない
       const R = walk.cine && walk.cine.R, ti = root.querySelector('.sw-title'), dp = root.querySelector('.sw-deps'), tn = ti && ti.firstChild;
       if (ti && !ti.dataset.orig && tn && tn.nodeType === 3) ti.dataset.orig = tn.textContent;
-      if (tn && tn.nodeType === 3) { const want = R ? `🚃 ${walk.state && walk.state.pick ? walk.state.pick.tr.name : ''}に乗車中 ` : ti.dataset.orig; if (tn.textContent !== want) tn.textContent = want; }
+      if (tn && tn.nodeType === 3) { const want = R ? `🚃 ${walk.state && walk.state.pick ? (walk._rideName ? walk._rideName() : walk.state.pick.tr.name) : ''}に乗車中 ` : ti.dataset.orig; if (tn.textContent !== want) tn.textContent = want; }
       if (dp) dp.style.display = R ? 'none' : ''; root.classList.toggle('m3-ride', !!R);
       const sm = ti && ti.querySelector('small'); if (sm) sm.style.display = R ? 'none' : '';
     }

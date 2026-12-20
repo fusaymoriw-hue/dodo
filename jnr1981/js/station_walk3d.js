@@ -3517,6 +3517,20 @@
           else if (this._swapSeat()) R.swapOffer = sp; } }
       if (R.swapOffer && sNow > R.swapOffer.s + 1500) R.swapOffer = null;
     }
+    // v15.74f72 「普通（宗谷線）」のような通しの線の名前を、いま走っている駅と駅の線の名前に（天北線・呉線など）
+    _rideName() {
+      const tr = this.state && this.state.pick && this.state.pick.tr, R = this.cine && this.cine.R, nm = (tr && tr.name) || '', m = /^(.*)（(.+)）$/.exec(nm);
+      if (!m || !R || !R.stop) return nm;
+      const full = R.full || tr.stops || [], hub = (q) => q && typeof q.st === 'string' && !q.st.startsWith('#m');
+      const i = full.indexOf(R.stop); if (i < 0) return nm;
+      let b = i; while (b < full.length && !hub(full[b])) b++;
+      let a = i - 1; while (a >= 0 && !hub(full[a])) a--;
+      if (a < 0 || b >= full.length) return nm;
+      const ka = full[a].st, kb = full[b].st, k = ka + '|' + kb, C = this._lnCache || (this._lnCache = new Map());
+      if (!C.has(k)) { const hits = []; for (const ln of window.JNR_1981_DATA.lines || []) { if (/新幹線|連絡船/.test(ln.name)) continue; let on = false; for (const sg of ln.segs || []) for (let j = 0; j + 1 < sg.length && !on; j++) if ((sg[j] === ka && sg[j + 1] === kb) || (sg[j] === kb && sg[j + 1] === ka)) on = true; if (on) hits.push(ln.name.replace(/本線$/, '線')); } C.set(k, hits); }
+      const hits = C.get(k); if (!hits.length || hits.includes(m[2])) return nm; // 重なる区間（神戸〜姫路の東海道/山陽など）は列車の名前のままか、あとの線
+      return `${m[1]}（${hits[hits.length - 1]}）`;
+    }
     _visZ() { const c = this.cine, sz = Math.sign((c.seat && c.seat.z) || c.view) || 1; return c.I.style === 'long' ? -sz : sz; } // 座った席から見る窓の側（+z/−z）
     _swapSeat() { const c = this.cine, want = -this._visZ(), sz = c.I.style === 'long' ? -want : want; let best = null, bd = 1e9;
       for (const q of c.I.seats) { if (q.taken || Math.sign(q.z) !== sz || (c.I.style !== 'long' && Math.abs(q.z) <= 1.05)) continue; const d = Math.abs(q.x - c.lx); if (d < bd) { bd = d; best = q; } } return best; }
