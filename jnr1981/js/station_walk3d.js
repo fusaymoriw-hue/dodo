@@ -123,7 +123,7 @@
     for (const t of TT) if (t.car === 'shonan' && t.type !== 'rapid' && t.stops) for (const q of t.stops) E.add(key(q));
     for (const t of TT) if (t.stops && ((t.car === 'shonan' && t.type === 'rapid') || t.car === 'limited') && t.stops.filter((q) => !q.pass && !E.has(key(q))).length >= 2) t.car = 'kiha'; };
   /* v15.78f62 乗り鉄の全線乗車「非電化の線に電車と架線」：1981年10月に架線のなかった線（全線）と、一部だけ電化の線の非電化の駅間。そこを走る電車は気動車に */
-  const NONE_EL = new Set([4, 5, 13, 14, 19, 27, 32, 33, 46, 47, 48, 57, 58, 59, 62, 66, 67, 105, 113, 119, 125, 128, 130, 157, 168, 169, 173, 176, 191, 192, 205, 207, 210, 211, 212, 213, 215, 216, 218, 219, 235, 236, 238]);
+  const NONE_EL = new Set([4, 5, 13, 14, 19, 27, 32, 33, 46, 47, 48, 57, 58, 59, 62, 66, 67, 105, 113, 119, 125, 128, 130, 157, 168, 169, 173, 176, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 205, 207, 210, 211, 212, 213, 215, 216, 218, 219, 235, 236, 238]);
   const PART_EL = [['函館,五稜郭,大沼,森,八雲,国縫,長万部,黒松内,倶知安,小沢,余市,小樽,桑園,札幌', 'NNNNNNNNNNNE'], ['大沼,渡島砂原,森', 'NN'], ['長万部,伊達紋別,東室蘭,登別,白老,苫小牧,追分,志文,岩見沢', 'NNEEENNN'], ['郡山,会津若松,喜多方,新津', 'EEN'], ['松本,信濃大町,南小谷,糸魚川', 'EEN'],
     ['名古屋,四日市,河原田,亀山,柘植,木津,奈良,王寺,天王寺', 'NNNNNNEE'], ['亀山,津,松阪,尾鷲,熊野市,新宮,紀伊勝浦,串本,紀伊田辺,和歌山,和歌山市', 'NNNNNEEEEE'], ['尼崎,宝塚,篠山口,谷川,福知山', 'ENNN'], ['王寺,高田,橋本_和,和歌山', 'EEN'], ['福山,府中,塩町', 'EN']].map(([a, f]) => [a.split(','), f]);
   let STL = null; const noneEdge = (a, b) => { if (!STL) { STL = {}; for (const l of (window.JNR_1981_DATA || {}).lines || []) for (const sg of l.segs || []) for (const n of sg) (STL[n] = STL[n] || new Set()).add(l.id); } const A = STL[a], B = STL[b]; if (!A || !B) return false; const c = [...A].filter((x) => B.has(x)); return c.length > 0 && c.every((x) => NONE_EL.has(x)); }; // 駅と駅が非電化の線だけでつながる（線の名前が別の列車も）
