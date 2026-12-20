@@ -117,13 +117,15 @@ window.__SW_BLDG = (K) => {
     const fas = rnd() < 0.55 ? '#3a3632' : '#e2ddd2', fasc = (len, px, py, pz, side) => bx(side ? 0.05 : len, 0.2, side ? len : 0.05, px, py, pz, M.vc, fas);
     const roofOn = (rw, rd, px, top, pz, lk) => { const before = g.children.length, rf = putRoof(g, lk, rw, rd, px, top, pz, rm, wm); g.children.slice(before).forEach((m, k) => { m.userData.col = k === 0 ? roof : wall; m.castShadow = m.receiveShadow = true; });
       const ov = lk.over, ax = lk.axis === 'z', ey = rf.eave - 0.05, sof = '#d9d3c6';
-      if (!ax) { for (const sd of [-1, 1]) { bx(rw + 2 * ov, 0.04, ov, px, ey, pz + sd * (rd / 2 + ov / 2), M.vc, sof); fasc(rw + 2 * ov, px, ey - 0.16, pz + sd * (rd / 2 + ov), false); }
-        if (lk.kind !== 'gable') for (const sd of [-1, 1]) bx(ov, 0.04, rd, px + sd * (rw / 2 + ov / 2), ey, pz, M.vc, sof); }
-      else { for (const sd of [-1, 1]) { bx(ov, 0.04, rd + 2 * ov, px + sd * (rw / 2 + ov / 2), ey, pz, M.vc, sof); fasc(rd + 2 * ov, px + sd * (rw / 2 + ov), ey - 0.16, pz, true); } }
+      if (ov > 0.01) {
+        if (!ax) { for (const sd of [-1, 1]) { bx(rw + 2 * ov, 0.04, ov, px, ey, pz + sd * (rd / 2 + ov / 2), M.vc, sof); fasc(rw + 2 * ov, px, ey - 0.16, pz + sd * (rd / 2 + ov), false); }
+          if (lk.kind !== 'gable') for (const sd of [-1, 1]) bx(ov, 0.04, rd, px + sd * (rw / 2 + ov / 2), ey, pz, M.vc, sof); }
+        else { for (const sd of [-1, 1]) { bx(ov, 0.04, rd + 2 * ov, px + sd * (rw / 2 + ov / 2), ey, pz, M.vc, sof); fasc(rd + 2 * ov, px + sd * (rw / 2 + ov), ey - 0.16, pz, true); } }
+      }
       return rf; };
     const kind0 = rnd() < 0.5 ? 'gable' : rnd() < 0.6 ? 'hip' : 'irimoya', ov0 = 0.55 + rnd() * 0.3;
-    const lk = shop ? { kind: 'gable', axis: 'z', rise: 0.3, over: 0.3 } : { kind: kind0, axis: kind0 === 'gable' && !dense && rnd() < 0.3 ? 'z' : 'x', rise: RL.rise || 0.45, over: ov0 };
-    let rf = roofOn(w, d, x, Y0 + h, z, lk);
+    const lk = shop ? { kind: 'gable', axis: 'z', rise: Math.min(0.22, 1.85 / Math.max(4, w)), over: 0 } : { kind: kind0, axis: kind0 === 'gable' && !dense && rnd() < 0.3 ? 'z' : 'x', rise: RL.rise || 0.45, over: ov0 };
+    let rf = shop ? roofOn(w - 0.32, Math.max(1.6, d - 0.72), x, Y0 + h, z + tw * 0.36, lk) : roofOn(w, d, x, Y0 + h, z, lk); // v15.78f92 看板建築の切妻屋根と破風が正面の立ち上がり壁を突き抜けて黒い斜め線に浮いて見えていたのを壁の裏へ収める
     if (part) { const w2 = w * (0.5 + rnd() * 0.15), d2 = d * 0.72, x2 = x + (rnd() < 0.5 ? -1 : 1) * (w - w2) / 2 * 0.8, z2 = z + tw * (d - d2) / 2; // 部分二階（1階の屋根から2階がのびる）
       const ub = bx(w2, 2.7, d2, x2, Y0 + H1, z2, wm, wall); ub.castShadow = true; rf = roofOn(w2, d2, x2, Y0 + H1 + 2.7, z2, { kind: rnd() < 0.6 ? 'gable' : 'hip', axis: 'x', rise: RL.rise || 0.45, over: 0.5 + rnd() * 0.2 });
       const lit2 = R.night && rnd() < 0.6, wx2 = x2 + (rnd() - 0.5) * w2 * 0.3, zf2 = z2 - tw * (d2 / 2 + 0.03); bx(1.7, 1.1, 0.06, wx2, Y0 + H1 + 0.95, zf2, MT, '#b9bcc0'); bx(1.56, 0.96, 0.05, wx2, Y0 + H1 + 1.02, zf2 - tw * 0.03, lit2 ? M.lit : G, '#62717f'); }

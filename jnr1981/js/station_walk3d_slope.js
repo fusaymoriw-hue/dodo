@@ -179,7 +179,7 @@ window.__SW_SLOPE = (K) => {
       }
     } else if (kind === 'broad') {
       const sv = rnd();
-      if (S === 'winter' && rnd() < (R.region === 'south' ? 0.1 : R.region === 'mild' ? 0.35 : 0.75)) {
+      if (S === 'winter' && rnd() < (snowAmt(R, 0) > 0.35 ? 0.96 : R.region === 'south' ? 0.1 : R.region === 'mild' ? 0.45 : 0.82)) { // v15.78f92 雪国の冬の落葉広葉樹に緑の葉が残って雪山で浮いていたのを枯れ木に
         const q = new T.Mesh(cardGeo(), M.trees.bare), kb = 0.9 + rnd() * 0.25;
         q.userData.col = `#${new T.Color(kb, kb * 0.97, kb * 0.93).getHexString()}`; q.userData.lx = x; q.userData.lz = z; q.position.set(x, -1.15 - (slopeDrop || 0), z); q.rotation.y = rnd() * 3.14; q.scale.set(10 * s, 10.5 * s, 10 * s); g.add(q); return;
       } else if (S === 'winter') m.userData.col = pick(['#a8957e', '#9c8a74', '#b09c84', '#8f8270']);
@@ -354,6 +354,145 @@ window.__SW_SLOPE = (K) => {
     }
   };
 
+  // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
+  const roadRibbon = (ctx) => {
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032 } = ctx;
+    const n = pts.length; if (n < 2) return { drawn: 0, ok: [] };
+    const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
+    const nrm = [], cum = [0];
+    for (let k = 0; k < n; k++) {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+      nrm.push([-dz / L, dx / L]);
+      if (k) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+    }
+    const yAt = (x, z, dy) => -1.07 + dy + GH(x, z) - gy;
+    const stOk = [];
+    for (let k = 0; k < n; k++) {
+      const [x, z] = pts[k], [nx, nz] = nrm[k];
+      const hL = GH(x - nx * hw, z - nz * hw), hR = GH(x + nx * hw, z + nz * hw);
+      stOk.push(Math.abs(hR - hL) / Math.max(1, w) <= maxLat);
+    }
+    let drawn = 0;
+    for (let k = 0; k < n - 1; k++) {
+      if (!stOk[k] || !stOk[k + 1]) continue;
+      const segL = Math.max(1, cum[k + 1] - cum[k]);
+      if (Math.abs(GH(pts[k + 1][0], pts[k + 1][1]) - GH(pts[k][0], pts[k][1])) / segL > maxLon) continue;
+      ok[k] = true; drawn++;
+      const b0 = P.length / 3;
+      for (const j of [k, k + 1]) {
+        const [x, z] = pts[j], [nx, nz] = nrm[j], u = cum[j];
+        for (const t of [-1, 0, 1]) {
+          const px = x + nx * hw * t, pz = z + nz * hw * t;
+          P.push(px, yAt(px, pz, yOff + (t === 0 ? 0.012 : 0)), pz);
+          N.push(0, 1, 0); U.push(u, (t + 1) * hw);
+        }
+      }
+      I.push(b0, b0 + 1, b0 + 3, b0 + 1, b0 + 4, b0 + 3, b0 + 1, b0 + 2, b0 + 4, b0 + 2, b0 + 5, b0 + 4);
+      if (sw > 0.05 && shCol) {
+        for (const sd of [-1, 1]) {
+          const sb = SP.length / 3;
+          for (const j of [k, k + 1]) {
+            const [x, z] = pts[j], [nx, nz] = nrm[j], u = cum[j];
+            const xi = x + nx * hw * sd, zi = z + nz * hw * sd, xo = x + nx * (hw + sw) * sd, zo = z + nz * (hw + sw) * sd;
+            SP.push(xi, yAt(xi, zi, yOff - 0.004), zi, xo, yAt(xo, zo, -0.13), zo);
+            SN.push(nx * sd * 0.22, 0.97, nz * sd * 0.22, nx * sd * 0.22, 0.97, nz * sd * 0.22);
+            SU.push(u, 0, u, sw);
+          }
+          if (sd > 0) SI.push(sb, sb + 1, sb + 2, sb + 1, sb + 3, sb + 2);
+          else SI.push(sb, sb + 2, sb + 1, sb + 1, sb + 2, sb + 3);
+        }
+      }
+    }
+    const mk = (pos, nor, uv, idx, mt, cHex) => {
+      if (!idx.length) return null;
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+      geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3));
+      geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2));
+      geo.setIndex(idx);
+      const m = new T.Mesh(geo, mt); m.userData.col = cHex; m.userData.noLift = true; m.receiveShadow = true; m.castShadow = false; g.add(m); return m;
+    };
+    mk(P, N, U, I, matR || M.vc, col);
+    mk(SP, SN, SU, SI, M.vc, shCol);
+    return { drawn, ok };
+  };
+
+  // v15.78f92 電柱と電線を必ず対にして柱から柱へたるませて張る（区画の境や急斜面・川の中で電線だけが宙に浮いて見えていたのを解消）
+  const poleWires = (ctx) => {
+    const { g, vb, poles, GH, gy = 0, poleCol = '#8a857a', armCol = '#4a4036', wireCol = '#2b2b2b', xfm = false, hPole = 7.9, alongZ = false } = ctx;
+    if (!poles || !poles.length) return;
+    const placed = [];
+    for (let k = 0; k < poles.length; k++) {
+      const [px, pz, noPole] = poles[k], yg = GH(px, pz) - gy;
+      if (!noPole) {
+        const p1 = vb(0.24, hPole + 0.9, 0.24, px, yg - 1.0, pz, poleCol, true); p1.userData.noLift = true;
+        const p2 = vb(alongZ ? 1.5 : 0.1, 0.1, alongZ ? 0.1 : 1.5, px, yg + hPole - 1.0, pz, armCol); p2.userData.noLift = true;
+        if (xfm && k === 0) { const xf = vb(0.46, 0.66, 0.46, px + (alongZ ? 0 : 0.32), yg + hPole - 2.25, pz + (alongZ ? 0.32 : 0), '#7a7a76'); xf.userData.noLift = true; }
+      }
+      placed.push([px, yg, pz]);
+    }
+    const offs = [[-0.62, hPole - 0.95], [0.62, hPole - 0.95], [0, hPole - 1.85]];
+    for (let k = 0; k < placed.length - 1; k++) {
+      const [xA, yA, zA] = placed[k], [xB, yB, zB] = placed[k + 1], span = Math.hypot(xB - xA, zB - zA);
+      if (span < 1.5 || span > 38 || Math.abs(yB - yA) > 5.0) continue;
+      const yaw = Math.atan2(xB - xA, zB - zA);
+      for (const [doff, yh] of offs) {
+        const ox = alongZ ? doff : 0, oz = alongZ ? 0 : doff;
+        const pA = [xA + ox, yA + yh, zA + oz], pB = [xB + ox, yB + yh, zB + oz];
+        const sag = Math.min(0.28, 0.0055 * span), pM = [(pA[0] + pB[0]) * 0.5, (pA[1] + pB[1]) * 0.5 - sag, (pA[2] + pB[2]) * 0.5];
+        for (const [u, v] of [[pA, pM], [pM, pB]]) {
+          const dx = v[0] - u[0], dy = v[1] - u[1], dz = v[2] - u[2], L = Math.hypot(dx, dy, dz), hL = Math.hypot(dx, dz) || 1e-4;
+          const w = vb(0.03, 0.03, L + 0.04, (u[0] + v[0]) * 0.5, (u[1] + v[1]) * 0.5 - 0.015, (u[2] + v[2]) * 0.5, wireCol);
+          w.rotation.set(-Math.atan2(dy, hL), yaw, 0, 'YXZ');
+          w.userData.noLift = true;
+        }
+      }
+    }
+  };
+
+  // v15.78f92 池・湖沼（土地11）：水面をくぼみの底に沈めて厚みを持たせ、岸にはなだらかな土手と葦・水辺の茂みを添える（平たい水色の板が草や川の上に浮いて見えていたのを解消）
+  const pondWater = (ctx) => {
+    const { g, vb, box, M, R, x0, cx, zA, dz, s, GH, gy = 0, onRoad, pick, grassHex, inL, otL, adjBrg } = ctx;
+    if (adjBrg) return; // 鉄橋のすぐ隣でEL=0に戻る区画に高い池の板を置くと川の上に空中の棚が浮いて見えるため描かない
+    let mMin = 1e9, mMax = -1e9;
+    for (const xx of [x0 + 1, x0 + 13, cx, x0 + 37, x0 + RIDE_CH - 1]) {
+      for (const f of [0.04, 0.25, 0.5, 0.75, 0.96]) {
+        const h = GH(xx, zA + s * dz * f);
+        if (h < mMin) mMin = h;
+        if (h > mMax) mMax = h;
+      }
+    }
+    const wRng = mMax - mMin;
+    if (wRng > 4.2) return; // 山の斜面に誤って乗った100mメッシュで水平の池の板が突き出るのを防ぐ
+    const ySurf = Math.min(-1.32 - gy, mMin - 0.05 - gy);
+    const padIn = inL ? 3.2 : 0.2, padOt = otL ? 3.2 : 0.2, wDepth = Math.max(6, dz - padIn - padOt);
+    const wZm = zA + s * (padIn + wDepth * 0.5);
+    const wm = box(g, RIDE_CH + 0.25, 0.75, wDepth, cx, ySurf - 0.75, wZm, M.water);
+    wm.userData.noLift = true; wm.receiveShadow = true;
+    const bankCol = grassHex(R, '#677447'), mudCol = '#6e6a56';
+    const mkBank = (zEdge, dirS) => {
+      if (onRoad(zEdge, 3.2)) return;
+      const pts = [];
+      for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) pts.push([u, zEdge]);
+      roadRibbon({ g, M, pts, w: 2.2, col: bankCol, matR: M.terr || M.vc, shCol: mudCol, sw: 2.0, GH, gy, maxLat: 0.35, maxLon: 0.35, yOff: 0.22 });
+      const sn = snowAmt(R, 0), S = season();
+      if (sn < 0.55) {
+        const rCols = S === 'summer' ? ['#58763a', '#658042', '#4e6c34'] : S === 'spring' ? ['#6b8c45', '#78984f'] : ['#8b8352', '#7e784a', '#968c5a'];
+        for (let k = 0; k < 7; k++) {
+          const rx = x0 + 2 + ((k + 0.15 + rnd() * 0.7) / 7) * (RIDE_CH - 4), rz = zEdge + dirS * (0.8 + rnd() * 1.8);
+          if (onRoad(rz, 2.5)) continue;
+          const n0 = g.children.length;
+          tree(g, vb, rx, rz, R, pick, 'bush', 0.28);
+          for (let q = n0; q < g.children.length; q++) {
+            const o = g.children[q]; o.userData.col = pick(rCols); o.scale.multiplyScalar(0.62 + rnd() * 0.25);
+          }
+        }
+      }
+    };
+    if (inL) mkBank(zA + s * 2.2, s);
+    if (otL) mkBank(zA + s * (dz - 2.2), -s);
+  };
+
   const m_noCast = (m) => { m.castShadow = false; m.receiveShadow = true; };
-  return { TREE_PAINT, cardGeo, tree, cutSlope };
+  return { TREE_PAINT, cardGeo, tree, cutSlope, roadRibbon, poleWires, pondWater };
 };

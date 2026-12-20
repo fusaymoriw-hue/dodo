@@ -1,9 +1,15 @@
 // 駅ウォーク3Dの素材の絵（PAINT）。station_walk3d.js から分けた（PLiCy の1ファイル上限対策 v15.78f38）
 window.__SW_PAINT = (H) => { const { rnd, seed, shade, specks, blotch } = H; const PAINT = {
-    rice(g, w, h, b) { seed(3131); g.fillStyle = shade(b, 0.3); g.fillRect(0, 0, w, h); const R8 = 8, bh = h / R8; // v15.74k4 稲の列（株の縦すじと穂）
-      for (let r = 0; r < R8; r++) { const yc = (r + 0.5) * bh; g.fillStyle = shade(b, 0.7); g.fillRect(0, yc - bh * 0.3, w, bh * 0.6);
-        for (let i = 0; i < 130; i++) { const x = rnd() * w, y = yc + (rnd() - 0.5) * bh * 0.7, L = 3 + rnd() * 6; g.strokeStyle = shade(b, 0.55 + rnd() * 0.6); g.lineWidth = 1 + rnd(); g.beginPath(); for (const ox of [0, -w, w]) { g.moveTo(x + ox, y + L / 2); g.lineTo(x + ox + (rnd() - 0.5) * 3, y - L / 2); } g.stroke(); }
-        for (let i = 0; i < 40; i++) { const x = rnd() * w, y = yc + (rnd() - 0.5) * bh * 0.6; g.fillStyle = shade(b, 1.1 + rnd() * 0.2); g.fillRect(x, y, 2, 2); } } },
+    rice(g, w, h, b) { seed(3131); g.fillStyle = shade(b, 0.44); g.fillRect(0, 0, w, h); // v15.78f92 水田の黄緑がベタ塗りに見えないよう、株の濃淡・水面の影・大きな色むらを重ねる
+      blotch(g, w, h, 28, [shade(b, 0.34), shade(b, 0.76), shade(b, 1.16), '#6b6852'], 0.14, 0.32, 18, 88);
+      const R10 = 10, bh = h / R10;
+      for (let r = 0; r < R10; r++) { const yc = (r + 0.5) * bh;
+        g.fillStyle = shade('#585a48', 0.65 + (r % 2) * 0.12); g.fillRect(0, yc + bh * 0.24, w, bh * 0.24); // 条間の水面と泥の影
+        g.fillStyle = shade(b, 0.72 + (rnd() - 0.5) * 0.16); g.fillRect(0, yc - bh * 0.28, w, bh * 0.52);
+        for (let k = 0; k < 22; k++) { const xc = (k + 0.5) * w / 22 + (rnd() - 0.5) * 3.5, kb = 0.62 + rnd() * 0.58;
+          for (let q = 0; q < 7; q++) { const x = xc + (rnd() - 0.5) * 5, y = yc + (rnd() - 0.5) * bh * 0.45, L = 4 + rnd() * 6.5; g.strokeStyle = shade(b, kb * (0.82 + rnd() * 0.36)); g.lineWidth = 1.0 + rnd() * 1.1; g.beginPath(); for (const ox of [0, -w, w]) { g.moveTo(x + ox, y + L * 0.45); g.lineTo(x + ox + (rnd() - 0.5) * 4.2, y - L * 0.55); } g.stroke(); } }
+        for (let i = 0; i < 55; i++) { const x = rnd() * w, y = yc + (rnd() - 0.5) * bh * 0.55; g.fillStyle = shade(b, 1.12 + rnd() * 0.26); g.fillRect(x, y, 2.2, 2.2); } }
+      specks(g, w, h, 420, [shade(b, 0.42), shade(b, 1.24)], 0.08, 0.22, 1.2, 2.8); },
     stubble(g, w, h, b) { seed(4747); g.fillStyle = shade(b, 0.62); g.fillRect(0, 0, w, h); blotch(g, w, h, 14, [shade(b, 0.45), shade(b, 0.85)], 0.1, 0.22, 10, 40); const R8 = 8, bh = h / R8; // 刈り取った後の株と散らばるわら
       for (let r = 0; r < R8; r++) { const yc = (r + 0.5) * bh; for (let k = 0; k < 16; k++) { const xc = (k + 0.5) * w / 16 + (rnd() - 0.5) * 3; g.strokeStyle = shade(b, 0.95 + rnd() * 0.2); g.lineWidth = 1.2; g.beginPath(); for (let q = 0; q < 6; q++) { const x = xc + (rnd() - 0.5) * 5; g.moveTo(x, yc + 2); g.lineTo(x + (rnd() - 0.5) * 2, yc - 3 - rnd() * 2); } g.stroke(); } }
       g.globalAlpha = 0.55; for (let i = 0; i < 90; i++) { const x = rnd() * w, y = rnd() * h, a = rnd() * 3.14, L = 4 + rnd() * 10; g.strokeStyle = shade(b, 1.15 + rnd() * 0.15); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); } g.globalAlpha = 1; },
