@@ -1483,8 +1483,8 @@
   const seatedPeople = (g, seats, mine, frac) => { const ppl = new T.Group();
     for (const s of seats) { if (s === mine || Math.random() > frac) continue; s.taken = true; const p = person(ppl, s.x, s.z, s.face, { sit: true }); p.position.y = 0.6 - 0.86 * (p.userData.k || 1); }
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); return ppl; };
-  const standingPeople = (g, n, freeX, doorX = -6) => { const ppl = new T.Group();
-    for (let i = 0; i < n; i++) { const x = -9 + Math.random() * 18, z = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.4); if (Math.abs(x - doorX) < 1.2 || (freeX != null && Math.abs(x - freeX) < 3.4)) continue; person(ppl, x, z, Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2, {}).position.y = 0.15; }
+  const standingPeople = (g, n, freeX, doorX = -6, out) => { const ppl = new T.Group();
+    for (let i = 0; i < n; i++) { const x = -9 + Math.random() * 18, z = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.4); if (Math.abs(x - doorX) < 1.2 || (freeX != null && Math.abs(x - freeX) < 3.4)) continue; if (out) out.push({ x, z }); person(ppl, x, z, Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2, {}).position.y = 0.15; }
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); return ppl; };
 
   // ---------- v15.74x 車窓の景色：線路にそって 50m ごとの区画を前に作り、後ろを捨てる（同じ番号は同じ景色） ----------
@@ -2910,7 +2910,7 @@
       const clear = (q) => q === seat || (I.style === 'long' ? Math.abs(q.x - seat.x) < 3.2 && Math.sign(q.z) !== Math.sign(seat.z) : Math.abs(q.x - seat.x) < 1.0);
       I.seats.forEach((q) => { if (clear(q) && q !== seat) q.keepFree = true; });
       I.ppl = seatedPeople(I.g, I.seats.filter((q) => !clear(q)), null, frac);
-      const swp = this._sitWp(seat, I); if (I.style === 'long' && rush && L.type !== 'small') standingPeople(I.g, 7, swp.lx, dE); // 立つ人は自分が外を見る窓の前をよける
+      const swp = this._sitWp(seat, I); if (I.style === 'long' && rush && L.type !== 'small') standingPeople(I.g, 7, swp.lx, dE, (I.stand = [])); // 立つ人は自分が外を見る窓の前をよける
       const doorZ = edge - side * 0.4 - trk.zc;
       this.cine = { stage: 'enter', t: 0, I, seat, side, view: side, carX, trk, wp: [
         { lx: dE, lz: doorZ, h: 0, world: true }, { lx: dE, lz: -side * 1.0, h: 0.15 }, { lx: dE, lz: 0, h: 0.15 }, { lx: seat.x, lz: 0, h: 0.15 }, swp] };
@@ -3171,8 +3171,14 @@
       return `${m[1]}（${hits[hits.length - 1]}）`;
     }
     _sitWp(s, I) { I = I || this.cine.I; if (I.style !== 'long') return { lx: s.x, lz: s.z * 0.92, h: -0.25, sit: true };
-      const vz = -Math.sign(s.z), busy = (x) => I.seats.some((q) => q !== s && q.taken && Math.sign(q.z) === vz && Math.abs(q.x - x) < 0.75) ? 30 : 0; // 窓の前の席に人がいない窓を選ぶ
-      const wx = (I.wins && I.wins.length ? I.wins : [s.x]).reduce((b, x) => (Math.abs(x - s.x) + busy(x) < Math.abs(b - s.x) + busy(b) ? x : b), 1e9); return { lx: wx, lz: -Math.sign(s.z) * 0.55, h: -0.26, sit: true }; } // v15.78f85 ロングシートは向かいの窓の前（窓から0.85m、窓のまん中）にかがんで外を見る（座ったままだと通路ごしに車内ばかり、窓に寄りすぎると腰板が見えず吹き抜けに見えた）
+      const vz = -Math.sign(s.z), st = I.stand || [], hitS = (x, z, r) => st.some((p) => Math.abs(p.x - x) < r && p.z * vz > z);
+      const busy = (x) => (I.seats.some((q) => q !== s && q.taken && Math.sign(q.z) === vz && Math.abs(q.x - x) < 0.75) ? 30 : 0) + (hitS(x, -0.1, 0.72) ? 20 : 0); // 窓の前の席や立ち客がいない窓を選ぶ
+      const ws = I.wins && I.wins.length ? I.wins : [s.x], wx = ws.reduce((b, x) => (Math.abs(x - s.x) + busy(x) < Math.abs(b - s.x) + busy(b) ? x : b), 1e9);
+      if (busy(wx) === 0 || !(I.doors && I.doors.length)) return { lx: wx, lz: vz * 0.55, h: -0.26, sit: true }; // v15.78f85 ロングシートは向かいの窓の前（窓から0.85m、窓のまん中）にかがんで外を見る（座ったままだと通路ごしに車内ばかり、窓に寄りすぎると腰板が見えず吹き抜けに見えた）
+      const fx = (this.train && this.train.dirSign) || 1, cand = [];
+      for (const d of I.doors) for (const lf of [fx, -fx]) { const x = d + lf * 0.325 - fx * 0.04; cand.push({ x, pen: (lf === fx ? 0 : 1.2) + (hitS(x, 0.2, 0.65) ? 12 : 0) }); }
+      const best = cand.reduce((b, q) => (Math.abs(q.x - s.x) + q.pen < Math.abs(b.x - s.x) + b.pen ? q : b), cand[0]);
+      return { lx: best.x, lz: vz * 1.04, h: -0.34, sit: true }; } // v15.78f91 ラッシュで窓の前の席が全部ふさがっているときは、近くのドア窓の前に寄って外を見る（山手線の神田などで座っている人の頭が目の前に来ていた）
     _visZ() { const c = this.cine, sz = Math.sign((c.seat && c.seat.z) || c.view) || 1; return c.I.style === 'long' ? -sz : sz; } // 座った席から見る窓の側（+z/−z）
     _swapSeat() { const c = this.cine, want = -this._visZ(), sz = c.I.style === 'long' ? -want : want; let best = null, bd = 1e9;
       for (const q of c.I.seats) { if (q.taken || Math.sign(q.z) !== sz || (c.I.style !== 'long' && Math.abs(q.z) <= 1.05)) continue; const d = Math.abs(q.x - c.lx); if (d < bd) { bd = d; best = q; } } return best; }
