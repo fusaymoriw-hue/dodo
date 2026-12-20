@@ -2546,14 +2546,14 @@
     if (shore == null || !(q.a.length > 12 && q.a[b0] !== 255 && q.b[b0] !== 255)) return null; let m = 0; DEM_OFF.forEach((o2, i2) => { if (o2 >= shore - 5) m = Math.min(m, demH(q.a[b0 + i2]) * (1 - q.t) + demH(q.b[b0 + i2]) * q.t); });
     const hh = Math.min(60, -m); return { shore, hs: hh > 2.5 ? hh - 1 : 0 }; };
   // v15.78f60 乗り鉄の全線乗車「窓の前が擁壁や草の斜面でふさがる」：乗り鉄は景色のよい側に座る。この先の区間の左右を、海・川・湖があるか、すぐ横が上り斜面（切り通し）か、下が見わたせるかで比べる
-  const viewSide = (R, s0, s1) => { const sc = { 1: 0, '-1': 0 }; let n = 0; const step = Math.max(40, (s1 - s0) / 60);
+  const viewSide = (R, s0, s1) => { const sc = { 1: 0, '-1': 0 }, se = { 1: 0, '-1': 0 }; let n = 0; const step = Math.max(40, (s1 - s0) / 60);
     for (let s = s0 + step / 2; s < s1; s += step) { const q = landRows(R, s); if (!q || q.near[7] === 1) continue; n++;
       for (const sd of [1, -1]) { const rs = sd === (R.dir || 1), r = q.near, cc = [r[(rs ? 4 : 1)], r[(rs ? 5 : 2)], r[(rs ? 6 : 3)]]; let v = 0;
-        cc.forEach((c, j) => { if (c === 14 || c === 15) v = Math.max(v, [3, 2.5, 1.6][j]); else if (c === 11 || c === 12) v = Math.max(v, [1.5, 1.1, 0.6][j]); });
+        if (cc.some((c) => c === 14 || c === 15)) se[sd]++; cc.forEach((c, j) => { if (c === 14 || c === 15) v = Math.max(v, [3, 2.5, 1.6][j]); else if (c === 11 || c === 12) v = Math.max(v, [1.5, 1.1, 0.6][j]); });
         const b0 = rs ? 19 : 12; if (r.length > 25 && r[b0] !== 255) { const H = [0, 1, 2, 3].map((i) => demH(r[b0 + i]) - (CANOPY[cc[Math.min(2, i >> 1)]] || 0)), fr = Math.max(H[2], H[3]) + 2; for (let i = 0; i < 2; i++) if (H[i] > fr && H[i] > 3) H[i] = fr + (H[i] - fr) * 0.25; const up = Math.max(H[0], H[1] - 2, H[2] - 6);
           if (up > 3) v -= Math.min(3, (up - 3) / 4); if (H[2] < -6 || H[3] < -10) v += 1; }
         sc[sd] += v; } }
-    return n ? { r: sc[1] / n, l: sc[-1] / n } : null; };
+    return n ? { r: sc[1] / n, l: sc[-1] / n, sr: se[1] / n, sl: se[-1] / n } : null; };
   const PAGODA_RE = /^(善通寺|東寺|教王護国寺|法隆寺|明王院|仁和寺|醍醐寺|法観寺|備中国分寺|池上本門寺|輪王寺|海住山寺)$/; // v15.78f22 五重塔のある寺（遠くからも見える）
   let ONSEN_P = null; const ONSEN_N = new Set('鳴子 赤湯 越後湯沢 水上 湯檜曽 熱海 伊東 湯河原 上諏訪 下呂 由布院 別府 指宿 浅虫 天童 大鰐 月岡 あつみ温泉 作並 戸倉 石和 岩室 加賀温泉 粟津 芦原温泉 和倉温泉 白浜 紀伊勝浦 玉造温泉 温泉津 川棚温泉 城崎 湯田温泉 武雄温泉 海潟温泉 上山 かみのやま 飯坂温泉 湯野浜温泉 皆生 三朝 有馬温泉'.split(' ')); // v15.78f22 1981年の駅名で、駅のそばに温泉町がある所
   const GRAPE_B = [[35.52, 35.78, 138.42, 138.82], [38.0, 38.3, 140.08, 140.3], [36.07, 36.16, 137.88, 138.0], [34.63, 34.75, 133.65, 133.95]]; /* v15.78f32 ぶどう棚の産地（甲府盆地・山形の上山〜赤湯・塩尻の桔梗ヶ原・岡山） */
@@ -3336,8 +3336,8 @@
       // v15.74y 線路の形（駅の位置からわかる大きな曲がり）と、1両ずつ曲がりにそって走る列車
       R.uDep = t.x + c.carX; R.dir = t.dirSign; R.curv = []; mkPath(R, t.dirSign); c.theta = 0;
       this._rideCurves(this.ctx.stIdx, R.stop, d.dep, 380, R.prevStop);
-      { const vs = viewSide(R, R.dist0, R.dist0 + R.Dtot), cur = this._visZ(); R.vside = vs; if (vs) { let p = 0, m = 0, k = 0; for (const f of [0.25, 0.5, 0.75]) { const D0 = demSkyRide(R, R.dist0 + R.Dtot * f); if (!D0) continue; const H = D0[0], N = H.length - 1; k++; for (let i = 0; i < N; i++) if (H[i] < 0) { if (i < N / 2) p += 2 / N; else m += 2 / N; } let mp = 0, mm = 0; for (const b of [1, 2]) for (let i = 0; i < N; i++) { const h = D0[b][i] * (b === 2 ? 1.3 : 1); if (i < N / 2) mp = Math.max(mp, h); else mm = Math.max(mm, h); } p += Math.min(1, mp / 22) * 0.5; m += Math.min(1, mm / 22) * 0.5; } if (k) { vs.r += 1.6 * p / k; vs.l += 1.6 * m / k; } } /* v15.78f63 6kmまでの山なみで海の見える向き（陸奥湾・瀬戸内など線路から220mより先の海）と、6〜45km先の高い山（羊蹄山・大山など）の見える向きも景色のよさに */ // v15.78f60 景色のよい側の窓が空いていれば、発車のときにそちらの席へ移る（乗り鉄の座り方）
-        if (vs && (cur > 0 ? vs.l - vs.r : vs.r - vs.l) > 0.6 && c.stage === 'seated' && !this._dragging) { const s2 = this._swapSeat(); if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, this._sitWp(s2)]; c.stage = 'toSeat'; this._toast(`👀 ${-cur * t.dirSign > 0 ? '右' : '左'}側の窓のほうが景色がよさそう。空いた席へ移ります`, 3800); } } }
+      { const vs = viewSide(R, R.dist0, R.dist0 + R.Dtot), cur = this._visZ(); R.vside = vs; if (vs) vs.sea = this._seaSide(R.dist0 + R.Dtot * 0.5); if (vs) { let p = 0, m = 0, k = 0; for (const f of [0.25, 0.5, 0.75]) { const D0 = demSkyRide(R, R.dist0 + R.Dtot * f); if (!D0) continue; const H = D0[0], N = H.length - 1; k++; for (let i = 0; i < N; i++) if (H[i] < 0) { if (i < N / 2) p += 2 / N; else m += 2 / N; } let mp = 0, mm = 0; for (const b of [1, 2]) for (let i = 0; i < N; i++) { const h = D0[b][i] * (b === 2 ? 1.3 : 1); if (i < N / 2) mp = Math.max(mp, h); else mm = Math.max(mm, h); } p += Math.min(1, mp / 22) * 0.5; m += Math.min(1, mm / 22) * 0.5; } if (k) { vs.r += 1.6 * p / k; vs.l += 1.6 * m / k; } } /* v15.78f86 反対側の窓に海ぞい(土地14/15)が2割以上あるか、その土地の海の向き(R.sea)が反対側だけなら、差が0.3でも海の側へ移る（大竹〜玖波で瀬戸内の反対の山側に座っていた） */ /* v15.78f63 6kmまでの山なみで海の見える向き（陸奥湾・瀬戸内など線路から220mより先の海）と、6〜45km先の高い山（羊蹄山・大山など）の見える向きも景色のよさに */ // v15.78f60 景色のよい側の窓が空いていれば、発車のときにそちらの席へ移る（乗り鉄の座り方）
+        if (vs && (cur > 0 ? vs.l - vs.r : vs.r - vs.l) > ((cur > 0 ? vs.sl : vs.sr) >= 0.2 || (vs.sea && vs.sea[-cur] && !vs.sea[cur]) ? 0.3 : 0.6) && c.stage === 'seated' && !this._dragging) { const s2 = this._swapSeat(); if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, this._sitWp(s2)]; c.stage = 'toSeat'; this._toast(`👀 ${-cur * t.dirSign > 0 ? '右' : '左'}側の窓のほうが景色がよさそう。空いた席へ移ります`, 3800); } } }
       const night = skyFor(this.clock).night >= 0.5, sh = {}, holder = new T.Group(); t.carsG = [];
       for (let i = 0; i < t.cars; i++) { const cg = buildTrain(d.tr, t.cars, night, i, sh); cg.position.set(t.x + i * CAR_LEN, 0, R.zc); holder.add(cg); t.carsG.push(cg); }
       t.g.remove(c.I.g); c.I.g.position.set(0, 0, 0); t.carsG[Math.round(c.carX / CAR_LEN)].add(c.I.g);
@@ -3439,6 +3439,10 @@
     }
 
     // v15.74z17 長く乗ると景色の土地がらが始めの駅のままだった（東京から乗ると熱海まで都心の高架・山なみも大月のまま）→ 走っている所で決め直す
+    _seaSide(s) { const R = this.cine.R, g = (R.geo || []).filter((q) => q.s0 <= s + 1).pop(); if (!g) return null; // v15.78f86 発車の前に、その区間のまん中の海の向き（_rideEnv と同じ求め方）
+      const L = g.cum[g.cum.length - 1]; if (!(L > 0)) return null; const f = Math.max(0, Math.min(1, (s - g.s0) / g.Dtot)) * L; let j = 1; while (j < g.cum.length - 1 && g.cum[j] < f) j++;
+      const a = g.pts[j - 1], b = g.pts[j], u = Math.max(0, Math.min(1, (f - g.cum[j - 1]) / Math.max(1e-6, g.cum[j] - g.cum[j - 1])));
+      const hd = brgOf({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }) + (this.train.dirSign > 0 ? 0 : 180); return landAt(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, hd).sea || null; }
     _rideEnv(s) {
       const R = this.cine.R; R.envS = s; const g = (R.geo || []).filter((q) => q.s0 <= s + 1).pop(); if (!g) return;
       const L = g.cum[g.cum.length - 1]; if (!(L > 0)) return; const f = Math.max(0, Math.min(1, (s - g.s0) / g.Dtot)) * L;
