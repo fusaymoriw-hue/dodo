@@ -2341,9 +2341,9 @@
         for (let q = 0; q < RIDE_CH / 10; q++) { const xq0 = x0 + q * 10 + 5, tilt = Math.atan2(GH(xq0 + 5, zO) - GH(xq0 - 5, zO), 10), T_ = (o) => { o.rotation.z = tilt; return put(o, xq0, zO); };
           if (oKd === 6) { T_(vb(10.1, 1.5, 0.9, xq0, -1.0 + Hd + 3, zO, '#cfcac0')); continue; } // モノレールのけた
           if (oEl) { T_(vb(10.1, 0.9, oW, xq0, -1.0 + Hd - 0.9, zO, CG)); for (const sd of [-1, 1]) T_(vb(10.1, shin ? 2.1 : 1.1, 0.25, xq0, -1.0 + Hd, zO + sd * (oW / 2 - 0.12), shin ? '#c9c6bd' : '#bdb9ae')); }
-          else if (oKd !== 3) T_(vb(10.2, 1.3, oW - 0.2, xq0, -2.18, zO, RIDE_COL.ballast)).material = M.bal || M.vc; // v15.78f9 道床の肩を少し下まで
+          else if (oKd !== 3) { const sb = snowAmt(R, 0) > 0.5, bo = T_(vb(10.2, 1.3, oW - 0.2, xq0, -2.18, zO, sb ? '#d8dce1' : RIDE_COL.ballast)); if (!sb) bo.material = M.bal || M.vc; } // v15.78f9 道床の肩を少し下まで // v15.78f87 雪国の冬はほかの線路の道床も雪をかぶる（雪原に茶色い横棒が宙に浮いて見えた）
           else T_(vb(10.2, 0.3, oW, xq0, -1.2, zO, RIDE_COL.road)).material = M.asph || M.vc; // 路面電車は道の中
-          for (const tz2 of tzs) { if (!shin && oKd !== 3) for (let x = xq0 - 4.5; x < xq0 + 5; x += 1.25) put(vb(0.22, 0.07, 2.1, x, -0.92 + Hd, tz2, RIDE_COL.sleeper), x, zO);
+          for (const tz2 of tzs) { if (!shin && oKd !== 3) if (!(snowAmt(R, 0) > 0.5 && !Hd)) for (let x = xq0 - 4.5; x < xq0 + 5; x += 1.25) put(vb(0.22, 0.07, 2.1, x, -0.92 + Hd, tz2, RIDE_COL.sleeper), x, zO);
             if (shin) T_(vb(10.1, 0.25, 2.6, xq0, -0.98 + Hd, tz2, '#9c988e')); // スラブ軌道
             for (const sd of [-0.53, 0.53]) T_(box(g, 10.05, 0.13, 0.07, xq0, -0.86 + Hd, tz2 + sd, M.rail));
             if (elec) T_(vb(10.1, 0.03, 0.03, xq0, (shin ? 4.9 : 4.4) + Hd, tz2, RIDE_COL.wire)); } }
