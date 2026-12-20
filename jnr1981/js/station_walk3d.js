@@ -2458,7 +2458,7 @@
   const LANDC = {};
   const landDec = (s) => { const out = []; let i = 0; while (i < s.length) { const v = parseInt(s[i++], 36); let n = 0, had = false; while (i < s.length) { const c = s.charCodeAt(i); if (c < 97) break; n = n * 26 + c - 97; i++; had = true; } const k = had ? n + 1 : 1; for (let j = 0; j < k; j++) out.push(v); } return out; };
   const landEdge = (key) => { if (key in LANDC) return LANDC[key]; const raw = window.JNR_1981_LAND && window.JNR_1981_LAND.e[key]; if (!raw) return (LANDC[key] = null); const lanes = raw.split(';').map(landDec); for (const [a, b] of NO_TUN[key] || []) for (let k = a; k < b && k < lanes[7].length; k++) if (lanes[7][k] === 1) lanes[7][k] = 0; return (LANDC[key] = { n: lanes[0].length, lanes }); };
-  const NO_TUN = { '成東|銚子': [[310, 320]], '志文|追分': [[96, 112]] }; // v15.78f64 標高から推しはかったトンネルのうち、本当はない所（総武本線 飯岡〜倉橋・室蘭本線 栗山〜志文。乗り鉄の指摘）
+  const NO_TUN = { '成東|銚子': [[310, 320]], '志文|追分': [[96, 112]], '吉浜|盛': [[172, 191]] }; // v15.78f64 標高から推しはかったトンネルのうち、本当はない所（総武本線 飯岡〜倉橋・室蘭本線 栗山〜志文・盛線 陸前赤崎〜盛（湾ぞいの地上）。乗り鉄の指摘）
   const LSWAP = [0, 4, 5, 6, 1, 2, 3, 7, 10, 11, 8, 9]; // 逆向きに走る時は左右を入れかえ
   // 区間 e を e の向きの割合 f0→f1 だけ、100mごとの行 [中, 左60/120/220, 右60/120/220, トンネル, 左高150/400, 右高150/400] にして out へ
   const landPiece = (e, f0, f1, out) => { const d = landEdge(e.key); if (!d) return false; const n = d.n;
@@ -3497,17 +3497,18 @@
           else if ((f === 1 && len >= 1500) || (f === 2 && len >= 280)) { if (!near(s)) add.push({ s: s - (f === 2 ? 80 : 0), name: f === 1 ? '長いトンネル' : '長い鉄橋', side: 0, text: f === 1 ? `長いトンネルに入ります。およそ${(len / 1000).toFixed(1)}キロ` : `長い鉄橋をわたります。およそ${Math.round(len / 10) * 10}メートル` }); }
           k = e + 1; }
         const seaAt = (k, sd) => k < N && (sd < 0 ? [1, 2] : [4, 5]).some((j) => lr[k][j] === 15 || lr[k][j] === 14); // 左60/120・右60/120（220mまでだと運河や港も拾う）
-        for (const sd of [-1, 1]) { let dry = 30; for (let k = 0; k < N; k++) { const sea = seaAt(k, sd) && seaAt(k + 1, sd) && seaAt(k + 2, sd); // 300m続く海
+        for (const sd of [-1, 1]) { let dry = 30; for (let k = 0; k < N; k++) { const sea = seaAt(k, sd) && seaAt(k + 1, sd) && seaAt(k + 2, sd) && [0, 1, 2].every((j) => !lr[k + j] || lr[k + j][7] !== 1); // 300m続く海（トンネルの中は数えない）
             if (sea && dry >= 30) { const s = s0 + k * step; if (!add.concat(out).some((q) => Math.abs(q.s - s) < 3000) && s > s0 + 300) add.push({ s, name: sd > 0 ? '右手の海' : '左手の海', side: sd, text: `${sd > 0 ? '右手' : '左手'}に海が見えてきます` }); }
             dry = sea ? 0 : dry + 1; } } }
       for (const q of add) out.push(Object.assign(q, { done: false })); out.sort((a, b) => a.s - b.s);
     }
     _spotTick(sNow) {
       const c = this.cine, R = c.R; if (!R.spots) return; const lead = Math.max(450, R.v * 22), rowN = landRowAt(R, sNow), inTun = !!(rowN && rowN[7] === 1);
+      if (inTun && this.root) { const tt = this.root.querySelector('.sw-toast'), tx = (tt && tt.textContent) || ''; if (tt && !tt.classList.contains('hidden') && /^👀/.test(tx) && !/トンネル|わたります/.test(tx)) tt.classList.add('hidden'); } // v15.78f73 トンネルに入ったら「見えてきます」の字幕を消す
       for (const sp of R.spots) { if (sp.done) continue;
         // v15.78f1 乗り鉄の感想「案内と景色がずれる」：鉄橋・川は渡る直前（約7秒前）、トンネルは入る直前。見える物はトンネルの中や駅に止まっている間は待つ
         const cross = /わたります|に入ります/.test(sp.text || ''), ld = cross ? Math.max(110, R.v * 7) : lead;
-        if (sp.s - sNow > ld) continue; const tunA = cross && !/に入ります/.test(sp.text || '') && (() => { for (let q = sNow + 20; q < sp.s; q += 25) { const r2 = landRowAt(R, q); if (r2 && r2[7] === 1) return true; } return false; })(); /* v15.78f56 鉄橋の手前にトンネルがあれば、出てから（真っ暗な窓で「〜川をわたります」と出ていた） */ if (this._ffTarget == null && sp.s - sNow > -200 && ((R.mode === 'stopped' && sp.s - sNow > 60) || ((inTun || tunA) && !/に入ります/.test(sp.text || '')))) continue;
+        if (sp.s - sNow > ld) continue; const tunA = !/に入ります/.test(sp.text || '') && (() => { for (let q = sNow + 20; q < sp.s + (cross ? 0 : 120); q += 25) { const r2 = landRowAt(R, q); if (r2 && r2[7] === 1) return true; } return false; })(); /* v15.78f56 鉄橋の手前にトンネルがあれば、出てから（真っ暗な窓で「〜川をわたります」と出ていた） */ /* v15.78f73 海・山など見える物も、その先までにトンネルがあれば出てから（盛線でトンネルの中に「右手に海が見えてきます」） */ if (this._ffTarget == null && sp.s - sNow > -200 && ((R.mode === 'stopped' && sp.s - sNow > 60) || ((inTun || tunA) && !/に入ります/.test(sp.text || '')))) continue;
         sp.done = true; if (this._ffTarget != null || sp.s - sNow < -200) continue;
         if (sp.minor) { this._toast(`📍 ${esc(sp.text)}`, 4500); continue; } // v15.74z19 小さな目印（神社・寺・小川）は字幕だけ
         Speech.say(sp.text.replace(/（[^）]*）/g, '')); this._toast(`${sp.mark ? '📍' : '👀'} ${esc(sp.text)}`, 6500);
