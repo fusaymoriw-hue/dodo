@@ -1789,7 +1789,7 @@
         const ws = wins.filter((x) => x > a && x < b).sort((p, q) => p - q); let x = a;
         for (const wx of ws) { if (wx - WH > x) box(g, wx - WH - x, WY1 - WY0, 0.04, (x + wx - WH) / 2, WY0, z, wallM); x = wx + WH;
           box(g, WW, 0.03, 0.12, wx, WY0 - 0.03, z - sz * 0.05, frameM); if (style !== 'recl') box(g, WW, 0.03, 0.03, wx, 1.44, z, frameM); // v15.78f15 2段窓の合わせ目は目の高さより上に（景色を横切っていた）、特急の固定窓はなし box(g, WW, 0.04, 0.03, wx, WY1 - 0.04, z, frameM);
-          if (!retro && style !== 'recl') box(g, WW, 0.08, 0.03, wx, WY1 - 0.12, z - sz * 0.02, mat('#d8d2bc')); // 巻き上げ式の日よけ
+          if (!retro && style !== 'recl') box(g, WW, 0.1, 0.03, wx, WY1 - 0.1, z - sz * 0.02, mat('#d8d2bc')); // 巻き上げ式の日よけ（v15.78f85 窓の上の枠にぴったり付ける。すき間から空が見えて浮いた棒に見えた）
           box(g, WW, WY1 - WY0, 0.01, wx, WY0, z + sz * 0.01, matCache.winRefl || (matCache.winRefl = new T.MeshBasicMaterial({ color: '#cfc6ae', transparent: true, opacity: 0, depthWrite: false }))); } // v15.78f1 トンネルの中で窓ガラスに車内の明かりが映る（ふだんは透明）
         if (b > x) box(g, b - x, WY1 - WY0, 0.04, (x + b) / 2, WY0, z, wallM);
       }
@@ -1824,7 +1824,7 @@
     if (style === 'long') for (const z of [-0.7, 0.7]) { box(g, 19.4, 0.03, 0.03, 0, 2.0, z, metalM); for (let x = -9.3; x <= 9.3; x += 0.55) { box(g, 0.02, 0.2, 0.03, x, 1.8, z, mat('#e8e4d8')); box(g, 0.12, 0.12, 0.02, x, 1.68, z, mat('#e8e4d8')); } } // つり革
     g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     staticMerge(g); doorsG.children.forEach((lf) => staticMerge(lf)); g.add(doorsG); doorsG.visible = false;
-    return { g, seats, doorsG, style, doors: DOORS };
+    return { g, seats, doorsG, style, doors: DOORS, wins };
   };
   let tubeShared = null; const ctxTube = () => tubeShared || (tubeShared = new T.MeshBasicMaterial({ color: '#fbfbf4' }));
   const seatedPeople = (g, seats, mine, frac) => { const ppl = new T.Group();
@@ -3277,14 +3277,14 @@
       const clear = (q) => q === seat || (I.style === 'long' ? Math.abs(q.x - seat.x) < 3.2 && Math.sign(q.z) !== Math.sign(seat.z) : Math.abs(q.x - seat.x) < 1.0);
       I.seats.forEach((q) => { if (clear(q) && q !== seat) q.keepFree = true; });
       I.ppl = seatedPeople(I.g, I.seats.filter((q) => !clear(q)), null, frac);
-      if (I.style === 'long' && rush && L.type !== 'small') standingPeople(I.g, 7, seat.x, dE);
+      const swp = this._sitWp(seat, I); if (I.style === 'long' && rush && L.type !== 'small') standingPeople(I.g, 7, swp.lx, dE); // 立つ人は自分が外を見る窓の前をよける
       const doorZ = edge - side * 0.4 - trk.zc;
       this.cine = { stage: 'enter', t: 0, I, seat, side, view: side, carX, trk, wp: [
-        { lx: dE, lz: doorZ, h: 0, world: true }, { lx: dE, lz: -side * 1.0, h: 0.15 }, { lx: dE, lz: 0, h: 0.15 }, { lx: seat.x, lz: 0, h: 0.15 }, { lx: seat.x, lz: seat.z * 0.92, h: -0.25, sit: true }] };
+        { lx: dE, lz: doorZ, h: 0, world: true }, { lx: dE, lz: -side * 1.0, h: 0.15 }, { lx: dE, lz: 0, h: 0.15 }, { lx: seat.x, lz: 0, h: 0.15 }, swp] };
       this.cine.lx = this.pos.x - t.x - carX; this.cine.lz = this.pos.z - trk.zc; this.cine.h = this.pos.h;
       SE.bell(3.4);
       setTimeout(() => { if (this.open) Speech.say(`${d.track}番線、ドアが閉まります。ご注意ください。`); }, 700);
-      this._toast(`🚃 ${esc(t.g.userData.label)}に乗りこみました。${I.style === 'long' ? 'ロングシート' : I.style === 'recl' ? 'リクライニングシート' : 'ボックスシート'}の空いた席へ`, 3200);
+      this._toast(`🚃 ${esc(t.g.userData.label)}に乗りこみました。${I.style === 'long' ? 'ロングシートの車両。向かいの窓の前で外をながめよう' : (I.style === 'recl' ? 'リクライニングシート' : 'ボックスシート') + 'の空いた席へ'}`, 3200);
     }
 
     // 乗ったあと：通路を歩いて席へ → 発車 → 車窓 → 次の駅
@@ -3297,7 +3297,7 @@
           if (dist > 0.03) { const m = Math.min(dist, sp * dt); c.lx += dx / dist * m; c.lz += dz / dist * m; if (!w.sit) this.yawTarget = Math.atan2(dx, dz) + (c.theta || 0); this._bob += dt * 9.5; this._walkT += dt; if (this._walkT > 0.45) { this._walkT = 0; SE.step(); } }
           c.h += (w.h - c.h) * Math.min(1, dt * (w.sit ? 3 : 6));
           if (w.sit) { this.yawTarget = c.seat.look + (c.theta || 0); this.pitch *= 0.9; }
-          if (dist <= 0.03 && Math.abs(w.h - c.h) < 0.02) { c.wp.shift(); if (w.sit) { c.stage = 'seated'; c.t = 0; c.sitting = c.seat; if (!this._dragging) { const vz = this._visZ(), fx = this.train ? this.train.dirSign : 1; this.yawTarget = (vz > 0 ? 0.3 * fx : Math.PI - 0.3 * fx) + (c.theta || 0); this.pitch = -0.03; } } } // v15.78f59 座ったら窓の外を向く（車内を向いたままのことがあった）
+          if (dist <= 0.03 && Math.abs(w.h - c.h) < 0.02) { c.wp.shift(); if (w.sit) { c.stage = 'seated'; c.t = 0; c.sitting = c.seat; if (!this._dragging) { const vz = this._visZ(), fx = this.train ? this.train.dirSign : 1; const ob = c.I.style === 'long' ? 0.12 : 0.3; this.yawTarget = (vz > 0 ? ob * fx : Math.PI - ob * fx) + (c.theta || 0); this.pitch = -0.03; } } } // v15.78f59 座ったら窓の外を向く（車内を向いたままのことがあった）
         }
       } else if (c.stage === 'seated' && !c.R) {
         if (c.t > 0.6 && !c.closed) { c.closed = true; c.I.doorsG.visible = true; SE.door(); }
@@ -3337,7 +3337,7 @@
       R.uDep = t.x + c.carX; R.dir = t.dirSign; R.curv = []; mkPath(R, t.dirSign); c.theta = 0;
       this._rideCurves(this.ctx.stIdx, R.stop, d.dep, 380, R.prevStop);
       { const vs = viewSide(R, R.dist0, R.dist0 + R.Dtot), cur = this._visZ(); R.vside = vs; if (vs) { let p = 0, m = 0, k = 0; for (const f of [0.25, 0.5, 0.75]) { const D0 = demSkyRide(R, R.dist0 + R.Dtot * f); if (!D0) continue; const H = D0[0], N = H.length - 1; k++; for (let i = 0; i < N; i++) if (H[i] < 0) { if (i < N / 2) p += 2 / N; else m += 2 / N; } let mp = 0, mm = 0; for (const b of [1, 2]) for (let i = 0; i < N; i++) { const h = D0[b][i] * (b === 2 ? 1.3 : 1); if (i < N / 2) mp = Math.max(mp, h); else mm = Math.max(mm, h); } p += Math.min(1, mp / 22) * 0.5; m += Math.min(1, mm / 22) * 0.5; } if (k) { vs.r += 1.6 * p / k; vs.l += 1.6 * m / k; } } /* v15.78f63 6kmまでの山なみで海の見える向き（陸奥湾・瀬戸内など線路から220mより先の海）と、6〜45km先の高い山（羊蹄山・大山など）の見える向きも景色のよさに */ // v15.78f60 景色のよい側の窓が空いていれば、発車のときにそちらの席へ移る（乗り鉄の座り方）
-        if (vs && (cur > 0 ? vs.l - vs.r : vs.r - vs.l) > 0.6 && c.stage === 'seated' && !this._dragging) { const s2 = this._swapSeat(); if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, { lx: s2.x, lz: s2.z * 0.92, h: -0.25, sit: true }]; c.stage = 'toSeat'; this._toast(`👀 ${-cur * t.dirSign > 0 ? '右' : '左'}側の窓のほうが景色がよさそう。空いた席へ移ります`, 3800); } } }
+        if (vs && (cur > 0 ? vs.l - vs.r : vs.r - vs.l) > 0.6 && c.stage === 'seated' && !this._dragging) { const s2 = this._swapSeat(); if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, this._sitWp(s2)]; c.stage = 'toSeat'; this._toast(`👀 ${-cur * t.dirSign > 0 ? '右' : '左'}側の窓のほうが景色がよさそう。空いた席へ移ります`, 3800); } } }
       const night = skyFor(this.clock).night >= 0.5, sh = {}, holder = new T.Group(); t.carsG = [];
       for (let i = 0; i < t.cars; i++) { const cg = buildTrain(d.tr, t.cars, night, i, sh); cg.position.set(t.x + i * CAR_LEN, 0, R.zc); holder.add(cg); t.carsG.push(cg); }
       t.g.remove(c.I.g); c.I.g.position.set(0, 0, 0); t.carsG[Math.round(c.carX / CAR_LEN)].add(c.I.g);
@@ -3533,6 +3533,9 @@
       const hits = C.get(k); if (!hits.length || hits.includes(m[2])) return nm; // 重なる区間（神戸〜姫路の東海道/山陽など）は列車の名前のままか、あとの線
       return `${m[1]}（${hits[hits.length - 1]}）`;
     }
+    _sitWp(s, I) { I = I || this.cine.I; if (I.style !== 'long') return { lx: s.x, lz: s.z * 0.92, h: -0.25, sit: true };
+      const vz = -Math.sign(s.z), busy = (x) => I.seats.some((q) => q !== s && q.taken && Math.sign(q.z) === vz && Math.abs(q.x - x) < 0.75) ? 30 : 0; // 窓の前の席に人がいない窓を選ぶ
+      const wx = (I.wins && I.wins.length ? I.wins : [s.x]).reduce((b, x) => (Math.abs(x - s.x) + busy(x) < Math.abs(b - s.x) + busy(b) ? x : b), 1e9); return { lx: wx, lz: -Math.sign(s.z) * 0.55, h: -0.26, sit: true }; } // v15.78f85 ロングシートは向かいの窓の前（窓から0.85m、窓のまん中）にかがんで外を見る（座ったままだと通路ごしに車内ばかり、窓に寄りすぎると腰板が見えず吹き抜けに見えた）
     _visZ() { const c = this.cine, sz = Math.sign((c.seat && c.seat.z) || c.view) || 1; return c.I.style === 'long' ? -sz : sz; } // 座った席から見る窓の側（+z/−z）
     _swapSeat() { const c = this.cine, want = -this._visZ(), sz = c.I.style === 'long' ? -want : want; let best = null, bd = 1e9;
       for (const q of c.I.seats) { if (q.taken || Math.sign(q.z) !== sz || (c.I.style !== 'long' && Math.abs(q.z) <= 1.05)) continue; const d = Math.abs(q.x - c.lx); if (d < bd) { bd = d; best = q; } } return best; }
@@ -3596,10 +3599,10 @@
       if (a === 'ff' && R && R.stop) { const arr = ((R.stop.arr % 1440) + 1440) % 1440, w = ahead(arr, this.clock), lead = (R.vmax / R.a + 25) / 60; if (w > lead + 0.2 && w < 1000) { this._ffTarget = this.clock + (w - lead); this.root.querySelector('.sw-ff').classList.remove('hidden'); } }
       else if (a === 'spot' && R) { const t = this.train, sN = ((t.x + c.carX) - R.uDep) * t.dirSign, sp = this._nextSpot(sN), v = R.vcur || R.vmax; // v15.74z18 見どころの手前まで早送り
         if (sp) { const d = sp.s - sN - Math.max(450, R.v * 22) - 350; if (d > 200) { this._ffTarget = this.clock + d / v / 60; this.root.querySelector('.sw-ff').classList.remove('hidden'); } } }
-      else if (a === 'swap' && R) { const s2 = this._swapSeat(); R.swapOffer = null; if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, { lx: s2.x, lz: s2.z * 0.92, h: -0.25, sit: true }]; c.stage = 'toSeat'; } }
+      else if (a === 'swap' && R) { const s2 = this._swapSeat(); R.swapOffer = null; if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, this._sitWp(s2)]; c.stage = 'toSeat'; } }
       else if (a === 'season') { const k = SEASON_ORDER.indexOf(SEASON); setSeason(SEASON_ORDER[(k + 1) % SEASON_ORDER.length]); this._toast(`季節：${SEASON_NAMES[SEASON]}（これから見える景色から）`, 2600); }
       else if (a === 'stand') { c.stage = 'walk'; c.sitting = null; c.h = 0.15; c.lz = 0; c.seat.taken = false; this.pitch = 0; }
-      else if (a === 'sit') { const s = this._nearSeat(); if (s) { c.seat.taken = false; c.seat = s; s.taken = true; c.wp = [{ lx: s.x, lz: 0, h: 0.15 }, { lx: s.x, lz: s.z * 0.92, h: -0.25, sit: true }]; c.stage = 'toSeat'; } }
+      else if (a === 'sit') { const s = this._nearSeat(); if (s) { c.seat.taken = false; c.seat = s; s.taken = true; c.wp = [{ lx: s.x, lz: 0, h: 0.15 }, this._sitWp(s)]; c.stage = 'toSeat'; } }
       else if (a === 'alight') this._rideAlight();
       else if (a === 'go') this._rideContinue(false);
       else if (a === 'map') { const hub = R.stop.st, i = hubIndex(hub), arr = ((R.stop.arr % 1440) + 1440) % 1440; this._handoffAt(i, arr, this.state.pick.tr); return; }
