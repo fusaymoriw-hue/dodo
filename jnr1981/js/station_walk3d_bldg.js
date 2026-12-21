@@ -175,5 +175,224 @@ window.__SW_BLDG = (K) => {
     if (!dense && rnd() < 0.35) { const sx = x + (rnd() < 0.5 ? -1 : 1) * (w / 2 + 2.2), sz = z + tw * (rnd() * 2); vb(3, 2.2, 2.6, sx, -1.0, sz, pick(['#6e4a2e', '#8a8478', '#5b4636'])); vb(3.4, 0.12, 3.0, sx, 1.2, sz, pick(['#7a6e62', '#4b5563', '#7a2b22'])); } // 物置
     if (rnd() < (dense ? 0.15 : 0.5)) { const n0 = g.children.length; tree(g, vb, x + (rnd() - 0.5) * (w + 3), z - tw * (d / 2 + 1.5 + rnd()), R, pick); for (let k = n0; k < g.children.length; k++) { g.children[k].userData.lx = x; g.children[k].userData.lz = z; } } // 庭木
   };
-  return { bldg, bigPlace, landmark, house, houseIn };
+  // v15.78f94 駅舎内の立ちそば・うどん店（ご案内看板 y=2.27 より下に屋根を収める）
+  const buildTachisoba = (ctx, scene, hw, zf, zb, H) => {
+    const { mat, box, cyl, sph, sign, signTex, canvasTex, person, ctxTube, FONT, matCache } = H;
+    const sz = -4.2, sw = 2.5, sd = 1.4, xW = hw - 0.17, xF = xW - sd;
+    if (sz - sw / 2 < zf + 0.8 || sz + sw / 2 > zb - 0.4) return;
+    const woodM = mat('#6e4c2e'), darkM = mat('#3b2a1c'), topM = mat('#b8926a'), creamM = mat('#e8e1d2'), steelM = matCache.rack || (matCache.rack = new T.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.3, metalness: 0.8 }));
+    // 背板・左右袖壁・カウンター
+    box(scene, 0.08, 2.15, sw, xW - 0.04, 0, sz, creamM);
+    box(scene, 0.09, 0.96, sw, xW - 0.06, 0, sz, woodM);
+    for (const s of [-1, 1]) {
+      box(scene, sd, 0.98, 0.08, xF + sd / 2, 0, sz + s * (sw / 2 - 0.04), woodM);
+      box(scene, sd * 0.65, 1.05, 0.08, xW - sd * 0.325, 0.98, sz + s * (sw / 2 - 0.04), woodM);
+      box(scene, 0.09, 2.04, 0.09, xF + 0.05, 0, sz + s * (sw / 2 - 0.05), darkM);
+    }
+    // 立ち食いカウンター本体と天板
+    box(scene, 0.46, 0.96, sw - 0.1, xF + 0.25, 0, sz, woodM);
+    box(scene, 0.62, 0.05, sw + 0.04, xF + 0.24, 0.96, sz, topM);
+    box(scene, 0.12, 0.1, sw - 0.12, xF + 0.04, 0.02, sz, darkM);
+    // 軒・屋根（ご案内看板の下端 y=2.27 に絶対ぶつけない：最高点 y=2.20）
+    const rf = new T.Mesh(boxGeo(sd + 0.32, 0.09, sw + 0.2), mat('#4b3a2e'));
+    rf.position.set(xF + sd / 2 - 0.08, 2.11, sz); rf.rotation.z = 0.09; scene.add(rf);
+    box(scene, 0.08, 0.16, sw + 0.22, xF - 0.22, 1.98, sz, darkM);
+    // 天井の暖色蛍光灯
+    const warmM = matCache.sobaTube || (matCache.sobaTube = new T.MeshBasicMaterial({ color: '#fff3d1' }));
+    box(scene, 0.12, 0.05, 1.4, xF + 0.55, 2.02, sz, warmM);
+    // 4連の紺色「のれん」（そば・うどん・名代 駅そば）
+    const norenTex = (lbl) => canvasTex(128, 176, (g, w, h) => {
+      g.fillStyle = '#1e2f4f'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f5f0e1'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 12, w, 6);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (lbl.length > 2) { g.font = `bold 30px ${FONT}`; lbl.split('').forEach((ch, i) => g.fillText(ch, w / 2, 42 + i * 32)); }
+      else { g.font = `bold 52px ${FONT}`; lbl.split('').forEach((ch, i) => g.fillText(ch, w / 2, 62 + i * 62)); }
+    });
+    const labels = ['そば', 'うどん', '名代', '駅そば'];
+    for (let i = 0; i < 4; i++) {
+      const nz = sz - 0.87 + i * 0.58;
+      sign(scene, norenTex(labels[i]), 0.5, 0.34, xF - 0.18, 1.81, nz, -Math.PI / 2, true);
+    }
+    // 縦書きお品書き（背板の上部）＆営業中札（軒先の正面に重ねず貼る）
+    const menuTex = canvasTex(512, 192, (g, w, h) => {
+      g.fillStyle = '#e7d5b0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#5a3a20'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8);
+      const items = [['かけ', '140円'], ['月見', '170円'], ['きつね', '180円'], ['天ぷら', '210円'], ['うどん', '同額']];
+      items.forEach(([nm, pr], i) => {
+        const x = w - 58 - i * 96;
+        g.fillStyle = '#2b1f14'; g.font = `bold 28px ${FONT}`; g.textAlign = 'center';
+        [...nm].forEach((c, j) => g.fillText(c, x, 36 + j * 30));
+        g.fillStyle = '#8b1e1e'; g.font = `bold 20px ${FONT}`; g.fillText(pr, x, 166);
+      });
+    });
+    sign(scene, menuTex, 1.56, 0.58, xW - 0.09, 1.56, sz, -Math.PI / 2);
+    sign(scene, signTex(['営業中'], { bg: '#b91c1c', fg: '#fff7ed', w: 192, h: 64 }), 0.44, 0.14, xF - 0.27, 2.06, sz - 0.92, -Math.PI / 2);
+    // 厨房設備：茹で麺釜・湯気・冷水機・箸立て・七味缶・どんぶり2杯
+    const pot = new T.Mesh(cyl(0.24, 0.22, 0.3, 14), steelM); pot.position.set(xW - 0.46, 1.06, sz - 0.58); scene.add(pot);
+    const potRim = new T.Mesh(cyl(0.2, 0.2, 0.04, 14), mat('#dbeafe')); potRim.position.set(xW - 0.46, 1.2, sz - 0.58); scene.add(potRim);
+    const steamM = matCache.steam || (matCache.steam = new T.MeshBasicMaterial({ color: '#f8fafc', transparent: true, opacity: 0.32, depthWrite: false }));
+    for (const [dy, dr, dz] of [[0.22, 0.12, 0.0], [0.4, 0.16, 0.04], [0.58, 0.19, -0.04]]) {
+      const puff = new T.Mesh(new T.SphereGeometry(dr, 8, 6), steamM);
+      puff.position.set(xW - 0.46, 1.24 + dy, sz - 0.58 + dz); puff.userData.keep = true; scene.add(puff);
+    }
+    box(scene, 0.32, 0.52, 0.32, xW - 0.42, 0.96, sz + 0.85, steelM); // 冷水機
+    box(scene, 0.12, 0.12, 0.16, xF + 0.52, 1.02, sz + 0.85, mat('#f8fafc')); // 紙コップ
+    const hs = new T.Mesh(cyl(0.055, 0.05, 0.16, 10), mat('#7c5a3a')); hs.position.set(xF + 0.28, 1.09, sz - 0.08); scene.add(hs); // 箸立て
+    const sh = new T.Mesh(cyl(0.032, 0.032, 0.09, 10), mat('#b91c1c')); sh.position.set(xF + 0.22, 1.055, sz + 0.12); scene.add(sh); // 七味缶
+    for (const bz of [sz - 0.38, sz + 0.44]) {
+      const bowl = new T.Mesh(cyl(0.11, 0.06, 0.09, 12), mat('#1f2937')); bowl.position.set(xF + 0.22, 1.055, bz); scene.add(bowl);
+      const broth = new T.Mesh(cyl(0.098, 0.098, 0.02, 12), mat('#7a4b24')); broth.position.set(xF + 0.22, 1.095, bz); scene.add(broth);
+    }
+    // 店主（白いエプロンと帽子を重ねる）
+    const cx = hw - 0.72, cz = sz + 0.28;
+    const cook = person(scene, cx, cz, -Math.PI / 2, { role: 'worker' });
+    const apronM = mat('#f5f3ee');
+    box(cook, 0.36, 0.76, 0.08, 0, 0.56, 0.12, apronM);
+    box(cook, 0.3, 0.26, 0.06, 0, 1.18, 0.12, apronM);
+    const cap = new T.Mesh(cyl(0.145, 0.155, 0.11, 12), apronM); cap.position.set(0, 1.84, 0); cook.add(cap);
+    void ctxTube;
+    ctx.L.soba = { x: hw - 1.62, z: sz - 0.82 };
+  };
+
+  // v15.78f94 小さな木造無人駅（元の駅舎）を通り抜けでき、中に入れる待合室にする
+  const buildSmallWaitingRoom = (ctx, scene, L, lk, name, H) => {
+    const { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache } = H;
+    const w = 6 + (lk.seed % 3), d = 4.2, x = -3.2, z0 = -5.6, z1 = z0 + d, h = 2.9, zc = (z0 + z1) / 2;
+    const x0 = x - w / 2, x1 = x + w / 2, dx = x1 - 1.6, dHalf = 0.8;
+    const wM = mat(lk.wall[0], lk.wall[1]), dk = mat('#3b2a1c'), concM = mat('#9a948a');
+    const inLowM = mat('#5b4636'), inUpM = mat('#e7e0d0'), ceilM = mat('#c8b69b'), wx = x - 1.0, lwz = z0 + 1.35;
+    const wn = matCache.roomGlass || (matCache.roomGlass = new T.MeshStandardMaterial({ color: '#b7cedb', roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.28, depthWrite: false }));
+    void glass;
+    // 土台・床・前後アプローチ
+    box(scene, w, 0.25, d, x, -0.25, zc, concM);
+    box(scene, w - 0.18, 0.02, d - 0.18, x, -0.005, zc, mat('#b4aea2', 'concrete'));
+    box(scene, 1.8, 0.25, 0.45, dx, -0.25, z0 - 0.22, concM);
+    box(scene, 1.8, 0.25, Math.max(0.4, 0.2 - z1), dx, -0.25, (z1 + 0.2) / 2, concM);
+    // 左外壁（窓を実際に抜く）と右外壁
+    box(scene, 0.15, h, lwz - 0.6 - z0, x0, 0, (z0 + lwz - 0.6) / 2, wM);
+    box(scene, 0.15, h, z1 - (lwz + 0.6), x0, 0, (lwz + 0.6 + z1) / 2, wM);
+    box(scene, 0.15, 1.2, 1.2, x0, 0, lwz, wM);
+    box(scene, 0.15, h - 2.1, 1.2, x0, 2.1, lwz, wM);
+    box(scene, 0.15, h, d, x1, 0, zc, wM);
+    // 正面（z0：窓と戸口を抜く）とホーム側（z1：戸口を抜く）
+    box(scene, wx - 0.8 - x0, h, 0.15, (x0 + wx - 0.8) / 2, 0, z0, wM);
+    box(scene, dx - dHalf - (wx + 0.8), h, 0.15, (wx + 0.8 + dx - dHalf) / 2, 0, z0, wM);
+    box(scene, 1.6, 1.2, 0.15, wx, 0, z0, wM);
+    box(scene, 1.6, h - 2.1, 0.15, wx, 2.1, z0, wM);
+    box(scene, x1 - (dx + dHalf), h, 0.15, (dx + dHalf + x1) / 2, 0, z0, wM);
+    box(scene, dHalf * 2, h - 2.1, 0.15, dx, 2.1, z0, wM);
+    box(scene, dx - dHalf - x0, h, 0.15, (x0 + dx - dHalf) / 2, 0, z1, wM);
+    box(scene, x1 - (dx + dHalf), h, 0.15, (dx + dHalf + x1) / 2, 0, z1, wM);
+    box(scene, dHalf * 2, h - 2.1, 0.15, dx, 2.1, z1, wM);
+    for (const zw of [z0, z1]) {
+      for (const s of [-1, 1]) box(scene, 0.08, 2.12, 0.2, dx + s * (dHalf - 0.02), 0, zw, dk);
+      box(scene, dHalf * 2 + 0.08, 0.08, 0.2, dx, 2.08, zw, dk);
+    }
+    // 外装：腰板・正面窓・左窓（中からも透けて見えるガラス＋十字さん）
+    box(scene, dx - dHalf - x0, 0.7, 0.06, (x0 + dx - dHalf) / 2, 0, z0 - 0.09, dk);
+    box(scene, x1 - (dx + dHalf), 0.7, 0.06, (dx + dHalf + x1) / 2, 0, z0 - 0.09, dk);
+    box(scene, 1.6, 0.9, 0.03, wx, 1.2, z0, wn);
+    box(scene, 1.74, 0.07, 0.22, wx, 2.1, z0, dk);
+    box(scene, 1.74, 0.07, 0.24, wx, 1.15, z0, dk);
+    for (const s of [-1, 1]) box(scene, 0.07, 0.92, 0.22, wx + s * 0.8, 1.2, z0, dk);
+    box(scene, 0.05, 0.9, 0.06, wx, 1.2, z0, dk);
+    box(scene, 1.6, 0.04, 0.06, wx, 1.65, z0, dk);
+    box(scene, 0.03, 0.9, 1.2, x0, 1.2, lwz, wn);
+    box(scene, 0.22, 0.07, 1.32, x0, 2.1, lwz, dk);
+    box(scene, 0.24, 0.07, 1.32, x0, 1.15, lwz, dk);
+    for (const s of [-1, 1]) box(scene, 0.22, 0.92, 0.07, x0, 1.2, lwz + s * 0.6, dk);
+    box(scene, 0.06, 0.9, 0.05, x0, 1.2, lwz, dk);
+    // 内装：腰板・漆喰壁・天井・蛍光灯
+    const inner = (pw, ph, px, py, pz, rot, m) => { if (pw < 0.05 || ph < 0.05) return; if (rot) box(scene, 0.03, ph, pw, px, py, pz, m); else box(scene, pw, ph, 0.03, px, py, pz, m); };
+    for (const [zw, sg] of [[z0 + 0.095, 1], [z1 - 0.095, -1]]) {
+      const aL = x0 + 0.09, bL = dx - dHalf, aR = dx + dHalf, bR = x1 - 0.09;
+      inner(bL - aL, 0.85, (aL + bL) / 2, 0, zw, false, inLowM);
+      inner(bR - aR, 0.85, (aR + bR) / 2, 0, zw, false, inLowM);
+      inner(bR - aR, h - 0.93, (aR + bR) / 2, 0.85, zw, false, inUpM);
+      inner(dHalf * 2, h - 2.18, dx, 2.1, zw, false, inUpM);
+      if (sg > 0) {
+        // 正面内側：窓をよけて漆喰を張る
+        inner(wx - 0.8 - aL, h - 0.93, (aL + wx - 0.8) / 2, 0.85, zw, false, inUpM);
+        inner(bL - (wx + 0.8), h - 0.93, (wx + 0.8 + bL) / 2, 0.85, zw, false, inUpM);
+        inner(1.6, 0.35, wx, 0.85, zw, false, inUpM);
+        inner(1.6, h - 2.18, wx, 2.1, zw, false, inUpM);
+      } else {
+        inner(bL - aL, h - 0.93, (aL + bL) / 2, 0.85, zw, false, inUpM);
+      }
+    }
+    // 左壁内側（窓をよける）と右壁内側
+    inner(d - 0.18, 0.85, x0 + 0.095, 0, zc, true, inLowM);
+    inner(lwz - 0.6 - (z0 + 0.09), h - 0.93, x0 + 0.095, 0.85, (z0 + 0.09 + lwz - 0.6) / 2, true, inUpM);
+    inner(z1 - 0.09 - (lwz + 0.6), h - 0.93, x0 + 0.095, 0.85, (lwz + 0.6 + z1 - 0.09) / 2, true, inUpM);
+    inner(1.2, 0.35, x0 + 0.095, 0.85, lwz, true, inUpM);
+    inner(1.2, h - 2.18, x0 + 0.095, 2.1, lwz, true, inUpM);
+    inner(d - 0.18, 0.85, x1 - 0.095, 0, zc, true, inLowM);
+    inner(d - 0.18, h - 0.93, x1 - 0.095, 0.85, zc, true, inUpM);
+    box(scene, w - 0.16, 0.06, d - 0.16, x, h - 0.08, zc, ceilM);
+    const tubeMat = matCache.roomTube || (matCache.roomTube = new T.MeshBasicMaterial({ color: '#fbfbf4' }));
+    box(scene, 1.3, 0.05, 0.1, x - 0.6, h - 0.13, zc, tubeMat);
+    // 通り抜けできる床区域（入口・待合室・ホーム側出口）
+    L.regions.push(
+      { x0: dx - 0.65, x1: dx + 0.65, z0: -6.1, z1: z0 + 0.35, h: 0, tag: 'door' },
+      { x0: x0 + 0.45, x1: x1 - 0.45, z0: z0 + 0.25, z1: z1 - 0.25, h: 0, tag: 'hall' },
+      { x0: dx - 0.65, x1: dx + 0.65, z0: z1 - 0.35, z1: 0.25, h: 0, tag: 'door' }
+    );
+    // 家具：すべて通路（x >= dx - 0.9）の左側に収める
+    // 1) 板張りの旧きっぷうりば（左壁奥側）
+    const tx = x0 + 0.16, tz = z1 - 1.05;
+    box(scene, 0.06, 0.82, 1.36, tx, 1.04, tz, mat('#7c5a3a'));
+    for (let i = 0; i < 6; i++) box(scene, 0.08, 0.015, 1.32, tx + 0.01, 1.12 + i * 0.13, tz, dk);
+    box(scene, 0.3, 0.06, 1.48, tx + 0.12, 0.98, tz, mat('#8b6844'));
+    box(scene, 0.1, 0.96, 1.36, tx + 0.04, 0, tz, inLowM);
+    sign(scene, signTex(['旧 きっぷうりば', { text: '無人駅・きっぷは車内で', size: 22 }], { bg: '#fef9c3', fg: '#111827', border: '#854d0e', w: 384, h: 120 }), 1.16, 0.36, tx + 0.08, 1.46, tz, Math.PI / 2);
+    // 2) 前壁左側の木の長椅子＋青いビニールの座布団
+    const bx = x0 + 1.75, bz = z0 + 0.52, bw = Math.min(2.6, dx - dHalf - 0.25 - (x0 + 0.45));
+    if (bw > 1.2) {
+      const seatM = mat('#2f5278', 'cloth'), wdM = mat('#7c5a3a');
+      for (const lx of [-bw / 2 + 0.22, 0, bw / 2 - 0.22]) box(scene, 0.06, 0.4, 0.42, bx + lx, 0, bz, dk);
+      box(scene, bw, 0.04, 0.44, bx, 0.4, bz, wdM);
+      box(scene, bw - 0.08, 0.06, 0.38, bx, 0.44, bz + 0.01, seatM);
+      box(scene, bw, 0.34, 0.04, bx, 0.58, bz - 0.2, wdM);
+      L.smallRoom = { bx: bx - 0.15, bz: z0 + 0.56 };
+    }
+    // 3) 時刻表・運賃表・季節ポスター・小さな伝言板（奥壁左側）
+    const rWallZ = z1 - 0.13;
+    sign(scene, signTex([{ text: '時 刻 表', size: 36 }, { text: '上り 6:12 8:05 10:18 13:40', size: 20 }, { text: '下り 6:48 9:10 11:32 15:05', size: 20 }], { bg: '#f8fafc', fg: '#111827', border: '#1e3a8a', w: 512, h: 320 }), 1.15, 0.72, x0 + 0.95, 1.56, rWallZ, Math.PI);
+    sign(scene, signTex(['運 賃 表', { text: 'おとな 100円〜', size: 24 }], { bg: '#f1f5f9', fg: '#111827', border: '#334155', w: 384, h: 256 }), 0.85, 0.58, x0 + 2.08, 1.62, rWallZ, Math.PI);
+    if (x0 + 3.05 < dx - dHalf - 0.4) {
+      sign(scene, signTex(['駅メモ・伝言板', { text: '次の列車までどうぞ', size: 20 }], { bg: '#1f3a2c', fg: '#f5f0e1', border: '#5a3a20', w: 384, h: 224 }), 0.82, 0.48, x0 + 3.0, 1.52, rWallZ, Math.PI);
+    }
+    sign(scene, signTex([{ text: 'いい日旅立ち', size: 34 }, { text: '国鉄', size: 22 }], { bg: '#b45309', fg: '#fff7ed', w: 256, h: 360 }), 0.55, 0.78, x1 - 0.13, 1.55, zc - 0.4, -Math.PI / 2);
+    // 4) 寒冷地・煙突付きの駅は黒い鋳物の「だるまストーブ」＋石炭バケツ
+    if (lk.chimney || lk.region === 'hokkaido' || lk.region === 'snow') {
+      const sx = x0 + 1.95, sz = zc + 0.45, ironM = mat('#1f2326');
+      box(scene, 0.92, 0.04, 0.92, sx, 0, sz, mat('#5a5650')); // 敷板
+      const base = new T.Mesh(cyl(0.24, 0.28, 0.16, 12), ironM); base.position.set(sx, 0.12, sz); scene.add(base);
+      const belly = new T.Mesh(cyl(0.22, 0.25, 0.56, 14), ironM); belly.position.set(sx, 0.48, sz); scene.add(belly);
+      const neck = new T.Mesh(cyl(0.17, 0.22, 0.2, 12), ironM); neck.position.set(sx, 0.84, sz); scene.add(neck);
+      const band = new T.Mesh(cyl(0.255, 0.255, 0.04, 14), mat('#3a3e42')); band.position.set(sx, 0.54, sz); scene.add(band);
+      // 焚き口から覗く赤い熾火（おきび）
+      box(scene, 0.04, 0.14, 0.18, sx + 0.23, 0.38, sz, matCache.ember || (matCache.ember = new T.MeshBasicMaterial({ color: '#ff6a2b' })));
+      // 煙突管（天井まで）
+      const pipe = new T.Mesh(cyl(0.055, 0.055, h - 0.92, 10), mat('#2b2f33')); pipe.position.set(sx, 0.92 + (h - 0.92) / 2, sz); scene.add(pipe);
+      // 安全ガード枠（4本柱＋2段の輪。THREE_JNR に TorusGeometry が無いので細棒12本で輪を作る）
+      for (const a of [0.4, 2.0, 3.6, 5.2]) box(scene, 0.03, 0.82, 0.03, sx + Math.cos(a) * 0.44, 0.04, sz + Math.sin(a) * 0.44, ironM);
+      for (const gy of [0.48, 0.84]) for (let k = 0; k < 12; k++) {
+        const a = (k + 0.5) * Math.PI * 2 / 12, seg = new T.Mesh(boxGeo(0.245, 0.03, 0.03), ironM);
+        seg.position.set(sx + Math.cos(a) * 0.44, gy, sz + Math.sin(a) * 0.44);
+        seg.rotation.y = -a + Math.PI / 2; scene.add(seg);
+      }
+      // 石炭バケツ
+      const bk = new T.Mesh(cyl(0.14, 0.11, 0.28, 10), mat('#3f464d')); bk.position.set(sx - 0.62, 0.14, sz + 0.12); scene.add(bk);
+      const coal = new T.Mesh(cyl(0.12, 0.12, 0.04, 10), mat('#111315')); coal.position.set(sx - 0.62, 0.28, sz + 0.12); scene.add(coal);
+    }
+    // 屋根・外の煙突・駅名看板・脇の木
+    const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: Math.min(lk.rise + 0.05, 0.6), over: 0.5 });
+    const rf = putRoof(scene, lkr, w, d, x, h, zc, mat(lk.roof[0], lk.roof[1]), wM);
+    if (lk.chimney) box(scene, 0.36, rf.top - h + 0.45, 0.36, x0 + 1.95, h, zc + 0.45, mat('#525252'));
+    sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 2.4, 0.6, x - 0.8, h - 0.42, z0 - 0.12, Math.PI);
+    sign(scene, signTex(['のりば'], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 80 }), 1.1, 0.34, dx, 2.38, z1 + 0.11, 0);
+    treeQ(scene, x1 + 3.2, z0 - 1.5, lk);
+  };
+
+  return { bldg, bigPlace, landmark, house, houseIn, buildTachisoba, buildSmallWaitingRoom };
 };
