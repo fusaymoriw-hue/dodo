@@ -148,7 +148,7 @@
     const oUi = w._ui.bind(w); w._ui = function () { const r = oUi(); const b = document.createElement('button'); b.className = 'sw-play'; b.textContent = '🎮 あそぶ・手帳'; b.addEventListener('click', (e) => { e.stopPropagation(); P.openMenu(P.mode && P.mode.kind === 'chal' ? 'chal' : 'route'); }); this.root.appendChild(b);
       const c = document.createElement('div'); c.className = 'sw-chal'; c.style.display = 'none'; this.root.appendChild(c); return r; };
     const oStart = w.start.bind(w); w.start = function (idx, opt) { const r = oStart(idx, opt); if (this.open) { // 記念スタンプ
-        const si = window.JNR_STAMP_1980 && window.JNR_STAMP_1980.info(this.ctx.name); if (si && !B.st[si.name]) { B.st[si.name] = today(); save(); setTimeout(() => toast(`💮 ${esc(si.name)}駅の記念スタンプを旅の手帳に押しました（${Object.keys(B.st).length}駅め）`, 4200), 5200); }
+        const si = window.JNR_STAMP_1980 && window.JNR_STAMP_1980.info(this.ctx.name); if (si && !B.st[si.name]) { B.st[si.name] = today(); save(); setTimeout(() => { if (!this.open || this.state.boarded || this.cine || (this.train && this.train.state === 'stopped')) return; toast(`💮 ${esc(si.name)}駅の記念スタンプを旅の手帳に押しました（${Object.keys(B.st).length}駅め）`, 3600); }, 900); }
         if (P.mode && P.mode.kind === 'chal' && opt && opt.arrive && idx === P.mode.c.h) { const c = P.mode.c; P.mode.leg = 2; P.mode.auto = false; // 乗り継ぎ駅に着いた：乗りつぐ列車のきっぷを持たせる
           const o = this._upcoming(30).find((x) => x.tr.id === c.tr2.id); if (o) { this._choose(o); toast(`🏃 乗りかえ！ ${hm(c.dep2)}発 ${esc(trLabel(c.tr2))}は ${o.track}番線。きっぷは持っています`, 5000); } }
         else if (P.mode && P.mode.started && (P.mode.done || !(opt && opt.arrive))) P.mode = null; } return r; };

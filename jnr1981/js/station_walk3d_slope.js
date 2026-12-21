@@ -178,6 +178,7 @@ window.__SW_SLOPE = (K) => {
     const m = new T.Mesh(cardGeo(), M.trees[kind] || M.trees.broad);
     const k = 0.86 + rnd() * 0.22;
     m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
+    if ((kind === 'cedar' || kind === 'pine') && S === 'winter' && snowAmt(R, 0) > 0.45) m.userData.col = pick(['#c4d0ca', '#bcc8c4', '#ccd6d0']);
     if (kind === 'bamboo') { // v15.78f90 竹は年中青緑〜黄緑（春は竹の秋で少し黄み、秋冬も常緑）
       m.userData.col = S === 'spring' ? pick(['#f0f2c4', '#e6ecc0', '#f4eebe']) : S === 'autumn' ? pick(['#e2e8c0', '#d8e0b6', '#eaeec8']) : S === 'winter' ? pick(['#d4dcc0', '#cad2b4', '#dce2c6']) : pick(['#e4f0d2', '#daebc8', '#ecf6dc']);
     } else if (kind === 'bush') { // v15.78f90 茂みの色を季節と緯度に合わせる（秋の枯れ草の中で夏の緑が浮いていた）

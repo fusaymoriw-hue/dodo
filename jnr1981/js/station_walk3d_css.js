@@ -17,14 +17,14 @@
   #stWalk .sw-x{pointer-events:auto;background:rgba(15,23,42,.85);color:#fff;border:1px solid #64748b;border-radius:10px;font-size:18px;padding:6px 12px;cursor:pointer}
   #stWalk .sw-goal{position:absolute;left:8px;right:8px;top:66px;background:rgba(30,58,138,.88);border-radius:9px;padding:7px 10px;font-size:13.5px;font-weight:700;pointer-events:none;line-height:1.4}
   #stWalk .sw-goal:empty{display:none}
-  #stWalk .sw-deps{position:absolute;right:8px;top:124px;width:min(330px,70vw);background:rgba(2,6,23,.74);border:1px solid #334155;border-radius:9px;padding:5px 8px;font-size:11.5px;line-height:1.55;pointer-events:none}
+  #stWalk .sw-deps{position:absolute;right:8px;top:152px;width:min(330px,70vw);background:rgba(2,6,23,.74);border:1px solid #334155;border-radius:9px;padding:5px 8px;font-size:11.5px;line-height:1.55;pointer-events:none}
   #stWalk .sw-deps b{display:block;color:#93c5fd;font-size:11px}
   #stWalk .sw-deps span{color:#fde68a;font-weight:800}
   #stWalk .sw-deps em{font-style:normal;color:#f8fafc;font-weight:700}
   #stWalk .sw-deps i{font-style:normal;color:#86efac}
   #stWalk .sw-deps small{color:#94a3b8}
   #stWalk .sw-deps .me{background:rgba(250,204,21,.22);border-radius:5px;padding:0 3px}
-  #stWalk .sw-toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:88vw;background:rgba(15,23,42,.92);border:2px solid #facc15;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;text-align:center;pointer-events:none;line-height:1.5}
+  #stWalk .sw-toast{position:absolute;left:50%;top:108px;transform:translateX(-50%);max-width:86vw;background:rgba(15,23,42,.88);border:1.5px solid #facc15;border-radius:10px;padding:7px 14px;font-size:13.5px;font-weight:700;text-align:center;pointer-events:none;line-height:1.45;z-index:6}
   #stWalk .sw-ff{position:absolute;left:50%;top:55%;transform:translateX(-50%);background:rgba(2,6,23,.75);color:#fde68a;border-radius:20px;padding:6px 14px;font-weight:800;font-size:14px;pointer-events:none;animation:swb 1s infinite}
   @keyframes swb{50%{opacity:.5}}
   #stWalk .hidden{display:none!important}
@@ -48,8 +48,8 @@
   #stWalk .sw-tk-box button .t{color:#b45309;font-weight:900}
   #stWalk .sw-tk-box button small{display:block;font-weight:500;color:#57534e;font-size:12px}
   #stWalk .sw-tk-box button.sub{background:#e7e5e4;text-align:center}
-  #stWalk .sw-kouken{background:#f3d9a4;color:#3b2f1e;border-radius:6px;padding:10px 16px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;min-width:240px;border:2px dashed #8b6b3e;line-height:1.5}
-  #stWalk .sw-kouken .big{font-size:24px;font-weight:900;margin:2px 0}
+  #stWalk .sw-kouken{background:#f3d9a4;color:#3b2f1e;border-radius:6px;padding:8px 14px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;min-width:220px;border:2px dashed #8b6b3e;line-height:1.45}
+  #stWalk .sw-kouken .big{font-size:20px;font-weight:900;margin:2px 0}
   #stWalk .sw-kouken .jnr{font-size:11px;margin-top:4px}
   #stWalk .sw-fade{position:absolute;inset:0;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;text-align:center;font-size:17px;line-height:1.8;animation:swf 1.2s}
   #stWalk .sw-fade b{font-size:21px;color:#fde68a}

@@ -210,8 +210,8 @@ window.__SW_BLDG = (K) => {
     });
     const labels = ['そば', 'うどん', '名代', '駅そば'];
     for (let i = 0; i < 4; i++) {
-      const nz = sz - 0.87 + i * 0.58;
-      sign(scene, norenTex(labels[i]), 0.5, 0.34, xF - 0.18, 1.81, nz, -Math.PI / 2, true);
+      const nz = sz + [-0.92, -0.40, 0.40, 0.92][i];
+      sign(scene, norenTex(labels[i]), 0.46, 0.26, xF - 0.18, 1.89, nz, -Math.PI / 2, true);
     }
     // 縦書きお品書き（背板の上部）＆営業中札（軒先の正面に重ねず貼る）
     const menuTex = canvasTex(512, 192, (g, w, h) => {
@@ -225,7 +225,12 @@ window.__SW_BLDG = (K) => {
       });
     });
     sign(scene, menuTex, 1.56, 0.58, xW - 0.09, 1.56, sz, -Math.PI / 2);
-    sign(scene, signTex(['営業中'], { bg: '#b91c1c', fg: '#fff7ed', w: 192, h: 64 }), 0.44, 0.14, xF - 0.27, 2.06, sz - 0.92, -Math.PI / 2);
+    const openTex = canvasTex(84, 240, (g, w, h) => {
+      g.fillStyle = '#b91c1c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fde68a'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
+      g.fillStyle = '#fff7ed'; g.font = `bold 44px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      ['営', '業', '中'].forEach((ch, j) => g.fillText(ch, w / 2, 48 + j * 70));
+    });
+    sign(scene, openTex, 0.16, 0.46, xF - 0.02, 1.44, sz - sw / 2 + 0.06, -Math.PI / 2);
     // 厨房設備：茹で麺釜・湯気・冷水機・箸立て・七味缶・どんぶり2杯
     const pot = new T.Mesh(cyl(0.24, 0.22, 0.3, 14), steelM); pot.position.set(xW - 0.46, 1.06, sz - 0.58); scene.add(pot);
     const potRim = new T.Mesh(cyl(0.2, 0.2, 0.04, 14), mat('#dbeafe')); potRim.position.set(xW - 0.46, 1.2, sz - 0.58); scene.add(potRim);
@@ -242,13 +247,12 @@ window.__SW_BLDG = (K) => {
       const bowl = new T.Mesh(cyl(0.11, 0.06, 0.09, 12), mat('#1f2937')); bowl.position.set(xF + 0.22, 1.055, bz); scene.add(bowl);
       const broth = new T.Mesh(cyl(0.098, 0.098, 0.02, 12), mat('#7a4b24')); broth.position.set(xF + 0.22, 1.095, bz); scene.add(broth);
     }
-    // 店主（白いエプロンと帽子を重ねる）
-    const cx = hw - 0.72, cz = sz + 0.28;
-    const cook = person(scene, cx, cz, -Math.PI / 2, { role: 'worker' });
-    const apronM = mat('#f5f3ee');
-    box(cook, 0.36, 0.76, 0.08, 0, 0.56, 0.12, apronM);
-    box(cook, 0.3, 0.26, 0.06, 0, 1.18, 0.12, apronM);
-    const cap = new T.Mesh(cyl(0.145, 0.155, 0.11, 12), apronM); cap.position.set(0, 1.84, 0); cook.add(cap);
+    // 店主（のれんの中央のすき間に白い調理衣・紺の前掛け・和帽子で真っすぐ立つ）
+    const cx = hw - 0.68, cz = sz;
+    const cook = person(scene, cx, cz, -Math.PI / 2, { role: 'cook', still: true });
+    const navyM = mat('#1e3a5f'), capW = mat('#f8fafc');
+    box(cook, 0.34, 0.62, 0.08, 0, 0.56, 0.13, navyM); // 紺の前掛け
+    const cap = new T.Mesh(cyl(0.125, 0.13, 0.09, 14), capW); cap.position.set(0, 1.79 * (cook.userData.k || 1), 0); cook.add(cap);
     void ctxTube;
     ctx.L.soba = { x: hw - 1.62, z: sz - 0.82 };
   };
@@ -386,10 +390,11 @@ window.__SW_BLDG = (K) => {
       const coal = new T.Mesh(cyl(0.12, 0.12, 0.04, 10), mat('#111315')); coal.position.set(sx - 0.62, 0.28, sz + 0.12); scene.add(coal);
     }
     // 屋根・外の煙突・駅名看板・脇の木
-    const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: Math.min(lk.rise + 0.05, 0.6), over: 0.5 });
+    const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: Math.min(lk.rise + 0.05, 0.6), over: 0.4 });
     const rf = putRoof(scene, lkr, w, d, x, h, zc, mat(lk.roof[0], lk.roof[1]), wM);
+    if (H.stSnow) putRoof(scene, Object.assign({}, lkr, { over: 0.41 }), w, d, x, h + 0.05, zc, mat('#dfe5ec'), wM);
     if (lk.chimney) box(scene, 0.36, rf.top - h + 0.45, 0.36, x0 + 1.95, h, zc + 0.45, mat('#525252'));
-    sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 2.4, 0.6, x - 0.8, h - 0.42, z0 - 0.12, Math.PI);
+    sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 1.95, 0.44, dx, 2.34, z0 - 0.11, Math.PI);
     sign(scene, signTex(['のりば'], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 80 }), 1.1, 0.34, dx, 2.38, z1 + 0.11, 0);
     treeQ(scene, x1 + 3.2, z0 - 1.5, lk);
   };
