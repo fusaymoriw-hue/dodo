@@ -7,7 +7,7 @@
   //   小：木造の駅舎と小さな広場・よろず屋（小駅）。中：モルタル2階の駅舎、広場にバス・タクシー、商店の並び。大：鉄筋の駅ビル、広場の先にビルの商店街。
   const SHOPS = ['たばこ', '食堂', 'みやげ', '旅館', '喫茶', '薬局', '書店', '酒店', 'パン', '時計', 'ふとん', '写真', '理容', '果物', '菓子', '電器'];
   const stationFront = (R, g, vb, ax, zm, V, len, M, name) => {
-    const { putRoof, sign, signTex, stSteep } = K(), steep = stSteep(R, ax, V), u = R.urban || 0, D = window.JNR_1981_DATA, st = D && D.stations && D.stations[name], size = steep ? 0 : st ? (st.major || u > 0.55 ? 2 : 1) : u > 0.4 ? 1 : 0, /* 主な駅（時刻表の駅）は中、major は大。小駅は町の度合いで */ rotF = V > 0 ? Math.PI : 0;
+    const { putRoof, sign, signTex, stSteep, grassHex } = K(), steep = stSteep(R, ax, V), u = R.urban || 0, D = window.JNR_1981_DATA, st = D && D.stations && D.stations[name], size = steep ? 0 : st ? (st.major || u > 0.55 ? 2 : 1) : u > 0.4 ? 1 : 0, /* 主な駅（時刻表の駅）は中、major は大。小駅は町の度合いで */ rotF = V > 0 ? Math.PI : 0;
     const roof = (w, d, x, y, z, col, rise) => { const b0 = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: rise || 0.45, over: 0.6 }, w, d, x, y, z, M.vc, M.vc); g.children.slice(b0).forEach((m, k) => { m.userData.col = k === 0 ? col : '#e9e4d8'; }); };
     const z0 = zm + V * 3.4; // ホームの外の端
     // 駅舎
@@ -34,7 +34,7 @@
         for (let t = 0; t + 2 < n && !rough; t += 3) { tf(P, I ? I.getX(t) : t, e, A); tf(P, I ? I.getX(t + 1) : t + 1, e, B); tf(P, I ? I.getX(t + 2) : t + 2, e, C); if (Math.max(A[1], B[1], C[1]) <= 0.8 || Math.max(A[0], B[0], C[0]) < X0 || Math.min(A[0], B[0], C[0]) > X1 || Math.max(A[2], B[2], C[2]) < Z0 || Math.min(A[2], B[2], C[2]) > Z1) continue;
           for (const [x, z] of pts) { const d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]); if (Math.abs(d) < 1e-6) continue; const l1 = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / d, l2 = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / d, l3 = 1 - l1 - l2; if (l1 < 0 || l2 < 0 || l3 < 0) continue; if (l1 * A[1] + l2 * B[1] + l3 * C[1] > 0.8) { rough = true; break; } } } } } /* 区画がもう作られていて、駅前が山や家にかかるなら町は置かない */
     if (steep || rough) return; /* 裏が山の斜面の駅は駅舎だけ（地形はそのまま） */
-    vb(len + 40, 0.02, 60, ax, -1.07, zm + V * 33, size ? '#7d7a70' : '#6f7f50'); vb(pw, 2.1, pd, bx, -3.0, zP + V * pd / 2, '#6e6c66'); vb(bw + 2, 2.1, bd + 1.4, bx, -3.05, bz, '#8a877f'); /* 広場は厚い板（地形が少し高くても見える） */
+    vb(len + 40, 0.02, 60, ax, -1.07, zm + V * 33, size ? '#7d7a70' : (grassHex ? grassHex(R, '#6f7f50') : '#6f7f50')); vb(pw, 2.1, pd, bx, -3.0, zP + V * pd / 2, '#6e6c66'); vb(bw + 2, 2.1, bd + 1.4, bx, -3.05, bz, '#8a877f'); // v15.78f93 駅まわりの草地も季節と雪に合わせる（冬の江差線で納屋の足元だけ夏の緑に見えていた）
     for (const ex of [-1, 1]) vb(0.3, 0.2, pd, bx + ex * pw / 2, -0.95, zP + V * pd / 2, '#b7b2a6');
     if (size) { const rx = bx + (size === 2 ? -6 : -bw / 2 - 2), rzz = zP + V * pd * 0.45; vb(16, 0.3, 4.5, rx, -1.0, rzz, '#a9a397'); vb(14, 0.06, 3.5, rx, -0.7, rzz, '#5f7a42'); for (const k of [-5, 0, 5]) { vb(0.3, 4.5, 0.3, rx + k, -0.7, rzz, '#4a5a48', true); vb(1.8, 1.8, 1.8, rx + k, 3.2, rzz, '#3f6a34'); } // ロータリーの島と木
       for (let x = -24; x <= 24; x += 4) vb(2.2, 0.02, 0.15, bx + x, -0.94, zP + V * (pd - 1.5), '#f2f0ea'); vb(3.2, 2.4, 1.2, rx + 9.5, -0.95, rzz, '#6b7280'); } // 白線・バス停の屋根
@@ -59,7 +59,7 @@
     for (let x = -60; x <= 60; x += 30) { vb(0.24, 8.5, 0.24, bx + x, -1.0, zS - V * 1.2, '#6b5a48', true); vb(1.4, 0.1, 0.1, bx + x, 6.6, zS - V * 1.2, '#6b5a48'); } // 電柱
   };
   const arrivalPlatform = (R, ax, name, prev, next) => {
-    const { T, rideMats, box, putRoof, sign, signTex, person, ctxTube, seaNat, staticMerge, matCache } = K();
+    const { T, rideMats, box, putRoof, sign, signTex, person, ctxTube, seaNat, staticMerge, matCache, grassHex } = K();
     const M = rideMats(), g = new T.Group(), V = R.view, zc = R.zc, ze = zc + V * 1.6, zm = zc + V * 4.6, len = 150;
     const vb = (w, h, d, x, y, z, col, cast) => { const m = box(g, w, h, d, x, y, z, M.vc); m.userData.col = col; m.receiveShadow = true; m.castShadow = !!cast; return m; };
     vb(len, 1.0, 6, ax, -1.0, zm, '#b8b2a7'); vb(len, 0.012, 0.18, ax, 0.0, ze + V * 0.25, '#f5f5f4');
@@ -85,7 +85,7 @@
         for (const sx of [-20, 16]) vb(2.4, 0.9, 0.08, ax + sx, 1.9, zi, '#f4f4f0');
         const zt = zc + W * 13.4; vb(len + 60, 0.25, 3.4, ax, -1.3, zt, '#6b6255'); for (const e of [-0.53, 0.53]) vb(len + 60, 0.13, 0.07, ax, -1.05, zt + e, '#6e6a64'); for (let x = -len / 2 - 28; x < len / 2 + 30; x += 1.2) vb(0.22, 0.07, 2.1, ax + x, -1.08, zt, '#5b4636'); }
       const zf = zc + W * (city ? 16.5 : 7.5); for (let x = -len / 2; x <= len / 2; x += 2.5) vb(0.12, 1.4, 0.12, ax + x, -1.05, zf, '#a8a397'); for (const yy of [-0.4, 0.15]) vb(len, 0.05, 0.04, ax, yy, zf, '#5d6266');
-      vb(len + 80, 0.02, 90, ax, -1.07, zf + W * 45, city ? '#8a857a' : '#6f7f50');
+      vb(len + 80, 0.02, 90, ax, -1.07, zf + W * 45, city ? '#8a857a' : (grassHex ? grassHex(R, '#6f7f50') : '#6f7f50')); // v15.78f93 駅反対側の草地も季節と雪に合わせる
       for (let x = -len / 2 - 20; x < len / 2 + 20;) { const bw = city ? 10 + Math.random() * 12 : 8 + Math.random() * 4, bd = city ? 9 + Math.random() * 6 : 7, h = city ? (Math.random() < 0.4 ? 10 + Math.random() * 14 : 4 + Math.random() * 4) : 3.2, bz = zf + W * (5 + bd / 2 + Math.random() * (city ? 6 : 20)), col = pick2(city ? ['#d8d2c4', '#c9c2b2', '#b9b4a8', '#e4ded0', '#a9a59a'] : ['#e9e4d8', '#d8cdb0', '#8b5a2b']);
         vb(bw, h, bd, ax + x + bw / 2, -1.0, bz, col, true);
         if (h > 6) for (let f = 1; f * 3 < h - 1; f++) vb(bw - 1, 1.1, 0.1, ax + x + bw / 2, -1.0 + f * 3 - 1.6, bz - W * (bd / 2 + 0.04), '#55687a');

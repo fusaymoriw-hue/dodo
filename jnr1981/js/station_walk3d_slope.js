@@ -40,14 +40,30 @@ window.__SW_SLOPE = (K) => {
         leafBlob(g, cx + (rnd() - 0.5) * 10, cy + (rnd() - 0.5) * 8, r, '#acb2a4', n, true);
       }
     },
-    bare(g, w, h) {
+    bare(g, w, h) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
       g.clearRect(0, 0, w, h); g.lineCap = 'round';
       const br = (x, y, a, l, wd, dep) => {
-        if (l < 5 || dep > 7) { if (rnd() < 0.7) { g.fillStyle = shade('#6a5d50', 0.8 + rnd() * 0.4); g.fillRect(x - 1.5, y - 1.5, 3, 3); } return; }
-        const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.strokeStyle = shade('#5a4c40', 0.75 + rnd() * 0.35 + dep * 0.04); g.lineWidth = Math.max(1.6, wd); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + (rnd() - 0.5) * l * 0.25, (y + y2) / 2, x2, y2); g.stroke();
-        const n = dep < 2 ? 3 : 2; for (let k = 0; k < n; k++) br(x2, y2, a + (k - (n - 1) / 2) * (0.55 + rnd() * 0.3) + (rnd() - 0.5) * 0.25, l * (0.68 + rnd() * 0.12), wd * 0.62, dep + 1);
+        if (l < 3.5 || dep > 7) return;
+        let a2 = a;
+        if (dep > 0) {
+          if (x < 54 && Math.cos(a2) < 0) a2 += (-Math.PI / 2 + 0.35 - a2) * 0.38;
+          else if (x > w - 54 && Math.cos(a2) > 0) a2 += (-Math.PI / 2 - 0.35 - a2) * 0.38;
+          if (y < 46 && Math.sin(a2) < 0) a2 += (x < w / 2 ? 0.32 : -0.32);
+        }
+        let dx = Math.cos(a2) * l, dy = Math.sin(a2) * l, x2 = x + dx, y2 = y + dy, hit = false;
+        const pad = 10, maxY = h - 2;
+        let tLim = 1;
+        if (x2 < pad && dx < 0) tLim = Math.min(tLim, (pad - x) / dx);
+        if (x2 > w - pad && dx > 0) tLim = Math.min(tLim, (w - pad - x) / dx);
+        if (y2 < pad && dy < 0) tLim = Math.min(tLim, (pad - y) / dy);
+        if (y2 > maxY && dy > 0) tLim = Math.min(tLim, (maxY - y) / dy);
+        if (tLim < 1) { tLim = Math.max(0, tLim); dx *= tLim; dy *= tLim; x2 = x + dx; y2 = y + dy; hit = true; }
+        if (Math.hypot(dx, dy) < 1.2) return;
+        g.strokeStyle = shade('#5a4c40', 0.75 + rnd() * 0.35 + dep * 0.04); g.lineWidth = Math.max(0.65, wd); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + (rnd() - 0.5) * l * 0.18, (y + y2) / 2, x2, y2); g.stroke();
+        if (hit) return;
+        const n = dep < 2 ? 3 : 2; for (let k = 0; k < n; k++) br(x2, y2, a2 + (k - (n - 1) / 2) * (0.52 + rnd() * 0.28) + (rnd() - 0.5) * 0.22, l * (0.66 + rnd() * 0.09), wd * 0.63, dep + 1);
       };
-      br(w / 2, h, -Math.PI / 2 + (rnd() - 0.5) * 0.1, 64, 11, 0);
+      br(w / 2, h - 2, -Math.PI / 2 + (rnd() - 0.5) * 0.08, 55, 10.5, 0);
     },
     // v15.78f90 竹やぶ：節のある細い青竹の稈と、しだれる笹葉の房
     bamboo(g, w, h) {
@@ -463,7 +479,7 @@ window.__SW_SLOPE = (K) => {
       }
     }
     const wRng = mMax - mMin;
-    if (wRng > 4.2) return; // 山の斜面に誤って乗った100mメッシュで水平の池の板が突き出るのを防ぐ
+    if (wRng > 4.2) return; // v15.78f93 急すぎる斜面だけ除外（2.2以下に絞ると池底の乾いた地面が三角にむき出しになった）
     const ySurf = Math.min(-1.32 - gy, mMin - 0.05 - gy);
     const padIn = inL ? 3.2 : 0.2, padOt = otL ? 3.2 : 0.2, wDepth = Math.max(6, dz - padIn - padOt);
     const wZm = zA + s * (padIn + wDepth * 0.5);
