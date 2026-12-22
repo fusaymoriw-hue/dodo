@@ -28,6 +28,14 @@ window.__SW_SLOPE = (K) => {
       for (const [px, py] of pts.slice(1)) { const d = rnd() < 0.5 ? -1 : 1, ex = px + d * (30 + rnd() * 40), ey = py - 10 + rnd() * 16; g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); leafBlob(g, ex, ey - 4, 26, '#36532f', 170, true); }
       leafBlob(g, x, y - 8, 30, '#36532f', 200, true);
     },
+    cedarS(g, w, h) {
+      TREE_PAINT.cedar(g, w, h);
+      for (let y = 14; y < h * 0.78; y += 11) { const t = y / (h * 0.9), hw = 6 + t * 68; leafBlob(g, w / 2 + (rnd() - 0.5) * hw * 0.9, y, 7 + t * 11, '#e8eef5', 26, true); }
+    },
+    pineS(g, w, h) {
+      TREE_PAINT.pine(g, w, h);
+      for (const [px, py, r] of [[w / 2, 54, 24], [w / 2 - 34, 96, 18], [w / 2 + 34, 114, 18], [w / 2 - 28, 146, 16]]) leafBlob(g, px, py, r, '#e6edf4', 38, true);
+    },
     // v15.78f90 茂みの絵は無彩色寄りの明暗で描き、季節ごとの頂点色（秋の枯れ草色・紅葉・夏草・若葉）がそのまま出るように（前は夏の緑で描いていたので秋の枯れ色の中で緑が浮き、急斜面で裾が欠けて見えた）
     bush(g, w, h) {
       g.clearRect(0, 0, w, h);
@@ -167,18 +175,19 @@ window.__SW_SLOPE = (K) => {
   });
 
   const tree = (g, vb, x, z, R, pick, force, slopeDrop) => {
-    const M = rideMats(), S = season(), la = snowLat() || 36;
-    const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && rnd() < 0.2 ? 'palm' : rnd() < 0.22 ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
+    const M = rideMats(), S = season(), la = snowLat() || 36, snowy = S === 'winter' && snowAmt(R, 0) > 0.45;
+    const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && rnd() < 0.2 ? 'palm' : rnd() < (snowy ? 0.06 : 0.22) ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
     const s = kind === 'cedar' ? (rnd() < 0.22 ? 0.45 + rnd() * 0.25 : 0.82 + rnd() * 0.45) : kind === 'bamboo' ? 0.78 + rnd() * 0.42 : 0.75 + rnd() * 0.55;
     if (kind === 'palm') {
       const add = (geo, col, px, py, pz, sx, sy, sz) => { const m = new T.Mesh(geo, M.vc); m.userData.col = col; m.userData.lx = x; m.userData.lz = z; m.position.set(px, py, pz); m.scale.set(sx, sy, sz); g.add(m); return m; };
       add(cyl(0.12 * s, 0.2 * s, 3 * s, 6), RIDE_COL.trunk, x, -1 + 1.5 * s, z, 1, 1, 1); add(sph(1.6, 7, 4), '#3f6b2e', x, -1 + 3.2 * s, z, s, 0.4 * s, s); return;
     }
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
-    const m = new T.Mesh(cardGeo(), M.trees[kind] || M.trees.broad);
+    const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : (M.trees[kind] || M.trees.broad);
+    const m = new T.Mesh(cardGeo(), tMat);
     const k = 0.86 + rnd() * 0.22;
     m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
-    if ((kind === 'cedar' || kind === 'pine') && S === 'winter' && snowAmt(R, 0) > 0.45) m.userData.col = pick(['#c4d0ca', '#bcc8c4', '#ccd6d0']);
+    if ((kind === 'cedar' || kind === 'pine') && snowy) m.userData.col = pick(['#e8eff2', '#dfe8ec', '#eef4f6']);
     if (kind === 'bamboo') { // v15.78f90 竹は年中青緑〜黄緑（春は竹の秋で少し黄み、秋冬も常緑）
       m.userData.col = S === 'spring' ? pick(['#f0f2c4', '#e6ecc0', '#f4eebe']) : S === 'autumn' ? pick(['#e2e8c0', '#d8e0b6', '#eaeec8']) : S === 'winter' ? pick(['#d4dcc0', '#cad2b4', '#dce2c6']) : pick(['#e4f0d2', '#daebc8', '#ecf6dc']);
     } else if (kind === 'bush') { // v15.78f90 茂みの色を季節と緯度に合わせる（秋の枯れ草の中で夏の緑が浮いていた）

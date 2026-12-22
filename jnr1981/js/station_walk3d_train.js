@@ -626,9 +626,9 @@ window.__SW_TRAIN = (K) => {
       box(g, L, 0.25, 0.42, cx, 0.15, sz * 1.12, seatBaseM); box(g, L, 0.12, 0.52, cx, 0.4, sz * 1.1, seatM); box(g, L, 0.45, 0.1, cx, 0.58, sz * 1.31, seatM);
       if (style === 'long' && Q()) for (const [ex, near] of [[a + 0.16, DOORS.some((d) => Math.abs(d - a) < 1.2)], [b - 0.16, DOORS.some((d) => Math.abs(d - b) < 1.2)]]) {
         if (!near) continue; // v15.78f94 ドア横の袖仕切りパイプ
-        box(g, 0.03, 0.98, 0.03, ex, 0.4, sz * 0.89, metalM);
-        box(g, 0.03, 0.03, 0.46, ex, 0.72, sz * 1.12, metalM);
-        box(g, 0.03, 0.03, 0.42, ex, 0.96, sz * 1.13, metalM);
+        box(g, 0.03, 0.76, 0.03, ex, 0.4, sz * 1.02, metalM);
+        box(g, 0.03, 0.03, 0.3, ex, 0.66, sz * 1.17, metalM);
+        box(g, 0.03, 0.03, 0.3, ex, 0.84, sz * 1.17, metalM);
       }
       for (let x = a + 0.28; x < b - 0.2; x += 0.47) seats.push({ x, z: sz * 1.02, face: sz > 0 ? Math.PI : 0, look: sz > 0 ? Math.PI : 0 });
     };

@@ -17,7 +17,7 @@
   #stWalk .sw-x{pointer-events:auto;background:rgba(15,23,42,.85);color:#fff;border:1px solid #64748b;border-radius:10px;font-size:18px;padding:6px 12px;cursor:pointer}
   #stWalk .sw-goal{position:absolute;left:8px;right:8px;top:66px;background:rgba(30,58,138,.88);border-radius:9px;padding:7px 10px;font-size:13.5px;font-weight:700;pointer-events:none;line-height:1.4}
   #stWalk .sw-goal:empty{display:none}
-  #stWalk .sw-deps{position:absolute;right:8px;top:152px;width:min(330px,70vw);background:rgba(2,6,23,.74);border:1px solid #334155;border-radius:9px;padding:5px 8px;font-size:11.5px;line-height:1.55;pointer-events:none}
+  #stWalk .sw-deps{position:absolute;right:8px;top:110px;width:min(330px,70vw);background:rgba(2,6,23,.74);border:1px solid #334155;border-radius:9px;padding:5px 8px;font-size:11.5px;line-height:1.55;pointer-events:none}
   #stWalk .sw-deps b{display:block;color:#93c5fd;font-size:11px}
   #stWalk .sw-deps span{color:#fde68a;font-weight:800}
   #stWalk .sw-deps em{font-style:normal;color:#f8fafc;font-weight:700}
@@ -28,10 +28,11 @@
   #stWalk .sw-ff{position:absolute;left:50%;top:55%;transform:translateX(-50%);background:rgba(2,6,23,.75);color:#fde68a;border-radius:20px;padding:6px 14px;font-weight:800;font-size:14px;pointer-events:none;animation:swb 1s infinite}
   @keyframes swb{50%{opacity:.5}}
   #stWalk .hidden{display:none!important}
-  #stWalk .sw-act{position:absolute;left:50%;bottom:168px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw;align-items:center}
+  #stWalk .sw-act{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw;align-items:center}
   #stWalk .sw-act button,#stWalk .sw-auto{background:#facc15;color:#111827;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
   #stWalk .sw-act button.hot{background:#22c55e;color:#052e16;animation:swp 1s infinite}
   @keyframes swp{50%{transform:scale(1.07)}}
+  @media (max-width:640px){#stWalk:not(.m3-ride) .sw-act{bottom:162px}}
   #stWalk .sw-ctl{position:absolute;left:14px;right:14px;bottom:48px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
   #stWalk .sw-stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;touch-action:none}
   #stWalk .sw-knob{width:46px;height:46px;border-radius:50%;background:rgba(250,204,21,.9)}
@@ -40,7 +41,7 @@
   #stWalk .sw-memo-box p{font-size:13px;line-height:1.55;margin:8px 0}
   #stWalk .sw-memo-box ul{font-size:12.5px;line-height:1.5;margin:6px 0;padding-left:18px}
   #stWalk .sw-memo-box a{color:#1d4ed8}
-  #stWalk .sw-note{position:absolute;left:8px;right:8px;bottom:6px;font-size:10px;color:#cbd5e1;text-shadow:0 1px 2px #000;pointer-events:none;line-height:1.35}
+  #stWalk .sw-note{position:absolute;left:8px;right:8px;bottom:6px;font-size:10px;color:#e2e8f0;background:rgba(2,6,23,.42);border-radius:5px;padding:2px 6px;text-shadow:0 1px 3px #000;pointer-events:none;line-height:1.35}
   #stWalk .sw-pick{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
   #stWalk .sw-tk-box{background:#f5f0e1;color:#111827;border-radius:12px;padding:14px;width:min(440px,94vw);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:7px}
   #stWalk .sw-tk-box .sub2{color:#57534e;font-size:11.5px}
