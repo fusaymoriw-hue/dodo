@@ -43,7 +43,7 @@
   #stWalk.m3-ride .sw-lite{bottom:auto;top:104px;right:10px}
   #stWalk.m3-ride .sw-stick{width:72px;height:72px;opacity:.45}
   #stWalk.m3-ride .sw-knob{width:30px;height:30px}
-  #stWalk.m3-ride .sw-toast{top:18%;font-size:13px;padding:6px 12px}
+  #stWalk.m3-ride .sw-toast{top:103px;font-size:12.5px;padding:4px 11px}
   @media (max-width:820px){#stWalk.m3-ride .sw-mini{--mmw:112px;--mmh:72px}#stWalk.m3-ride .sw-act{max-width:56vw}}`; /* v15.78f56 乗車中は窓の景色をふさがないよう、ボタンと小さな地図を下の端へ小さく（乗り鉄の感想：景色の4割が隠れていた） */
   const stl = document.createElement('style'); stl.textContent = css; document.head.appendChild(stl);
 
@@ -216,7 +216,7 @@
       const R = walk.cine && walk.cine.R, ti = root.querySelector('.sw-title'), dp = root.querySelector('.sw-deps'), tn = ti && ti.firstChild;
       if (ti && !ti.dataset.orig && tn && tn.nodeType === 3) ti.dataset.orig = tn.textContent;
       if (tn && tn.nodeType === 3) { const want = R ? `🚃 ${walk.state && walk.state.pick ? (walk._rideName ? walk._rideName() : walk.state.pick.tr.name) : ''}に乗車中 ` : ti.dataset.orig; if (tn.textContent !== want) tn.textContent = want; }
-      if (dp) dp.style.display = R ? 'none' : ''; root.classList.toggle('m3-ride', !!R);
+      if (dp) dp.style.display = walk.cine ? 'none' : ''; root.classList.toggle('m3-ride', !!R);
       const sm = ti && ti.querySelector('small'); if (sm) sm.style.display = R ? 'none' : '';
     }
     const p = posNow(); if (!p) return;

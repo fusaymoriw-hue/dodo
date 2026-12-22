@@ -76,13 +76,13 @@
     const tex = signTex([name, { text: `${prev ? `← ${prev}` : ''}　　${next ? `${next} →` : ''}`, size: 30, y: 0.8 }], { bg: '#ffffff', fg: '#111827', w: 512, h: 200, border: '#1f2937' }); if (R.night) tex.userData.lit = true;
     const zSign = zm - V * 0.25; // v15.78f96 吊り下げ看板を柱（zm+V*1.3）より線路側1.55m前に配置して柱にかぶらないように
     for (const sx of [-20, -4, 10, 24]) {
-      sign(g, tex, 2.3, 0.72, ax + sx, 2.18, zSign, V > 0 ? Math.PI : 0, false);
-      for (const hx of [-0.9, 0.9]) vb(0.04, 0.48, 0.04, ax + sx + hx, 2.52, zSign, '#374151');
+      sign(g, tex, 2.3, 0.72, ax + sx, 2.07, zSign, V > 0 ? Math.PI : 0, false);
+      for (const hx of [-0.9, 0.9]) vb(0.04, 0.59, 0.04, ax + sx + hx, 2.41, zSign, '#374151');
     }
     const texEx = signTex(['出口・改札口'], { bg: '#1e3a8a', fg: '#ffffff', w: 384, h: 96 }); if (R.night) texEx.userData.lit = true;
     for (const sx of [-11, 3, 17]) {
-      sign(g, texEx, 1.85, 0.46, ax + sx, 2.22, zSign, V > 0 ? Math.PI : 0, false);
-      for (const hx of [-0.72, 0.72]) vb(0.04, 0.56, 0.04, ax + sx + hx, 2.45, zSign, '#374151');
+      sign(g, texEx, 1.85, 0.46, ax + sx, 2.11, zSign, V > 0 ? Math.PI : 0, false);
+      for (const hx of [-0.72, 0.72]) vb(0.04, 0.67, 0.04, ax + sx + hx, 2.34, zSign, '#374151');
     }
     for (const sx of [-42, 42]) { const sg = sign(g, tex, 2.6, 1.0, ax + sx, 1.9, ze + V * 1.4, V > 0 ? Math.PI : 0, false); void sg; vb(0.08, 1.4, 0.08, ax + sx - 1.1, 0, ze + V * 1.42, '#374151'); vb(0.08, 1.4, 0.08, ax + sx + 1.1, 0, ze + V * 1.42, '#374151'); }
     const seaQ = R.show && R.show.at((ax - R.uDep) * (R.dir || 1)), seaN = !R.show && seaNat(R, (ax - R.uDep) * (R.dir || 1), V), seaV = R.show ? !!(seaQ && R.show.loc(seaQ.p, seaQ.p.d.sea) === V && R.show.hsAt((ax - R.uDep) * (R.dir || 1), V) > 5) : !!(seaN && seaN.hs > 4 && seaN.shore < 120); // v15.78f18 全国：海が近くて線路が高い駅は海の見えるホームに
@@ -107,10 +107,10 @@
         else { const before = g.children.length; putRoof(g, { kind: 'gable', axis: 'x', rise: 0.45, over: 0.5 }, bw, bd, ax + x + bw / 2, -1.0 + h, bz, M.vc, M.vc); g.children.slice(before).forEach((m, k) => { m.userData.col = k === 0 ? pick2(['#4a4f57', '#6b3a2a', '#3f4c5a']) : col; }); }
         x += bw + (city ? 1 + Math.random() * 3 : 6 + Math.random() * 14); } }
     const ppl = new T.Group(); for (let i = 0; i < 6; i++) {
-      let px = ax - 25 + Math.random() * 50, pz = zm + V * (0.65 + Math.random() * 1.7);
-      if ((Math.abs(px - (ax - 12)) < 1.3 || Math.abs(px - (ax + 10)) < 1.3) && Math.abs(pz - (zm + V * 1.8)) < 0.6) pz = zm + V * 0.75;
-      if (Math.abs(px - (ax + 3)) < 1.6 || Math.abs(px - (ax + 9)) < 1.5 || Math.abs(px - (ax - 9)) < 1.6) px += px >= ax + 3 ? 2.1 : -2.1;
-      person(ppl, px, pz, V > 0 ? Math.PI : 0, {});
+      let dx = -25 + Math.random() * 50, pz = zm + V * (0.65 + Math.random() * 1.7);
+      for (let t = 0; t < 8 && ((Math.abs(dx) <= 33 && Math.abs(dx - Math.round(dx / 8) * 8) < 1.05) || Math.abs(dx + 9) < 1.6 || Math.abs(dx - 3) < 1.6 || Math.abs(dx - 9.5) < 1.8); t++) dx += 1.45;
+      if ((Math.abs(dx + 12) < 1.35 || Math.abs(dx - 10) < 1.35) && Math.abs(pz - (zm + V * 1.8)) < 0.65) pz = zm + V * 0.75;
+      person(ppl, ax + dx, pz, V > 0 ? Math.PI : 0, {});
     }
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => g.attach(o));
     const f = R.F(ax), G = new T.Group(), pg = new T.Group(); pg.position.set(f.x, 0, f.z); pg.rotation.y = f.phi; g.position.set(-ax, 0, -zc); pg.add(g); G.add(pg); // 線路の曲がりにそって置く

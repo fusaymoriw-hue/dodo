@@ -29,7 +29,10 @@ window.__SW_BLDG = (K) => {
       const sc = pick(['#f3efe4', '#1e3a8a', '#b91c1c', '#f5c400', '#14532d', '#fafafa', '#ea580c']); bx(w - 0.3, 0.8, 0.12, x, Y0 + 2.75, fz - tw * 0.1, NT && rnd() < 0.7 ? M.lit : M.vc, sc); // 1階の看板
       const op = NT ? rnd() < 0.5 : rnd() < 0.8; bx(w - 0.6, 2.3, 0.05, x, Y0 + 0.2, fz - tw * 0.04, op ? (NT ? M.lit : G) : M.vc, op ? '#4b5a66' : '#a3a6a8');
       const am = new T.Mesh(boxGeo(w - 0.3, 0.06, 1.2), M.vc); am.position.set(x, Y0 + 2.55, fz - tw * 0.6); am.rotation.x = -tw * 0.35; am.userData.col = pick(['#c2410c', '#1d4ed8', '#15803d', '#b91c1c', '#a16207']); g.add(am); // テントの庇
-      if (rnd() < 0.55) { const sh = Math.min(h - 4, 3 + rnd() * 5); bx(0.28, sh, 0.9, x + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.4), Y0 + 3.4, fz - tw * 0.55, NT && rnd() < 0.7 ? M.lit : M.vc, pick(['#dc2626', '#f5c400', '#1d4ed8', '#fafafa', '#16a34a'])); } // 袖看板
+      if (rnd() < 0.55) { const sh = Math.min(h - 4, 2.8 + rnd() * 3.4), sx = x + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.55), sm = NT && rnd() < 0.7 ? M.lit : M.vc, sc2 = pick(['#f5f0e4', '#1e3a8a', '#eab308', '#f8fafc', '#991b1b']);
+        bx(0.86, sh + 0.14, 0.36, sx, Y0 + 3.33, fz - tw * 0.46, M.vc, '#374151');
+        bx(0.74, sh, 0.4, sx, Y0 + 3.4, fz - tw * 0.46, sm, sc2);
+        bx(0.76, Math.min(0.65, sh * 0.22), 0.42, sx, Y0 + 3.4 + sh - Math.min(0.65, sh * 0.22), fz - tw * 0.46, sm, sc2 === '#1e3a8a' || sc2 === '#991b1b' ? '#f5f0e4' : '#1e3a8a'); } // v15.78f97 袖看板に枠と上帯（細い赤縦線に見えていたのを解消）
       bx(w + 0.1, 0.4, d + 0.1, x, Y0 + h - 0.05, z, M.wallP, '#cfcac0');
       if (rnd() < 0.35) { const bw = w * (0.6 + rnd() * 0.3); for (const sd of [-1, 1]) bx(0.12, 1.2, 0.12, x + sd * bw * 0.4, Y0 + h, z, M.vc, '#6b6b6b'); bx(bw, 2.0, 0.15, x, Y0 + h + 1.1, z - tw * 0.1, NT && rnd() < 0.5 ? M.lit : M.vc, pick(['#f5c400', '#b91c1c', '#fafafa', '#1e3a8a'])); } // 屋上の広告塔
       else if (rnd() < 0.5) bx(2.2, 2.0, 2.0, x + (rnd() - 0.5) * w * 0.4, Y0 + h + 0.35, z + tw * 1.5, M.wallP, '#c9c5bb');

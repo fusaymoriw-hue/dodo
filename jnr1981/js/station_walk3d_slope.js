@@ -33,8 +33,10 @@ window.__SW_SLOPE = (K) => {
       for (let y = 14; y < h * 0.78; y += 11) { const t = y / (h * 0.9), hw = 6 + t * 68; leafBlob(g, w / 2 + (rnd() - 0.5) * hw * 0.9, y, 7 + t * 11, '#e8eef5', 26, true); }
     },
     pineS(g, w, h) {
-      TREE_PAINT.pine(g, w, h);
-      for (const [px, py, r] of [[w / 2, 54, 24], [w / 2 - 34, 96, 18], [w / 2 + 34, 114, 18], [w / 2 - 28, 146, 16]]) leafBlob(g, px, py, r, '#e6edf4', 38, true);
+      g.clearRect(0, 0, w, h); g.strokeStyle = '#4a3b2e'; g.lineCap = 'round'; let x = w / 2, y = h; g.lineWidth = 9; g.beginPath(); g.moveTo(x, y); const pts = [];
+      for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 30; y -= 34; g.lineTo(x, y); pts.push([x, y]); } g.stroke();
+      for (const [px, py] of pts.slice(1)) { const d = rnd() < 0.5 ? -1 : 1, ex = px + d * (30 + rnd() * 40), ey = py - 10 + rnd() * 16; g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); leafBlob(g, ex, ey - 2, 25, '#2b3b2e', 145, true); leafBlob(g, ex, ey - 10, 22, '#edf3f9', 95, true); }
+      leafBlob(g, x, y - 6, 29, '#2b3b2e', 170, true); leafBlob(g, x, y - 15, 26, '#f0f5fa', 120, true);
     },
     // v15.78f90 茂みの絵は無彩色寄りの明暗で描き、季節ごとの頂点色（秋の枯れ草色・紅葉・夏草・若葉）がそのまま出るように（前は夏の緑で描いていたので秋の枯れ色の中で緑が浮き、急斜面で裾が欠けて見えた）
     bush(g, w, h) {

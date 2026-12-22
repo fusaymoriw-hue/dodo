@@ -25,6 +25,7 @@
   #stWalk .sw-deps small{color:#94a3b8}
   #stWalk .sw-deps .me{background:rgba(250,204,21,.22);border-radius:5px;padding:0 3px}
   #stWalk .sw-toast{position:absolute;left:50%;top:108px;transform:translateX(-50%);max-width:86vw;background:rgba(15,23,42,.88);border:1.5px solid #facc15;border-radius:10px;padding:7px 14px;font-size:13.5px;font-weight:700;text-align:center;pointer-events:none;line-height:1.45;z-index:6}
+  @media (min-width:641px){#stWalk:not(.m3-ride) .sw-toast{left:10px;right:348px;transform:none;width:fit-content;max-width:calc(100vw - 358px);margin:0 auto}}
   #stWalk .sw-ff{position:absolute;left:50%;top:55%;transform:translateX(-50%);background:rgba(2,6,23,.75);color:#fde68a;border-radius:20px;padding:6px 14px;font-weight:800;font-size:14px;pointer-events:none;animation:swb 1s infinite}
   @keyframes swb{50%{opacity:.5}}
   #stWalk .hidden{display:none!important}
