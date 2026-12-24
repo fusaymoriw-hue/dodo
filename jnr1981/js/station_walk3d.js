@@ -2795,7 +2795,7 @@
         sky.glow.material.color.set(G0[0]); sky.glow.material.opacity = G0[1]; sky.glow.scale.setScalar(G0[2]); }
       const nt = s.night >= 0.8;
       lights.sun.color.set(S.sun); lights.hemi.color.set(nt ? '#46598a' : new T.Color('#fff4e2').lerp(new T.Color(S.hor), 0.35)); lights.hemi.groundColor.set(nt ? '#2a2620' : '#6a5f50');
-      const wk = [1.08, 1, 0.62, 0.38][s.wx || 1]; lights.sun.intensity = nt ? 0.35 : s.sun * 1.9 * wk; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8 * (wk < 1 ? 1.15 : 1); // くもりの日は日ざしを弱く
+      const wk = [1.08, 1, 0.62, 0.38][s.wx || 1]; lights.sun.intensity = nt ? 0.35 : s.sun * 1.9 * wk; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8 * (s.wx === 3 ? 0.92 : wk < 1 ? 1.15 : 1); // くもりの日は日ざしを弱く（v15.78f109 雨・雪の日はさらに暗く）
       if (sky && sky.glow && (s.wx || 1) >= 2) sky.glow.material.opacity *= 0.3;
       lights.lamp.intensity = s.night * 16; lights.lamp.distance = 26; lights.lamp.decay = 1.5;
       r.toneMappingExposure = S.exp;
