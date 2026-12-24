@@ -860,8 +860,18 @@
       float wc = clamp( abs( dot( normalize( vViewPosition ), normal ) ) + wv * ${wave.toFixed(2)}, 0.0, 1.0 );
       vec3 wsky = fogColor * mix( vec3( ${lo} ), vec3( ${hi} ), clamp( wc * 2.2, 0.0, 1.0 ) );
       outgoingLight = mix( outgoingLight, wsky, 0.06 + 0.9 * pow( 1.0 - wc, 3.0 ) );
-      ${riff ? `{ vec2 q = vMapUv * ${size.toFixed(1)}; float rf = smoothstep( 0.60, 0.84, rvN( q / 41.0 + 7.0 ) ), fl = rvN( q / vec2( 1.0, 0.8 ) ) * 0.55 + rvN( q / 0.36 ) * 0.45;
-        outgoingLight *= 0.9 + 0.24 * rvN( q / 23.0 ) + 0.10 * rf; outgoingLight = mix( outgoingLight, fogColor * 0.92, rf * smoothstep( 0.52, 0.86, fl ) * 0.5 ); }` : ''}
+      ${riff ? `{ /* v15.78f134 川の水面：さざ波の傾きで、向こうの山の映りこみと空の明るさがまざる。波は向きのないノイズ（線路と直角の筋が放射状に見えていた） */
+        vec2 q = vMapUv * ${size.toFixed(1)}; mat2 r1 = mat2( 0.80, 0.60, -0.60, 0.80 ), r2 = mat2( 0.28, 0.96, -0.96, 0.28 ); float fw = length( fwidth( q ) ), rf = smoothstep( 0.60, 0.84, rvN( q / 41.0 + 7.0 ) );
+        vec2 qw = q + 1.6 * vec2( rvN( r2 * q / 4.3 ), rvN( r1 * q / 4.3 + 9.0 ) );
+        float f1 = 1.0 - smoothstep( 0.5, 2.0, fw / 1.3 ), f2 = 1.0 - smoothstep( 0.5, 2.0, fw / 0.55 ), f0 = 1.0 - smoothstep( 0.5, 2.0, fw / 4.6 );
+        float sl = ( rvN( r1 * qw / 4.6 ) - 0.5 ) * 0.7 * f0 + ( rvN( r2 * qw / 1.3 ) - 0.5 ) * 0.9 * f1 + ( rvN( r1 * qw / 0.55 + 3.0 ) - 0.5 ) * 0.7 * f2;
+        float se = abs( dot( normalize( vViewPosition ), normal ) ), e2 = max( 0.0, se + sl * ( 0.13 + 0.10 * rf ) + 0.02 );
+        float hl = 0.12 + 0.08 * rvN( q / 67.0 + 2.0 ), big = 0.86 + 0.28 * rvN( r2 * q / 27.0 );
+        vec3 rSky = fogColor * vec3( 0.37, 0.47, 0.53 ), rHil = fogColor * vec3( 0.085, 0.145, 0.125 ), dp = fogColor * vec3( 0.040, 0.094, 0.098 ) * big;
+        vec3 rc = mix( mix( rHil, rSky, 0.42 * ( 1.0 - smoothstep( 0.015, 0.11, se ) ) ), rSky, smoothstep( hl - 0.05, hl + 0.09, e2 ) ); /* 遠くほど空の明るさがまざる */
+        outgoingLight = mix( dp, rc, 0.05 + 0.95 * pow( 1.0 - min( e2, 1.0 ), 4.0 ) );
+        float fl = rvN( r1 * qw / 0.95 + 5.0 ) * 0.42 + rvN( r2 * qw / 0.42 ) * 0.34 + rvN( q / 0.17 ) * 0.24, fo = rf * mix( 0.10, smoothstep( 0.54, 0.80, fl ), 1.0 - smoothstep( 0.25, 1.1, fw ) );
+        outgoingLight = mix( outgoingLight, fogColor * 0.80, fo * 0.5 ); }` : ''}
       #endif
       #include <opaque_fragment>`);
       if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -1785,6 +1795,7 @@
         if (m) for (let k = 0; k <= 6; k++) P.push([mid, m.d * k / 6, w / 2]);
         else if (E) for (let k = 0; k <= 14; k++) { const a = k / 14 * Math.PI / 2, f = k / 14; P.push([mid + (E[0] - mid) * (1 - Math.cos(a)), E[1].d * Math.sin(a), (w + (Math.max(8, E[1].w) - w) * f) / 2]); }
         else for (let k = 0; k <= 16; k++) { const d = 470 * k / 16, u = mid + sd * Math.sin(d / 105) * smo(d / 90); if (k > 2 && [-0.35, 0, 0.35].some((f) => TH(u + f * w, s, d, sideH(u + f * w, s)) - EL > yW + 1.07 + 9)) break; /* 山にぶつかる所で終える（山を縦に切っていた） */ P.push([u, d, w / 2]); }
+        if (!m && !E && P.length > 4 && P.length < 17) { const n = P.length, k0 = Math.floor(n * 0.5), dE = P[n - 1][1], hAt = (u) => TH(u, s, dE, sideH(u, s)), g = hAt(mid - w * 0.8) < hAt(mid + w * 0.8) ? -1 : 1; for (let k = k0; k < n; k++) { const f = (k - k0 + 1) / (n - k0); P[k][0] += g * f * f * Math.min(w * 0.75, L * 0.4); P[k][2] *= 1 - 0.72 * f; } } /* v15.78f134 山にぶつかる川は、低い方へ曲がりながら細くなって見えなくなる（ダムのふちのように横一線で切れていた） */
         side[s] = { P, yo: E ? E[1].y : yW }; }
       return { lo, hi, mid, yW, tw, side }; })();
     const rvK = (u) => Math.max(0, Math.min(1, smo((u - rvP.lo) / rvP.tw), smo((rvP.hi - u) / rvP.tw))), rvY = (u, s) => { const yo = rvP.side[s].yo; return yo + (rvP.yW - yo) * rvK(u); };
@@ -1801,7 +1812,7 @@
       let cap = 1e9; if (rrC) { const e0 = rrC.d - rrC.w / 2 - 1.5, e1 = rrC.d + rrC.w / 2 + 1.5; const sl = 0.9 + 6 * smo(1 - dp / 12); cap = d < e0 ? (e0 - d) * sl : d < e1 ? 0 : (d - e1) * sl; } // 坑口の近くは道の両わきも切り立つ // 並ぶ道はうめない
       return Math.max(h, apF * Math.min(12.5 - Math.max(0, d - 8) * 0.22, (d - apD) * (0.9 + 4 * smo(1 - dp / 20)), cap, oCap)); };
     const terrain = (s) => {
-      const DS = [2, 6, 10, 14, 19, 25, 32, 40, 50, 62, 76, 92, 110, 130, 155, 185, 220, 265, 320, 390, 470], D0 = (tun ? [0].concat(DS) : DS).concat([4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0)]).sort((a, b) => a - b) /* v15.74k9 線路の肩（のりの始まり） */, rrC = (sideH(cx, s) || {}).road, shC = R.show ? null : sideH(cx, s), wE = shC && shC.shore != null && shC.bw != null && shC.bw > 0 ? shC.shore + shC.bw : null, D1 = wE != null ? D0.concat([-12, -6, 0, 6, 12].map((o) => wE + o).filter((x) => x > 5 && x < 470)).sort((a, b) => a - b) /* v15.78f114 線路から5m以内の地面の点まで消していて、浜のある海ぞいで窓のすぐ下に穴があき、空の青が板に見えた */ : D0 /* v15.78f23 波打ちぎわのまわりは細かく（浜の端がぎざぎざだった） */, D2 = rvP ? D1.concat([120, 142, 170, 200, 235, 290]).sort((a, b) => a - b) : D1, D = rrC ? D2.concat([-7, -1.3, 0, 1.3, 7].map((o) => rrC.d + Math.sign(o) * (rrC.w / 2) * (o !== 0) + o)).filter((x) => x >= 0 && x <= 470).sort((a, b) => a - b).filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8) : D2.filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8), U = []; // v15.74k8 道の両端に地形の段を足す
+      const DS = [2, 6, 10, 14, 19, 25, 32, 40, 50, 62, 76, 92, 110, 130, 155, 185, 220, 265, 320, 390, 470], D0 = (tun ? [0].concat(DS) : DS).concat([4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0)]).sort((a, b) => a - b) /* v15.74k9 線路の肩（のりの始まり） */, rrC = (sideH(cx, s) || {}).road, shC = R.show ? null : sideH(cx, s), wE = shC && shC.shore != null && shC.bw != null && shC.bw > 0 ? shC.shore + shC.bw : null, D1 = wE != null ? D0.concat([-12, -6, 0, 6, 12].map((o) => wE + o).filter((x) => x > 5 && x < 470)).sort((a, b) => a - b) /* v15.78f114 線路から5m以内の地面の点まで消していて、浜のある海ぞいで窓のすぐ下に穴があき、空の青が板に見えた */ : D0 /* v15.78f23 波打ちぎわのまわりは細かく（浜の端がぎざぎざだった） */, D2 = rvP ? D1.concat([45, 56, 69, 84, 101, 120, 142, 170, 200, 235, 290]).sort((a, b) => a - b) : D1, D = rrC ? D2.concat([-7, -1.3, 0, 1.3, 7].map((o) => rrC.d + Math.sign(o) * (rrC.w / 2) * (o !== 0) + o)).filter((x) => x >= 0 && x <= 470).sort((a, b) => a - b).filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8) : D2.filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8), U = []; // v15.74k8 道の両端に地形の段を足す
       for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) U.push(u);
       const pos = [], col = [], uv = [], rvd = [], idx = [], idxF = [], fv = [], nd = D.length, gOK = !R.show && !tun && !!M.terrG && snowAmt(R, 0) <= 0.5, lOK = !R.show && !!M.landM && snowAmt(R, 0) <= 0.5 && !(SNOW_K > 0), lAu = []; let rvN = 60; let water = null;
       const wLo = rrC ? rrC.d + rrC.w / 2 + 7.5 : 14, warp = wE != null && wE > wLo + 8 && wE < 455, rh = rrC ? rrC.w / 2 + 1.3 : 0, sh4 = 4.3 + (dbl && Math.sign(R.dz2) === s ? 4 : 0);
