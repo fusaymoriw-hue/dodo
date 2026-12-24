@@ -640,21 +640,13 @@
   const treeQ = (scene, tx, tz, lk, y0 = 0) => {
       const kind = !lk ? 'broad' : lk.palm ? 'palm' : lk.pine ? 'pine' : lk.region === 'hokkaido' ? 'fir' : 'broad';
       const sn = SEASON === 'winter' && lk && (lk.region === 'hokkaido' || lk.region === 'snow');
-      const leafM = sn ? (matCache.leafSn || (matCache.leafSn = new T.MeshStandardMaterial({ color: '#9aa4ad', roughness: 0.95, flatShading: true }))) : (matCache.leaf || (matCache.leaf = new T.MeshStandardMaterial({ color: '#35522e', roughness: 0.95, flatShading: true })));
       const add = (g, m, x, y, z, ry, rz) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; if (rz) o.rotation.z = rz; scene.add(o); return o; };
       if (kind === 'palm') { const tr = mat('#7a6a55'), fr = matCache.frond || (matCache.frond = new T.MeshStandardMaterial({ color: '#3f6b2e', roughness: 0.9, flatShading: true, side: T.DoubleSide }));
         add(cyl(0.16, 0.24, 5.2, 8), tr, tx, y0 + 2.6, tz);
         for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, o = new T.Mesh(boxGeo(2.6, 0.04, 0.5), fr); o.position.set(tx + Math.cos(a) * 1.2, y0 + 5.0, tz + Math.sin(a) * 1.2); o.rotation.set(0, -a, -0.45); scene.add(o); }
         return; }
-      if (kind === 'fir') { const tr = mat('#4a3a2c'), fm = matCache.fir || (matCache.fir = new T.MeshStandardMaterial({ color: '#25412c', roughness: 0.95, flatShading: true })), sm = sn ? (matCache.firSn || (matCache.firSn = new T.MeshStandardMaterial({ color: '#dce4ec', roughness: 0.95, flatShading: true }))) : null;
-        add(cyl(0.12, 0.2, 2, 6), tr, tx, y0 + 1, tz);
-        [[2.0, 2.6, 2.2], [1.6, 2.4, 3.6], [1.1, 2.2, 4.9], [0.6, 1.8, 6.0]].forEach(([r, h, y]) => { add(cyl(0, r, h, 7), fm, tx, y0 + y, tz); if (sm) add(cyl(0, r * 0.72, h * 0.42, 7), sm, tx, y0 + y + h * 0.3, tz); });
-        return; }
-      const trunk = add(cyl(0.12, 0.18, 3.2, 8), mat(kind === 'pine' ? '#6b4a36' : '#5b4636'), tx, y0 + 1.6, tz);
-      if (kind === 'pine') { trunk.rotation.z = 0.18; const pm = matCache.pineLeaf || (matCache.pineLeaf = new T.MeshStandardMaterial({ color: '#2c4a2a', roughness: 0.95, flatShading: true }));
-        [[0.6, 3.6, 0, 1.5, 0.45], [-0.3, 2.9, 0.6, 1.1, 0.4], [0.9, 2.6, -0.5, 1.0, 0.4]].forEach(([dx, y, dz, r, sy]) => { const m = add(sph(r, 8, 5), pm, tx + dx, y0 + y, tz + dz); m.scale.y = sy; if (sn) { const sc = add(sph(r * 0.85, 8, 4, Math.PI / 2), mat('#dce4ec'), tx + dx, y0 + y + r * sy * 0.4, tz + dz); sc.scale.y = sy * 0.55; } });
-        return; }
-      [[0, 4.2, 0, 1.6], [0.9, 3.6, 0.4, 1.1], [-0.8, 3.7, -0.3, 1.15], [0.2, 3.4, -0.9, 1.0]].forEach(([dx, y, dz, r]) => add(sph(r, 7, 5), leafM, tx + dx, y0 + y - 0.3, tz + dz));
+      { const hg = new T.Group(), RQ = { region: lk ? lk.region : 'mild', zc: 0, urban: 0.5, hilly: 0 }, big = kind === 'fir'; tree(hg, null, tx, tz, RQ, (a) => a[Math.floor(rnd() * a.length) % a.length], big ? 'cedar' : kind); // v15.78f122 駅前の木も車窓と同じ枝と葉の絵に（前は角ばった濃い緑の玉）
+        for (const o of hg.children.slice()) { const f = (big ? 6 : kind === 'pine' ? 4.6 : 4.8) / o.scale.y; o.scale.multiplyScalar(f); o.position.y = y0 - 0.06; o.userData.leaf = true; scene.add(o); } }
   };
   // 車（タクシー・国鉄バス）。長さはx方向、rot で向きを変える
   const carQ = (scene, x, z, rot, col, kind) => {
@@ -747,7 +739,9 @@
   };
   // 屋根の形（軒の高さ y=0）。gable 切妻・hip 寄棟・pyramid 方形・irimoya 入母屋（寄棟＋上に小さな切妻）。裏からも見えるよう両面
   const roofGeo = (kind, w, d, rise, over) => {
-    const W = w / 2 + over, D = d / 2 + over, P0 = [], U0 = [], P1 = [], U1 = []; let P = P0, U = U0; const T3 = (a, b, c) => { P.push(...a, ...b, ...c, ...a, ...c, ...b); U.push(a[0] + a[2], a[1] * 2, b[0] + b[2], b[1] * 2, c[0] + c[2], c[1] * 2, a[0] + a[2], a[1] * 2, c[0] + c[2], c[1] * 2, b[0] + b[2], b[1] * 2); };
+    const W = w / 2 + over, D = d / 2 + over, P0 = [], U0 = [], P1 = [], U1 = []; let P = P0, U = U0; const T3 = (a, b, c) => { P.push(...a, ...b, ...c, ...a, ...c, ...b); // v15.78f122 瓦とトタンの筋を、面ごとに棟から軒へまっすぐ（前は横＋奥で計算していて、どの屋根もななめの筋だった）
+      const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], nx = e[1] * f[2] - e[2] * f[1], ny = e[2] * f[0] - e[0] * f[2], nz = e[0] * f[1] - e[1] * f[0], nh = Math.hypot(nx, nz), k = nh > 1e-6 ? Math.hypot(nh, ny) / nh : 1, hx = nh > 1e-6 ? Math.abs(nz / nh) : 1, hz = nh > 1e-6 ? -Math.sign(nz || 1) * nx / nh : 0;
+      const uv = (q) => [q[0] * hx + q[2] * hz, q[1] * k]; U.push(...uv(a), ...uv(b), ...uv(c), ...uv(a), ...uv(c), ...uv(b)); };
     const Q4 = (a, b, c, e) => { T3(a, b, c); T3(a, c, e); };
     if (kind === 'gable') {
       Q4([-W, 0, -D], [W, 0, -D], [W, rise, 0], [-W, rise, 0]); Q4([W, 0, D], [-W, 0, D], [-W, rise, 0], [W, rise, 0]);
@@ -756,7 +750,7 @@
       const r = kind === 'pyramid' ? 0 : Math.max(0, W - D);
       Q4([-W, 0, -D], [W, 0, -D], [r, rise, 0], [-r, rise, 0]); Q4([W, 0, D], [-W, 0, D], [-r, rise, 0], [r, rise, 0]);
       T3([-W, 0, D], [-W, 0, -D], [-r, rise, 0]); T3([W, 0, -D], [W, 0, D], [r, rise, 0]);
-      if (kind === 'irimoya') { const y0 = rise * 0.55, w2 = r * 2 + D * 0.5, d2 = D * 0.9, r2 = rise * 0.5; // 上の切妻（妻の三角を壁色でなく屋根色で）
+      if (kind === 'irimoya') { const y0 = rise * 0.55, w2 = r * 2 + D * 0.86, d2 = D * 0.9, r2 = rise * 0.5; // 上の切妻（妻の三角を壁色でなく屋根色で）
         Q4([-w2 / 2, y0, -d2 / 2], [w2 / 2, y0, -d2 / 2], [w2 / 2, y0 + r2, 0], [-w2 / 2, y0 + r2, 0]); Q4([w2 / 2, y0, d2 / 2], [-w2 / 2, y0, d2 / 2], [-w2 / 2, y0 + r2, 0], [w2 / 2, y0 + r2, 0]);
         for (const x of [-w2 / 2, w2 / 2]) T3([x, y0, -d2 / 2], [x, y0, d2 / 2], [x, y0 + r2, 0]); }
     }
@@ -915,7 +909,12 @@
     const regS = rowS ? regionOf(rowS[1], rowS[2]) : 'mild', stSnow = SEASON === 'winter' && (regS === 'hokkaido' || regS === 'snow'), stAut = SEASON === 'autumn' && (regS === 'hokkaido' || regS === 'snow');
     ctx.stSnow = stSnow;
     const groundM = mat(stSnow ? '#dfe5ec' : stAut ? '#7e7c4e' : '#6f7f50');
-    holed(-250, 250, -250, 250, (a, b, c, d) => { const g = new T.Mesh(new T.PlaneGeometry(b - a, d - c), groundM); g.rotation.x = -Math.PI / 2; g.position.set((a + b) / 2, -1.0, (c + d) / 2); scene.add(g); });
+    holed(-250, 250, -250, 250, (a, b, c, d) => { if (!Q()) { const g = new T.Mesh(new T.PlaneGeometry(b - a, d - c), groundM); g.rotation.x = -Math.PI / 2; g.position.set((a + b) / 2, -1.0, (c + d) / 2); scene.add(g); return; }
+      const nx = Math.max(1, Math.ceil((b - a) / 9)), nz = Math.max(1, Math.ceil((d - c) / 9)), P = [], N = [], U = [], C = [], I = [], bc = new T.Color(stSnow ? '#eef2f7' : SEASON === 'summer' ? '#5f8440' : SEASON === 'spring' ? '#78964a' : SEASON === 'winter' ? '#8c8660' : stAut ? '#9a9054' : '#7c8650'), dc = new T.Color(stSnow ? '#e2e8f0' : SEASON === 'winter' ? '#77694c' : '#7a7048'); // v15.78f122 駅のまわりの地面も車窓と同じ草の絵と色むらに（一色のぼやけた緑だった）
+      for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = a + (b - a) * i / nx, z = c + (d - c) * j / nz, n = fbm(x / 26 + 3, z / 26 + 7), w = Math.max(0, Math.min(0.7, (n - 0.52) * 3.2)), k = 0.86 + n * 0.3; P.push(x, -1.0, z); N.push(0, 1, 0); U.push(x, z); C.push((bc.r + (dc.r - bc.r) * w) * k, (bc.g + (dc.g - bc.g) * w) * k, (bc.b + (dc.b - bc.b) * w) * k); }
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = i * (nz + 1) + j, q = p + nz + 1; I.push(p, p + 1, q, q, p + 1, q + 1); }
+      const ge = new T.BufferGeometry(); for (const [k, A, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) ge.setAttribute(k, new T.BufferAttribute(new Float32Array(A), n)); ge.setIndex(I);
+      const M = rideMats(), g = new T.Mesh(ge, stSnow ? M.snow || M.terr : M.terr); g.userData.gnd = true; scene.add(g); });
     { const bedM = mat('#6b6255'), bz0 = (4.5 + L.zMax) / 2 - (L.zMax - 4.5 + 6) / 2, bz1 = bz0 + (L.zMax - 4.5 + 6); holed(-130, 130, bz0, bz1, (a, b, c, d) => box(scene, b - a, 0.05, d - c, (a + b) / 2, -1.0, (c + d) / 2, bedM)); }
     const plaza = L.regions.find((r) => r.tag === 'plaza');
     box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat(stSnow ? '#bfc6cf' : '#9ca3af'));
@@ -1466,6 +1465,21 @@
       const hillM = mat('#4d6b4a');
       for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, r = 170 + (i % 3) * 15; const m = new T.Mesh(new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM); m.position.set(Math.cos(a) * r, 5, Math.sin(a) * r); scene.add(m); }
     }
+    if (Q()) { // v15.78f122 駅のまわりの家：窓も戸もない箱をやめ、車窓と同じ家・商店・団地・木を、道にそって並べる（駅ごとにいつも同じ並び）
+      const hg = new T.Group(), M = rideMats(), pickQ = (a) => a[Math.floor(rnd() * a.length) % a.length], vbQ = (w, h, d, x, y, z, col) => { const m = box(hg, w, h, d, x, y, z, M.vc); m.userData.col = col; m.castShadow = m.receiveShadow = true; return m; };
+      const urb = Math.max(type === 'large' ? 0.75 : type === 'small' ? 0 : 0.35, (ctx.land && ctx.land.urban) || 0), RQ = { region: regS, zc: 0, urban: urb, night: false, hilly: 0 };
+      srnd = hashName(`${name}|town`) % 2147483000 + 1;
+      const yardTree = (x, z, kind) => { const n0 = hg.children.length; tree(hg, vbQ, x, z, RQ, pickQ, kind); for (const o of hg.children.slice(n0)) if (o.scale.y > 5.6) o.scale.multiplyScalar(5.6 / o.scale.y); }; // 庭の木は2階の屋根より低く
+      const fill = urb > 0.6 ? 0.88 : urb > 0.3 ? 0.66 : 0.3, zN = -44, zP = L.zMax + 15, step = urb > 0.6 ? 11.5 : 14.5;
+      for (const [z0, s] of [[zN, -1], [zP, 1]]) for (let row = 0; row < 3; row++) { const zr = z0 + s * row * 17;
+        for (let x = -108 + rnd() * 6; x < 110; x += step + rnd() * 3) { const zh = zr + s * rnd() * 3; if (type === 'small' && s > 0 && Math.abs(x) < 14) { rnd(); continue; }
+          const f = fill * (Math.abs(x) < 60 ? 1 : 0.8) * (s > 0 && urb < 0.6 ? 0.7 : 1);
+          if (rnd() < f) { const tall = urb > 0.6 && row > 0 && rnd() < 0.42, w = house(hg, vbQ, x, zh, RQ, pickQ, tall, urb > 0.3, !tall && s < 0 && row === 0 && urb > 0.2 && rnd() < 0.4); if (tall) x += Math.max(0, (w || 12) - step + 3); else if (rnd() < 0.5) yardTree(x + step * 0.5, zh + s * (3 + rnd() * 3), rnd() < 0.5 ? 'bush' : undefined); }
+          else if (rnd() < 0.55) yardTree(x + rnd() * 5, zh + s * (3 + rnd() * 6), rnd() < 0.4 ? 'bush' : undefined); } }
+      if (urb < 0.6) for (let k = 0; k < 34; k++) { const s = rnd() < 0.5 ? -1 : 1; tree(hg, vbQ, -118 + rnd() * 236, (s < 0 ? zN : zP) + s * (50 + rnd() * 34), RQ, pickQ); } // 町のうしろの林
+      SNOW_K = stSnow ? 0.85 : 0; staticMerge(hg); SNOW_K = 0;
+      hg.children.slice().forEach((o) => { o.userData.keep = true; scene.add(o); });
+    } else {
     const houseM = [mat('#9ca3af'), mat('#a16207'), mat('#e7e5e4'), mat('#78716c')], roofHM = stSnow ? [mat('#dce2e9'), mat('#d2dae2'), mat('#e2e7ee')] : [mat('#1f2937'), mat('#7f1d1d'), mat('#334155')];
     const hwinM = glass('#475569');
     for (let i = 0; i < (type === 'large' ? 40 : 18); i++) {
@@ -1477,10 +1491,11 @@
       if (hh < 8) box(scene, 7, 0.6, 7, x, hh - 1, zz, roofHM[i % 3]);
       for (let yy = 0.6; yy < hh - 1.5; yy += 3) if (Math.random() < 0.6) box(scene, 1.2, 0.9, 0.05, x - w / 4, yy, zz + (zz < 0 ? 3.6 : -3.6), hwinM);
     }
+    }
     if (Q()) {
       // 影：光で色が変わる物（Standard）は影を落とす。地面・床は影を受ける
-      scene.traverse((o) => { if (!o.isMesh || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent) o.castShadow = true; o.receiveShadow = true; });
-      scene.children.forEach((o) => { if (o.material === groundM) o.castShadow = false; });
+      scene.traverse((o) => { if (!o.isMesh || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent) o.castShadow = true; o.receiveShadow = !o.userData.leaf; });
+      scene.children.forEach((o) => { if (o.material === groundM || o.userData.gnd) o.castShadow = false; });
       { // v15.74s ホームの使いこみ：端ほどうす黒く、乗車口のあたりにガムのしみ、ところどころのよごれ（ホーム1本を1枚の絵でおおう）
         const qs = L.platforms.filter((p) => p.tracks.length && !p.concourse).map((p) => ({ x: 0, y: 0.004, z: (p.z0 + p.z1) / 2, w: p.len, d: p.z1 - p.z0 }));
         if (qs.length) { const c = cv(2048, 64), g = c.getContext('2d'); srnd = 777;

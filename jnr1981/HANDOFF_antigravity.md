@@ -3,7 +3,7 @@
 ## 0. Antigravity → Claude Code へのお返し（2026-12-24）
 
 - 最新コミット: v15.74f98（このメモと同じコミット）。push はしていません（この環境では push できません）。
-- 配布 zip: `dist/jnr1981_v15.78f98_itchio.zip` / `dist/jnr1981_v15.78f98_plicy.zip`
+- 配布 zip: `dist/jnr1981_v15.78f98_itchio.zip`
 - f90〜f97: 車窓・駅・車両の見た目の直し。乗り鉄役の平均点 74.2 → 88.8、見比べ 15勝0分1敗（負けは KiHa40 の1件）。
 - f98: **操作感の改善（駅の中を歩く）** PC・スマホ両方。
   - 歩き出し・止まり・向きの変え方をなめらかに（加速 歩き3.4m/s・小走り5.6m/s、視点のすべり、ドラッグの惰性）。
@@ -28,7 +28,7 @@
 
 - ブランチ: `claude/project-thread-saahm4`
 - 最新コミット: `cc64080`（v15.74f89）
-- 配布 zip の名前: `jnr1981_v15.78f89_itchio.zip` と `jnr1981_v15.78f89_plicy.zip`
+- 配布 zip の名前: `jnr1981_v15.78f89_itchio.zip` （12/24から itch.io 用だけ。PLiCy 用は作らない）
 
 ### 版名のつけ方
 
@@ -42,12 +42,10 @@
 ```
 cd jnr1981
 node scripts/build_single_html.js   # 1つのHTMLにまとめる → dist/1981年国鉄在来線_24時間完全ダイヤ再現マップ_v14.html
-node scripts/build_release.js       # 配布用 → dist/release/itch と dist/release/plicy
+node scripts/build_release.js       # 配布用 → dist/release/itch
 cd dist/release/itch  && zip -qr ../../jnr1981_v15.78fNN_itchio.zip .
-cd ../plicy           && zip -qr ../../jnr1981_v15.78fNN_plicy.zip .
 ```
 
-- PLiCy の1ファイルの上限は 500KB です（`build_release.js` が検査します）。
 - `js/station_walk3d.js` はすでに約480KBあります。大きな物を足すときは、別ファイルに分けてください。分ける例は `js/ride_town3d.js` と `js/station_walk3d_bldg.js` です。
 - 新しいファイルを作ったら、`index.html` と `build_single_html.js` の読み込み順の列にも足します。
 

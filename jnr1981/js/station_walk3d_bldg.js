@@ -11,13 +11,15 @@ window.__SW_BLDG = (K) => {
     if (type === 'danchi') { const fl = 4 + (rnd() < 0.45 ? 1 : 0), FH = 2.75; w = 16 + rnd() * 10; d = 9; h = fl * FH + 0.7;
       const b = bx(w, h, d, x, Y0, z, M.wallP, pick(['#e8e4da', '#ddd8cc', '#e4dccb', '#d8dcd6'])); b.castShadow = b.receiveShadow = true;
       const fz = z - tw * d / 2, U = 5.4, n = Math.max(2, Math.round(w / U)), uw = w / n, front = rnd() < 0.6; // 線路側がベランダ側か、廊下側か
+      { const od = front ? 1.12 : 1.46; bx(w - 0.3, 1.5, od, x, Y0 - 0.8, fz - tw * od / 2, M.conc, '#b4afa3'); bx(w - 0.32, 0.5, 0.06, x, Y0 + 0.62, fz - tw * (od - 0.01), M.wallP, '#cfcabd'); } // v15.78f122 1階の床の下をふさぐ（宙に浮いて見えた）
       for (let f = 0; f < fl; f++) { const y = Y0 + 0.7 + f * FH;
         if (front) { bx(w - 0.3, 0.14, 1.1, x, y, fz - tw * 0.55, M.conc, '#c9c4b7'); bx(w - 0.3, 1.0, 0.1, x, y + 0.14, fz - tw * 1.1, M.wallP, '#e6e1d5'); // ベランダの床と手すり壁
           for (let k = 0; k <= n; k++) bx(0.1, FH - 0.2, 1.1, x - w / 2 + 0.15 + k * (w - 0.3) / n, y, fz - tw * 0.55, M.wallP, '#d6d1c4'); // 仕切り
-          for (let k = 0; k < n; k++) { const ux = x - w / 2 + (k + 0.5) * uw; bx(uw * 0.62, 1.9, 0.04, ux - uw * 0.1, y + 0.2, fz - tw * 0.03, gl(), '#5e6e7d'); bx(uw * 0.22, 0.9, 0.04, ux + uw * 0.33, y + 1.0, fz - tw * 0.03, gl(), '#5e6e7d');
+          for (let k = 0; k < n; k++) { const ux = x - w / 2 + (k + 0.5) * uw; bx(uw * 0.62, 1.9, 0.04, ux - uw * 0.1, y + 0.2, fz - tw * 0.03, gl(), '#5e6e7d'); bx(uw * 0.22, 0.9, 0.04, ux + uw * 0.33, y + 1.0, fz - tw * 0.03, gl(), '#5e6e7d'); for (const q of [-0.31, 0, 0.31]) bx(0.06, 1.96, 0.06, ux - uw * 0.1 + q * uw, y + 0.18, fz - tw * 0.05, G, '#c3c6c8'); bx(uw * 0.64, 0.07, 0.06, ux - uw * 0.1, y + 2.08, fz - tw * 0.05, G, '#c3c6c8'); if (k % 2) bx(0.9, 0.62, 0.34, ux + uw * 0.28, y + 0.14, fz - tw * 0.4, M.vc, '#dcdcd6'); /* サッシの枠と室外機 */
             if (!NT && rnd() < 0.3) bx(uw * 0.5, 0.55, 0.03, ux, y + 1.25, fz - tw * 0.85, M.vc, pick(['#f2f2ee', '#d7e3ee', '#e8d6c6', '#cfd8c0', '#f0e6b8'])); } } // 洗濯物
         else { bx(w - 0.3, 0.14, 1.4, x, y, fz - tw * 0.7, M.conc, '#c9c4b7'); bx(w - 0.3, 1.05, 0.12, x, y + 0.14, fz - tw * 1.4, M.wallP, '#e6e1d5'); // 廊下
-          for (let k = 0; k < n; k++) { const ux = x - w / 2 + (k + 0.5) * uw; bx(0.85, 1.9, 0.05, ux - uw * 0.25, y + 0.14, fz - tw * 0.03, M.vc, pick(['#7a8a96', '#8a7a68', '#6b7d6b'])); bx(1.2, 0.8, 0.04, ux + uw * 0.15, y + 1.0, fz - tw * 0.03, gl(), '#5e6e7d'); } } }
+          for (let k = 0; k < n; k++) { const ux = x - w / 2 + (k + 0.5) * uw; const dx = ux - uw * 0.25, wx = ux + uw * 0.15, dc = pick(['#7a8a96', '#8a7a68', '#6b7d6b']); bx(1.02, 2.02, 0.05, dx, y + 0.14, fz - tw * 0.02, M.vc, '#c9c5ba'); bx(0.85, 1.9, 0.05, dx, y + 0.14, fz - tw * 0.05, M.vc, dc); bx(0.3, 0.06, 0.04, dx, y + 1.25, fz - tw * 0.08, M.vc, '#d8d8d4'); bx(0.22, 0.12, 0.12, dx + 0.62, y + 2.1, fz - tw * 0.08, NT ? M.lit : M.vc, '#f2efe2'); /* v15.78f122 戸の枠・新聞受け・外灯 */
+            bx(1.36, 0.96, 0.05, wx, y + 0.92, fz - tw * 0.02, G, '#b9bcc0'); bx(1.2, 0.8, 0.04, wx, y + 1.0, fz - tw * 0.05, gl(), '#5e6e7d'); for (let q = 0; q < 8; q++) bx(0.03, 0.9, 0.03, wx - 0.6 + q * 1.2 / 7, y + 0.95, fz - tw * 0.16, G, '#d2d5d6'); if (k % 3 === 1) bx(0.09, FH, 0.09, ux + uw * 0.47, y, fz - tw * 0.08, M.vc, '#bdb8ac'); /* 窓の枠と格子・雨どい */ } } }
       bx(w + 0.1, 0.5, d + 0.1, x, Y0 + h - 0.1, z, M.wallP, '#d2cdc0'); // 屋上の手すり壁
       if (rnd() < 0.6) bx(3.2, 2.4, 2.6, x + (rnd() - 0.5) * w * 0.5, Y0 + h + 0.4, z, M.wallP, '#c9c5bb'); // 高架水槽
       bx(0.06, 1.4, 1.0, x + w / 2 + 0.03, Y0 + h - 2.2, z, M.vc, '#2e5aa8'); // 号棟の番号（妻の青い板）
@@ -52,7 +54,7 @@ window.__SW_BLDG = (K) => {
   // v15.74k9 学校（校庭・校舎・体育館・桜）・大学・病院・墓地・競技場を、地図データの位置と大きさで。q.d＝線路からいちばん近い所、q.len＝線路にそった長さ、q.dep＝奥行き
   const bigPlace = (g, vb, q, x, zc, s, R, pick) => { const M = rideMats(), n0 = g.children.length, NT = R.night, d0 = Math.max(22, q.d), L = Math.max(20, Math.min(q.len, 140)), DP = Math.max(16, Math.min(q.dep, 150));
     const zAt = (dd) => zc + s * (d0 + dd), G = M.glass || M.vc, gl = () => (NT && rnd() < 0.5 ? M.lit : G);
-    const block = (w, h, dp, cx2, dd, wall, fl) => { const z = zAt(dd); vb(w, h, dp, cx2, -1.0, z, wall, true); const fz = z - s * (dp / 2 + 0.03); for (let f = 0; f < fl; f++) { const y = -1.0 + 1.0 + f * (h - 1.2) / fl; const m = box(g, w - 1.2, 1.35, 0.05, cx2, y, fz, gl()); m.userData.col = '#55687a'; } vb(w + 0.2, 0.5, dp + 0.2, cx2, h - 1.1, z, '#cfcbc0'); return z; };
+    const block = (w, h, dp, cx2, dd, wall, fl) => { const z = zAt(dd); vb(w, h, dp, cx2, -1.0, z, wall, true); const fz = z - s * (dp / 2 + 0.03); for (let f = 0; f < fl; f++) { const y = -1.0 + 1.0 + f * (h - 1.2) / fl; const m = box(g, w - 1.2, 1.35, 0.05, cx2, y, fz, gl()); m.userData.col = '#55687a'; const n = Math.max(3, Math.round((w - 1.2) / 2.2)); for (let q = 0; q <= n; q++) vb(q % 4 ? 0.09 : 0.5, 1.39, 0.07, cx2 - (w - 1.2) / 2 + q * (w - 1.2) / n, y - 0.02, fz - s * 0.03, q % 4 ? '#c6c9ca' : wall); vb(w - 1.2, 0.07, 0.07, cx2, y + 0.9, fz - s * 0.03, '#c6c9ca'); } /* v15.78f122 学校・病院の窓に枠と柱（1本の色の帯に見えた） */ vb(w + 0.2, 0.5, dp + 0.2, cx2, h - 1.1, z, '#cfcbc0'); return z; };
     if (q.kd === 'S' || q.kd === 'U') {
       if (q.kd === 'S') { const yd = Math.min(DP * 0.55, 70), yl = Math.min(L, 110); vb(yl, 0.12, yd, x, -1.08, zAt(yd / 2), '#b9a27a'); // 校庭（土）
         for (let px = x - yl / 2; px <= x + yl / 2; px += 4) vb(0.08, 2.6, 0.08, px, -1.0, zAt(0.5), '#5d6266'); vb(yl, 2.4, 0.03, x, -0.9, zAt(0.5), '#4a5258'); // 金網のフェンス
@@ -156,7 +158,7 @@ window.__SW_BLDG = (K) => {
       if (!dense && rnd() < 0.7) { bx(ww + 0.6, 0.07, 0.85, cx, Y0 + BASE - 0.02, zo(0.45), M.vc, '#8a6e50'); for (const sd of [-1, 1]) bx(0.08, BASE, 0.08, cx + sd * (ww / 2 + 0.2), Y0, zo(0.8), M.vc, '#6e5640'); } // 縁側
       const sx = x - wR * (w / 2 - 1.3); if (rnd() < 0.55) { // 玄関
         bx(1.0, 1.95, 0.05, sx, Y0 + BASE, zo(0.02), MT, rnd() < 0.5 ? '#9aa0a6' : '#6b5a48'); bx(0.75, 1.6, 0.03, sx, Y0 + BASE + 0.2, zo(0.05), lit ? M.lit : G, '#5a6672');
-        pl(1.8, 0.8, sx, Y0 + BASE + 2.2, zo(0.4), -tw * 0.25, M.vc, '#4f5358'); bx(1.4, 0.12, 0.7, sx, Y0, zo(0.35), M.conc, '#a9a59c'); }
+        pl(1.8, two && !part ? 0.8 : 0.5, sx, Y0 + BASE + (two && !part ? 2.2 : 1.96), zo(two && !part ? 0.4 : 0.27), -tw * 0.25, M.vc, '#4f5358'); bx(1.4, 0.12, 0.7, sx, Y0, zo(0.35), M.conc, '#a9a59c'); }
       else win(sx, Y0 + BASE + 0.95, 1.2, 0.9, { tob: false }); }
     // 2階
     if (two && !part) { const n2 = w > 8 ? 2 : 1 + (rnd() < 0.5 ? 1 : 0), y2 = Y0 + H1 + 0.75;
@@ -176,7 +178,7 @@ window.__SW_BLDG = (K) => {
       for (const sd of [-1, 1]) hg(vb(0.9, 1.3, ld * 0.7, x + sd * lw / 2, ly, cz - tw * ld * 0.15, '#6f8f5a')); };
     if (!dense && rnd() < 0.7) lot(R.region !== 'hokkaido' && rnd() < 0.6); else if (dense && rnd() < 0.5) vb(w + 1, 1.1, 0.16, x, -1.0, z - (Math.sign(z - R.zc) || 1) * (d / 2 + 1.2), '#a7a294'); // 町はブロック塀だけ
     if (!dense && rnd() < 0.35) { const sx = x + (rnd() < 0.5 ? -1 : 1) * (w / 2 + 2.2), sz = z + tw * (rnd() * 2); vb(3, 2.2, 2.6, sx, -1.0, sz, pick(['#6e4a2e', '#8a8478', '#5b4636'])); vb(3.4, 0.12, 3.0, sx, 1.2, sz, pick(['#7a6e62', '#4b5563', '#7a2b22'])); } // 物置
-    if (rnd() < (dense ? 0.15 : 0.5)) { const n0 = g.children.length; tree(g, vb, x + (rnd() - 0.5) * (w + 3), z - tw * (d / 2 + 1.5 + rnd()), R, pick); for (let k = n0; k < g.children.length; k++) { g.children[k].userData.lx = x; g.children[k].userData.lz = z; } } // 庭木
+    if (rnd() < (dense ? 0.15 : 0.5)) { const n0 = g.children.length; const tr = rnd() - 0.5; tree(g, vb, x + Math.sign(tr) * (w / 2 + 0.9 + Math.abs(tr)), z - tw * (d / 2 + 0.6 + rnd()), R, pick); for (let k = n0; k < g.children.length; k++) { const o = g.children[k]; o.userData.lx = x; o.userData.lz = z; if (o.scale.y > 5.8) o.scale.multiplyScalar(5.8 / o.scale.y); } } // 庭木（v15.78f122 家の角に、屋根をこえない高さで）
   };
   // v15.78f94 駅舎内の立ちそば・うどん店（ご案内看板 y=2.27 より下に屋根を収める）
   const buildTachisoba = (ctx, scene, hw, zf, zb, H) => {
