@@ -269,8 +269,8 @@ window.__SW_SLOPE = (K) => {
       const sv = rnd();
       if (S === 'autumn') {
         m.userData.col = (R.region === 'hokkaido' || la >= 41) ? pick(['#ab9354', '#9c8349', '#b59d5d', '#907443', '#a66c3a'])
-          : (la >= 38 || R.region === 'snow') ? (sv < 0.22 ? pick(['#a65e36', '#b0723a', '#9c5632']) : pick(['#8d844a', '#998b4e', '#7e7b43', '#a29152', '#827645']))
-          : (sv < 0.16 ? pick(['#a06438', '#aa763c', '#967842']) : sv < 0.74 ? pick(['#7b7f45', '#878349', '#707740', '#91874d', '#7c7445']) : pick(['#64723f', '#6c7944']));
+          : (la >= 38 || R.region === 'snow') ? (sv < 0.14 ? pick(['#8f6a48', '#94734a', '#8a6444']) : pick(['#8d844a', '#998b4e', '#7e7b43', '#a29152', '#827645']))
+          : (sv < 0.08 && R.region !== 'south' ? pick(['#8c6b46', '#907648', '#857446']) : sv < (R.region === 'south' ? 0.4 : 0.7) ? pick(['#7b7f45', '#878349', '#707740', '#91874d', '#7c7445']) : pick(['#64723f', '#6c7944']));
       } else if (S === 'winter') {
         m.userData.col = (R.region === 'south' && sv < 0.35) ? pick(['#5c6e43', '#657549']) : (R.region === 'mild' && sv < 0.2) ? pick(['#677149', '#71774f']) : pick(['#8f8167', '#83765d', '#998b70', '#796d57']); if (snowy) m.userData.col = ['#e8e2da', '#ddd6cc', '#f0eae2'][Math.floor(sv * 3) % 3];
       } else if (S === 'spring') {
@@ -288,7 +288,7 @@ window.__SW_SLOPE = (K) => {
       else if (S === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']);
     }
     const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0);
-    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; m.scale.set(W * s, H * s, W * s); if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
+    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W * s * (1 + 0.35 * q), H * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
 
   // v15.78f119 浜の舟：とがった舳先・平たい船尾・赤い船底・板の甲板・ふなべりのある形（前は白い箱を3つ重ねていて、近くで見ると大きな白い箱だった）
