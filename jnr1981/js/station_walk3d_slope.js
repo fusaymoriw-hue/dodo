@@ -469,10 +469,40 @@ window.__SW_SLOPE = (K) => {
     }
   };
 
+  // v15.78f129 1981年ごろの自動車（角ばったセダン・ライトバン・軽トラック・2トン積みトラック）。前は -x、床は y=0。材質ごとの形 {body, glass, dark, chrome, lamp, red, cargo} を返す（箱を重ねた形に見えていた）
+  const carParts = (kind) => {
+    const K = matCar[kind]; if (K) return K;
+    const B = {}, quad = (m, a, b, c, d) => { const P = B[m] || (B[m] = []); P.push(...a, ...b, ...c, ...a, ...c, ...d); }; // 外から見て反時計まわり
+    const bx = (m, x0, x1, y0, y1, z0, z1) => { quad(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); quad(m, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]); quad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]); quad(m, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); quad(m, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]); quad(m, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); };
+    // 断面 [x, 下, 肩, 上, 幅の割合] を前から後ろへつなぐ。左右の面は肩で少し張り出す
+    const loft = (m, S, hw) => { const at = ([x, y0, y1, y2, f], q) => { const w = hw * f; return [[x, y0, w * 0.95], [x, y1, w], [x, y2, w * 0.9]].map(([a, b, c]) => [a, b, c * q]); };
+      for (let k = 1; k < S.length; k++) { const a = at(S[k - 1], 1), b = at(S[k], 1), c = at(S[k - 1], -1), d = at(S[k], -1); for (const j of [0, 1]) { quad(m, a[j], b[j], b[j + 1], a[j + 1]); quad(m, d[j], c[j], c[j + 1], d[j + 1]); } quad(m, a[2], b[2], d[2], c[2]); }
+      for (const [s, o] of [[S[0], 1], [S[S.length - 1], 0]]) { const a = at(s, 1), c = at(s, -1); for (const j of [0, 1]) o ? quad(m, c[j], a[j], a[j + 1], c[j + 1]) : quad(m, a[j], c[j], c[j + 1], a[j + 1]); } };
+    const arch = (cx, r, yb, top) => { const L = []; for (let k = 0; k <= 6; k++) { const a = Math.PI * (1 - k / 6); L.push([cx + Math.cos(a) * r, k % 6 ? 0.3 + Math.sin(a) * r : yb, ...top(cx + Math.cos(a) * r)]); } return L; };
+    const wheels = (X, r, hw) => { for (const x of X) for (const s of [-1, 1]) for (const [m, rr, z0, z1] of [['dark', r, hw - 0.19, hw], ['chrome', r * 0.56, hw, hw + 0.012]]) { const N = 14; for (let k = 0; k < N; k++) { const a = k / N * 6.2832, b = (k + 1) / N * 6.2832, p = [x + Math.cos(a) * rr, r + Math.sin(a) * rr], q = [x + Math.cos(b) * rr, r + Math.sin(b) * rr]; const o = [x, r, s * z1], A = [p[0], p[1], s * z1], C = [q[0], q[1], s * z1]; s > 0 ? quad(m, o, A, C, C) : quad(m, o, C, A, A); const E = [p[0], p[1], s * z0], F = [q[0], q[1], s * z0]; s > 0 ? quad(m, E, F, C, A) : quad(m, F, E, A, C); } } };
+    // 屋根つきの室：窓の台形（下のすそ x0..x1、屋根 r0..r1）、柱と屋根は車体の色
+    const cabin = (x0, x1, r0, r1, y0, y1, w0, w1, pil) => { const f = (u, v, s, out) => { const xb = x0 + (x1 - x0) * u, xt = r0 + (r1 - r0) * u; return [xb + (xt - xb) * v, y0 + (y1 - y0) * v, s * (w0 + (w1 - w0) * v + out)]; };
+      for (const s of [1, -1]) { const q = (m, u0, u1, v0, v1, o) => { const a = f(u0, v0, s, o), b = f(u1, v0, s, o), c = f(u1, v1, s, o), d = f(u0, v1, s, o); s > 0 ? quad(m, a, b, c, d) : quad(m, b, a, d, c); }; q('glass', 0, 1, 0, 1, 0); for (const [a, b] of pil) q('body', a, b, 0, 1, 0.012); q('body', 0, 1, 0.9, 1, 0.012); q('dark', 0, 1, 0, 0.05, 0.014); }
+      const A = f(0, 0, 1, 0), C = f(0, 1, 1, 0), D = f(0, 0, -1, 0), E = f(0, 1, -1, 0); quad('glass', D, A, C, E); const A2 = f(1, 0, 1, 0), C2 = f(1, 1, 1, 0), D2 = f(1, 0, -1, 0), E2 = f(1, 1, -1, 0); quad('glass', A2, D2, E2, C2);
+      for (const [u, sg] of [[0, 1], [1, -1]]) for (const s of [1, -1]) { const a = f(u, 0, s, 0.012), d = f(u, 1, s, 0.012), b = [a[0], a[1], a[2] - s * 0.07], c = [d[0], d[1], d[2] - s * 0.07], o = -sg * 0.012; for (const v of [a, b, c, d]) v[0] += o; (s * sg > 0) ? quad('body', b, a, d, c) : quad('body', a, b, c, d); }
+      const o = 0.03; loft('body', [[r0 - 0.05, y1 - 0.01, y1 + 0.02, y1 + 0.03, 0.96], [r0 + 0.18, y1 - 0.01, y1 + 0.03, y1 + 0.065, 1], [r1 - 0.18, y1 - 0.01, y1 + 0.03, y1 + 0.065, 1], [r1 + 0.05, y1 - 0.01, y1 + 0.02, y1 + 0.03, 0.96]], w1 + o); };
+    if (kind === 'car' || kind === 'van') { const v = kind === 'van', L = 2.1, hw = 0.81, top = (x) => (x < -0.72 ? [0.66 + (x + L) * 0.02, 0.79 + (x + L) * 0.055, x < -1.9 ? 0.97 : 1] : v ? [0.69, 0.87, 1] : x > 1.12 ? [0.68, 0.86 - (x - 1.12) * 0.03, x > 1.95 ? 0.97 : 1] : [0.69, 0.87, 1]);
+      loft('body', [[-L, 0.34, ...top(-L)], [-1.9, 0.27, ...top(-1.9)], ...arch(-1.3, 0.36, 0.24, top), [-0.72, 0.22, ...top(-0.72)], [0.3, 0.22, ...top(0.3)], ...arch(1.22, 0.36, 0.24, top), [1.95, 0.29, ...top(1.95)], [L, 0.36, ...top(L)]], hw);
+      if (v) cabin(-0.86, 2.06, -0.28, 1.86, 0.865, 1.36, 0.73, 0.63, [[0, 0.03], [0.3, 0.33], [0.6, 0.64], [0.96, 1]]); else cabin(-0.86, 1.42, -0.25, 0.86, 0.865, 1.33, 0.73, 0.61, [[0, 0.04], [0.44, 0.49], [0.88, 1]]);
+      bx('dark', -L + 0.12, L - 0.12, 0.19, 0.4, -0.56, 0.56); bx('dark', -L - 0.015, -L + 0.02, 0.52, 0.68, -0.44, 0.44); for (const s of [-1, 1]) { bx('lamp', -L - 0.025, -L + 0.02, 0.52, 0.67, s * 0.6 - 0.13, s * 0.6 + 0.13); bx('red', L - 0.02, L + 0.02, 0.54, 0.7, s * 0.6 - 0.15, s * 0.6 + 0.15); bx('dark', -1.0, 0.98, 0.485, 0.525, s > 0 ? hw - 0.02 : -hw - 0.012, s > 0 ? hw + 0.012 : -hw + 0.02); for (const x of v ? [-0.72, 0.18] : [-0.72, 0.2, 1.0]) bx('dark', x, x + 0.014, 0.3, 0.84, s > 0 ? hw - 0.06 : -hw - 0.003, s > 0 ? hw + 0.003 : -hw + 0.06); bx('dark', -0.95, -0.82, 0.93, 1.02, s * 0.86 - 0.06, s * 0.86 + 0.06); }
+      bx('chrome', -L - 0.09, -L + 0.06, 0.36, 0.47, -0.8, 0.8); bx('chrome', L - 0.06, L + 0.09, 0.36, 0.47, -0.8, 0.8); bx('cargo', -L - 0.1, -L - 0.08, 0.37, 0.52, -0.16, 0.16); bx('cargo', L + 0.08, L + 0.1, 0.42, 0.57, -0.16, 0.16); wheels([-1.3, 1.22], 0.29, 0.77);
+    } else { const k = kind === 'kei', L = k ? 1.6 : 2.35, hw = k ? 0.69 : 0.85, ce = k ? -0.5 : -0.85, cy = k ? 0.95 : 1.1, ct = k ? 1.6 : 1.93, r = k ? 0.25 : 0.34, by = k ? 0.62 : 0.86, wx = k ? [-1.02, 0.95] : [-1.6, 1.35];
+      loft('body', [[-L, 0.36, cy - 0.3, cy, 0.97], [-L + 0.12, 0.3, cy - 0.3, cy, 1], [wx[0] - r * 1.15, 0.34, cy - 0.3, cy, 1], [wx[0], r * 2.15, cy - 0.3, cy, 1], [wx[0] + r * 1.15, 0.34, cy - 0.3, cy, 1], [ce, 0.34, cy - 0.3, cy, 1]], hw); cabin(-L + 0.02, ce, -L + 0.3, ce - 0.02, cy - 0.005, ct, hw * 0.92, hw * 0.84, [[0, 0.06], [0.86, 1]]);
+      bx('dark', -L + 0.1, L - 0.25, r * 0.8, r * 1.5, -hw * 0.6, hw * 0.6); bx('dark', ce, L - 0.05, by - 0.24, by - 0.08, -hw * 0.6, hw * 0.6); bx('cargo', ce + 0.08, L, by - 0.08, by, -hw, hw); const h = k ? 0.27 : 0.36; for (const s of [-1, 1]) { bx('cargo', ce + 0.08, L, by, by + h, s > 0 ? hw - 0.04 : -hw, s > 0 ? hw : -hw + 0.04); bx('lamp', -L - 0.025, -L + 0.02, cy - 0.42, cy - 0.26, s * hw * 0.7 - 0.11, s * hw * 0.7 + 0.11); bx('red', L - 0.02, L + 0.02, by - 0.24, by - 0.12, s * hw * 0.75 - 0.1, s * hw * 0.75 + 0.1); bx('dark', -L + 0.14, -L + 0.22, cy + 0.12, cy + 0.36, s * (hw + 0.1) - 0.05, s * (hw + 0.1) + 0.05); }
+      bx('cargo', L - 0.04, L, by, by + h, -hw, hw); bx('cargo', ce + 0.08, ce + 0.12, by, by + (k ? 0.75 : 0.95), -hw, hw); bx('dark', -L - 0.06, -L + 0.05, 0.34, 0.45, -hw * 0.95, hw * 0.95); if (!k) { bx('load', ce + 0.2, L - 0.12, by, by + 0.62, -hw + 0.08, hw - 0.08); } wheels(wx, r, hw - 0.04); }
+    const out = {}; for (const m of Object.keys(B)) { const P = new Float32Array(B[m]), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); g.userData.cached = true; out[m] = g; }
+    return (matCar[kind] = out);
+  }, matCar = {};
+
   // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
   const roadRibbon = (ctx) => {
-    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
-    const n = pts.length; if (n < 2) return { drawn: 0, ok: [] };
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0 } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
+    const n = pts.length; if (n < 2) return { drawn: 0, ok: [], up: [] };
     const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
     const nrm = [], cum = [0];
     for (let k = 0; k < n; k++) {
@@ -481,24 +511,28 @@ window.__SW_SLOPE = (K) => {
       if (k) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
     }
     const yAt = (x, z, dy) => -1.07 + dy + GH(x, z) - gy;
-    const stOk = [];
+    const stOk = [], lvY = []; // v15.78f129 横に傾いた所は、道だけ平らにならして土手で受ける（道が草でぷつぷつ途切れていた）
     for (let k = 0; k < n; k++) {
       const [x, z] = pts[k], [nx, nz] = nrm[k];
-      const hL = GH(x - nx * hw, z - nz * hw), hR = GH(x + nx * hw, z + nz * hw);
-      stOk.push(Math.abs(hR - hL) / Math.max(1, w) <= maxLat);
+      const h2 = lvW ? lvW / 2 : hw, hL = GH(x - nx * h2, z - nz * h2), hR = GH(x + nx * h2, z + nz * h2);
+      const tl = Math.abs(hR - hL) / Math.max(1, h2 * 2); stOk.push(tl <= Math.max(maxLat, level)); lvY.push(level && tl > 0.06 ? Math.max(hL, hR, GH(x, z)) : null);
     }
+    const yR = (k) => (lvY[k] != null ? lvY[k] : GH(pts[k][0], pts[k][1]));
+    if (fall) for (let k = 0, pv = gy; k < n; k++) { const lo = pv - fall * (k ? cum[k] - cum[k - 1] : 1.2); if (yR(k) < lo - 0.02) lvY[k] = lo; pv = yR(k); } // 踏切から下る道は、盛り土でゆるやかに下ろす（線路の土手で道が切れていた）
+    const ex = new Array(n).fill(0); // 駅と駅のあいだで地面がふくらむ所は、その分だけ路面を上げる（草が路面をおおって道が切れて見えた）
+    if (level) for (let k = 0; k < n - 1; k++) for (const t of [-1, -0.5, 0, 0.5, 1]) { const at = (j) => { const [x, z] = pts[j], [nx, nz] = nrm[j]; return [x + nx * hw * t, z + nz * hw * t]; }, a = at(k), b = at(k + 1), hv = (j, q) => (lvY[j] != null ? lvY[j] : t % 1 ? (GH(pts[j][0], pts[j][1]) + GH(pts[j][0] + nrm[j][0] * hw * Math.sign(t), pts[j][1] + nrm[j][1] * hw * Math.sign(t))) / 2 : GH(q[0], q[1])), ha = hv(k, a), hb = hv(k + 1, b); for (let f = 0; f <= 1; f += 0.125) { const d = Math.min(0.5, GH(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f) - ha - (hb - ha) * f); if (d > 0.01) { ex[k] = Math.max(ex[k], d); ex[k + 1] = Math.max(ex[k + 1], d); } } }
     let drawn = 0;
     for (let k = 0; k < n - 1; k++) {
       if (!stOk[k] || !stOk[k + 1]) continue;
       const segL = Math.max(1, cum[k + 1] - cum[k]);
-      if (Math.abs(GH(pts[k + 1][0], pts[k + 1][1]) - GH(pts[k][0], pts[k][1])) / segL > maxLon) continue;
+      if (Math.abs(yR(k + 1) - yR(k)) / segL > maxLon) continue;
       ok[k] = true; drawn++;
       const b0 = P.length / 3;
       for (const j of [k, k + 1]) {
         const [x, z] = pts[j], [nx, nz] = nrm[j], u = cum[j];
         for (const t of [-1, 0, 1]) {
           const px = x + nx * hw * t, pz = z + nz * hw * t;
-          P.push(px, yAt(px, pz, yOff + (t === 0 ? 0.012 : 0)), pz);
+          P.push(px, ex[j] + (lvY[j] != null ? -1.07 + lvY[j] - gy + yOff : yAt(px, pz, yOff + (t === 0 ? 0.012 : 0))), pz);
           N.push(0, 1, 0); U.push(u, (t + 1) * hw);
         }
       }
@@ -508,10 +542,10 @@ window.__SW_SLOPE = (K) => {
           const sb = SP.length / 3;
           for (const j of [k, k + 1]) {
             const [x, z] = pts[j], [nx, nz] = nrm[j], u = cum[j];
-            const xi = x + nx * hw * sd, zi = z + nz * hw * sd, xo = x + nx * (hw + sw) * sd, zo = z + nz * (hw + sw) * sd;
-            SP.push(xi, yAt(xi, zi, yOff - 0.004), zi, xo, yAt(xo, zo, -0.13), zo);
+            const xi = x + nx * hw * sd, zi = z + nz * hw * sd, wo = hw + sw + (lvY[j] != null ? Math.min(fall ? 6 : 3, Math.max(0, lvY[j] - GH(x + nx * (hw + sw) * sd, z + nz * (hw + sw) * sd)) * 1.1) : 0), xo = x + nx * wo * sd, zo = z + nz * wo * sd; // 平らにならした所は草の土手
+            SP.push(xi, ex[j] + (lvY[j] != null ? -1.07 + lvY[j] - gy + yOff - 0.004 : yAt(xi, zi, yOff - 0.004)), zi, xo, yAt(xo, zo, -0.13), zo);
             SN.push(nx * sd * 0.22, 0.97, nz * sd * 0.22, nx * sd * 0.22, 0.97, nz * sd * 0.22);
-            SU.push(u, 0, u, sw);
+            SU.push(u, 0, u, Math.hypot(wo - hw, SP[SP.length - 5] - SP[SP.length - 2]));
           }
           if (sd > 0) SI.push(sb, sb + 1, sb + 2, sb + 1, sb + 3, sb + 2);
           else SI.push(sb, sb + 2, sb + 1, sb + 1, sb + 2, sb + 3);
@@ -529,8 +563,8 @@ window.__SW_SLOPE = (K) => {
       const m = new T.Mesh(geo, mt); m.userData.col = cHex; m.userData.noLift = true; m.receiveShadow = true; m.castShadow = false; g.add(m); return m;
     };
     mk(P, N, U, I, matR || M.vc, col);
-    mk(SP, SN, SU, SI, M.vc, shCol);
-    return { drawn, ok };
+    mk(SP, SN, SU, SI, matS || M.vc, shCol);
+    return { drawn, ok, up: lvY.map((y, k) => ex[k] + (y == null ? 0 : y - GH(pts[k][0], pts[k][1]))) };
   };
 
   // v15.78f92 電柱と電線を必ず対にして柱から柱へたるませて張る（区画の境や急斜面・川の中で電線だけが宙に浮いて見えていたのを解消）
@@ -637,5 +671,5 @@ window.__SW_SLOPE = (K) => {
           pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
         geo.attributes.position.needsUpdate = true; } };
   };
-  return { TREE_PAINT, ridgeTex, cardAt, boatGeo, tree, cutSlope, roadRibbon, poleWires, pondWater, precip };
+  return { TREE_PAINT, ridgeTex, cardAt, boatGeo, tree, cutSlope, carParts, roadRibbon, poleWires, pondWater, precip };
 };

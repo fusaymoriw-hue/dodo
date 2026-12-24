@@ -143,7 +143,7 @@
       for (const q of R.cross) { const near = Math.abs(camU - q.x) < 170;
         if (near && !q.lamp && q.cx != null) { const M = matCache.xOn || (matCache.xOn = new T.MeshBasicMaterial({ color: '#ff2a1a' })), Mo = matCache.xOff || (matCache.xOff = new T.MeshBasicMaterial({ color: '#3a0d0a' }));
           const f = R.F(q.cx), cs = Math.cos(f.phi), sn = Math.sin(f.phi), g = new T.Group(); q.ls = [];
-          for (const s of [-1, 1]) for (const dzl of [-0.2, 0.2]) { const lx = q.x + s * 3.0 - s * 0.16 - q.cx, lz = s * q.zo + dzl, m = new T.Mesh(sph(0.14, 8, 6), Mo); m.position.set(f.x + lx * cs + lz * sn, 1.3, f.z - lx * sn + lz * cs); g.add(m); q.ls.push({ m, k: dzl < 0 ? 0 : 1 }); }
+          for (const s of q.sd || [-1, 1]) for (const dzl of [-0.27, 0.27]) { const lx = q.x - s * 3.0 + dzl - q.cx, lz = s * q.zo, m = new T.Mesh(sph(0.13, 12, 8), Mo); m.position.set(f.x + lx * cs + lz * sn, 1.3, f.z - lx * sn + lz * cs); g.add(m); q.ls.push({ m, k: dzl < 0 ? 0 : 1 }); }
           q.lamp = g; this.rw.add(g); }
         if (q.lamp) { for (const l of q.ls) l.m.material = l.k === blink ? matCache.xOn : matCache.xOff; if (!near && Math.abs(camU - q.x) > 260) { this.rw.remove(q.lamp); q.lamp = null; } } } }
   };
