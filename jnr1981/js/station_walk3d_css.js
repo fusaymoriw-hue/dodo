@@ -33,10 +33,15 @@
   #stWalk .sw-act button,#stWalk .sw-auto{background:#facc15;color:#111827;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
   #stWalk .sw-act button.hot{background:#22c55e;color:#052e16;animation:swp 1s infinite}
   @keyframes swp{50%{transform:scale(1.07)}}
-  @media (max-width:640px){#stWalk:not(.m3-ride) .sw-act{bottom:162px}}
-  #stWalk .sw-ctl{position:absolute;left:14px;right:14px;bottom:48px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-  #stWalk .sw-stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;touch-action:none}
-  #stWalk .sw-knob{width:46px;height:46px;border-radius:50%;background:rgba(250,204,21,.9)}
+  @media (max-width:640px){#stWalk:not(.m3-ride) .sw-act{bottom:158px;left:14px;right:148px;transform:none;max-width:none}#stWalk:not(.m3-ride) .sw-act button{padding:10px 12px;font-size:13.5px}#stWalk:not(.m3-ride) .sw-stick{width:100px;height:100px}#stWalk:not(.m3-ride) .sw-run{padding:9px 10px;font-size:12.5px}#stWalk:not(.m3-ride) .sw-auto{padding:10px 12px;font-size:13px}}
+  #stWalk .sw-ctl{position:absolute;left:14px;right:14px;bottom:48px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;gap:8px}
+  #stWalk .sw-ctl-l{display:flex;align-items:flex-end;gap:8px}
+  #stWalk .sw-stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;touch-action:none;transition:border-color 120ms,box-shadow 120ms}
+  #stWalk .sw-stick.run{border-color:#fb923c;box-shadow:0 0 0 3px rgba(251,146,60,.28)}
+  #stWalk .sw-knob{width:46px;height:46px;border-radius:50%;background:rgba(250,204,21,.9);transition:transform 40ms linear}
+  #stWalk .sw-run{pointer-events:auto;background:rgba(15,23,42,.82);color:#f8fafc;border:1.5px solid #94a3b8;border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4);white-space:nowrap}
+  #stWalk .sw-run.on{background:#ea580c;color:#fff;border-color:#fed7aa}
+  #stWalk.m3-ride .sw-run{display:none}
   #stWalk .sw-auto{pointer-events:auto;font-size:14px;background:#38bdf8}
   #stWalk .sw-memo{position:absolute;right:58px;top:12px;background:#7c2d12;color:#fff;border:1px solid #fdba74;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;z-index:3}
   #stWalk .sw-memo-box p{font-size:13px;line-height:1.55;margin:8px 0}
