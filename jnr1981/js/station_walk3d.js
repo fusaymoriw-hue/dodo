@@ -1727,7 +1727,7 @@
       const nb = (k) => { const q = landRowAt(R, sOf(cx + k * RIDE_CH)); return !!(q && q[7] === 1); };
       const zl = Math.min(...tz) - 2.4, zr = Math.max(...tz) + 2.4, zm2 = (zl + zr) / 2, w = zr - zl, ar = Math.max(w / 2, 2.9), ay = 3.2;
       const am = matCache.tunArch || (matCache.tunArch = new T.MeshLambertMaterial({ color: '#3a3835', side: T.DoubleSide }));
-      const bandM = matCache.tunBand || (matCache.tunBand = new T.MeshBasicMaterial({ color: '#5b5446' }));
+      const bandM = matCache.tunBand || (matCache.tunBand = new T.MeshBasicMaterial({ color: '#433d34' }));
       for (let q = 0; q < 5; q++) { // v15.78f93 カーブのトンネルで50m壁の継ぎ目に縦のすき間が空いて外の空が見えていたのを10m分割＋重ねでふさぐ
         const qa = x0 + q * 10, qb = qa + 10, qc = qa + 5;
         const xA = q === 0 && !nb(-1) ? qa : qa - 0.75, xB = q === 4 && !nb(1) ? qb : qb + 0.75, segL = xB - xA, segC = (xA + xB) * 0.5;
@@ -1742,7 +1742,7 @@
           for (const zw of [zl + 0.035, zr - 0.035]) for (let x = qa + 3; x < qb; x += 7 + (Math.floor(x) % 3)) vb(0.12, 0.75, 0.02, x, 0.75, zw, '#3a3834'); // 壁のすす・継ぎ目
         });
       }
-      for (const [zw, off] of [[zl + 0.04, 6], [zr - 0.04, 16]]) for (let x = x0 + off; x < x0 + RIDE_CH; x += 25) piece(x, () => { box(g, 0.6, 0.2, 0.1, x, 1.75, zw, M.lit); vb(0.8, 0.07, 0.16, x, 1.68, zw, '#55524c'); }); // v15.78f1 両側の壁に明かり（流れていく）
+      for (const [zw, off] of [[zl + 0.04, 6], [zr - 0.04, 16]]) for (let x = x0 + off; x < x0 + RIDE_CH; x += 25) piece(x, () => { box(g, 0.32, 0.12, 0.08, x, 2.3, zw, M.lit); vb(0.42, 0.05, 0.14, x, 2.25, zw, '#3a3834'); }); // v15.78f112 明かりは小さく高く（窓の上に明るい板が浮いて見えた） v15.78f1 両側の壁に明かり（流れていく）
       for (const [k, xe] of [[-1, x0], [1, x0 + RIDE_CH]]) if (!nb(k)) piece(xe, () => { // 坑門（コンクリートの面）
         const top = 3.2 + ar + 2.2; const pb = nbF(k, 2) || !landRowAt(R, sOf(xe + k * 25)) ? 20 : 0; vb(1.2, top + 1.2 + pb, 7, xe, -1.2 - pb, zl - 3.5, '#9c978b', true); vb(1.2, top + 1.2 + pb, 7, xe, -1.2 - pb, zr + 3.5, '#9c978b', true); if (pb) vb(1.2, pb, w + 0.2, xe, -1.2 - pb, zm2, '#9c978b'); // 鉄橋の先は坑門の足を谷まで // v15.78f5 坑門はアーチの口
         const NS = 24; for (let i = 0; i < NS; i++) { const z1 = zl + w * i / NS, z2 = zl + w * (i + 1) / NS, zc2 = (z1 + z2) / 2, dz = Math.min(ar, Math.max(Math.abs(z1 - zm2), Math.abs(z2 - zm2))), yb = 3.2 + Math.sqrt(Math.max(0, ar * ar - dz * dz)); vb(1.2, top - yb, z2 - z1 + 0.02, xe, yb, zc2, '#9c978b', true); }
@@ -2803,6 +2803,7 @@
       const nt = s.night >= 0.8;
       lights.sun.color.set(S.sun); lights.hemi.color.set(nt ? '#46598a' : new T.Color('#fff4e2').lerp(new T.Color(S.hor), 0.35)); lights.hemi.groundColor.set(nt ? '#2a2620' : '#6a5f50');
       const wk = [1.08, 1, 0.62, 0.38][s.wx || 1]; lights.sun.intensity = nt ? 0.35 : s.sun * 1.9 * wk; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8 * (s.wx === 3 ? 0.92 : wk < 1 ? 1.15 : 1); // くもりの日は日ざしを弱く（v15.78f109 雨・雪の日はさらに暗く）
+      lights.hemi.userData.base = lights.hemi.intensity; lights.sun.userData.base = lights.sun.intensity; // v15.78f112 トンネルの中で暗くするときのもと
       if (sky && sky.glow && (s.wx || 1) >= 2) sky.glow.material.opacity *= 0.3;
       lights.lamp.intensity = s.night * 16; lights.lamp.distance = 26; lights.lamp.decay = 1.5;
       r.toneMappingExposure = S.exp;
@@ -3227,7 +3228,7 @@
     _rideTick(dt) {
       const c = this.cine, R = c.R, t = this.train, d = this.state.pick;
       if (R.vtop && R.v > R.vtop) R.v = R.vtop; // v15.78f16 車の最高速度（113系などは100km/h）をこえない
-      { const sJ = ((t.x + c.carX) - R.uDep) * t.dirSign, v = R.mode === 'stopped' ? 0 : (R.v || 0), tn = (() => { const L = R.landSegs; if (!L || !L.length) return false; let g = L[0]; for (const q of L) if (q.s0 <= sJ) g = q; const N = g.rows.length, k = Math.max(0, Math.min(N - 1, Math.round((sJ - g.s0) / g.Dtot * N - 0.5))); return !!(g.rows[k] && g.rows[k][7] === 1); })(); if (R._jS != null && v > 1.5 && dt < 0.1 && this._ffTarget == null && Math.floor(sJ / 25) !== Math.floor(R._jS / 25)) SE.joint(v, tn ? 1.4 : 1); R._jS = sJ; Ambience.speed(v, tn); } // v15.78f110 つぎ目の音と走る音の大きさ
+      { const sJ = ((t.x + c.carX) - R.uDep) * t.dirSign, v = R.mode === 'stopped' ? 0 : (R.v || 0), tn = R._tun = (() => { const L = R.landSegs; if (!L || !L.length) return false; let g = L[0]; for (const q of L) if (q.s0 <= sJ) g = q; const N = g.rows.length, k = Math.max(0, Math.min(N - 1, Math.round((sJ - g.s0) / g.Dtot * N - 0.5))); return !!(g.rows[k] && g.rows[k][7] === 1); })(); if (R._jS != null && v > 1.5 && dt < 0.1 && this._ffTarget == null && Math.floor(sJ / 25) !== Math.floor(R._jS / 25)) SE.joint(v, tn ? 1.4 : 1); R._jS = sJ; Ambience.speed(v, tn); } // v15.78f110 つぎ目の音と走る音の大きさ
       R._uiT = (R._uiT || 0) + dt; if (R._uiT > 1.5) { R._uiT = 0; this._rideUI(false); } // v15.78f16 つぎの駅・見どころまでの距離をときどき書きかえる
       { const sE = ((t.x + c.carX) - R.uDep) * t.dirSign; if (R.envS == null || Math.abs(sE - R.envS) > 1200) this._rideEnv(sE); } // v15.74z17/f96 SNOW_LAT・regionを先に更新してから遠い地面・山なみを塗る
       if (this.ctx.ridges) { const sNow = (t.x - (R.uDep || 0)) * (R.dir || 1); // v15.74k7/f96 山なみを500mごとに本物の見上げ角へ（DEMが無くても遠い地面の輪は雪色に塗り直す）
@@ -3669,7 +3670,8 @@
         if (Math.abs(this.camera.fov - wantFov) > 0.02) { this.camera.fov += (wantFov - this.camera.fov) * (1 - Math.exp(-8 * dt)); this.camera.updateProjectionMatrix(); }
         this.camera.position.set(p.x, p.h + EYE + bob2, p.z);
         { const lw = this._lean && this.cine && this.cine.stage === 'seated' ? 1 : 0; this._leanK = (this._leanK || 0) + (lw - (this._leanK || 0)) * (1 - Math.exp(-6 * dt)); if (this._leanK > 0.002) { const lk = this._leanK; this.camera.position.x += Math.sin(this.yaw) * 0.2 * lk; this.camera.position.z += Math.cos(this.yaw) * 0.2 * lk; this.camera.position.y -= 0.07 * lk; } } // v15.78f107 見ている向きへ顔を寄せる
-        { const c2 = this.cine, rideOn = !!(c2 && c2.R && Q()); let pk = null; if (rideOn && wxNow(this.clock) === 3) pk = SEASON === 'winter' && (c2.R.region === 'snow' || c2.R.region === 'hokkaido' || snowAmt(c2.R, 0) > 0.4) ? 'snow' : SEASON === 'winter' && c2.R.region !== 'south' && c2.R.region !== 'mild' ? 'snow' : 'rain'; // v15.78f108 どんよりの日は雨（雪国の冬は雪）が降る。乗っている間だけ（駅の屋根の下に降らないように）
+        { const lt = this.ctx.lights, tw = this.cine && this.cine.R && this.cine.R._tun ? 1 : 0; this._tunK = (this._tunK || 0) + (tw - (this._tunK || 0)) * (1 - Math.exp(-9 * dt)); if (lt && lt.hemi.userData.base != null && (this._tunK > 0.001 || this._tunK0)) { lt.hemi.intensity = lt.hemi.userData.base * (1 - 0.82 * this._tunK); lt.sun.intensity = lt.sun.userData.base * (1 - 0.97 * this._tunK); } this._tunK0 = this._tunK > 0.001; } // v15.78f112 トンネルの中は外の光が入らず暗い（前は明るい茶色の壁だった）
+        { const c2 = this.cine, rideOn = !!(c2 && c2.R && Q()); let pk = null; if (rideOn && !c2.R._tun && wxNow(this.clock) === 3) pk = SEASON === 'winter' && (c2.R.region === 'snow' || c2.R.region === 'hokkaido' || snowAmt(c2.R, 0) > 0.4) ? 'snow' : SEASON === 'winter' && c2.R.region !== 'south' && c2.R.region !== 'mild' ? 'snow' : 'rain'; // v15.78f108 どんよりの日は雨（雪国の冬は雪）が降る。乗っている間だけ（駅の屋根の下に降らないように）
           if (pk && (!this._px || this._px.m.parent !== this.scene)) { this._px = precip(); this.scene.add(this._px.m); } if (this._px) { this._px.set(pk); if (pk) { const e = c2.I && c2.I.g && c2.I.g.matrixWorld.elements, zl = e ? Math.hypot(e[8], e[10]) || 1 : 1; this._px.update(dt, this.camera, this.yaw, e ? [e[8] / zl, e[10] / zl, e[12], e[14]] : null); } } }
         dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob2 + dir.y, p.z + dir.z);
