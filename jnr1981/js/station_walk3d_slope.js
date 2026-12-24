@@ -10,34 +10,58 @@ window.__SW_SLOPE = (K) => {
     }
   };
 
+  // v15.78f119 葉の房ひとつ（rx・ry＝横と縦の広がり、br＝明るさ、sz＝葉の大きさ、ax＝葉を横にのばす割合）
+  const tuft = (g, x, y, rx, ry, base, n, br, sz, ax) => {
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * 6.283, q = Math.pow(rnd(), 0.62), px = x + Math.cos(a) * q * rx, py = y + Math.sin(a) * q * ry, up = (y - py) / ry;
+      g.fillStyle = shade(base, Math.max(0.3, br + 0.42 * up - 0.1 * (px - x) / rx + (rnd() - 0.5) * 0.28));
+      g.beginPath(); g.ellipse(px, py, (0.7 + rnd()) * sz * (ax || 1), (0.6 + rnd() * 0.7) * sz, ax ? (rnd() - 0.5) * 0.5 : rnd() * 3.14, 0, 7); g.fill();
+    }
+  };
+  // 幹から房へのびる枝
+  const limbs = (g, x, h, ends, fork, wd, col) => {
+    g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + 3, (h + fork) / 2, x, fork); g.stroke();
+    for (const [ex, ey] of ends) { const y0 = fork + (h - fork) * 0.25 * rnd(); g.lineWidth = wd * (0.25 + rnd() * 0.2); g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + (ex - x) * 0.35, (y0 + ey) / 2 - 6, ex, ey); g.stroke(); }
+  };
+  // 杉・えぞ松：板は縦に2.5倍のびるので、絵では枝を横に広く縦に薄く描く。枝は段ごとに長さをばらし、先を下げる
+  const conifer = (g, w, h, snow) => {
+    g.clearRect(0, 0, w, h); const cx = w / 2, y1 = h * (0.86 + rnd() * 0.05);
+    g.fillStyle = '#4d3b2e'; g.beginPath(); g.moveTo(cx - 1, 6); g.lineTo(cx + 1, 6); g.lineTo(cx + 7, h); g.lineTo(cx - 7, h); g.fill();
+    for (let y = y1 - 6; y > 14; y -= 3.4) { const r = w * 0.27 * Math.pow(y / y1, 0.8); for (let k = 0; k < 2 + r / 11; k++) tuft(g, cx + (rnd() - 0.5) * 2 * r, y, 10, 4, '#2c4629', 5, 0.42, 1.5, 2.2); } // 奥の暗い葉
+    for (let y = 8, k = 0; y < y1; y += 2.6 + 3.4 * (y / y1), k++) { // 上の段ほど後ろ、下の段ほど手前
+      const t = y / y1, reach = w * 0.45 * Math.pow(t, 0.8) * (t > 0.9 ? 1 - (t - 0.9) * 4 : 1);
+      for (const d of k % 2 ? [-1, 1] : [1, -1]) { const len = Math.max(4, reach * (0.5 + Math.pow(rnd(), 0.8) * 0.58)), n = Math.max(1, Math.round(len / 12)), yy = y + (rnd() - 0.5) * 5, br = 0.5 + rnd() * 0.34 - d * 0.07;
+        for (let j = 0; j <= n; j++) { const f = j / n, px = cx + d * len * f, py = yy + f * f * (4 + 5 * t); tuft(g, px, py, 10 - f * 3, 4.4 - f * 1.6, '#3c5c36', 11, br + 0.2 * f, 1.15, 2.4);
+          if (snow && rnd() < 0.62) tuft(g, px, py - 2.4, 9 - f * 3, 1.5, '#e8eef5', 6, 0.94, 1.1, 2.5); } }
+    }
+  };
+  // 松：少しかしいだ赤みの幹、上半分に横へ広がる平たい葉の棚
+  const pineTree = (g, w, h, snow) => {
+    g.clearRect(0, 0, w, h); g.lineCap = 'round'; const P = [], lean = (rnd() - 0.5) * 60; let x = w / 2;
+    for (let k = 0; k <= 10; k++) { const t = k / 10; x = w / 2 + lean * t * t + Math.sin(t * 5 + lean) * 7 * t; P.push([x, h - t * h * 0.86]); }
+    for (let k = 0; k < 10; k++) { g.strokeStyle = k < 4 ? '#55443a' : '#7d5640'; g.lineWidth = 9 - k * 0.65; g.beginPath(); g.moveTo(...P[k]); g.lineTo(...P[k + 1]); g.stroke(); }
+    const pads = []; let d = rnd() < 0.5 ? 1 : -1;
+    for (let k = 0; k < 11; k++) { const t = Math.pow(k / 11, 0.85), q = 4.2 + t * 5.4, i = Math.floor(q), fr = q - i, bx = P[i][0] + (P[i + 1][0] - P[i][0]) * fr, by = P[i][1] + (P[i + 1][1] - P[i][1]) * fr; d = rnd() < 0.8 ? -d : d;
+      const l = w * (0.37 - t * 0.24) * (0.45 + rnd() * 0.6), ex = Math.min(w - 34, Math.max(34, bx + d * l)), ey = by - 10 - rnd() * 16;
+      g.strokeStyle = '#6a4a38'; g.lineWidth = 3.2 - t * 1.6; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + (ex - bx) * 0.6, by - 1, ex, ey); g.stroke(); pads.push([ex, ey, 27 - t * 5 + rnd() * 8]); if (l > 36) pads.push([bx + (ex - bx) * 0.5, ey - 3 - rnd() * 8, 20 + rnd() * 7]); }
+    pads.push([P[10][0], P[10][1] - 5, 26]); pads.sort((a, b) => b[1] - a[1]);
+    for (const [px, py, r] of pads) { tuft(g, px, py, r, 9 + rnd() * 4, '#41613a', 130, 0.72, 1.2, 1.5); if (snow) tuft(g, px, py - 5.5, r * 0.9, 4, '#eef3f9', 46, 0.94, 1.7, 1.5); }
+  };
+
   const TREE_PAINT = {
+    // v15.78f119 広葉樹・杉・松を、枝ぶりと葉の房から描きなおす（広葉樹は丸い玉、杉は円すいに見えていた）。房は下から上へ重ね、上を明るく下を暗く、房のあいだに空をのぞかせる
     broad(g, w, h) {
-      g.clearRect(0, 0, w, h); g.strokeStyle = '#4a3a2c'; g.lineCap = 'round';
-      const br = (x, y, a, l, wd) => { if (l < 10) return; const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); br(x2, y2, a - 0.4 - rnd() * 0.3, l * 0.7, wd * 0.65); br(x2, y2, a + 0.35 + rnd() * 0.3, l * 0.66, wd * 0.65); };
-      br(w / 2, h, -Math.PI / 2, 70, 9);
-      for (const [cx, cy, r] of [[128, 92, 62], [80, 120, 42], [176, 116, 44], [104, 62, 40], [156, 64, 38], [128, 140, 40]]) leafBlob(g, cx + (rnd() - 0.5) * 10, cy + (rnd() - 0.5) * 10, r, '#4f7a3a', 520, true);
+      g.clearRect(0, 0, w, h); g.lineCap = 'round';
+      const L = [], cx = w * (0.47 + rnd() * 0.06), ct = h * 0.42, lob = [rnd() * 6, rnd() * 6];
+      for (let k = 0; k < 54; k++) { const a = k * 2.39996, q = Math.sqrt((k + 0.5) / 54), wv = 1 + 0.13 * Math.sin(a * 3 + lob[0]) + 0.08 * Math.sin(a * 5 + lob[1]), x = cx + Math.cos(a) * q * w * 0.37 * wv, y = ct + Math.sin(a) * q * h * 0.32 * wv; L.push([x + (rnd() - 0.5) * 12, y + (rnd() - 0.5) * 12, w * (0.05 + rnd() * 0.04)]); for (const o of L) o[0] = Math.max(o[2] * 1.4 + 3, Math.min(w - o[2] * 1.4 - 3, o[0])); }
+      for (const [x, y, r] of L) if (rnd() < 0.72) tuft(g, cx + (x - cx) * 0.82, ct + (y - ct) * 0.82 + 6, r * 1.3, r, '#3c5f2e', 46, 0.42, 2); // 奥の暗い葉
+      limbs(g, cx, h, L.filter((_o, k) => k % 4 === 0), h * 0.74, 8, '#4a3c30');
+      L.sort((p, q) => p[1] - q[1] + (rnd() - 0.5) * 60); for (const [x, y, r] of L) tuft(g, x, y, r * 1.35, r * 0.78, '#4f7a3a', 84, 0.6 + 0.42 * (1 - y / (h * 0.76)) - 0.12 * (x - cx) / (w * 0.4), 1.35);
     },
-    cedar(g, w, h) {
-      g.clearRect(0, 0, w, h); g.fillStyle = '#4a3a2c'; g.fillRect(w / 2 - 4, h * 0.55, 8, h * 0.45);
-      g.fillStyle = shade('#2f4a2b', 0.8); g.beginPath(); g.moveTo(w / 2, 8); for (let y = 14; y <= h * 0.8; y += 6) { const t = y / (h * 0.9); g.lineTo(w / 2 + (6 + t * 66) * (0.8 + rnd() * 0.25), y); } for (let y = h * 0.8; y >= 14; y -= 6) { const t = y / (h * 0.9); g.lineTo(w / 2 - (6 + t * 66) * (0.8 + rnd() * 0.25), y); } g.closePath(); g.fill();
-      for (let y = 10; y < h * 0.82; y += 5) { const t = y / (h * 0.9), hw = 8 + t * 74; for (let k = 0; k < 6 + hw / 4; k++) { const x = w / 2 + (rnd() - 0.5) * 2 * hw; g.fillStyle = shade('#3a5a34', 0.6 + rnd() * 0.35 + (x < w / 2 ? 0.12 : -0.05)); g.beginPath(); g.ellipse(x, y + rnd() * 4, 3 + rnd() * 5, 2 + rnd() * 2.5, (x - w / 2) * 0.01, 0, 7); g.fill(); } }
-    },
-    pine(g, w, h) {
-      g.clearRect(0, 0, w, h); g.strokeStyle = '#4e3a2a'; g.lineCap = 'round'; let x = w / 2, y = h; g.lineWidth = 9; g.beginPath(); g.moveTo(x, y); const pts = [];
-      for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 30; y -= 34; g.lineTo(x, y); pts.push([x, y]); } g.stroke();
-      for (const [px, py] of pts.slice(1)) { const d = rnd() < 0.5 ? -1 : 1, ex = px + d * (30 + rnd() * 40), ey = py - 10 + rnd() * 16; g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); leafBlob(g, ex, ey - 4, 26, '#36532f', 170, true); }
-      leafBlob(g, x, y - 8, 30, '#36532f', 200, true);
-    },
-    cedarS(g, w, h) {
-      TREE_PAINT.cedar(g, w, h);
-      for (let y = 14; y < h * 0.78; y += 11) { const t = y / (h * 0.9), hw = 6 + t * 68; leafBlob(g, w / 2 + (rnd() - 0.5) * hw * 0.9, y, 7 + t * 11, '#e8eef5', 26, true); }
-    },
-    pineS(g, w, h) {
-      g.clearRect(0, 0, w, h); g.strokeStyle = '#4a3b2e'; g.lineCap = 'round'; let x = w / 2, y = h; g.lineWidth = 9; g.beginPath(); g.moveTo(x, y); const pts = [];
-      for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 30; y -= 34; g.lineTo(x, y); pts.push([x, y]); } g.stroke();
-      for (const [px, py] of pts.slice(1)) { const d = rnd() < 0.5 ? -1 : 1, ex = px + d * (30 + rnd() * 40), ey = py - 10 + rnd() * 16; g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); leafBlob(g, ex, ey - 2, 25, '#2b3b2e', 145, true); leafBlob(g, ex, ey - 10, 22, '#edf3f9', 95, true); }
-      leafBlob(g, x, y - 6, 29, '#2b3b2e', 170, true); leafBlob(g, x, y - 15, 26, '#f0f5fa', 120, true);
-    },
+    cedar(g, w, h) { conifer(g, w, h, false); },
+    cedarS(g, w, h) { conifer(g, w, h, true); },
+    pine(g, w, h) { pineTree(g, w, h, false); },
+    pineS(g, w, h) { pineTree(g, w, h, true); },
     // v15.78f90 茂みの絵は無彩色寄りの明暗で描き、季節ごとの頂点色（秋の枯れ草色・紅葉・夏草・若葉）がそのまま出るように（前は夏の緑で描いていたので秋の枯れ色の中で緑が浮き、急斜面で裾が欠けて見えた）
     bush(g, w, h) {
       g.clearRect(0, 0, w, h);
@@ -46,9 +70,12 @@ window.__SW_SLOPE = (K) => {
         const x0 = 38 + rnd() * (w - 76), a = -Math.PI / 2 + (x0 - w / 2) / w * 0.75 + (rnd() - 0.5) * 0.4, l = 68 + rnd() * 92;
         g.lineWidth = 1.6 + rnd() * 1.4; g.beginPath(); g.moveTo(x0, h); g.quadraticCurveTo(x0 + Math.cos(a) * l * 0.5, h + Math.sin(a) * l * 0.5, x0 + Math.cos(a) * l, h + Math.sin(a) * l); g.stroke();
       }
-      for (const [cx, cy, r, n] of [[128, 152, 82, 560], [66, 178, 60, 380], [190, 176, 60, 380], [88, 114, 54, 340], [168, 118, 52, 340], [128, 86, 50, 320], [42, 214, 44, 240], [214, 212, 44, 240], [128, 216, 84, 440], [74, 224, 56, 280], [182, 224, 56, 280], [102, 76, 34, 180], [156, 78, 34, 180]]) {
-        leafBlob(g, cx + (rnd() - 0.5) * 10, cy + (rnd() - 0.5) * 8, r, '#acb2a4', n, true);
-      }
+      // v15.78f119 きれいな半円の干し草の山に見えていたので、こぶの高さと位置をばらし、上へ飛び出す枝先を足す
+      const L = [], top = [0, 1, 2].map(() => 0.62 + rnd() * 0.42); // 3つの株の高さ
+      for (let k = 0; k < 46; k++) { const u = 0.08 + 0.84 * ((k * 0.618) % 1), hi = 0.86 * Math.pow(Math.sin(u * 3.14), 1.15) * (0.75 * top[Math.min(2, Math.floor(u * 3))] + 0.25), up = hi * (k < 12 ? 0 : (k - 11) / 34) * (0.88 + rnd() * 0.24), r = 22 + rnd() * 15; L.push([Math.max(r * 1.15 + 4, Math.min(w - r * 1.15 - 4, (0.5 + (u - 0.5) * (k < 12 ? 0.74 : 1)) * w + (rnd() - 0.5) * 20)), Math.max(r + 6, h - (k < 12 ? 18 : 30) - up * h), r]); }
+      L.sort((p, q) => p[1] - q[1]);
+      for (const [x, y, r] of L) { tuft(g, x, y + 5, r * 1.1, r, '#949a8a', 90, 0.66, 3); tuft(g, x, y, r * 1.15, r * 0.82, '#acb2a4', 130, 0.68 + 0.26 * (1 - y / h), 1.8); }
+      for (let k = 0; k < 16; k++) { const x = 34 + rnd() * (w - 68), y = h * (0.62 - 0.4 * Math.sin(x / w * 3.14) * rnd()), a = -1.57 + (x - w / 2) / w + (rnd() - 0.5) * 0.7; for (let j = 0; j < 9; j++) { g.fillStyle = shade('#acb2a4', 0.7 + rnd() * 0.35); g.beginPath(); g.ellipse(x + Math.cos(a) * j * 4.2 + (rnd() - 0.5) * 5, y + Math.sin(a) * j * 4.2, 3.6, 1.7, a + (j % 2 ? 0.7 : -0.7), 0, 7); g.fill(); } }
     },
     bare(g, w, h) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
       g.clearRect(0, 0, w, h); g.lineCap = 'round';
@@ -147,15 +174,17 @@ window.__SW_SLOPE = (K) => {
     },
   };
 
-  const cardGeo = () => G('treecard', () => {
+  // v15.78f119 絵は左右に2本ぶん（v＝0・1）、3・2 はその裏返し。2枚の板の法線を、まん中では同じ真上・外ほど外向きにして、交わる所の縦の継ぎ目（明るさの段）をなくす
+  const cardGeo = (v = 0) => G('treecard' + v, () => {
     const P = [], N = [], U = [], I = [];
     for (const [ax, az] of [[1, 0], [0, 1]]) for (const f of [1, -1]) {
       const b = P.length / 3;
-      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((u - 0.5) * ax, v, (u - 0.5) * az); N.push(-az * 0.45 * f, 0.89, ax * 0.45 * f); U.push(u, v); }
+      for (const [u, h] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const d = (u - 0.5) * 0.9; P.push((u - 0.5) * ax, h, (u - 0.5) * az); N.push(d * ax, 0.89, d * az); U.push(((v & 1) + (v > 1 ? 1 - u : u)) / 2, h); }
       if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2);
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g;
   });
+  const cardAt = (x, z) => cardGeo(Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4)); // 位置で選ぶ（乱数の順を変えない）
 
   // v15.78f90 斜面に沿う葛（くず）の波打つ曲面シート（表裏とも上向き法線にして逆光や稜線で黒つぶれしないようにする）
   const kudzuGeo = () => G('kudzu', () => {
@@ -186,7 +215,7 @@ window.__SW_SLOPE = (K) => {
     }
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
     const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && kind === 'bush' && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
-    const m = new T.Mesh(cardGeo(), tMat);
+    const m = new T.Mesh(cardAt(x, z), tMat);
     const k = 0.86 + rnd() * 0.22;
     m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
     if ((kind === 'cedar' || kind === 'pine') && snowy) m.userData.col = pick(['#e8eff2', '#dfe8ec', '#eef4f6']);
@@ -208,7 +237,7 @@ window.__SW_SLOPE = (K) => {
     } else if (kind === 'broad') {
       const sv = rnd();
       if (S === 'winter' && rnd() < (snowAmt(R, 0) > 0.35 ? 0.96 : R.region === 'south' ? 0.1 : R.region === 'mild' ? 0.45 : 0.82)) { // v15.78f92 雪国の冬の落葉広葉樹に緑の葉が残って雪山で浮いていたのを枯れ木に
-        const q = new T.Mesh(cardGeo(), M.trees.bare), kb = 0.9 + rnd() * 0.25;
+        const q = new T.Mesh(cardAt(x, z), M.trees.bare), kb = 0.9 + rnd() * 0.25;
         q.userData.col = `#${new T.Color(kb, kb * 0.97, kb * 0.93).getHexString()}`; q.userData.lx = x; q.userData.lz = z; q.position.set(x, -1.15 - (slopeDrop || 0), z); q.rotation.y = rnd() * 3.14; q.scale.set(10 * s, 10.5 * s, 10 * s); g.add(q); return;
       } else if (S === 'winter') m.userData.col = pick(['#a8957e', '#9c8a74', '#b09c84', '#8f8270']);
       else if (S === 'autumn') m.userData.col = sv < 0.52 ? pick(['#f4b252', '#ec8c48', '#de6c40', '#ecc260']) : pick(['#c6ba76', '#b6b270', '#a8aa6c', '#d0bc74']); // v15.78f90 紅葉していない秋の広葉樹も落ち着いた深緑〜黄緑寄りに（夏色の明るい緑が浮いていた）
@@ -217,6 +246,19 @@ window.__SW_SLOPE = (K) => {
     const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0);
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; m.scale.set(W * s, H * s, W * s); m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
+
+  // v15.78f119 浜の舟：とがった舳先・平たい船尾・赤い船底・板の甲板・ふなべりのある形（前は白い箱を3つ重ねていて、近くで見ると大きな白い箱だった）
+  const boatGeo = (hc) => G('boat' + hc, () => {
+    const P = [], N = [], U = [], C = [], c = new T.Color();
+    const S = [[-2.6, 0.62, 0.12, 0.74], [-1.6, 0.82, 0.02, 0.7], [0, 0.9, 0, 0.72], [1.3, 0.68, 0.06, 0.86], [2.2, 0.3, 0.24, 1.04], [2.75, 0.03, 0.62, 1.2]]; // x, 半分の幅, 船底, ふなべり
+    const tri = (a, b, d, col) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; c.set(col); for (const q of [a, b, d]) { P.push(...q); N.push(n[0] / l, n[1] / l, n[2] / l); U.push(q[0], q[1]); C.push(c.r, c.g, c.b); } };
+    const quad = (a, b, d, e, col, f) => { if (f > 0) { tri(a, b, d, col); tri(a, d, e, col); } else { tri(a, d, b, col); tri(a, e, d, col); } };
+    const pt = (s, k, z) => k === 0 ? [s[0], s[2], z * s[1] * 0.45] : k === 1 ? [s[0], s[2] + (s[3] - s[2]) * 0.38, z * s[1] * 0.86] : k === 2 ? [s[0], s[3], z * s[1]] : k === 3 ? [s[0], s[3], z * Math.max(0, s[1] - 0.09)] : [s[0], s[3] - 0.24, z * Math.max(0, s[1] - 0.11)];
+    for (let i = 0; i < S.length - 1; i++) for (const z of [1, -1]) for (let k = 0; k < 4; k++) quad(pt(S[i], k, z), pt(S[i + 1], k, z), pt(S[i + 1], k + 1, z), pt(S[i], k + 1, z), k === 0 ? '#8a3f34' : k === 1 ? hc : k === 2 ? '#6d5a44' : '#7d6d57', z);
+    for (let i = 0; i < S.length - 1; i++) quad(pt(S[i], 4, 1), pt(S[i + 1], 4, 1), pt(S[i + 1], 4, -1), pt(S[i], 4, -1), '#8f7f66', 1);
+    const s = S[0]; quad(pt(s, 0, -1), pt(s, 0, 1), pt(s, 1, 1), pt(s, 1, -1), '#8a3f34', 1); quad(pt(s, 1, -1), pt(s, 1, 1), pt(s, 2, 1), pt(s, 2, -1), hc, 1);
+    const g = new T.BufferGeometry(); for (const [k, A, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(A), n)); return g;
+  });
 
   // v15.78f90 線路わきの切り通し斜面（upS > 3）：コンクリートの法枠・竹やぶ・斜面をはう葛（くず）・季節の茂みと雑木
   const cutSlope = (ctx) => {
@@ -552,5 +594,5 @@ window.__SW_SLOPE = (K) => {
           pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
         geo.attributes.position.needsUpdate = true; } };
   };
-  return { TREE_PAINT, cardGeo, tree, cutSlope, roadRibbon, poleWires, pondWater, precip };
+  return { TREE_PAINT, cardAt, boatGeo, tree, cutSlope, roadRibbon, poleWires, pondWater, precip };
 };
