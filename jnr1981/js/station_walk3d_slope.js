@@ -366,25 +366,27 @@ window.__SW_SLOPE = (K) => {
       if (!inBam(kx) && !inCrib(kx, kz)) putKudzu(kx, kz, 3 + Math.floor(rnd() * 2), null, 3.6);
     }
 
+    // 線路のすぐわき（およそ9m以内）の茂みは小さく（窓いっぱいに葉の板が広がって見えた。v15.78f118）
+    const treeN = (x, z, ...a) => { const n0 = g.children.length; tree(g, vb, x, z, ...a); const dn = Math.abs(z - z0), f = dn < 2.5 ? 0.4 : dn < 5 ? 0.6 : 1; if (f < 1) for (const o of g.children.slice(n0)) { o.scale.multiplyScalar(f); o.position.y = -1.15 + (o.position.y + 1.15) * f; o.position.x = x + (o.position.x - x) * f; o.position.z = z + (o.position.z - z) * f; } };
     const nBushNear = 16;
     for (let k = 0; k < nBushNear; k++) {
       const xt = x0 + 1.5 + ((k + 0.15 + rnd() * 0.7) / nBushNear) * (RIDE_CH - 3);
       const zt = zA + s * (0.3 + ((k * 0.382 + rnd() * 0.35) % 1) * 5.8);
       if (inBam(xt) || inCrib(xt, zt)) continue;
-      if (!hitRoad(xt, zt, 2.4) && onRise(xt, zt)) tree(g, vb, xt, zt, R, pick, 'bush', 0.18);
+      if (!hitRoad(xt, zt, 2.4) && onRise(xt, zt)) treeN(xt, zt, R, pick, 'bush', 0.18);
     }
     const nUpper = kind === 'grove' ? 14 : urb ? 6 : 10;
     for (let k = 0; k < nUpper; k++) {
       const xt = x0 + 2 + ((k + 0.15 + rnd() * 0.7) / nUpper) * (RIDE_CH - 4);
       const zt = zA + s * (5.2 + rnd() * Math.max(4, dz - 6.5));
       if (inCrib(xt, zt)) continue;
-      if (!hitRoad(xt, zt, 2.8) && onRise(xt, zt)) tree(g, vb, xt, zt, R, pick, inBam(xt) ? 'bamboo' : (k % 2 === 0 ? 'bush' : undefined), k % 2 === 0 ? 0.2 : 0.42);
+      if (!hitRoad(xt, zt, 2.8) && onRise(xt, zt)) treeN(xt, zt, R, pick, inBam(xt) ? 'bamboo' : (k % 2 === 0 ? 'bush' : undefined), k % 2 === 0 ? 0.2 : 0.42);
     }
   };
 
   // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
   const roadRibbon = (ctx) => {
-    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032 } = ctx;
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
     const n = pts.length; if (n < 2) return { drawn: 0, ok: [] };
     const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
     const nrm = [], cum = [0];
@@ -433,6 +435,7 @@ window.__SW_SLOPE = (K) => {
     }
     const mk = (pos, nor, uv, idx, mt, cHex) => {
       if (!idx.length) return null;
+      if (cv) for (let i = 0; i < pos.length; i += 3) { const q = cv(pos[i], pos[i + 2]); pos[i] = q[0]; pos[i + 2] = q[1]; }
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
       geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3));
