@@ -2,7 +2,7 @@
 'use strict';
 // 配布用パッケージを作る：
 //   dist/release/itch/index.html  … itch.io 用（単体HTML 1ファイル）
-//   dist/release/plicy/…          … PLiCy 用（全ファイル 500KB 未満に分割）
+//   dist/release/plicy/…          … PLiCy 用（全ファイル 500KB 未満に分割）。ふだんは作らない。--plicy を付けた時だけ
 // 先に `node scripts/build_single_html.js` を実行しておくこと。
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +19,9 @@ const single = fs.readdirSync(DIST).find((f) => f.endsWith('.html'));
 if (!single) throw new Error('dist/ に単体HTMLがありません。build_single_html.js を先に実行してください');
 fs.mkdirSync(path.join(OUT, 'itch'), { recursive: true });
 fs.copyFileSync(path.join(DIST, single), path.join(OUT, 'itch', 'index.html'));
+
+console.log(`itch版: index.html ${(fs.statSync(path.join(OUT, 'itch', 'index.html')).size / 1024).toFixed(0)} KB`);
+if (!process.argv.includes('--plicy')) return;
 
 // ---- PLiCy：分割版。上限を超えるダイヤJSは trains を複数ファイルに分ける ----
 const P = path.join(OUT, 'plicy');
@@ -79,4 +82,3 @@ for (const f of walk(P)) {
   if (sz >= 500 * 1024) throw new Error(`500KB 超過: ${path.relative(P, f)} (${(sz / 1024).toFixed(1)} KB)`);
 }
 console.log(`PLiCy版: ${walk(P).length} ファイル・合計 ${(total / 1024).toFixed(0)} KB（全ファイル 500KB 未満）`);
-console.log(`itch版: index.html ${(fs.statSync(path.join(OUT, 'itch', 'index.html')).size / 1024).toFixed(0)} KB`);

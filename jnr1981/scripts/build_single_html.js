@@ -45,7 +45,7 @@ const main3dJs = fs.readFileSync(path.join(ROOT, 'js', 'main3d.js'), 'utf8');
 // v15.74z11 車窓の土地（いくつかのファイルに分かれている）
 const landFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => /^jnr1981_(land|dem|roads|marks|rails|hwy|bldg|tnames|water|sea)_\d+\.js$/.test(f)); // v15.74z19 沿線の目印、v15.74k9 ほかの線路も
 
-// PLiCy個別ファイルサイズ上限チェック (< 500 KB)
+// ファイルサイズの一覧（v15.78f116 PLiCy 版は作らないので 500KB の上限は見ない）
 const checkFiles = [
   'index.html',
   'css/style.css',
@@ -64,14 +64,11 @@ const checkFiles = [
   'js/jnr1981_curves.js',
 ];
 
-console.log('=== PLiCy 個別ファイルサイズ検証 (< 500 KB) ===');
+console.log('=== ファイルサイズ ===');
 for (const rel of checkFiles) {
   const sz = fs.statSync(path.join(ROOT, rel)).size;
   const kb = (sz / 1024).toFixed(1);
   console.log(`  ${rel}: ${kb} KB`);
-  if (sz >= 500 * 1024) {
-    throw new Error(`File exceeds 500KB PLiCy limit: ${rel} (${kb} KB)`);
-  }
 }
 
 let single = indexHtml;
