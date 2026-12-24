@@ -58,6 +58,13 @@ window.__SW_SLOPE = (K) => {
       limbs(g, cx, h, L.filter((_o, k) => k % 4 === 0), h * 0.74, 8, '#4a3c30');
       L.sort((p, q) => p[1] - q[1] + (rnd() - 0.5) * 60); for (const [x, y, r] of L) tuft(g, x, y, r * 1.35, r * 0.78, '#4f7a3a', 84, 0.6 + 0.42 * (1 - y / (h * 0.76)) - 0.12 * (x - cx) / (w * 0.4), 1.35);
     },
+    // v15.78f126 やし（フェニックス・しゅろ）：棒の上に平たい円盤で、黒い傘に見えていた。海の近くだけに
+    palm(g, w, h) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round'; const cx = w / 2, cy = h * 0.36;
+      for (let y = h; y > cy; y -= 5) { const q = (h - y) / (h - cy), r = 9 - q * 2.5; g.fillStyle = shade('#7a6a52', 0.7 + 0.35 * rnd()); g.beginPath(); g.moveTo(cx - r - 1.5, y - 5); g.lineTo(cx + r + 1.5, y - 5); g.lineTo(cx + r - 1, y); g.lineTo(cx - r + 1, y); g.fill(); }
+      const F = []; for (let k = 0; k < 26; k++) F.push(-Math.PI / 2 + (k / 25 - 0.5) * 4.3 + (rnd() - 0.5) * 0.12); F.sort((a, b) => Math.abs(b + 1.57) - Math.abs(a + 1.57));
+      for (const a of F) { const L = w * (0.38 + rnd() * 0.07), dr = 0.4 + 0.5 * Math.abs(Math.cos(a)), br = 0.62 + 0.45 * Math.max(0, -Math.sin(a)); let px = cx, py = cy; for (let i = 1; i <= 30; i++) { const q = i / 30, x = Math.max(5, Math.min(w - 5, cx + Math.cos(a) * L * q)), y = Math.max(5, cy + Math.sin(a) * L * q * 0.85 + dr * L * q * q * 0.8), an = Math.atan2(y - py, x - px); g.strokeStyle = shade('#6d7a3c', br); g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); g.lineWidth = 1.7; for (const sd of [-1, 1]) { const l = 19 * Math.sin(Math.min(1, q * 1.15 + 0.12) * 2.9) + 3; g.strokeStyle = shade('#4f7a38', br * (0.8 + rnd() * 0.35)); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an + sd * 0.95) * l, y + Math.sin(an + sd * 0.95) * l + 2); g.stroke(); } px = x; py = y; } }
+    },
     cedar(g, w, h) { conifer(g, w, h, false); },
     cedarS(g, w, h) { conifer(g, w, h, true); },
     pine(g, w, h) { pineTree(g, w, h, false); },
@@ -76,6 +83,7 @@ window.__SW_SLOPE = (K) => {
       L.sort((p, q) => p[1] - q[1]);
       for (const [x, y, r] of L) { tuft(g, x, y + 5, r * 1.1, r, '#949a8a', 90, 0.66, 3); tuft(g, x, y, r * 1.15, r * 0.82, '#acb2a4', 130, 0.68 + 0.26 * (1 - y / h), 1.8); }
       for (let k = 0; k < 16; k++) { const x = 34 + rnd() * (w - 68), y = h * (0.62 - 0.4 * Math.sin(x / w * 3.14) * rnd()), a = -1.57 + (x - w / 2) / w + (rnd() - 0.5) * 0.7; for (let j = 0; j < 9; j++) { g.fillStyle = shade('#acb2a4', 0.7 + rnd() * 0.35); g.beginPath(); g.ellipse(x + Math.cos(a) * j * 4.2 + (rnd() - 0.5) * 5, y + Math.sin(a) * j * 4.2, 3.6, 1.7, a + (j % 2 ? 0.7 : -0.7), 0, 7); g.fill(); } }
+      g.save(); g.globalCompositeOperation = 'destination-out'; const lp = rnd() * 6; for (let k = 0; k <= 60; k++) { const a = Math.PI * (k / 60), rr = 1 + 0.07 * Math.sin(a * 7 + lp) + 0.05 * Math.sin(a * 13 + lp * 2) + (rnd() - 0.5) * 0.05, r = 15 + rnd() * 5; for (let q = 0; q < 7; q++) { g.beginPath(); g.arc(w / 2 + Math.cos(a) * (w * 0.485 * rr + r + q * r), h * 1.02 - Math.sin(a) * (h * 0.9 * rr + r + q * r), r + (q ? 4 : 0), 0, 7); g.fill(); } } g.restore(); // v15.78f126 角を落として丸い株に（遠くで四角いかたまりに見えた）
     },
     bare(g, w, h) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
       g.clearRect(0, 0, w, h); g.lineCap = 'round';
@@ -234,13 +242,9 @@ window.__SW_SLOPE = (K) => {
 
   const tree = (g, vb, x, z, R, pick, force, slopeDrop) => {
     const M = rideMats(), S = season(), la = snowLat() || 36, snowy = S === 'winter' && snowAmt(R, 0) > 0.45;
-    const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && rnd() < 0.2 ? 'palm' : rnd() < (snowy ? 0.06 : 0.22) ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
+    const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && R.sea && (R.sea[1] || R.sea[-1]) && rnd() < 0.2 ? 'palm' : rnd() < (snowy ? 0.06 : 0.22) ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
     const s = kind === 'cedar' ? (rnd() < 0.22 ? 0.45 + rnd() * 0.25 : 0.82 + rnd() * 0.45) : kind === 'bamboo' ? 0.78 + rnd() * 0.42 : 0.75 + rnd() * 0.55;
-    if (kind === 'palm') {
-      const add = (geo, col, px, py, pz, sx, sy, sz) => { const m = new T.Mesh(geo, M.vc); m.userData.col = col; m.userData.lx = x; m.userData.lz = z; m.position.set(px, py, pz); m.scale.set(sx, sy, sz); g.add(m); return m; };
-      add(cyl(0.12 * s, 0.2 * s, 3 * s, 6), RIDE_COL.trunk, x, -1 + 1.5 * s, z, 1, 1, 1); add(sph(1.6, 7, 4), '#3f6b2e', x, -1 + 3.2 * s, z, s, 0.4 * s, s); return;
-    }
-    const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
+    const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'palm' ? [5.6, 6.4] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
     const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && kind === 'bush' && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
     const m = new T.Mesh(cardAt(x, z, kind === 'bush' && tMat === M.trees.bush), tMat);
     const k = 0.86 + rnd() * 0.22;
@@ -568,7 +572,7 @@ window.__SW_SLOPE = (K) => {
     const ySurf = Math.min(-1.32 - gy, mMin - 0.05 - gy);
     const padIn = inL ? 3.2 : 0.2, padOt = otL ? 3.2 : 0.2, wDepth = Math.max(6, dz - padIn - padOt);
     const wZm = zA + s * (padIn + wDepth * 0.5);
-    const wm = box(g, RIDE_CH + 0.25, 0.75, wDepth, cx, ySurf - 0.75, wZm, M.water);
+    const wm = box(g, RIDE_CH + 0.25, 0.75, wDepth, cx, ySurf - 0.75, wZm, M.pond || M.water);
     wm.userData.noLift = true; wm.receiveShadow = true;
     const bankCol = grassHex(R, '#677447'), mudCol = '#6e6a56';
     const mkBank = (zEdge, dirS) => {
