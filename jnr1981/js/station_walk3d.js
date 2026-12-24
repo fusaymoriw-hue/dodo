@@ -2293,7 +2293,7 @@
   const viewSide = (R, s0, s1) => { const sc = { 1: 0, '-1': 0 }, se = { 1: 0, '-1': 0 }; let n = 0; const step = Math.max(40, (s1 - s0) / 60);
     for (let s = s0 + step / 2; s < s1; s += step) { const q = landRows(R, s); if (!q || q.near[7] === 1) continue; n++;
       for (const sd of [1, -1]) { const rs = sd === (R.dir || 1), r = q.near, cc = [r[(rs ? 4 : 1)], r[(rs ? 5 : 2)], r[(rs ? 6 : 3)]]; let v = 0;
-        if (cc.some((c) => c === 14 || c === 15)) se[sd]++; cc.forEach((c, j) => { if (c === 14 || c === 15) v = Math.max(v, [3, 2.5, 1.6][j]); else if (c === 11 || c === 12) v = Math.max(v, [1.5, 1.1, 0.6][j]); });
+        if (cc.some((c) => c === 14 || c === 15)) se[sd]++; cc.forEach((c, j) => { if (c === 14 || c === 15) v = Math.max(v, [3, 2.5, 1.6][j]); else if (c === 11 || c === 12) v = Math.max(v, [1.5, 1.1, 0.6][j]); }); { const wj = rs ? 41 : 39; if (r.length > 42 && r[wj]) { const wd = r[wj] * 5, ww = r[wj + 1] * 5; v = Math.max(v, (wd < 60 ? 1.8 : wd < 150 ? 1.3 : 0.7) * Math.min(1, 0.4 + ww / 30)); } } /* v15.78f103 本物の川・湖（OSM）の見える側 */
         const b0 = rs ? 19 : 12; if (r.length > 25 && r[b0] !== 255) { const H = [0, 1, 2, 3].map((i) => demH(r[b0 + i]) - (CANOPY[cc[Math.min(2, i >> 1)]] || 0)), fr = Math.max(H[2], H[3]) + 2; for (let i = 0; i < 2; i++) if (H[i] > fr && H[i] > 3) H[i] = fr + (H[i] - fr) * 0.25; const up = Math.max(H[0], H[1] - 2, H[2] - 6);
           if (up > 3) v -= Math.min(3, (up - 3) / 4); if (H[2] < -6 || H[3] < -10) v += 1; }
         sc[sd] += v; } }
