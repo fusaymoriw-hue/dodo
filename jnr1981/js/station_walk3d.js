@@ -2449,7 +2449,7 @@
           <button class="sw-auto">🧭 次へ自動で歩く</button>
         </div>
         ${prof ? '<button class="sw-memo">📚 史実メモ</button>' : ''}
-        <div class="sw-note">${note}時刻・列車は本作の24hダイヤ。PC：クリックでそこへ歩く（2回クリックやShiftで小走り）・ドラッグで見回し・右ボタン長押しで前へ・WASD/矢印も可／スマホ：タップでそこへ・左下スティック（外まで倒すか「小走り」で急ぎ足）・画面ドラッグ</div>
+        <div class="sw-note">${note}時刻・列車は本作の24hダイヤ。PC：クリックでそこへ歩く（2回クリックやShiftで小走り）・券売機やキヨスク、止まった列車はクリックで使う・Space/Enterで「する」・ドラッグで見回し・右ボタン長押しで前へ・WASD/矢印も可／スマホ：タップでそこへ・左下スティック（外まで倒すか「小走り」で急ぎ足）・画面ドラッグ</div>
         <div class="sw-pick hidden"></div>
         <div class="sw-fade hidden"></div>
         ${Q() ? '<button class="sw-lite" title="動きが重い時は「かるく」にすると、影と映り込みを省いて軽くなります">絵：ふつう</button>' : ''}`;
@@ -2500,7 +2500,7 @@
 
     _bindInput() {
       this.keys = {};
-      this._kd = (e) => { if (!this.open) return; const k = e.key.toLowerCase(); this.keys[k] = true; if (k === 'shift') this._syncRun(this.stick && this.stick.fast); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); if (e.key === 'Escape') this.close(); };
+      this._kd = (e) => { if (!this.open) return; const k = e.key.toLowerCase(); this.keys[k] = true; if (k === 'shift') this._syncRun(this.stick && this.stick.fast); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); if (e.key === 'Escape') this.close(); if ((k === ' ' || k === 'enter') && !e.repeat) this._keyAct(); };
       this._ku = (e) => { const k = e.key.toLowerCase(); this.keys[k] = false; if (k === 'shift') this._syncRun(this.stick && this.stick.fast); };
       window.addEventListener('keydown', this._kd); window.addEventListener('keyup', this._ku);
       // v15.74z16 マウス：ドラッグ＝見まわす／クリック（タップ）＝そこまで歩く（2回で小走り）／右ボタンを押している間＝前へ歩く／ホイール＝前後に少し
@@ -2568,7 +2568,7 @@
     }
 
     // ---- マウスで歩く（v15.74z16） ----
-    _cancelGo() { this.goPath = null; this._goRun = false; if (this.cine) this.cine.go = null; if (this._mk && !this._mk.userData.hover) this._mk.visible = false; this._syncRun(this.stick && this.stick.fast); }
+    _cancelGo() { this.goPath = null; this._goRun = false; this._goAct = null; if (this.cine) this.cine.go = null; if (this._mk && !this._mk.userData.hover) this._mk.visible = false; this._syncRun(this.stick && this.stick.fast); }
     _marker() {
       if (this._mk && this._mk.parent === this.scene) return this._mk;
       const g = new T.Group(), mat = (o) => new T.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: o, depthWrite: false, fog: false });
@@ -2578,6 +2578,47 @@
       this.scene.add(g); this._mk = g; return g;
     }
     // 画面の点 → 足もとの床の点（駅は床の区画をたどる。車内は自分の床の高さの面）
+    // v15.78f99 駅の物に直接さわる：きっぷうりば・キヨスク・立ちそば・止まっている列車。画面の点に近い物を選び、遠ければそこまで歩いてから使う
+    _spots() {
+      const { L } = this.ctx, s = this.state, out = [];
+      if (L.ticket) out.push({ k: 'ticket', x: L.ticket.x, z: L.ticket.z, h: 0, y: 1.3, r: 3.0, label: L.ticket.machines ? '🎫 きっぷうりば（券売機）' : '🎫 出札窓口' });
+      if (L.kiosk) out.push({ k: 'kiosk', x: L.kiosk.x, z: L.kiosk.z, h: 0, y: 1.4, r: 2.4, label: '📰 キヨスク' });
+      if (L.soba) out.push({ k: 'soba', x: L.soba.x, z: L.soba.z, h: 0, y: 1.3, r: 2.0, label: '🍜 立ちそば' });
+      const t = this.train;
+      if (t && t.state === 'stopped' && s.pick && !s.boarded) { const trk = L.tracks.find((q) => q.no === s.pick.track); if (trk) for (let ci = 0; ci < (t.cars || 1); ci++) for (let f = -0.4; f <= 0.41; f += 0.2) out.push({ k: 'train', x: t.x + ci * CAR_LEN + f * CAR_LEN, z: trk.zc, h: 0, y: 1.6, r: 0, label: '🚃 乗車する' }); }
+      return out;
+    }
+    _spotAt(cx, cy) {
+      if (!this.camera || !this.cv || !this.ctx || !this.ctx.L) return null;
+      const r = this.cv.getBoundingClientRect(), cam = this.camera, p = this.pos; let best = null, bd = 1e9;
+      for (const q of this._spots()) {
+        const dist = Math.hypot(q.x - p.x, q.z - p.z); if (dist > (q.k === 'train' ? 45 : 32) || Math.abs(q.h - p.h) > 2.5) continue;
+        const v = new T.Vector3(q.x, q.h + q.y, q.z).project(cam); if (v.z > 1 || v.z < -1) continue;
+        const sx = r.left + (v.x + 1) / 2 * r.width, sy = r.top + (1 - v.y) / 2 * r.height, lim = q.k === 'train' ? 46 : Math.max(36, Math.min(110, 260 / Math.max(1, dist)));
+        const e = Math.hypot(sx - cx, (sy - cy) * 0.75); if (e < lim && e + dist * 2 < bd) { bd = e + dist * 2; best = q; }
+      }
+      return best;
+    }
+    _useSpot(q, arrived, dbl) {
+      const s = this.state, p = this.pos, dist = Math.hypot(q.x - p.x, q.z - p.z);
+      if (q.k === 'train') { const P = this._myPlatform(); if (P && this._onPlatform(P)) this._board(); else this._toast(`🚃 ${s.pick.track}番線のホームへ行ってから乗りましょう`); return; }
+      if (dist > q.r + 0.6 && !arrived) { // 遠ければ、物の手前（自分の側）まで歩く
+        const ax = q.x + (p.x - q.x) / Math.max(0.01, dist) * q.r * 0.6, az = q.z + (p.z - q.z) / Math.max(0.01, dist) * q.r * 0.6, h = floorAt(this.ctx.L, ax, az, p.h, s);
+        const path = this._pathTo({ x: ax, z: az, h: h == null ? q.h : h }); if (!path) { this._toast(`${q.label}はあちらです`); return; }
+        this.auto = false; this._syncAuto(); this.route = null; this.goPath = path.pts; this._goRun = !!dbl; this._goAct = q;
+        const mk = this._marker(), last = path.pts[path.pts.length - 1]; mk.userData.set(false, !!(this.runMode || this._goRun)); mk.position.set(last.x, last.h, last.z); mk.visible = true; this._syncRun(this.stick && this.stick.fast); return;
+      }
+      this.yawTarget = Math.atan2(q.x - p.x, q.z - p.z);
+      if (q.k === 'ticket') { if (!s.hasTicket || (s.arrived && !s.pick)) this._showPicker(); else this._toast(`🎫 きっぷはもう持っています。${s.pick ? `${s.pick.track}番線へ行きましょう` : ''}`); return; }
+      const SW = { autumn: '秋', winter: '冬', spring: '春', summer: '夏' }[SEASON] || '秋';
+      if (q.k === 'kiosk') { const it = { autumn: '新聞と週刊誌、ガムにのど飴', winter: '新聞と週刊誌、使いすてカイロ、あったかい缶コーヒー', spring: '新聞と週刊誌、旅のおともに文庫本', summer: '新聞と週刊誌、冷凍みかんと冷たい缶ジュース' }[SEASON] || '新聞と週刊誌'; this._toast(`📰 キヨスク：「いらっしゃい！」 ${it}が並んでいます（${SW}）`, 3800); return; }
+      if (q.k === 'soba') { this._toast(`🍜 立ちそば：「かけそば一つ！」 だしの湯気。${SEASON === 'winter' ? '冷えた体があたたまります' : SEASON === 'summer' ? '暑い日は冷やしそばもあります' : 'さっと食べて列車へ'}`, 3800); return; }
+    }
+    _keyAct() { // v15.78f99 Space・Enter で、いま出ている「する」ボタンを押す（車内・列車選びの画面が開いているときは押さない）
+      const pk = this.root && this.root.querySelector('.sw-pick'); if (pk && !pk.classList.contains('hidden')) return;
+      const b = this.root && this.root.querySelector('.sw-act button'); if (b) { b.click(); return; }
+      if (!this.cine) { const p = this.pos; let best = null, bd = 1e9; for (const q of this._spots()) { if (q.k === 'train') continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < q.r + 0.6 && d < bd) { bd = d; best = q; } } if (best) this._useSpot(best, true); }
+    }
     _floorRay(cx, cy) {
       if (!this.camera || !this.cv) return null;
       const r = this.cv.getBoundingClientRect(), o = this.camera.position.clone();
@@ -2601,12 +2642,14 @@
       const c = this.cine, mk = this._marker();
       if ((this.goPath && this.goPath.length) || (c && c.go)) return; // 歩いている間は行き先の印を残す
       if (c && c.stage !== 'walk') { mk.visible = false; return; }
+      if (!c) { const sp = this._spotAt(cx, cy); if (sp) { mk.visible = false; this.cv.style.cursor = 'pointer'; this.cv.title = sp.label; return; } this.cv.title = ''; } // v15.78f99 さわれる物の上ではその名前
       const hit = this._floorRay(cx, cy);
       if (!hit || Math.hypot(hit.x - this.pos.x, hit.z - this.pos.z) < 0.6) { mk.visible = false; this.cv.style.cursor = ''; return; }
       mk.userData.set(true); mk.position.set(hit.x, hit.h, hit.z); mk.visible = true; this.cv.style.cursor = 'pointer';
     }
     _clickGo(cx, cy, dbl) {
       if (!this.open) return;
+      if (!this.cine) { const sp = this._spotAt(cx, cy); if (sp) { this._useSpot(sp, false, dbl); return; } } // v15.78f99 物を直接クリック／タップ
       const c = this.cine, hit = this._floorRay(cx, cy);
       if (!hit) return;
       if (c) { // 車内：通路を歩く（座っている間は何もしない）
@@ -3508,7 +3551,7 @@
       if (this.goPath && this.goPath.length) { // クリックした所へ歩く
         pathMove = true;
         const tgt = this.goPath[0], dx = tgt.x - p.x, dz = tgt.z - p.z, dist = Math.hypot(dx, dz), lastPt = this.goPath.length === 1;
-        if (dist < 0.08) { this.goPath.shift(); if (!this.goPath.length) this._cancelGo(); }
+        if (dist < 0.08) { this.goPath.shift(); if (!this.goPath.length) { const ga = this._goAct; this._cancelGo(); if (ga) this._useSpot(ga, true); } }
         else {
           this._spd = (this._spd || 0) + (topSpd - (this._spd || 0)) * (1 - Math.exp(-16 * dt));
           const slow = lastPt && dist < 0.55 ? Math.max(0.35, dist / 0.55) : 1;
