@@ -564,8 +564,9 @@
     g.position.set(x, 0, z); g.rotation.y = rotY || 0; parent.add(g);
     // 顔：目とまゆ（遠くからでも「人」に見える）
     const eyeM = mat('#1a1410');
-    for (const sx of [-0.038, 0.038]) { M(sph(0.012, 6, 4), eyeM, sx, 0.01, 0.1, head); M(G('brow', () => new T.BoxGeometry(0.04, 0.008, 0.01)), hair, sx, 0.045, 0.1, head); }
-    M(G('mouth', () => new T.BoxGeometry(0.035, 0.006, 0.01)), mat('#8a4a3a'), 0, -0.055, 0.098, head);
+    for (const sx of [-0.036, 0.036]) { M(sph(0.011, 6, 4), eyeM, sx, -0.01, 0.1, head).scale.set(1.25, 1, 1); M(G('brow', () => new T.BoxGeometry(0.034, 0.006, 0.012)), hair, sx, 0.015, 0.103, head).rotation.z = sx > 0 ? -0.04 : 0.04; } // v15.78f106 まゆは前髪の下に・目は少し下で横長に（前はまゆが前髪に隠れて顔がのっぺりしていた）
+    M(sph(0.014, 8, 6), skin, 0, -0.036, 0.097, head).scale.set(0.75, 0.95, 0.9); // 鼻（顔と同じ材質＝描く回数は増えない）
+    M(G('mouth', () => new T.BoxGeometry(0.034, 0.007, 0.01)), mat('#8a4a3a'), 0, -0.064, 0.096, head);
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     // 色は頂点に焼いて材質を1つにし、動く部分（腰・肩・ひじ・胴）ごとに1つの形へ。立っているだけの人はまるごと1つに
     g.updateMatrixWorld(true);
