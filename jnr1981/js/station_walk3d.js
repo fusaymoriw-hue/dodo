@@ -1504,7 +1504,7 @@
     return (matCache.rideVC = { trees, conc, stone, green, vc, bal, asph, glass, metal, hedge, tileW, rice, stub, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC, snow });
   };
   const RIDE_COL = { paddy: ['#c9a646', '#bf9c3e', '#d1b052'], cut: ['#9c8a52', '#8f7f4c'], soil: ['#6e5236', '#7a5c3c'], grass: ['#6f7f50', '#66784a', '#7b8a55'], crop: '#4f7a3a', aze: '#7b8f52', road: '#55565a', gravel: '#8a8478', ballast: '#6b6255', sleeper: '#5b4636', pole: '#5b4a3a', wire: '#2a2a2a', concrete: '#a8a49a', trunk: '#5b4636', leaf: ['#35522e', '#3f5e33', '#2c4a2a'], haze: '#c4a24a' };
-  const { TREE_PAINT, cardGeo, tree, cutSlope, roadRibbon, poleWires, pondWater } = window.__SW_SLOPE({ T, G: (...a) => G(...a), box: (...a) => box(...a), cyl: (...a) => cyl(...a), sph: (...a) => sph(...a), rideMats: (...a) => rideMats(...a), rnd: () => rnd(), shade, season: () => SEASON, snowLat: () => SNOW_LAT, snowAmt: (...a) => snowAmt(...a), RIDE_COL, RIDE_CH }); // v15.78f90〜f92 斜面・道リボン・電柱電線・池の土手は station_walk3d_slope.js へ
+  const { TREE_PAINT, cardGeo, tree, cutSlope, roadRibbon, poleWires, pondWater, precip } = window.__SW_SLOPE({ T, G: (...a) => G(...a), box: (...a) => box(...a), cyl: (...a) => cyl(...a), sph: (...a) => sph(...a), rideMats: (...a) => rideMats(...a), rnd: () => rnd(), shade, season: () => SEASON, snowLat: () => SNOW_LAT, snowAmt: (...a) => snowAmt(...a), RIDE_COL, RIDE_CH }); // v15.78f90〜f92 斜面・道リボン・電柱電線・池の土手は station_walk3d_slope.js へ
   // v15.74z11 土地利用（昭和51年 国土数値情報）→ 車窓の帯の種類。0=データなし（今までの作り方）
   const LKIND = [null, 'paddy', 'field', 'orchard', 'orchard', 'grove', 'waste', 'town', 'village', 'open', 'open', 'water', 'water', 'waste', 'beach', 'sea'];
   // v15.74z13 車窓の地形：線路の左右を1枚のなめらかな起伏（標高データ＋ゆらぎ）にし、土地の色を頂点でぼかす
@@ -1523,7 +1523,7 @@
     autumn: { paddy: LAND_PADDY.slice(), field: LAND_FIELD.slice(), rc: null, cut: 0.45 },
     winter: { paddy: ['#8a7a58', '#7d6f52', '#94835e', '#857556', '#9a8a66', '#7a6c50'], field: ['#6e5236', '#7a5c3c', '#76664a', '#6b5a40', '#8a6a48', '#73603f'], rc: ['#8a7a58', '#94835e'], cut: 1 } };
   let SEASON = 'autumn'; try { const v = localStorage.getItem('jnr1981_season'); if (SEASON_LAND[v]) SEASON = v; } catch (e) {}
-  let SNOW_LON = 138; const wxNow = (clock) => { // v15.78f56 その日・その土地の空模様（0 快晴・1 晴れ・2 くもり・3 どんより）。50kmほど・3時間ごとに変わる（いつも同じ雲の空だった）
+  let SNOW_LON = 138; const wxNow = (clock) => { if (window.__WXF != null) return window.__WXF; // v15.78f56 その日・その土地の空模様（0 快晴・1 晴れ・2 くもり・3 どんより）。50kmほど・3時間ごとに変わる（いつも同じ雲の空だった）
     const la = SNOW_LAT, lo = SNOW_LON, rg = regionOf(la, lo), blk = Math.floor(((clock || 0) % 1440) / 180), h = Math.abs(Math.sin(Math.floor(la * 2) * 127.1 + Math.floor(lo * 2) * 311.7 + blk * 74.7) * 43758.5) % 1;
     const P = SEASON === 'winter' ? (rg === 'snow' || rg === 'hokkaido' ? [0, 0.1, 0.45] : [0.3, 0.75, 0.92]) : SEASON === 'summer' ? [0.15, 0.7, 0.9] : [0.2, 0.68, 0.9]; return h < P[0] ? 0 : h < P[1] ? 1 : h < P[2] ? 2 : 3; };
   let SNOW_LAT = 36; const snowLine = () => { const la = SNOW_LAT; return SEASON === 'winter' ? Math.max(350, 1550 - (la - 33) * 130) : SEASON === 'spring' ? 2200 - (la - 35) * 150 : SEASON === 'autumn' ? 3300 - (la - 35) * 200 : 1e5; }; // v15.78f44 雪線（m）
@@ -3661,6 +3661,8 @@
         if (Math.abs(this.camera.fov - wantFov) > 0.02) { this.camera.fov += (wantFov - this.camera.fov) * (1 - Math.exp(-8 * dt)); this.camera.updateProjectionMatrix(); }
         this.camera.position.set(p.x, p.h + EYE + bob2, p.z);
         { const lw = this._lean && this.cine && this.cine.stage === 'seated' ? 1 : 0; this._leanK = (this._leanK || 0) + (lw - (this._leanK || 0)) * (1 - Math.exp(-6 * dt)); if (this._leanK > 0.002) { const lk = this._leanK; this.camera.position.x += Math.sin(this.yaw) * 0.2 * lk; this.camera.position.z += Math.cos(this.yaw) * 0.2 * lk; this.camera.position.y -= 0.07 * lk; } } // v15.78f107 見ている向きへ顔を寄せる
+        { const c2 = this.cine, rideOn = !!(c2 && c2.R && Q()); let pk = null; if (rideOn && wxNow(this.clock) === 3) pk = SEASON === 'winter' && (c2.R.region === 'snow' || c2.R.region === 'hokkaido' || snowAmt(c2.R, 0) > 0.4) ? 'snow' : SEASON === 'winter' && c2.R.region !== 'south' && c2.R.region !== 'mild' ? 'snow' : 'rain'; // v15.78f108 どんよりの日は雨（雪国の冬は雪）が降る。乗っている間だけ（駅の屋根の下に降らないように）
+          if (pk && (!this._px || this._px.m.parent !== this.scene)) { this._px = precip(); this.scene.add(this._px.m); } if (this._px) { this._px.set(pk); if (pk) { const e = c2.I && c2.I.g && c2.I.g.matrixWorld.elements, zl = e ? Math.hypot(e[8], e[10]) || 1 : 1; this._px.update(dt, this.camera, this.yaw, e ? [e[8] / zl, e[10] / zl, e[12], e[14]] : null); } } }
         dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob2 + dir.y, p.z + dir.z);
         if (this.cine && this.cine.I) { const lm = this.ctx.lights.lamp; lm.position.set(p.x, 2.05, p.z); lm.intensity = Q() ? 2.6 : 1.0; } // 車内の明かり

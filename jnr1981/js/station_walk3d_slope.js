@@ -522,5 +522,30 @@ window.__SW_SLOPE = (K) => {
   };
 
   const m_noCast = (m) => { m.castShadow = false; m.receiveShadow = true; };
-  return { TREE_PAINT, cardGeo, tree, cutSlope, roadRibbon, poleWires, pondWater };
+  // v15.78f108 雨と雪の降るさま（カメラのまわり30m四方に細い板。動く向きに斜めに流れる）
+  const precip = () => {
+    const N = 1500, P = new Float32Array(N * 3), pos = new Float32Array(N * 12), idx = [];
+    for (let i = 0; i < N; i++) { P[i * 3] = (Math.random() - 0.5) * 30; P[i * 3 + 1] = Math.random() * 16 - 4; P[i * 3 + 2] = (Math.random() - 0.5) * 30; const b = i * 4; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setIndex(idx);
+    const mat = new T.MeshBasicMaterial({ color: '#c3ccd6', transparent: true, opacity: 0.35, depthWrite: false, side: 2, fog: true });
+    const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; m.renderOrder = 5;
+    let kind = null, lx = null, lz = 0, ly = 0, vx = 0, vz = 0, init = false;
+    return { m, kind: () => kind,
+      set(k) { if (k === kind) return; kind = k; m.visible = !!k; init = false; if (k) { mat.color.set(k === 'snow' ? '#eef1f5' : '#d4dce4'); mat.opacity = k === 'snow' ? 0.92 : 0.5; } },
+      update(dt, cam, yaw, ax) { if (!kind || !dt) return; const c = cam.position;
+        if (lx != null) { const kx = (c.x - lx) / dt, kz = (c.z - lz) / dt; if (Math.abs(kx) < 80 && Math.abs(kz) < 80) { vx += (kx - vx) * Math.min(1, dt * 4); vz += (kz - vz) * Math.min(1, dt * 4); } }
+        lx = c.x; lz = c.z; ly = c.y;
+        if (!init) { for (let i = 0; i < N; i++) { P[i * 3] += c.x; P[i * 3 + 1] += c.y; P[i * 3 + 2] += c.z; } init = true; }
+        const snow = kind === 'snow', fall = snow ? 1.3 : 8.5, len = snow ? 0.09 : 0.75, w = snow ? 0.06 : 0.012, t0 = performance.now() / 1000;
+        const fx = Math.cos(yaw), fz = -Math.sin(yaw); // カメラの右向き（板は右向きに幅を持つ）
+        for (let i = 0; i < N; i++) { const j = i * 3; P[j + 1] -= fall * dt; if (snow) { P[j] += Math.sin(t0 * 0.9 + i) * 0.4 * dt; P[j + 2] += Math.cos(t0 * 0.7 + i * 1.3) * 0.4 * dt; }
+          if (P[j + 1] < c.y - 4) P[j + 1] += 16; if (P[j + 1] > c.y + 12) P[j + 1] -= 16;
+          if (P[j] - c.x > 15) P[j] -= 30; else if (P[j] - c.x < -15) P[j] += 30; if (P[j + 2] - c.z > 15) P[j + 2] -= 30; else if (P[j + 2] - c.z < -15) P[j + 2] += 30;
+          if (ax && Math.abs((P[j] - ax[2]) * ax[0] + (P[j + 2] - ax[3]) * ax[1]) < 2.3) { const q = i * 12; for (let e = 0; e < 12; e++) pos[q + e] = 0; pos[q + 1] = pos[q + 4] = pos[q + 7] = pos[q + 10] = -999; continue; } // 自分の車両の中には降らせない
+          const x = P[j], y = P[j + 1], z = P[j + 2], bx = x - vx * 0.05 * (snow ? 0.5 : 1), bz = z - vz * 0.05 * (snow ? 0.5 : 1), by = y - len, q = i * 12; // 動いていると後ろへ流れる
+          pos[q] = x - fx * w; pos[q + 1] = y; pos[q + 2] = z - fz * w; pos[q + 3] = x + fx * w; pos[q + 4] = y; pos[q + 5] = z + fz * w;
+          pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
+        geo.attributes.position.needsUpdate = true; } };
+  };
+  return { TREE_PAINT, cardGeo, tree, cutSlope, roadRibbon, poleWires, pondWater, precip };
 };
