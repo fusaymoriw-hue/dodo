@@ -185,7 +185,7 @@ window.__SW_SLOPE = (K) => {
       add(cyl(0.12 * s, 0.2 * s, 3 * s, 6), RIDE_COL.trunk, x, -1 + 1.5 * s, z, 1, 1, 1); add(sph(1.6, 7, 4), '#3f6b2e', x, -1 + 3.2 * s, z, s, 0.4 * s, s); return;
     }
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
-    const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : (M.trees[kind] || M.trees.broad);
+    const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && kind === 'bush' && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
     const m = new T.Mesh(cardGeo(), tMat);
     const k = 0.86 + rnd() * 0.22;
     m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
@@ -199,7 +199,7 @@ window.__SW_SLOPE = (K) => {
           : (la >= 38 || R.region === 'snow') ? (sv < 0.22 ? pick(['#a65e36', '#b0723a', '#9c5632']) : pick(['#8d844a', '#998b4e', '#7e7b43', '#a29152', '#827645']))
           : (sv < 0.16 ? pick(['#a06438', '#aa763c', '#967842']) : sv < 0.74 ? pick(['#7b7f45', '#878349', '#707740', '#91874d', '#7c7445']) : pick(['#64723f', '#6c7944']));
       } else if (S === 'winter') {
-        m.userData.col = (R.region === 'south' && sv < 0.35) ? pick(['#5c6e43', '#657549']) : (R.region === 'mild' && sv < 0.2) ? pick(['#677149', '#71774f']) : pick(['#8f8167', '#83765d', '#998b70', '#796d57']);
+        m.userData.col = (R.region === 'south' && sv < 0.35) ? pick(['#5c6e43', '#657549']) : (R.region === 'mild' && sv < 0.2) ? pick(['#677149', '#71774f']) : pick(['#8f8167', '#83765d', '#998b70', '#796d57']); if (snowy) m.userData.col = ['#e8e2da', '#ddd6cc', '#f0eae2'][Math.floor(sv * 3) % 3];
       } else if (S === 'spring') {
         m.userData.col = sv < 0.55 ? pick(['#7ca44a', '#8ab054', '#94b85e']) : pick(['#678f3d', '#719743']);
       } else {
