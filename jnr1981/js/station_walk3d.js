@@ -1610,7 +1610,7 @@
     if (landM) { const cPer = (1 / forest.map.repeat.x).toFixed(3), V3 = (h) => { const c = new T.Color(); c.set(h); return `vec3( ${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)} )`; };
       landM.onBeforeCompile = (sh) => { terrG.onBeforeCompile(sh); sh.uniforms.canT = { value: forest.map };
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 lnd; varying vec3 vLnd; varying vec3 vLn; varying vec3 vLp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLnd = vec3( lnd, 0.0 ); vLn = normal; vLp = position;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D canT; varying vec3 vLnd; varying vec3 vLn; varying vec3 vLp;\nfloat shK( vec3 p ) { p = fract( mod( p, 911.0 ) * 0.1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }\nfloat sh3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec2 e = vec2( 0.0, 1.0 ); return mix( mix( mix( shK( i ), shK( i + e.yxx ), f.x ), mix( shK( i + e.xyx ), shK( i + e.yyx ), f.x ), f.y ), mix( mix( shK( i + e.xxy ), shK( i + e.yxy ), f.x ), mix( shK( i + e.xyy ), shK( i + e.yyy ), f.x ), f.y ), f.z ); }')
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D canT; varying vec3 vLnd; varying vec3 vLn; varying vec3 vLp;\nfloat shK( vec3 p ) { p = fract( mod( p, 911.0 ) * 0.1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }\nfloat sh3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec2 e = vec2( 0.0, 1.0 ); return mix( mix( mix( shK( i ), shK( i + e.yxx ), f.x ), mix( shK( i + e.xyx ), shK( i + e.yyx ), f.x ), f.y ), mix( mix( shK( i + e.xxy ), shK( i + e.yxy ), f.x ), mix( shK( i + e.xyy ), shK( i + e.yyy ), f.x ), f.y ), f.z ); }\nvec3 lCrown( vec3 p ) { vec3 b = floor( p - 0.5 ), dA = vec3( 0.0 ); float h1 = -9.0, h2 = -9.0, id = 0.0; for ( int k = 0; k < 8; k ++ ) { vec3 c = b + vec3( float( k - ( k / 2 ) * 2 ), float( k / 2 - ( k / 4 ) * 2 ), float( k / 4 ) ); float r = shK( c ); vec3 q = p - c - 0.5 - ( vec3( fract( r * 13.7 ), fract( r * 57.3 ), fract( r * 191.9 ) ) - 0.5 ) * 0.66; float h = r * 0.16 - dot( q, q ); if ( h > h1 ) { h2 = h1; h1 = h; dA = q; id = r; } else if ( h > h2 ) h2 = h; } return vec3( clamp( ( 0.58 + dA.y * 0.75 ) * ( 0.42 + 0.58 * smoothstep( 0.0, 0.26, h1 - h2 ) ), 0.0, 1.0 ), id, 0.0 ); }')
           .replace('diffuseColor *= sampledDiffuseColor;', `vec3 lq = vLp, lgN = normalize( cross( dFdx( vLp ), dFdy( vLp ) ) ), lsN = normalize( vLn ), lw = pow( abs( mix( lgN, lsN, step( 0.55, abs( dot( lgN, lsN ) ) ) ) ), vec3( 3.0 ) ); /* 足したすそは法線が上の地面と同じなので、面の本当の向きを使う */
            lw /= lw.x + lw.y + lw.z;
           float lFo = 0.0;
@@ -1622,9 +1622,14 @@
               ct *= mix( vec3( 1.0 ), cm / 0.86, 0.75 );
               float ced = smoothstep( 0.56, 0.62, sh3( sp / 83.0 + 7.3 ) + ( sh3( sp / 11.0 ) - 0.5 ) * 0.16 );
               ct *= mix( vec3( 1.0 ), vec3( 0.74, 0.86, 0.88 ), ced );
+              
+              /* v15.78f132 こずえ：立体のますごとに1本の木の頭を置き、上は明るく、木と木のすき間は暗く。遠くて細かくなりすぎる所はならす。ますの大きさは場所で変えない（座標が大きいので、変えると粒々になる） */
+              float cSc = 6.2, cFd = 1.0 - smoothstep( 0.13, 0.5, length( fwidth( lq ) ) / cSc ); vec3 cr3 = vec3( 0.5 );
+              if ( cFd > 0.0 ) { vec3 c4 = lCrown( sp / vec3( cSc, cSc * 1.25, cSc ) + ( ct - 0.45 ) * 0.5 ); cr3 = mix( cr3, c4, cFd ); }
+              ct *= mix( 1.0, 0.36 + 1.28 * cr3.x, vLnd.y < 0.0 ? 0.55 : 1.0 ); /* 冬の雑木の山は陰を弱く（丸い岩に見えた） */ ct *= mix( 0.86, 1.14, cr3.y );
               lTint = vec4( 0.0 );
-              if ( vLnd.y > 0.0 ) { float h1 = sh3( sp / 5.5 + 3.1 ), h2 = sh3( sp / 31.0 + 1.7 );
-                float a = smoothstep( 0.42, 0.62, h1 * 0.55 + h2 * 0.45 ) * vLnd.y * ( 1.0 - 0.92 * ced ), hu = sh3( sp / 6.7 + 19.0 ) * 0.7 + h2 * 0.3;
+              if ( vLnd.y > 0.0 ) { float h1 = cr3.y, h2 = sh3( sp / 31.0 + 1.7 );
+                float a = smoothstep( 0.47, 0.55, h1 * 0.5 + h2 * 0.5 ) * vLnd.y * ( 1.0 - 0.92 * ced ), hu = fract( cr3.y * 7.3 ) * 0.6 + h2 * 0.4;
                 lTint = vec4( mix( mix( ${V3('#a39a48')}, ${V3('#a8743a')}, smoothstep( 0.42, 0.52, hu ) ), ${V3('#9c4c34')}, smoothstep( 0.58, 0.68, hu ) ), a * 0.6 * lFo ); }
               sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, ct, lFo ); } }
           diffuseColor *= sampledDiffuseColor;`)
@@ -1820,7 +1825,7 @@
           if (SEASON === 'autumn' && !fo && c !== 15 && c !== 14 && c !== 11 && c !== 12 && c !== 7 && !(c === 1 || c === 2 || c === 4)) { const la = SNOW_LAT || 36, w5 = Math.min(0.9, (la >= 41 ? 0.72 : la >= 38.5 ? 0.18 : la >= 36 ? 0.12 : 0.08) * (0.75 + n * 0.5)), st5 = tcol(n > 0.55 ? '#ad9a58' : '#9c8f55'); cr += (st5.r * k - cr) * w5; cg += (st5.g * k - cg) * w5; cb += (st5.b * k - cb) * w5; } // v15.78f88 秋の草地は北ほど枯れ色・すすき色に（北海道の10月が夏の緑の芝生に見えた）
           if ((SEASON === 'summer' || SEASON === 'spring') && c !== 15 && c !== 14 && c !== 11 && c !== 12 && c !== 7 && !(c === 1 || c === 2 || c === 4) || ((SEASON === 'summer' || SEASON === 'spring') && fo)) { const st4 = tcol(fo ? (SEASON === 'summer' ? '#2f5a2a' : '#7aa04a') : SEASON === 'summer' ? '#4f8a34' : '#7fa24c'), w4 = fo ? (SEASON === 'summer' ? 0.25 : 0.32 * (0.5 + n)) : SEASON === 'summer' ? 0.4 : 0.3; cr += (st4.r * k - cr) * w4; cg += (st4.g * k - cg) * w4; cb += (st4.b * k - cb) * w4; } // v15.78f59 夏は濃い緑の草と森、春は若葉の新緑（夏・春が秋と同じ色だった）
           if (!fo && d > 30 && !fixC(c) && c !== 1 && h > 3 && (clsJ(c, u, d, 22, h) === 5 || clsJ(c, u, d, -22, h) === 5)) { const q = tcol(SEASON === 'winter' ? '#585e56' : SEASON === 'autumn' ? '#6f6a38' : '#456a38'), w = 0.5 * (1 - snowAmt(R, h)); cr += (q.r * k - cr) * w; cg += (q.g * k - cg) * w; cb += (q.b * k - cb) * w; } // 森のへりの草地は、やぶの色を混ぜる
-          col.push(cr, cg, cb); lAu.push(SEASON === 'autumn' && !R.aso ? 1 - Math.min(1, snowAmt(R, h)) : 0);
+          col.push(cr, cg, cb); lAu.push(SEASON === 'autumn' && !R.aso ? 1 - Math.min(1, snowAmt(R, h)) : SEASON === 'winter' ? -1 : 0);
           if (c === 15 && (!water || d < water)) water = d; if (c === 15 && shoreU[shoreU.length - 1] == null) shoreU[shoreU.length - 1] = bi; } }
       let fw = null; if (lOK) { const nu = U.length; fw = new Float32Array(nu * nd); const c0 = col.slice(); // v15.78f131 森と草地の境をぼかす（区画の端の列は、となりと同じ値になるよう線路と直角の向きだけ）
         for (let a = 0; a < nu; a++) for (let b = 0; b < nd; b++) { const r = Math.min(2, a, nu - 1 - a), i0 = a * nd + b; let w = 0, f = 0, x = 0, y = 0, z = 0; for (let i = -r; i <= r; i++) for (let j = -1; j <= 1; j++) { if (b + j < 0 || b + j >= nd) continue; const q = (a + i) * nd + b + j, k = j ? 0.5 : 1; w += k; f += fv[q] * k; x += c0[q * 3] * k; y += c0[q * 3 + 1] * k; z += c0[q * 3 + 2] * k; }
