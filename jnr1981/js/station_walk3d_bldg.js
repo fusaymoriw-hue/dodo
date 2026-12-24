@@ -169,7 +169,7 @@ window.__SW_BLDG = (K) => {
     // 横の壁の小窓・雨どい
     for (const sd of [-1, 1]) if (rnd() < 0.6) { const yy = Y0 + BASE + 1.0, zz = z + (rnd() - 0.5) * d * 0.4; bx(0.06, 0.9, 1.1, x + sd * (w / 2 + 0.02), yy, zz, MT, sash); bx(0.04, 0.78, 0.96, x + sd * (w / 2 + 0.05), yy + 0.06, zz, lit ? M.lit : G, '#62717f'); }
     bx(0.08, h - 0.2, 0.08, x + (rnd() < 0.5 ? -1 : 1) * (w / 2 + 0.05), Y0, zo(0.04), M.vc, '#8d8f8f'); // たてどい
-    if (rnd() < 0.75) { const ax = x + (rnd() - 0.5) * w * 0.5, ay = rf.top - 0.2; vb(0.06, 2.4, 0.06, ax, ay, z, '#8a8a88'); for (const [yy, ww] of [[2.0, 1.5], [1.6, 1.1], [1.25, 0.8]]) vb(ww, 0.04, 0.04, ax, ay + yy, z, '#8a8a88'); } // テレビのアンテナ
+    if (rnd() < 0.75) { const ax = x + (rnd() - 0.5) * w * 0.5, ay = rf.top - 0.2; vb(0.06, 4.0, 0.06, ax, ay - 1.6, z, '#8a8a88'); for (const [yy, ww] of [[2.0, 1.5], [1.6, 1.1], [1.25, 0.8]]) vb(ww, 0.04, 0.04, ax, ay + yy, z, '#8a8a88'); } // テレビのアンテナ
     const lot = (wall2) => { const ly = -1.0, lw = w + 3 + rnd() * 3, ld = d + 4 + rnd() * 3, cz = z + tw * 0.6;
       const hg = (m) => { if (!wall2 && M.hedge) m.material = M.hedge; return m; };
       if (wall2) { /* v15.78f65 ブロック塀は約3mごとに分けて地面なりに段をつけ、笠木と下の汚れをつける（宙に置いた白い板に見えた） */ const blk = (L, X, Z, alongX) => { const n = Math.max(1, Math.round(L / 3)), sl = L / n; for (let k = 0; k < n; k++) { const o = -L / 2 + sl * (k + 0.5), px = alongX ? X + o : X, pz = alongX ? Z : Z + o; vb(alongX ? sl + 0.02 : 0.2, 1.15, alongX ? 0.2 : sl + 0.02, px, ly - 0.25, pz, '#9d988a'); vb(alongX ? sl + 0.04 : 0.26, 0.07, alongX ? 0.26 : sl + 0.04, px, ly + 0.9, pz, '#7f7b70'); vb(alongX ? sl + 0.03 : 0.22, 0.3, alongX ? 0.22 : sl + 0.03, px, ly - 0.3, pz, '#7a776c'); } };

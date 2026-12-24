@@ -48,7 +48,15 @@ window.__SW_SLOPE = (K) => {
     for (const [px, py, r] of pads) { tuft(g, px, py, r, 9 + rnd() * 4, '#41613a', 130, 0.72, 1.2, 1.5); if (snow) tuft(g, px, py - 5.5, r * 0.9, 4, '#eef3f9', 46, 0.94, 1.7, 1.5); }
   };
 
+  // v15.78f127 果樹：低い幹から枝が広がる丸い木（茂みの絵のままで幹がなく、緑の玉が並んで見えた）
+  const fruitTree = (g, w, h, fr) => { g.clearRect(0, 0, w, h); g.lineCap = 'round'; const cx = w / 2, ct = h * 0.42, L = [];
+    for (let k = 0; k < 40; k++) { const a = k * 2.39996, q = Math.sqrt((k + 0.5) / 40), wv = 1 + 0.1 * Math.sin(a * 3 + w); L.push([cx + Math.cos(a) * q * w * 0.39 * wv + (rnd() - 0.5) * 12, ct + Math.sin(a) * q * h * 0.31 * wv + (rnd() - 0.5) * 12, 15 + rnd() * 9]); }
+    for (const [x, y, r] of L) if (rnd() < 0.7) tuft(g, cx + (x - cx) * 0.85, ct + (y - ct) * 0.8 + 7, r * 1.25, r, '#36552a', 40, 0.45, 2.4);
+    limbs(g, cx, h, L.filter((_o, k) => k % 4 === 0), h * 0.83, 13, '#57483a');
+    L.sort((p, q) => p[1] - q[1] + (rnd() - 0.5) * 60); for (const [x, y, r] of L) { tuft(g, x, y, r * 1.3, r * 0.8, '#53793c', 74, 0.62 + 0.4 * (1 - y / (h * 0.76)), 1.9); if (fr) for (let k = 0; k < 3; k++) if (rnd() < 0.62) { const fx = x + (rnd() - 0.5) * r * 1.8, fy = y + (rnd() - 0.4) * r * 1.2; g.fillStyle = shade(fr, 0.62); g.beginPath(); g.arc(fx, fy + 0.6, 3.1, 0, 7); g.fill(); g.fillStyle = shade(fr, 1.0 + rnd() * 0.2); g.beginPath(); g.arc(fx - 0.4, fy, 2.5, 0, 7); g.fill(); } } };
+
   const TREE_PAINT = {
+    fruit(g, w, h) { fruitTree(g, w, h, null); }, apple(g, w, h) { fruitTree(g, w, h, '#c23a2c'); }, mikan(g, w, h) { fruitTree(g, w, h, '#ef8f1f'); },
     // v15.78f119 広葉樹・杉・松を、枝ぶりと葉の房から描きなおす（広葉樹は丸い玉、杉は円すいに見えていた）。房は下から上へ重ね、上を明るく下を暗く、房のあいだに空をのぞかせる
     broad(g, w, h) {
       g.clearRect(0, 0, w, h); g.lineCap = 'round';
@@ -115,7 +123,7 @@ window.__SW_SLOPE = (K) => {
       g.clearRect(0, 0, w, h); g.lineCap = 'round';
       const culms = [];
       for (let k = 0; k < 8; k++) {
-        const x0 = w * (0.2 + k * 0.085 + (rnd() - 0.5) * 0.04), bend = (k - 3.5) * 7 + (rnd() - 0.5) * 14, yt = 14 + rnd() * 34;
+        const x0 = w * (0.2 + k * 0.085 + (rnd() - 0.5) * 0.04), bend = (k - 3.5) * 9 + (rnd() - 0.5) * 30, yt = 12 + Math.abs(k - 3.5) * 9 + rnd() * 46;
         const col = k % 3 === 0 ? '#7b9448' : k % 2 ? '#6c863f' : '#859d52';
         for (let s = 0; s < 12; s++) {
           const t0 = s / 12, t1 = (s + 1) / 12, ya = h - (h - yt) * t0, yb = h - (h - yt) * t1;
@@ -124,16 +132,16 @@ window.__SW_SLOPE = (K) => {
           g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke();
           if (s > 0) { g.fillStyle = '#485c2b'; g.fillRect(xa - 2.4, ya - 0.9, 4.8, 1.5); g.fillStyle = '#a4b86c'; g.fillRect(xa - 2.2, ya - 2.0, 4.4, 1.0); }
         }
-        culms.push([x0, bend, yt]);
+        culms.push([x0, bend, yt, 4 + Math.floor(rnd() * 3.6), 0.78 + rnd() * 0.44]);
       }
-      for (const [x0, bend, yt] of culms) {
-        for (let s = 3; s <= 12; s++) {
-          const t = s / 12, cy = h - (h - yt) * t, cx = x0 + bend * t * t, r = 20 + (1 - Math.abs(t - 0.72) * 1.4) * 26;
-          for (let j = 0; j < 46; j++) {
+      for (const [x0, bend, yt, s0, lum] of culms) { // v15.78f127 1本ごとに葉の始まる高さと明るさを変え、上をすぼめる（四角い生け垣に見えた）
+        for (let s = s0; s <= 12; s++) {
+          const t = s / 12, cy = h - (h - yt) * t, cx = x0 + bend * t * t, r = (17 + (1 - Math.abs(t - 0.66) * 1.9) * 21) * (0.8 + rnd() * 0.4);
+          for (let j = 0; j < 110; j++) { // v15.78f127 笹の葉を小さく多く（1枚が80cmもあった）
             const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = cx + Math.cos(a) * rr * 1.25, py = cy + Math.sin(a) * rr * 0.82;
             const up = (cy - py) / Math.max(12, r), side = px >= cx ? 1 : -1;
-            g.fillStyle = shade('#5f8638', 0.66 + 0.36 * rnd() + 0.24 * up);
-            g.beginPath(); g.ellipse(px, py, 5.2 + rnd() * 5.0, 1.25 + rnd() * 1.15, side * (0.45 + rnd() * 0.65), 0, 7); g.fill();
+            g.fillStyle = shade('#5f8638', lum * (0.6 + 0.4 * rnd() + 0.42 * up));
+            g.beginPath(); g.ellipse(px, py, 2.8 + rnd() * 2.8, 0.75 + rnd() * 0.65, side * (0.45 + rnd() * 0.65), 0, 7); g.fill();
           }
         }
       }
@@ -244,7 +252,7 @@ window.__SW_SLOPE = (K) => {
     const M = rideMats(), S = season(), la = snowLat() || 36, snowy = S === 'winter' && snowAmt(R, 0) > 0.45;
     const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && R.sea && (R.sea[1] || R.sea[-1]) && rnd() < 0.2 ? 'palm' : rnd() < (snowy ? 0.06 : 0.22) ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
     const s = kind === 'cedar' ? (rnd() < 0.22 ? 0.45 + rnd() * 0.25 : 0.82 + rnd() * 0.45) : kind === 'bamboo' ? 0.78 + rnd() * 0.42 : 0.75 + rnd() * 0.55;
-    const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'palm' ? [5.6, 6.4] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
+    const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'palm' ? [5.6, 6.4] : kind === 'fruit' || kind === 'apple' || kind === 'mikan' ? [4.3, 3.9] : kind === 'bare' ? [4.6, 4.4] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
     const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && kind === 'bush' && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
     const m = new T.Mesh(cardAt(x, z, kind === 'bush' && tMat === M.trees.bush), tMat);
     const k = 0.86 + rnd() * 0.22;
@@ -274,7 +282,7 @@ window.__SW_SLOPE = (K) => {
       else if (S === 'autumn') m.userData.col = sv < 0.52 ? pick(['#f4b252', '#ec8c48', '#de6c40', '#ecc260']) : pick(['#c6ba76', '#b6b270', '#a8aa6c', '#d0bc74']); // v15.78f90 紅葉していない秋の広葉樹も落ち着いた深緑〜黄緑寄りに（夏色の明るい緑が浮いていた）
       else if (S === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']);
     }
-    const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0);
+    const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0);
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; m.scale.set(W * s, H * s, W * s); if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
 
