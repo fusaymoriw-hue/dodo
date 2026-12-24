@@ -3431,7 +3431,7 @@
       const c = this.cine, R = c && c.R, bx = this.root.querySelector('.sw-act');
       if (!R && !(c && c.stage === 'walk')) return;
       let html = '';
-      const sitBtn = c.stage === 'walk' ? (this._nearSeat() ? '<button data-r="sit" class="hot">💺 この席にすわる</button>' : '') : '<button data-r="stand">🚶 席を立って車内を歩く</button>';
+      const sitBtn = c.stage === 'walk' ? (this._nearSeat() ? '<button data-r="sit" class="hot">💺 この席にすわる</button>' : '') : (c.stage === 'seated' ? `<button data-r="lean">${this._lean ? '🪑 座りなおす' : '🪟 窓に顔を寄せる'}</button>` : '') + '<button data-r="stand">🚶 席を立って車内を歩く</button>'; // v15.78f107 窓に顔を寄せて外を広く見る
       if (R && R.mode === 'stopped') {
         html = `<button data-r="alight" class="hot">🚶 ${esc(stationLabel(R.stop.st))}で降りる</button>${R.next ? `<button data-r="go">🚃 乗り続ける（次は${esc(stationLabel(R.next.st))}）</button>` : ''}<button data-r="map">🗺 地図の旅へ</button>`;
         if (R.wantGo) html = `<button data-r="alight" class="hot">🚶 ${esc(stationLabel(R.stop.st))}で降りる</button>`;
@@ -3455,7 +3455,8 @@
         if (sp) { const d = sp.s - sN - Math.max(450, R.v * 22) - 350; if (d > 200) { this._ffTarget = this.clock + d / v / 60; this.root.querySelector('.sw-ff').classList.remove('hidden'); } } }
       else if (a === 'swap' && R) { const s2 = this._swapSeat(); R.swapOffer = null; if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, this._sitWp(s2)]; c.stage = 'toSeat'; } }
       else if (a === 'season') { const k = SEASON_ORDER.indexOf(SEASON); setSeason(SEASON_ORDER[(k + 1) % SEASON_ORDER.length]); if (R) { for (const [k2, ch] of [...R.chunks]) { if (this.rw) this.rw.remove(ch.g); disposeTree(ch.g); R.chunks.delete(k2); } R._skyS = null; R.envS = null; if (this.train) { const sE = ((this.train.x + c.carX) - R.uDep) * this.train.dirSign; this._rideEnv(sE); floorSea(this.ctx.floor, [1], R, sE); } this._applySky(true); } this._toast(`季節：${SEASON_NAMES[SEASON]}（景色を切り替えました）`, 2600); }
-      else if (a === 'stand') { c.stage = 'walk'; c.sitting = null; c.h = 0.15; c.lz = 0; c.seat.taken = false; this.pitch = 0; }
+      else if (a === 'lean') { this._lean = !this._lean; this._rideUI(true); }
+      else if (a === 'stand') { this._lean = false; c.stage = 'walk'; c.sitting = null; c.h = 0.15; c.lz = 0; c.seat.taken = false; this.pitch = 0; }
       else if (a === 'sit') { const s = this._nearSeat(); if (s) { c.seat.taken = false; c.seat = s; s.taken = true; c.wp = [{ lx: s.x, lz: 0, h: 0.15 }, this._sitWp(s)]; c.stage = 'toSeat'; } }
       else if (a === 'alight') this._rideAlight();
       else if (a === 'go') this._rideContinue(false);
@@ -3656,9 +3657,10 @@
         this._bobAmp = (this._bobAmp || 0) + (wantAmp - (this._bobAmp || 0)) * (1 - Math.exp(-12 * dt));
         const bob = Math.sin(this._bob) * this._bobAmp;
         const bob2 = bob + (this._sway || 0);
-        const wantFov = !redMot && !this.cine && this._vNow > 4.2 ? 72.5 : 70;
+        const wantFov = !redMot && !this.cine && this._vNow > 4.2 ? 72.5 : this._lean && this.cine && this.cine.stage === 'seated' ? 76 : 70;
         if (Math.abs(this.camera.fov - wantFov) > 0.02) { this.camera.fov += (wantFov - this.camera.fov) * (1 - Math.exp(-8 * dt)); this.camera.updateProjectionMatrix(); }
         this.camera.position.set(p.x, p.h + EYE + bob2, p.z);
+        { const lw = this._lean && this.cine && this.cine.stage === 'seated' ? 1 : 0; this._leanK = (this._leanK || 0) + (lw - (this._leanK || 0)) * (1 - Math.exp(-6 * dt)); if (this._leanK > 0.002) { const lk = this._leanK; this.camera.position.x += Math.sin(this.yaw) * 0.2 * lk; this.camera.position.z += Math.cos(this.yaw) * 0.2 * lk; this.camera.position.y -= 0.07 * lk; } } // v15.78f107 見ている向きへ顔を寄せる
         dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob2 + dir.y, p.z + dir.z);
         if (this.cine && this.cine.I) { const lm = this.ctx.lights.lamp; lm.position.set(p.x, 2.05, p.z); lm.intensity = Q() ? 2.6 : 1.0; } // 車内の明かり
