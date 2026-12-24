@@ -145,6 +145,9 @@ window.__SW_SLOPE = (K) => {
           }
         }
       }
+      // v15.78f128 根元：稈の下を暗くし、落ち葉と細い笹の株で地面につなぐ（稈が宙で切れて見えた）
+      g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h - 46, 0, h); gr.addColorStop(0, 'rgba(38,40,20,0)'); gr.addColorStop(1, 'rgba(38,40,20,.72)'); g.fillStyle = gr; g.fillRect(0, h - 46, w, 46); g.restore();
+      for (const [x0] of culms) for (let c = 0; c < 2; c++) { const bx = x0 + (rnd() - 0.5) * 20, n = 16 + Math.floor(rnd() * 12), hh = 6 + rnd() * 13; for (let k = 0; k < n; k++) { const a = -1.57 + (rnd() - 0.5) * 2.3, l = hh * (0.55 + rnd() * 0.6), ex = bx + Math.cos(a) * l * 1.3, ey = h + Math.sin(a) * l; g.strokeStyle = shade(rnd() < 0.22 ? '#6a6440' : '#4f6838', 0.42 + rnd() * 0.4); const rx = bx + (rnd() - 0.5) * 12, wd = 0.7 + rnd() * 0.7; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(rx - wd, h); g.lineTo(ex, ey); g.lineTo(rx + wd, h); g.fill(); } }
     },
     // v15.78f90 斜面をはう葛（くず）：外周をちぎれた三出複葉とつる先で透過させ、四角い板の縁が出ないようにする
     kudzu(g, w, h) {
@@ -449,11 +452,11 @@ window.__SW_SLOPE = (K) => {
 
     // 線路のすぐわき（およそ9m以内）の茂みは小さく（窓いっぱいに葉の板が広がって見えた。v15.78f118）
     const treeN = (x, z, ...a) => { const n0 = g.children.length; tree(g, vb, x, z, ...a); const dn = Math.abs(z - z0), f = dn < 2.5 ? 0.4 : dn < 5 ? 0.6 : 1; if (f < 1) for (const o of g.children.slice(n0)) { o.scale.multiplyScalar(f); o.position.y = -1.15 + (o.position.y + 1.15) * f; o.position.x = x + (o.position.x - x) * f; o.position.z = z + (o.position.z - z) * f; } }; // v15.78f125 斜面へのそわせ方は、置いた後にまとめて（station_walk3d.js の shr）
-    const nearCrib = (x, z) => inCrib(x, z) || inCrib(x - 1.7, z) || inCrib(x + 1.7, z) || inCrib(x, z - s * 2.2);
+    const nearCrib = (x, z) => inCrib(x, z) || inCrib(x - 2.6, z) || inCrib(x + 2.6, z) || inCrib(x, z - s * 2.4) || inCrib(x, z + s * 2.4);
     const nBushNear = 16;
     for (let k = 0; k < nBushNear; k++) {
       const xt = x0 + 1.5 + ((k + 0.15 + rnd() * 0.7) / nBushNear) * (RIDE_CH - 3);
-      const zt = zA + s * (0.3 + ((k * 0.382 + rnd() * 0.35) % 1) * 5.8);
+      const zt = zA + s * (1.5 + ((k * 0.382 + rnd() * 0.35) % 1) * 4.6); // v15.78f128 石垣の天端から離す（壁の前へたれて切れていた）
       if (inBam(xt) || nearCrib(xt, zt)) continue;
       if (!hitRoad(xt, zt, 2.4) && onRise(xt, zt)) treeN(xt, zt, R, pick, 'bush', 0.18);
     }
