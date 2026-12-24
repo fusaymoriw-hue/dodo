@@ -304,7 +304,7 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f90 線路わきの切り通し斜面（upS > 3）：コンクリートの法枠・竹やぶ・斜面をはう葛（くず）・季節の茂みと雑木
   const cutSlope = (ctx) => {
-    const { g, vb, R, x0, cx, zA, dz, s, i, kind, upS, GH, sOf, onRoad, pick } = ctx;
+    const { g, vb, R, x0, cx, zA, dz, s, i, kind, upS, GH, sOf, onRoad, pick, fldB } = ctx;
     const M = rideMats(), S = season(), la = snowLat() || 36, sn = snowAmt(R, 0), gy = g.position.y;
     const yS = (x, z) => -1.07 + GH(x, z) - gy;
     const z0 = zA - s * 0.9; // 切り通しの法尻（道床のすぐわき d≒4.6m）
@@ -320,6 +320,7 @@ window.__SW_SLOPE = (K) => {
       : S === 'spring' ? ['#6e9942', '#7ca54c', '#628d3a', '#87ae55']
       : S === 'autumn' ? (la >= 40 ? ['#94824b', '#887745', '#9e8c52', '#7d6e40'] : ['#66773f', '#737d43', '#808147', '#5c6f3b', '#8b844b'])
       : ['#867960', '#7b6f57', '#908368', '#726751'];
+    const onCrib = (x, z) => { if (!isCrib) return false; const c = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s; for (let k = c - 1; k <= c + 1; k++) if (k >= 0 && k < 16 && cribMaxD[k] > 0 && d >= -2.2 && d <= cribMaxD[k] + 2) return true; return false; };
     const putKudzu = (kx, kz, nL, cols, spZ) => {
       if (sn > 0.45) return;
       const pal = cols || kCols, geo = kudzuGeo(), matK = M.trees.kudzu || M.trees.bush, szR = spZ || 3.2;
@@ -337,7 +338,7 @@ window.__SW_SLOPE = (K) => {
         m.position.set(px, yS(px, pz) + 0.07, pz);
         m.rotation.set(rx, rnd() * 6.283, rz, 'ZXY');
         m.castShadow = false; m.receiveShadow = false;
-        g.add(m);
+        if (!onCrib(px, pz)) g.add(m); // v15.78f130 法枠とコンクリートの面には葛を重ねない（平たい葉の切れ端が枠の上に浮いて見えた）
       }
     };
 
@@ -399,7 +400,7 @@ window.__SW_SLOPE = (K) => {
           m.userData.col = '#989387'; m.userData.noLift = true; m_noCast(m);
         }
       }
-      if (!nCells) isCrib = false;
+      if (!nCells) isCrib = false; else if (fldB) { const w = zA - s * 0.4, e = zA + s * (Math.max(...cribMaxD) + 1.5); fldB.push([cX0 - 1, cX0 + nb * dx + 1, Math.min(w, e), Math.max(w, e)]); } // 法枠の中には、あとから植える木も置かない
     }
 
     const canBam = !isCrib && !urb && R.region !== 'hokkaido' && la < 39.8;
@@ -452,7 +453,7 @@ window.__SW_SLOPE = (K) => {
 
     // 線路のすぐわき（およそ9m以内）の茂みは小さく（窓いっぱいに葉の板が広がって見えた。v15.78f118）
     const treeN = (x, z, ...a) => { const n0 = g.children.length; tree(g, vb, x, z, ...a); const dn = Math.abs(z - z0), f = dn < 2.5 ? 0.4 : dn < 5 ? 0.6 : 1; if (f < 1) for (const o of g.children.slice(n0)) { o.scale.multiplyScalar(f); o.position.y = -1.15 + (o.position.y + 1.15) * f; o.position.x = x + (o.position.x - x) * f; o.position.z = z + (o.position.z - z) * f; } }; // v15.78f125 斜面へのそわせ方は、置いた後にまとめて（station_walk3d.js の shr）
-    const nearCrib = (x, z) => inCrib(x, z) || inCrib(x - 2.6, z) || inCrib(x + 2.6, z) || inCrib(x, z - s * 2.4) || inCrib(x, z + s * 2.4);
+    const nearCrib = (x, z) => { if (!isCrib) return false; const c = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s; for (let k = c - 1; k <= c + 1; k++) if (k >= 0 && k < 16 && cribMaxD[k] > 0 && d >= -3.5 && d <= cribMaxD[k] + 3.5) return true; return false; };
     const nBushNear = 16;
     for (let k = 0; k < nBushNear; k++) {
       const xt = x0 + 1.5 + ((k + 0.15 + rnd() * 0.7) / nBushNear) * (RIDE_CH - 3);
