@@ -121,6 +121,7 @@
 
   // ---------- 時刻表（24hダイヤ） ----------
   let carsFixed = false; const fixCars = (rf) => { if (carsFixed || !rf.schedule || !rf.schedule.trains) return; carsFixed = true; const key = (q) => q.st ?? q.name ?? q.station, E = new Set(), TT = rf.schedule.trains; /* v15.78f41 時刻表の取りこみで「特急＝電車」「快速＝電車」としていたので、四国・山陰・北海道の特急や快速まで電車（架線つき）になっていた。普通の電車が止まらない駅ばかり走る特急・快速は気動車に */
+    for (const t of TT) if (t.car === 'limited' && !/特急/.test(t.typeLabel || '')) t.car = 'shonan'; // v15.78f113 普通・急行が特急の車両（リクライニング席）で走っていた（仙石線・飯田線の普通、まつしま・立山など29本）
     for (const t of TT) if (t.stops && (t.car === 'shonan' || t.car === 'limited')) { const st = t.stops.filter((q) => !q.pass).map(key); let bad = (t.lineIds || []).some((id) => NONE_EL.has(id)); for (let i = 1; !bad && i < st.length; i++) bad = partNon(st[i - 1], st[i]) || noneEdge(st[i - 1], st[i]); if (bad) t.car = 'kiha'; }
     for (const t of TT) if (t.car === 'shonan' && t.type !== 'rapid' && t.stops) for (const q of t.stops) E.add(key(q));
     for (const t of TT) if (t.stops && ((t.car === 'shonan' && t.type === 'rapid') || t.car === 'limited') && t.stops.filter((q) => !q.pass && !E.has(key(q))).length >= 2) t.car = 'kiha'; };
@@ -1719,7 +1720,7 @@
       });
     }
     if (brRun && brRun.river && (brRun.b === 0 || brRun.f === 0)) for (const xL of [brRun.b === 0 ? x0 - 7 : null, brRun.f === 0 ? x0 + RIDE_CH + 7 : null]) { if (xL == null) continue; for (const sd of [-1, 1]) { const zm2 = zc + sd * 239, w1 = vb(12, 2.4, 462, xL, -1.9, zm2, grassHex(R, '#6f8a4c')); w1.userData.noLift = true; const w2 = vb(4.2, 0.08, 462, xL, 0.5, zm2, '#9a9488'); w2.userData.noLift = true; } } // v15.78f16/f96 川の土手（線路のところはあける）
-    if (brRun && brRun.river && brRun.b >= 1 && brRun.f >= 1) { const w = box(g, RIDE_CH + 0.4, 0.02, brRun.n >= 8 ? 940 : Math.max(200, brRun.n * 90), cx, -0.75 - EL, zc, M.water); w.userData.noLift = true; } /* v15.78f20 小さな川は水面を短く（山あいで地形の先まで水が帯になって見えていた） */ // v15.78f16 大きな川：橋の両はしの区画は河川敷（草）と土手、あいだは水面を左右いっぱいに（草の帯が水に浮いて海のように見えていた）
+    if (brRun && brRun.river && brRun.b >= 1 && brRun.f >= 1) { const w = box(g, RIDE_CH + 8, 0.02, brRun.n >= 8 ? 940 : Math.max(200, brRun.n * 90), cx, -0.75 - EL, zc, M.water); w.userData.noLift = true; } /* v15.78f20 小さな川は水面を短く（山あいで地形の先まで水が帯になって見えていた） */ // v15.78f16 大きな川：橋の両はしの区画は河川敷（草）と土手、あいだは水面を左右いっぱいに（草の帯が水に浮いて海のように見えていた）
     if (inStation) return finish();
     terrain(-1); terrain(1);
     if (aprP === x0 || aprP === x0 + RIDE_CH) for (const s of [-1, 1]) { const rd = (sideH(cx, s) || {}).road; if (rd && rd.d < 60) piece(aprP, () => { const zR = zc + s * rd.d, ph = Math.max(6.2, 13.1 - Math.max(0, rd.d - rd.w / 2 - 14) * 0.22); vb(1.4, ph, rd.w + 12, aprP, -1.3, zR, '#9c978b', true); vb(1.5, 4.4, rd.w + 0.6, aprP, -1.25, zR, '#151413'); vb(1.5, 0.6, rd.w * 0.8, aprP, 3.1, zR, '#151413'); vb(1.5, 0.5, rd.w * 0.5, aprP, 3.65, zR, '#151413'); vb(1.6, 0.5, rd.w + 13, aprP, ph - 1.3, zR, '#8a857a'); { const sg = aprP === x0 ? -1 : 1, bm = vb(7, 0.6, rd.w + 13, 0, 0, 0, grassHex(R, '#5d7a4c')); bm.position.set(aprP + sg * 3.4, ph + 0.4, zR); bm.rotation.z = sg * 0.45; } }); } // v15.78f5/f96 並ぶ道もトンネルへ（道の坑門。山のすき間をふさぐ）
@@ -1792,7 +1793,7 @@
       if (rnd() < 0.6) { const n0 = g.children.length; carQ(g, ox + (rnd() < 0.5 ? -1 : 1) * W * 0.22, zc + (rnd() - 0.5) * 30, Math.PI / 2, pick(['#e8e4da', '#b91c1c', '#1e3a8a', '#d6d3c8']), 'car'); for (let k = n0; k < g.children.length; k++) g.children[k].position.y += Hd + 1.18; } }
     if (R.rivers) for (const rv of R.rivers) { // v15.74k9 鉄橋の下の川：水の流れ（川はば）と両岸の堤防（上に砂利道）
       const ua = R.uDep + rv.a * (R.dir || 1), ub = R.uDep + rv.b * (R.dir || 1), lo = Math.min(ua, ub), hi = Math.max(ua, ub); if (hi < x0 - 20 || lo > x0 + RIDE_CH + 20) continue;
-      const elv = EL || 6, yW = -1.0 - elv + 0.9, w = Math.max(12, Math.min(hi - lo - 30, rv.w > 0 ? rv.w : (hi - lo) * 0.45)), mid = (lo + hi) / 2, wa = Math.max(x0, mid - w / 2), wb = Math.min(x0 + RIDE_CH, mid + w / 2);
+      const elv = EL || 6, yW = -1.0 - elv + 0.9, w = Math.max(12, Math.min(hi - lo - 30, rv.w > 0 ? rv.w : (hi - lo) * 0.45)), mid = (lo + hi) / 2, wa = Math.max(x0 - 4, mid - w / 2), wb = Math.min(x0 + RIDE_CH + 4, mid + w / 2); // v15.78f113 カーブの橋で、となりの区画の水面とのすき間から川底が黄色い線に見えた→4mずつ重ねる
       if (wb > wa + 0.5) { const m = box(g, wb - wa, 0.06, rv.big || hi - lo >= 300 ? 940 : Math.max(160, (hi - lo) * 3), (wa + wb) / 2, yW, zc, M.water); m.userData.noLift = true; }
       if (rv.big || hi - lo >= 100) for (const [ue, dir] of [[lo + 7, 1], [hi - 7, -1]]) { if (ue < x0 || ue >= x0 + RIDE_CH) continue; // 堤防：天端は線路より少し低く、川の側へのり
         for (const sd of [-1, 1]) { const z1 = zc + sd * 6, L2 = 470; const top = vb(6, 0.5, L2, ue, -1.9, z1 + sd * L2 / 2, '#8a8478'); top.userData.noLift = true; const sl = vb(elv * 1.6, 0.4, L2, ue + dir * (3 + elv * 0.7), -1.9 - elv / 2, z1 + sd * L2 / 2, grassHex(R, '#6f8150')); sl.rotation.z = dir * Math.atan2(elv, elv * 1.6); sl.userData.noLift = true; } } }

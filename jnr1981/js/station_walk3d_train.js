@@ -675,7 +675,7 @@ window.__SW_TRAIN = (K) => {
       }
     } else {
       const f = tr.dir === 'up' ? -1 : 1;
-      for (const sz of [-1, 1]) for (let x = -9.2; x <= 9.2; x += 0.98) if (!nearDoor(DOORS, x, 0.85)) bench(x, f, sz);
+      for (const sz of [-1, 1]) for (const wx of wins) if (!nearDoor(DOORS, wx - f * 0.2, 0.85)) bench(wx - f * 0.2, f, sz); // v15.78f113 特急の席は窓1つに1列（席の間隔と窓の間隔が合わず、窓の間の壁が目の前に来る席があった）
     }
     for (const sz of [-1, 1]) { box(g, 19.4, 0.03, 0.36, 0, 1.94, sz * 1.16, metalM); box(g, 19.4, 0.03, 0.03, 0, 1.92, sz * 0.97, metalM); } // 網棚
     if (retro) {
