@@ -76,6 +76,7 @@
     door: () => { noise(0.9, 0.25, 1800); beep(180, 0.3, 'sine', 0.05, 0.6); },
     horn: () => { beep(330, 0.6, 'sawtooth', 0.04); beep(392, 0.6, 'sawtooth', 0.03); },
     rumble: (sec) => noise(sec || 4, 0.3, 220),
+    joint: (v, k) => { const a = ac(); if (!a || !(v > 1)) return; [0, 2.1, 4.9, 7.0].forEach((x, i) => { const d = x / v; if (d > 1.2) return; noise(0.05, (i % 2 ? 0.16 : 0.2) * (k || 1), 650, d); beep(i % 2 ? 62 : 74, 0.07, 'sine', 0.07 * (k || 1), d); }); }, // v15.78f110 レールのつぎ目（25m）の「ガタンゴトン」：となりの車両の後ろの台車と自分の車両の前の台車の4つの車輪
   };
   const Ambience = {
     start(kind, night) {
@@ -89,10 +90,11 @@
       else if (kind === 'medium') { f.frequency.value = 500; f.Q.value = 0.5; g.gain.value = 0.03; }
       else { f.frequency.value = 300; f.Q.value = 0.3; g.gain.value = 0.015; }
       s.connect(f); f.connect(g); g.connect(a.destination); s.start();
-      this.src = s;
+      this.src = s; this.g = kind === 'ride' ? g : null; this.f = kind === 'ride' ? f : null;
       if (kind !== 'ride' && (night || kind === 'small')) this.timer = setInterval(() => { if (Math.random() < 0.7) for (let i = 0; i < 3; i++) beep(4100 + Math.random() * 300, 0.03, 'sine', night ? 0.02 : 0.008, i * 0.06); }, 420);
     },
-    stop() { if (this.src) { try { this.src.stop(); } catch (_e) { /* ignore */ } } this.src = null; clearInterval(this.timer); },
+    stop() { if (this.src) { try { this.src.stop(); } catch (_e) { /* ignore */ } } this.src = null; this.g = null; clearInterval(this.timer); },
+    speed(v, tun) { if (!this.g) return; const k = Math.min(1, v / 25); this.g.gain.value = (0.025 + 0.075 * k) * (tun ? 1.6 : 1); this.f.frequency.value = 120 + 90 * k; }, // v15.78f110 走る音は速さで大きく、トンネルの中はさらに大きく
   };
   const Speech = {
     say(text) {
@@ -3220,6 +3222,7 @@
     _rideTick(dt) {
       const c = this.cine, R = c.R, t = this.train, d = this.state.pick;
       if (R.vtop && R.v > R.vtop) R.v = R.vtop; // v15.78f16 車の最高速度（113系などは100km/h）をこえない
+      { const sJ = ((t.x + c.carX) - R.uDep) * t.dirSign, v = R.mode === 'stopped' ? 0 : (R.v || 0), tn = (() => { const L = R.landSegs; if (!L || !L.length) return false; let g = L[0]; for (const q of L) if (q.s0 <= sJ) g = q; const N = g.rows.length, k = Math.max(0, Math.min(N - 1, Math.round((sJ - g.s0) / g.Dtot * N - 0.5))); return !!(g.rows[k] && g.rows[k][7] === 1); })(); if (R._jS != null && v > 1.5 && dt < 0.1 && this._ffTarget == null && Math.floor(sJ / 25) !== Math.floor(R._jS / 25)) SE.joint(v, tn ? 1.4 : 1); R._jS = sJ; Ambience.speed(v, tn); } // v15.78f110 つぎ目の音と走る音の大きさ
       R._uiT = (R._uiT || 0) + dt; if (R._uiT > 1.5) { R._uiT = 0; this._rideUI(false); } // v15.78f16 つぎの駅・見どころまでの距離をときどき書きかえる
       { const sE = ((t.x + c.carX) - R.uDep) * t.dirSign; if (R.envS == null || Math.abs(sE - R.envS) > 1200) this._rideEnv(sE); } // v15.74z17/f96 SNOW_LAT・regionを先に更新してから遠い地面・山なみを塗る
       if (this.ctx.ridges) { const sNow = (t.x - (R.uDep || 0)) * (R.dir || 1); // v15.74k7/f96 山なみを500mごとに本物の見上げ角へ（DEMが無くても遠い地面の輪は雪色に塗り直す）
