@@ -186,6 +186,24 @@ window.__SW_SLOPE = (K) => {
   });
   const cardAt = (x, z) => cardGeo(Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4)); // 位置で選ぶ（乱数の順を変えない）
 
+  // v15.78f121 遠い山の肌：尾根と谷の起伏を作って横から光をあてた陰と、森のこずえのざらつき。90度ぶんで1枚（左右はつながる）。con＝濃淡の強さ（遠い山ほど弱く）
+  const RW = 1024, RH = 512; let ridgeV = null;
+  const ridgeTex = (band) => {
+    if (!ridgeV) {
+      const hs = (x, y, o) => { let n = Math.imul(x + 57 * o, 374761393) ^ Math.imul(y + 131 * o, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+      const vn = (x, y, per, o) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = ((ix % per) + per) % per, b = (a + 1) % per; return (hs(a, iy, o) * (1 - u) + hs(b, iy, o) * u) * (1 - v) + (hs(a, iy + 1, o) * (1 - u) + hs(b, iy + 1, o) * u) * v; };
+      const H = new Float32Array(RW * RH);
+      for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const X = x / RW, Y = y / RW, w = (vn(X * 24, Y * 24, 24, 9) - 0.5) * 0.02; let h = 0, a = 1; for (let o = 0, f = 16; o < 3; o++, f *= 2, a *= 0.55) { const n1 = vn((X + w + Y * 0.625) * f, Y * f * 0.35, f, o + 1), n2 = vn((X + w - Y * 0.625) * f, Y * f * 0.35 + 40, f, o + 11); h += a * (1 - Math.abs(2 * Math.max(n1, n2) - 1.15)); } H[y * RW + x] = h; }
+      ridgeV = new Float32Array(RW * RH);
+      for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const k = y * RW + x, dx = H[y * RW + (x + 2) % RW] - H[y * RW + (x + RW - 2) % RW], y1 = Math.min(RH - 1, y + 2), y0 = Math.max(0, y - 2), dy = H[y1 * RW + x] - H[y0 * RW + x];
+        const cr = vn(x / RW * 256, y / RW * 300, 256, 31), c2 = vn(x / RW * 512, y / RW * 560, 512, 32), rel = Math.max(-0.8, Math.min(0.8, dx * 1.5 + dy * 0.5 + (H[k] - 0.9) * 0.35)); ridgeV[k] = Math.max(-1, Math.min(1, rel * 1.15 + (cr - 0.5) * 0.7 + (c2 - 0.5) * 0.6 + (hs(x, y, 22) - 0.5) * 0.2)); /* こずえの丸み＋起伏の陰 */ }
+    }
+    return G('ridgeTex' + band, () => { const con = [0.42, 0.24, 0.12][band] || 0.2, c = document.createElement('canvas'); c.width = RW; c.height = RH; const g = c.getContext('2d'), im = g.createImageData(RW, RH);
+      for (let k = 0; k < RW * RH; k++) { const v = Math.round(255 * Math.max(0.3, Math.min(1, 0.7 * (1 + ridgeV[k] * con)))); im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = v; im.data[k * 4 + 3] = 255; }
+      for (let q = 0; q < 8; q++) for (let r = 0; r < 8; r++) { const k = ((RH - 1 - r) * RW + q) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 178; }
+      g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = 1000; t.anisotropy = 4; return t; });
+  };
+
   // v15.78f90 斜面に沿う葛（くず）の波打つ曲面シート（表裏とも上向き法線にして逆光や稜線で黒つぶれしないようにする）
   const kudzuGeo = () => G('kudzu', () => {
     const P = [], N = [], U = [], I = [], YH = [[-0.14, -0.12, -0.11, -0.12, -0.14], [-0.12, 0.09, 0.13, 0.08, -0.12], [-0.11, 0.12, 0.16, 0.11, -0.11], [-0.12, 0.08, 0.12, 0.09, -0.12], [-0.14, -0.12, -0.11, -0.12, -0.14]];
@@ -409,19 +427,21 @@ window.__SW_SLOPE = (K) => {
     }
 
     // 線路のすぐわき（およそ9m以内）の茂みは小さく（窓いっぱいに葉の板が広がって見えた。v15.78f118）
-    const treeN = (x, z, ...a) => { const n0 = g.children.length; tree(g, vb, x, z, ...a); const dn = Math.abs(z - z0), f = dn < 2.5 ? 0.4 : dn < 5 ? 0.6 : 1; if (f < 1) for (const o of g.children.slice(n0)) { o.scale.multiplyScalar(f); o.position.y = -1.15 + (o.position.y + 1.15) * f; o.position.x = x + (o.position.x - x) * f; o.position.z = z + (o.position.z - z) * f; } };
+    const treeN = (x, z, ...a) => { const n0 = g.children.length; tree(g, vb, x, z, ...a); const dn = Math.abs(z - z0), f = dn < 2.5 ? 0.4 : dn < 5 ? 0.6 : 1; if (f < 1) for (const o of g.children.slice(n0)) { o.scale.multiplyScalar(f); o.position.y = -1.15 + (o.position.y + 1.15) * f; o.position.x = x + (o.position.x - x) * f; o.position.z = z + (o.position.z - z) * f; }
+      if (a[2] === 'bush') { const an = -Math.atan((GH(x, z + 1) - GH(x, z - 1)) / 2) * 0.75; if (Math.abs(an) > 0.15) for (const o of g.children.slice(n0)) o.rotateOnWorldAxis(new T.Vector3(1, 0, 0), an); } }; // v15.78f121 茂みの板を斜面の傾きに寝かせる（まっすぐ立てると、下の半分が斜面から宙へ突き出していた）
+    const nearCrib = (x, z) => inCrib(x, z) || inCrib(x - 1.7, z) || inCrib(x + 1.7, z) || inCrib(x, z - s * 2.2);
     const nBushNear = 16;
     for (let k = 0; k < nBushNear; k++) {
       const xt = x0 + 1.5 + ((k + 0.15 + rnd() * 0.7) / nBushNear) * (RIDE_CH - 3);
       const zt = zA + s * (0.3 + ((k * 0.382 + rnd() * 0.35) % 1) * 5.8);
-      if (inBam(xt) || inCrib(xt, zt)) continue;
+      if (inBam(xt) || nearCrib(xt, zt)) continue;
       if (!hitRoad(xt, zt, 2.4) && onRise(xt, zt)) treeN(xt, zt, R, pick, 'bush', 0.18);
     }
     const nUpper = kind === 'grove' ? 14 : urb ? 6 : 10;
     for (let k = 0; k < nUpper; k++) {
       const xt = x0 + 2 + ((k + 0.15 + rnd() * 0.7) / nUpper) * (RIDE_CH - 4);
       const zt = zA + s * (5.2 + rnd() * Math.max(4, dz - 6.5));
-      if (inCrib(xt, zt)) continue;
+      if (nearCrib(xt, zt)) continue;
       if (!hitRoad(xt, zt, 2.8) && onRise(xt, zt)) treeN(xt, zt, R, pick, inBam(xt) ? 'bamboo' : (k % 2 === 0 ? 'bush' : undefined), k % 2 === 0 ? 0.2 : 0.42);
     }
   };
@@ -594,5 +614,5 @@ window.__SW_SLOPE = (K) => {
           pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
         geo.attributes.position.needsUpdate = true; } };
   };
-  return { TREE_PAINT, cardAt, boatGeo, tree, cutSlope, roadRibbon, poleWires, pondWater, precip };
+  return { TREE_PAINT, ridgeTex, cardAt, boatGeo, tree, cutSlope, roadRibbon, poleWires, pondWater, precip };
 };
