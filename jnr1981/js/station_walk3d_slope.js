@@ -113,6 +113,22 @@ window.__SW_SLOPE = (K) => {
         g.fillStyle = shade('#c8c8b8', 0.72 + rnd() * 0.5); g.beginPath(); g.moveTo(x0 - wd, h); g.quadraticCurveTo(mx - wd, my, ex, ey); g.quadraticCurveTo(mx + wd, my, x0 + wd, h); g.fill(); }
     },
     susuki(g, w, h) { TREE_PAINT.reed(g, w, h, true); },
+    // v15.78f152 線路ぎわの、花の咲く背の高い草。色もここで付ける。wildA＝セイタカアワダチソウ・菜の花、wildB＝ヒメジョオン・冬の立ち枯れ
+    wildA(g, w, h, v) { TREE_PAINT.wild(g, w, h, v ? 1 : 0); },
+    wildB(g, w, h, v) { TREE_PAINT.wild(g, w, h, v ? 3 : 2); },
+    wild(g, w, h, k) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round'; const gs = () => (rnd() + rnd() + rnd()) / 1.5 - 1, dry = k === 3;
+      const st = ['#53662f', '#62823c', '#5b7838', '#6f5b3c'][k], lf = ['#62793c', '#7a9c50', '#6c8e45', '#94805a'][k];
+      const leaf = (x, y, a, l, wd, c) => { const ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l + l * 0.22, mx = x + Math.cos(a) * l * 0.5, my = y + Math.sin(a) * l * 0.62; g.fillStyle = c; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my - wd, ex, ey); g.quadraticCurveTo(mx, my + wd, x, y); g.fill(); };
+      for (let q = 0; q < 34; q++) { const o = gs(), x0 = w * (0.5 + o * 0.3), a = -1.571 + o * 0.6 + gs() * 0.5; leaf(x0, h, a, h * (0.16 + rnd() * 0.22), 3.2, shade(lf, 0.6 + rnd() * 0.35)); } // 根もとの葉
+      const n = [15, 17, 20, 13][k];
+      for (let q = 0; q < n; q++) { const o = (q + 0.5) / n * 2 - 1, x0 = w * (0.5 + o * 0.25 + gs() * 0.03), a = -1.571 + o * 0.26 + gs() * 0.1, l = h * (0.62 + rnd() * 0.32) * (1 - 0.2 * o * o), br = 0.72 + rnd() * 0.4, P = (f) => [x0 + Math.cos(a) * l * f, h + Math.sin(a) * l * f];
+        g.strokeStyle = shade(st, br); g.lineWidth = dry ? 2.6 : 3.2; g.beginPath(); g.moveTo(...P(0)); g.lineTo(...P(0.97)); g.stroke();
+        const nl = k === 0 ? 26 : k === 1 ? 9 : 11; for (let c = 0; c < (dry ? 7 : nl); c++) { const f = 0.12 + (k === 0 ? 0.6 : 0.5) * (c + rnd()) / nl, sd = c % 2 ? 1 : -1; leaf(...P(f), (sd > 0 ? 0 : Math.PI) - sd * (0.5 + rnd() * 0.4), (k === 1 ? 24 : k === 0 ? 19 : 16) * (1.1 - f * 0.6), k === 1 ? 4.6 : 3.4, shade(lf, br * (0.75 + rnd() * 0.4))); }
+        if (k === 0 || dry) { for (let c = 0; c < 12; c++) { const f = 0.8 + 0.19 * c / 12, sd = c % 2 ? 1 : -1, [px, py] = P(f), len = (1.03 - f) * 82 * (0.75 + rnd() * 0.4); for (let e = 0; e < (dry ? 5 : 9); e++) { const t = e / 10 + rnd() * 0.1, x = px + sd * len * t, y = py - len * 0.34 * t + len * 0.3 * t * t; g.fillStyle = dry ? shade('#8f7a55', 0.72 + rnd() * 0.4) : shade(rnd() < 0.55 ? '#c49f28' : '#8e8330', 0.66 + rnd() * 0.34); g.beginPath(); g.arc(x, y - rnd() * 3, 1.7 + rnd() * 1.5, 0, 7); g.fill(); } } } // 円すい形の黄色い穂
+        else { const m = k === 1 ? 22 : 7, [tx, ty] = P(0.95); for (let c = 0; c < m; c++) { const x = tx + gs() * (k === 1 ? 11 : 21), y = ty + (k === 1 ? (rnd() - 0.25) * 34 : gs() * 13); g.strokeStyle = shade(st, br); g.lineWidth = 1; g.beginPath(); g.moveTo(...P(0.84)); g.lineTo(x, y); g.stroke(); if (k === 1) { g.fillStyle = shade('#e8cc2c', 0.8 + rnd() * 0.3); g.beginPath(); g.arc(x, y, 2.3 + rnd() * 1.5, 0, 7); g.fill(); } else { g.fillStyle = shade('#e6e5da', 0.78 + rnd() * 0.2); g.beginPath(); g.ellipse(x, y, 4.1, 2.7, 0, 0, 7); g.fill(); g.fillStyle = '#d8b437'; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); } } } }
+      g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h * 0.45, 0, h); gr.addColorStop(0, 'rgba(36,40,22,0)'); gr.addColorStop(1, 'rgba(36,40,22,.5)'); g.fillStyle = gr; g.fillRect(0, h * 0.45, w, h * 0.55); g.restore();
+    },
     bare(g, w, h) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
       g.clearRect(0, 0, w, h); g.lineCap = 'round';
       const br = (x, y, a, l, wd, dep) => {
