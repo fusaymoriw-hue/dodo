@@ -324,7 +324,7 @@ window.__SW_SLOPE = (K) => {
       else if (S === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']);
     }
     let W2 = W, H2 = H; // v15.78f148 平地の町や村の庭に、とがった杉ばかり立っていた→多くを、一年中緑の丸い木（かし・くす・つばき）に。乱数の順は変えない
-    if (kind === 'cedar' && !force && !snowy && R.region !== 'hokkaido' && (R.hilly || 0) < 0.5) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < 0.8) { m.material = M.trees.broad; W2 = 7.5 - q * 2; H2 = 8 - q * 3; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; } }
+    if (kind === 'cedar' && !force && !snowy && R.region !== 'hokkaido' && ((R.hilly || 0) < 0.5 || (R.urban || 0) > 0.12)) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < ((R.urban || 0) > 0.12 ? 0.97 : 0.88)) { m.material = M.trees.broad; W2 = 7.5 - q * 2; H2 = 8 - q * 3; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; } }
     const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0);
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
@@ -545,6 +545,19 @@ window.__SW_SLOPE = (K) => {
       if (v) cabin(-0.86, 2.06, -0.28, 1.86, 0.865, 1.36, 0.73, 0.63, [[0, 0.03], [0.3, 0.33], [0.6, 0.64], [0.96, 1]]); else cabin(-0.86, 1.42, -0.25, 0.86, 0.865, 1.33, 0.73, 0.61, [[0, 0.04], [0.44, 0.49], [0.88, 1]]);
       bx('dark', -L + 0.12, L - 0.12, 0.19, 0.4, -0.56, 0.56); bx('dark', -L - 0.015, -L + 0.02, 0.52, 0.68, -0.44, 0.44); for (const s of [-1, 1]) { bx('lamp', -L - 0.025, -L + 0.02, 0.52, 0.67, s * 0.6 - 0.13, s * 0.6 + 0.13); bx('red', L - 0.02, L + 0.02, 0.54, 0.7, s * 0.6 - 0.15, s * 0.6 + 0.15); bx('dark', -1.0, 0.98, 0.485, 0.525, s > 0 ? hw - 0.02 : -hw - 0.012, s > 0 ? hw + 0.012 : -hw + 0.02); for (const x of v ? [-0.72, 0.18] : [-0.72, 0.2, 1.0]) bx('dark', x, x + 0.014, 0.3, 0.84, s > 0 ? hw - 0.06 : -hw - 0.003, s > 0 ? hw + 0.003 : -hw + 0.06); bx('dark', -0.95, -0.82, 0.93, 1.02, s * 0.86 - 0.06, s * 0.86 + 0.06); }
       bx('chrome', -L - 0.09, -L + 0.06, 0.36, 0.47, -0.8, 0.8); bx('chrome', L - 0.06, L + 0.09, 0.36, 0.47, -0.8, 0.8); bx('cargo', -L - 0.1, -L - 0.08, 0.37, 0.52, -0.16, 0.16); bx('cargo', L + 0.08, L + 0.1, 0.42, 0.57, -0.16, 0.16); wheels([-1.3, 1.22], 0.29, 0.77);
+    } else if (kind === 'bus') { // v15.78f153 1970〜80年代の路線バス：丸みのある屋根、柱で分かれた窓、2枚の前窓、行き先の幕、折り戸、色の帯（窓が黒い一枚板の箱に見えた）
+      const L = 5.1, hw = 1.2, top = (x) => (Math.abs(x) > L - 0.1 ? [2.32, 2.8, 0.95] : [2.42, 2.92, 1]);
+      loft('body', [[-L, 0.42, ...top(-L)], [-L + 0.16, 0.36, ...top(0)], ...arch(-3.0, 0.56, 0.36, top), [-1.5, 0.36, ...top(0)], [1.0, 0.36, ...top(0)], ...arch(2.5, 0.56, 0.36, top), [L - 0.16, 0.36, ...top(0)], [L, 0.42, ...top(L)]], hw);
+      bx('body', -L + 0.4, L - 0.4, 2.9, 2.98, -0.85, 0.85); for (const x of [-2.6, 0, 2.6]) bx('chrome', x - 0.3, x + 0.3, 2.97, 3.07, -0.35, 0.35);
+      const side = (m, a, b, y0, y1, s, o) => bx(m, a, b, y0, y1, s > 0 ? hw - 0.02 : -hw - o, s > 0 ? hw + o : -hw + 0.02);
+      for (const s of [1, -1]) { side('cargo', -L + 0.17, L - 0.17, 0.98, 1.3, s, 0.012); side('cargo', -L + 0.17, L - 0.17, 0.8, 0.87, s, 0.012);
+        const W = s > 0 ? [[-3.55, -2.35], [-2.25, -1.05], [0.35, 1.55], [1.65, 2.85], [2.95, 4.75]] : [[-4.75, -3.65], [-3.55, -2.35], [-2.25, -1.05], [-0.95, 0.25], [0.35, 1.55], [1.65, 2.85], [2.95, 4.75]]; // 左に前とまん中の戸
+        for (const [a, b] of W) { side('chrome', a, b, 1.5, 2.3, s, 0.014); side('glass', a + 0.05, b - 0.05, 1.55, 2.25, s, 0.02); side('chrome', a + 0.04, b - 0.04, 1.98, 2.015, s, 0.028); }
+        if (s > 0) for (const [a, b] of [[-4.75, -3.75], [-0.9, 0.2]]) { side('chrome', a, b, 0.42, 2.3, s, 0.014); for (const q of [0, 1]) { const w = (b - a) / 2; side('glass', a + q * w + 0.05, a + (q + 1) * w - 0.04, 1.3, 2.22, s, 0.02); side('glass', a + q * w + 0.05, a + (q + 1) * w - 0.04, 0.55, 1.18, s, 0.02); } }
+        bx('dark', -L - 0.16, -L - 0.06, 1.75, 2.15, s * (hw + 0.12) - 0.07, s * (hw + 0.12) + 0.07); }
+      for (const [x0, x1, sg] of [[-L - 0.02, -L + 0.05, -1], [L - 0.05, L + 0.02, 1]]) { for (const s of [-1, 1]) { bx('chrome', x0, x1, 1.36, 2.24, Math.min(s * 0.03, s * 1.06), Math.max(s * 0.03, s * 1.06)); const e = sg * 0.012; bx('glass', x0 + Math.min(0, e), x1 + Math.max(0, e), 1.41, 2.19, Math.min(s * 0.06, s * 1.02), Math.max(s * 0.06, s * 1.02)); bx(sg < 0 ? 'lamp' : 'red', x0 + Math.min(0, e), x1 + Math.max(0, e), 0.66, 0.84, s * 0.86 - 0.13, s * 0.86 + 0.13); }
+        bx('cargo', x0, x1, 0.98, 1.3, -hw * 0.97, hw * 0.97); bx('dark', x0 - 0.01, x1 + 0.01, 2.3, 2.56, -0.62, 0.62); bx('lamp', x0 - 0.02, x1 + 0.02, 2.34, 2.52, -0.55, 0.55); bx('chrome', x0 - 0.07, x1 + 0.07, 0.4, 0.56, -1.12, 1.12); }
+      bx('dark', -L + 0.2, L - 0.2, 0.3, 0.6, -0.8, 0.8); wheels([-3.0, 2.5], 0.48, 1.16);
     } else { const k = kind === 'kei', L = k ? 1.6 : 2.35, hw = k ? 0.69 : 0.85, ce = k ? -0.5 : -0.85, cy = k ? 0.95 : 1.1, ct = k ? 1.6 : 1.93, r = k ? 0.25 : 0.34, by = k ? 0.62 : 0.86, wx = k ? [-1.02, 0.95] : [-1.6, 1.35];
       loft('body', [[-L, 0.36, cy - 0.3, cy, 0.97], [-L + 0.12, 0.3, cy - 0.3, cy, 1], [wx[0] - r * 1.15, 0.34, cy - 0.3, cy, 1], [wx[0], r * 2.15, cy - 0.3, cy, 1], [wx[0] + r * 1.15, 0.34, cy - 0.3, cy, 1], [ce, 0.34, cy - 0.3, cy, 1]], hw); cabin(-L + 0.02, ce, -L + 0.3, ce - 0.02, cy - 0.005, ct, hw * 0.92, hw * 0.84, [[0, 0.06], [0.86, 1]]);
       bx('dark', -L + 0.1, L - 0.25, r * 0.8, r * 1.5, -hw * 0.6, hw * 0.6); bx('dark', ce, L - 0.05, by - 0.24, by - 0.08, -hw * 0.6, hw * 0.6); bx('cargo', ce + 0.08, L, by - 0.08, by, -hw, hw); const h = k ? 0.27 : 0.36; for (const s of [-1, 1]) { bx('cargo', ce + 0.08, L, by, by + h, s > 0 ? hw - 0.04 : -hw, s > 0 ? hw : -hw + 0.04); bx('lamp', -L - 0.025, -L + 0.02, cy - 0.42, cy - 0.26, s * hw * 0.7 - 0.11, s * hw * 0.7 + 0.11); bx('red', L - 0.02, L + 0.02, by - 0.24, by - 0.12, s * hw * 0.75 - 0.1, s * hw * 0.75 + 0.1); bx('dark', -L + 0.14, -L + 0.22, cy + 0.12, cy + 0.36, s * (hw + 0.1) - 0.05, s * (hw + 0.1) + 0.05); }
@@ -700,7 +713,7 @@ window.__SW_SLOPE = (K) => {
   const m_noCast = (m) => { m.castShadow = false; m.receiveShadow = true; };
   // v15.78f108 雨と雪の降るさま（カメラのまわり30m四方に細い板。動く向きに斜めに流れる）
   const precip = () => {
-    const N = 1500, P = new Float32Array(N * 3), pos = new Float32Array(N * 12), idx = [];
+    const N = 2100, P = new Float32Array(N * 3), pos = new Float32Array(N * 12), idx = [];
     for (let i = 0; i < N; i++) { P[i * 3] = (Math.random() - 0.5) * 30; P[i * 3 + 1] = Math.random() * 16 - 4; P[i * 3 + 2] = (Math.random() - 0.5) * 30; const b = i * 4; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
     const uv = new Float32Array(N * 8); for (let i = 0; i < N; i++) uv.set([0, 1, 1, 1, 0, 0, 1, 0], i * 8);
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(idx);
@@ -709,18 +722,19 @@ window.__SW_SLOPE = (K) => {
     const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; m.renderOrder = 5;
     let kind = null, lx = null, lz = 0, ly = 0, vx = 0, vz = 0, init = false;
     return { m, kind: () => kind,
-      set(k) { if (k === kind) return; kind = k; m.visible = !!k; init = false; if (k) { mat.color.set(k === 'snow' ? '#eef1f5' : '#d4dce4'); mat.opacity = k === 'snow' ? 1 : 0.85; } },
+      set(k) { if (k === kind) return; kind = k; m.visible = !!k; init = false; if (k) { mat.color.set(k === 'snow' ? '#eef1f5' : '#c2ccd4'); mat.opacity = k === 'snow' ? 1 : 0.78; geo.setDrawRange(0, (k === 'snow' ? 1500 : N) * 6); /* 雪の粒の数は前のまま */ } },
       update(dt, cam, yaw, ax) { if (!kind || !dt) return; const c = cam.position;
         if (lx != null) { const kx = (c.x - lx) / dt, kz = (c.z - lz) / dt; if (Math.abs(kx) < 80 && Math.abs(kz) < 80) { vx += (kx - vx) * Math.min(1, dt * 4); vz += (kz - vz) * Math.min(1, dt * 4); } }
         lx = c.x; lz = c.z; ly = c.y;
         if (!init) { for (let i = 0; i < N; i++) { P[i * 3] += c.x; P[i * 3 + 1] += c.y; P[i * 3 + 2] += c.z; } init = true; }
-        const snow = kind === 'snow', fall = snow ? 1.3 : 8.5, len = snow ? 0.2 : 0.8, w = snow ? 0.1 : 0.022, t0 = performance.now() / 1000;
+        const snow = kind === 'snow', fall = snow ? 1.3 : 8.5, len = snow ? 0.2 : 0.62, w0 = snow ? 0.1 : 0.022, t0 = performance.now() / 1000;
         const fx = Math.cos(yaw), fz = -Math.sin(yaw); // カメラの右向き（板は右向きに幅を持つ）
         for (let i = 0; i < N; i++) { const j = i * 3; P[j + 1] -= fall * dt; if (snow) { P[j] += Math.sin(t0 * 0.9 + i) * 0.4 * dt; P[j + 2] += Math.cos(t0 * 0.7 + i * 1.3) * 0.4 * dt; }
           if (P[j + 1] < c.y - 4) P[j + 1] += 16; if (P[j + 1] > c.y + 12) P[j + 1] -= 16;
           if (P[j] - c.x > 15) P[j] -= 30; else if (P[j] - c.x < -15) P[j] += 30; if (P[j + 2] - c.z > 15) P[j + 2] -= 30; else if (P[j + 2] - c.z < -15) P[j + 2] += 30;
           if (ax && Math.abs((P[j] - ax[2]) * ax[0] + (P[j + 2] - ax[3]) * ax[1]) < 2.3) { const q = i * 12; for (let e = 0; e < 12; e++) pos[q + e] = 0; pos[q + 1] = pos[q + 4] = pos[q + 7] = pos[q + 10] = -999; continue; } // 自分の車両の中には降らせない
           const x = P[j], y = P[j + 1], z = P[j + 2], bx = x - vx * 0.05 * (snow ? 0.5 : 1), bz = z - vz * 0.05 * (snow ? 0.5 : 1), by = y - len, q = i * 12; // 動いていると後ろへ流れる
+          let w = w0; if (!snow) { const dd = Math.hypot(x - c.x, y - c.y, z - c.z); w = dd < 3.2 ? 0 : 0.0016 + dd * 0.00078; } // v15.78f153 雨の線の太さは、どの距離でも画面で1〜2画素（近い線が太い白い棒に見えた）。目の前の粒は描かない
           pos[q] = x - fx * w; pos[q + 1] = y; pos[q + 2] = z - fz * w; pos[q + 3] = x + fx * w; pos[q + 4] = y; pos[q + 5] = z + fz * w;
           pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
         geo.attributes.position.needsUpdate = true; } };

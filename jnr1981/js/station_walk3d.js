@@ -667,23 +667,14 @@
   };
   // 車（タクシー・国鉄バス）。長さはx方向、rot で向きを変える
   const carQ = (scene, x, z, rot, col, kind) => {
-      if (kind !== 'bus') { // v15.78f129 角ばったセダン・ライトバン・軽トラック・トラック（種類は置く場所から決める。乱数の順は変えない）
-        const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, v = kind === 'taxi' || h < 0.5 ? 'car' : h < 0.68 ? 'van' : h < 0.88 ? 'kei' : 'truck', P = carParts(v), c2 = v === 'kei' ? (h < 0.8 ? '#e4e3dc' : '#7f9fb0') : v === 'truck' ? (h < 0.94 ? '#2f5d8a' : '#3f6b4f') : col;
-        const S = { body: () => mat(c2), cargo: () => mat(v === 'kei' || v === 'truck' ? c2 : '#e9e8e0'), load: () => mat('#6b6a4c'), dark: () => mat('#1c1b1a'), red: () => mat('#a5241c'), lamp: () => mat('#e9e6d6'),
+      { // v15.78f129 角ばったセダン・ライトバン・軽トラック・トラック（種類は置く場所から決める。乱数の順は変えない）
+        const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, v = kind === 'bus' ? 'bus' : kind === 'taxi' || h < 0.5 ? 'car' : h < 0.68 ? 'van' : h < 0.88 ? 'kei' : 'truck', P = carParts(v), c2 = v === 'kei' ? (h < 0.8 ? '#e4e3dc' : '#7f9fb0') : v === 'truck' ? (h < 0.94 ? '#2f5d8a' : '#3f6b4f') : v === 'bus' ? ['#e6dfcb', '#dcd8cc', '#e9e4d6'][Math.floor(h * 3)] : col, stripe = col === '#efe7d2' ? '#1d4f9e' /* 駅前の国鉄バスは青い帯 */ : ['#a5382c', '#2f5a94', '#2f6e4c', '#b5642a', '#8c3040'][Math.floor(h * 5)];
+        const S = { body: () => mat(c2), cargo: () => mat(v === 'bus' ? stripe : v === 'kei' || v === 'truck' ? c2 : '#e9e8e0'), load: () => mat('#6b6a4c'), dark: () => mat('#1c1b1a'), red: () => mat('#a5241c'), lamp: () => mat('#e9e6d6'),
           glass: () => matCache.carGlass2 || (matCache.carGlass2 = new T.MeshStandardMaterial({ color: '#3a4a54', roughness: 0.12, metalness: 0.35 })), chrome: () => matCache.carTrim || (matCache.carTrim = new T.MeshStandardMaterial({ color: '#b9bcc0', roughness: 0.35, metalness: 0.5 })) };
         for (const k of Object.keys(P)) { const m = new T.Mesh(P[k], S[k]()); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = k === 'body' || k === 'load' || k === 'dark'; m.receiveShadow = true; scene.add(m); }
         if (kind === 'taxi') { const m = new T.Mesh(boxGeo(0.2, 0.15, 0.46), mat('#fef3c7')); const o = 0.25; m.position.set(x + o * Math.cos(rot), 1.46, z - o * Math.sin(rot)); m.rotation.y = rot; scene.add(m); }
         return;
       }
-      const g = new T.Group(), bM = mat(col), cgl = matCache.carGlass || (matCache.carGlass = new T.MeshStandardMaterial({ color: '#1d2730', roughness: 0.06, metalness: 0.7 })), tM = mat('#1c1917');
-      const bus = kind === 'bus', Ln = bus ? 10.5 : 4.6, W = bus ? 2.45 : 1.7, wr = bus ? 0.48 : 0.32;
-      if (bus) { box(g, Ln, 2.5, W, 0, 0.35, 0, bM); box(g, Ln - 2.4, 0.95, W + 0.02, 0.6, 1.55, 0, cgl); box(g, 0.04, 1.0, W - 0.3, -Ln / 2 - 0.01, 1.5, 0, cgl); box(g, Ln + 0.02, 0.22, W + 0.03, 0, 1.05, 0, mat('#1d4ed8')); box(g, Ln + 0.02, 0.1, W + 0.03, 0, 0.75, 0, mat('#1d4ed8')); box(g, 0.9, 1.9, 0.04, -Ln / 2 + 1.6, 0.4, -W / 2 - 0.01, cgl); }
-      const wg = cyl(wr, wr, bus ? 0.3 : 0.2, 12);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new T.Mesh(wg, tM); w.rotation.x = Math.PI / 2; w.position.set(sx * (Ln / 2 - (bus ? 1.9 : 0.78)), wr, sz * (W / 2 - 0.06)); g.add(w); }
-      const hl = matCache.headlamp || (matCache.headlamp = new T.MeshBasicMaterial({ color: '#fff7d6' }));
-      for (const sz of [-1, 1]) box(g, 0.03, 0.14, 0.22, -Ln / 2 - 0.02, bus ? 0.65 : 0.5, sz * (W / 2 - 0.3), hl);
-      g.position.set(x, 0, z); g.rotation.y = rot; g.updateMatrixWorld(true);
-      g.children.slice().forEach((c) => { c.applyMatrix4(g.matrixWorld); scene.add(c); }); // 広場の物とまとめて描けるよう場面の直下へ
     };
 
   // ---------- v15.79 駅舎の見た目を駅ごとに（地域・規模・駅名から決める。史実の姿が分かる有名駅舎は個別に） ----------
@@ -2512,7 +2503,7 @@
             { const snT = snowAmt(R, 0) > 0.45;
             if (R.yashiki === 'tsuiji') { const tc = pick(snT ? ['#5c6b67', '#687672', '#52615d'] : ['#2c4429', '#314a2c', '#28402a']); for (let q = 0; q < 9; q++) { const hx2 = x - 15 + q * 3.8, hz2 = z2 + s * 11; put(vb(4.2, 12 + rnd() * 2.5, 4.5, hx2, -1.0, hz2, tc), hx2, hz2); } for (let q = 0; q < 6; q++) { const hx2 = x - 17, hz2 = z2 + s * (q * 3.8 - 9); put(vb(4.5, 12 + rnd() * 2.5, 4.2, hx2, -1.0, hz2, tc), hx2, hz2); } } /* v15.78f47/f97 出雲の築地松 */
             else if (R.yashiki === 'igune') { for (let q = 0; q < 11; q++) { const lft = q < 4, tx = lft ? x - 17 + (rnd() - 0.5) * 7 : x - 18 + q * 3.6 + (rnd() - 0.5) * 3, tz = lft ? z2 + s * (q * 4 - 5 + rnd() * 2) : z2 + s * (8 + rnd() * 7), th = 11 + rnd() * 11, tw = 6 + rnd() * 2.5; if (rnd() < 0.3) far('broad', tx + 2, tz, 9 + rnd() * 5, 8 + rnd() * 5); far('cedar', tx, tz, tw, th); } } /* v15.78f47/f97 仙台平野の居久根・砺波のカイニョ */
-            else for (let q = 0, nq = 4 + Math.floor(rnd() * 4); q < nq; q++) { const tx = x + (rnd() - 0.5) * 30, tz = z2 + s * (5 + rnd() * 12); far(rnd() < 0.3 ? 'cedar' : 'broad', tx, tz, 8 + rnd() * 4, 9 + rnd() * 6); } // 屋敷林（家の裏をかこむ高い木）
+            else for (let q = 0, nq = 4 + Math.floor(rnd() * 4); q < nq; q++) { const tx = x + (rnd() - 0.5) * 30, tz = z2 + s * (5 + rnd() * 12); { const kC = rnd() < 0.3, wT = 8 + rnd() * 4; far(kC && ((R.hilly || 0) >= 0.5 || q % 3 === 0) ? 'cedar' : 'broad', tx, tz, wT, 9 + rnd() * 6); } } // 屋敷林（家の裏をかこむ高い木）
             } }
           if (R.region === 'hokkaido') { const mk = (geo, col, x, y, z) => { const m = new T.Mesh(geo, M.vc); m.userData.col = col; m.position.set(x, y, z); g.add(put(m, x, z)); return m; }; /* v15.78f35/f97 北海道の畑：防風林の列・赤いマンサード屋根の牛舎・サイロ */
             if (Math.abs(Math.round(sOf(cx) / 50)) % 6 === 0) for (let dd = 40; dd < 420; dd += 4.5) { const tz = near0 + s * dd, tx = x0 + 25 + (rnd() - 0.5) * 1.5, th = 11 + rnd() * 10; if (onRoad(tz, 4) || rnd() < 0.08) continue; far('cedar', tx, tz, 5.6 + th * 0.12, th); }
@@ -3289,7 +3280,7 @@
       const s = skyFor(this.clock);
       s.wx = Q() ? wxNow(this.clock) : 1; const sk = s.label + s.wx + SEASON;
       if (!force && this._skyLabel === sk) return;
-      this._skyLabel = sk;
+      this._skyLabel = sk; this._skyWx = s.wx;
       const { lights, tubeMat, nightMats } = this.ctx;
       if (Q()) this._applySkyQ(s); else {
       this.scene.background = new T.Color(s.sky); this.scene.fog.color = new T.Color(s.fog);
@@ -4180,7 +4171,7 @@
         this.camera.position.set(p.x, p.h + EYE + bob2, p.z);
         { const lw = this._lean && this.cine && this.cine.stage === 'seated' ? 1 : 0; this._leanK = (this._leanK || 0) + (lw - (this._leanK || 0)) * (1 - Math.exp(-6 * dt)); if (this._leanK > 0.002) { const lk = this._leanK; this.camera.position.x += Math.sin(this.yaw) * 0.2 * lk; this.camera.position.z += Math.cos(this.yaw) * 0.2 * lk; this.camera.position.y -= 0.07 * lk; } } // v15.78f107 見ている向きへ顔を寄せる
         { const lt = this.ctx.lights, tw = this.cine && this.cine.R && this.cine.R._tun ? 1 : 0; this._tunK = (this._tunK || 0) + (tw - (this._tunK || 0)) * (1 - Math.exp(-9 * dt)); if (lt && lt.hemi.userData.base != null && (this._tunK > 0.001 || this._tunK0)) { lt.hemi.intensity = lt.hemi.userData.base * (1 - 0.82 * this._tunK); lt.sun.intensity = lt.sun.userData.base * (1 - 0.97 * this._tunK); } this._tunK0 = this._tunK > 0.001; } // v15.78f112 トンネルの中は外の光が入らず暗い（前は明るい茶色の壁だった）
-        { const c2 = this.cine, rideOn = !!(c2 && c2.R && Q()); let pk = null; if (rideOn && !c2.R._tun && wxNow(this.clock) === 3) pk = SEASON === 'winter' && (c2.R.region === 'snow' || c2.R.region === 'hokkaido' || snowAmt(c2.R, 0) > 0.4) ? 'snow' : SEASON === 'winter' && c2.R.region !== 'south' && c2.R.region !== 'mild' ? 'snow' : 'rain'; // v15.78f108 どんよりの日は雨（雪国の冬は雪）が降る。乗っている間だけ（駅の屋根の下に降らないように）
+        { const c2 = this.cine, rideOn = !!(c2 && c2.R && Q()); let pk = null; if (rideOn && !c2.R._tun && this._skyWx === 3) /* v15.78f153 いま見えている空がどんよりの時だけ（空がまだ青いうちに雨が降りだしていた） */ pk = SEASON === 'winter' && (c2.R.region === 'snow' || c2.R.region === 'hokkaido' || snowAmt(c2.R, 0) > 0.4) ? 'snow' : SEASON === 'winter' && c2.R.region !== 'south' && c2.R.region !== 'mild' ? 'snow' : 'rain'; // v15.78f108 どんよりの日は雨（雪国の冬は雪）が降る。乗っている間だけ（駅の屋根の下に降らないように）
           if (pk && (!this._px || this._px.m.parent !== this.scene)) { this._px = precip(); this.scene.add(this._px.m); } if (this._px) { this._px.set(pk); if (pk) { const e = c2.I && c2.I.g && c2.I.g.matrixWorld.elements, zl = e ? Math.hypot(e[8], e[10]) || 1 : 1; this._px.update(dt, this.camera, this.yaw, e ? [e[8] / zl, e[10] / zl, e[12], e[14]] : null); } } }
         dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob2 + dir.y, p.z + dir.z);
