@@ -1761,7 +1761,8 @@
     const sA0 = sOf(x0), sB0 = sOf(x0 + RIDE_CH), sLo = Math.min(sA0, sB0), sHi = Math.max(sA0, sB0), hasRd = !!(row && row.length > 26 && row[26] !== 255); // v15.74k8 道のデータがある所は本物の踏切・跨線橋だけ
     const xq = hasRd && R.xings ? R.xings.filter((q) => q.s >= sLo && q.s < sHi) : [], realL = xq.find((q) => q.kind === 'L'), realO = xq.find((q) => q.kind === 'O');
     const wallB = [];
-    const isCross = hasRd ? !!realL && !inStation && !isRiver && !EL && !tun : !inStation && !isRiver && !EL && !tun && !wild && rnd() < (R.urban ? 0.22 : 0.12), crx = realL ? Math.max(x0 + 3, Math.min(x0 + RIDE_CH - 3, R.uDep + realL.s * (R.dir || 1))) : x0 + 6 + rnd() * 38;
+    const isCross0 = hasRd ? !!realL && !inStation && !isRiver && !EL && !tun : !inStation && !isRiver && !EL && !tun && !wild && rnd() < (R.urban ? 0.22 : 0.12), crx = realL ? Math.max(x0 + 3, Math.min(x0 + RIDE_CH - 3, R.uDep + realL.s * (R.dir || 1))) : x0 + 6 + rnd() * 38;
+    const isCross = isCross0 && !(R.platX && R.platX.some((x) => Math.abs(x - crx) < 84)); // v15.78f141 ホームの中に踏切の警報機を立てない（七飯）
     const solid = isRiver ? [[x0, rx - 12], [rx + 12, x0 + RIDE_CH]] : [[x0, x0 + RIDE_CH]];
     const elecH = R.elecSegs && R.elecSegs.length ? (R.elecSegs.filter((q) => q.a <= sOf(cx) + 1).pop() || R.elecSegs[0]).e : R.elec; // v15.74k9 電化・非電化は区間ごと（両端の駅に電車が来るか）
     const nTr = row && row.length > 30 && row[30] !== 255 && row[30] > 0 ? row[30] : 0, dbl = nTr ? nTr >= 2 : R.double; // v15.74k9 単線・複線は本物（OSM の線路の本数）、なければ駅の大きさから
