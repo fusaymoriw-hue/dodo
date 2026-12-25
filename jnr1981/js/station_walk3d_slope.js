@@ -248,7 +248,7 @@ window.__SW_SLOPE = (K) => {
       for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const k = y * RW + x, dx = H[y * RW + (x + 2) % RW] - H[y * RW + (x + RW - 2) % RW], y1 = Math.min(RH - 1, y + 2), y0 = Math.max(0, y - 2), dy = H[y1 * RW + x] - H[y0 * RW + x];
         const cr = vn(x / RW * 256, y / RW * 300, 256, 31), c2 = vn(x / RW * 512, y / RW * 560, 512, 32), rel = ro ? roAt(x, y) : Math.max(-0.8, Math.min(0.8, dx * 1.5 + dy * 0.5 + (H[k] - 0.9) * 0.35)); ridgeV[k] = Math.max(-1, Math.min(1, rel * 1.15 + (cr - 0.5) * 0.7 + (c2 - 0.5) * 0.6 + (hs(x, y, 22) - 0.5) * 0.2)); /* こずえの丸み＋起伏の陰 */ }
     }
-    return G('ridgeTex' + band, () => { const con = [0.42, 0.24, 0.12][band] || 0.2, c = document.createElement('canvas'); c.width = RW; c.height = RH; const g = c.getContext('2d'), im = g.createImageData(RW, RH);
+    return G('ridgeTex' + band, () => { const con = [0.47, 0.28, 0.13][band] || 0.2, c = document.createElement('canvas'); c.width = RW; c.height = RH; const g = c.getContext('2d'), im = g.createImageData(RW, RH);
       for (let k = 0; k < RW * RH; k++) { const v = Math.round(255 * Math.max(0.3, Math.min(1, 0.7 * (1 + ridgeV[k] * con)))); im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = v; im.data[k * 4 + 3] = 255; }
       for (let q = 0; q < 8; q++) for (let r = 0; r < 8; r++) { const k = ((RH - 1 - r) * RW + q) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 178; }
       g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = 1000; t.anisotropy = 4; return t; });
@@ -278,7 +278,7 @@ window.__SW_SLOPE = (K) => {
     const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && R.sea && (R.sea[1] || R.sea[-1]) && rnd() < 0.2 ? 'palm' : rnd() < (snowy ? 0.06 : 0.22) ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
     const s = kind === 'cedar' ? (rnd() < 0.22 ? 0.45 + rnd() * 0.25 : 0.82 + rnd() * 0.45) : kind === 'bamboo' ? 0.78 + rnd() * 0.42 : 0.75 + rnd() * 0.55;
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'palm' ? [5.6, 6.4] : kind === 'fruit' || kind === 'apple' || kind === 'mikan' ? [4.3, 3.9] : kind === 'bare' ? [4.6, 4.4] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
-    const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && kind === 'bush' && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
+    const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && (kind === 'bush' || kind === 'broad') && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
     const m = new T.Mesh(cardAt(x, z, kind === 'bush' && tMat === M.trees.bush), tMat);
     const k = 0.86 + rnd() * 0.22;
     m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
