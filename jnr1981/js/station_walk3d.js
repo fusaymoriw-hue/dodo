@@ -352,16 +352,24 @@
       if (ax > 0.5) U.setXY(i, z * Math.sign(N.getX(i)), y); else if (ay > 0.5) U.setXY(i, x, z); else U.setXY(i, x * Math.sign(N.getZ(i)), y); }
     U.needsUpdate = true; return geo; };
   const geoCache = {};
-  const boxGeo = (w, h, d) => { const k = `${w}|${h}|${d}`; if (!geoCache[k]) (geoCache[k] = meterUV(new T.BoxGeometry(w, h, d))).userData.cached = true; return geoCache[k]; };
+  // v15.78f151 箱は、ひな形（1m の箱）の点に寸法をかけて作る（車窓の区画ごとに千個以上作るので、毎回 BoxGeometry を組むと重い）。寸法ごとの覚えは 8000 個で捨てる（家の大きさはどれも違い、乗るほどたまり続けていた）
+  let BOX0 = null, boxN = 0; const boxKeys = new Map();
+  const boxGeo = (w, h, d) => { const k = w * 1.6180339887 + h * 1009.1234567 + d * 1000003.7654321, c0 = boxKeys.get(k); if (c0) { const q = c0.parameters; if (q.width === w && q.height === h && q.depth === d) return c0; }
+    if (!BOX0) { const b = meterUV(new T.BoxGeometry(1, 1, 1)); BOX0 = { P: b.attributes.position.array, N: b.attributes.normal.array, U: b.attributes.uv.array, I: b.index.array, G: b.groups }; }
+    const { P, N, U, I } = BOX0, n = P.length / 3, p = new Float32Array(n * 3), u = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { const j = i * 3; p[j] = P[j] * w; p[j + 1] = P[j + 1] * h; p[j + 2] = P[j + 2] * d; const ax = Math.abs(N[j]) > 0.5, ay = Math.abs(N[j + 1]) > 0.5; u[i * 2] = U[i * 2] * (ax ? d : w); u[i * 2 + 1] = U[i * 2 + 1] * (ay ? d : h); }
+    const ge = new T.BufferGeometry(); ge.type = 'BoxGeometry'; ge.parameters = { width: w, height: h, depth: d, widthSegments: 1, heightSegments: 1, depthSegments: 1 }; ge.setAttribute('position', new T.BufferAttribute(p, 3)); ge.setAttribute('normal', new T.BufferAttribute(N, 3)); ge.setAttribute('uv', new T.BufferAttribute(u, 2)); ge.setIndex(new T.BufferAttribute(I, 1)); ge.groups = BOX0.G; /* 向きと番号の並びはどの箱も同じなので、配列は共通 */ ge.userData.cached = true;
+    if (++boxN > 8000) { boxKeys.clear(); boxN = 0; } boxKeys.set(k, ge); return ge; };
   const rawBoxGeo = (w, h, d) => { const k = `raw|${w}|${h}|${d}`; if (!geoCache[k]) (geoCache[k] = new T.BoxGeometry(w, h, d)).userData.cached = true; return geoCache[k]; };
   // 店の動かない物を、同じ材質ごとに1つの形にまとめる（メイド喫茶 _engine.js staticMerge の考え方。ここでは材質の物そのものを鍵にする）
   let SNOW_K = 0;
-  const staticMerge = (root) => {
-    if (window.__SM === 0) return 0;
-    root.updateMatrixWorld(true);
+  // list を渡すと（車窓の区画）、root の下のどこにある物でも、つなぎ直さずにそのまままとめる。まとめた物は done に入れ、できた形を配列で返す（v15.78f151）
+  const staticMerge = (root, list, done) => {
+    if (window.__SM === 0) return list ? [] : 0;
+    if (!list) root.updateMatrixWorld(true);
     const inv = new T.Matrix4().copy(root.matrixWorld).invert(), M = new T.Matrix4();
     const B = new Map();
-    root.children.slice().forEach((o) => {
+    const outM = []; (list || root.children.slice()).forEach((o) => {
       if (!o.isMesh || !o.geometry || Array.isArray(o.material) || o.userData.keep) return;
       const m = o.material; if (m.transparent || !m.colorWrite) return;
       const A = o.geometry.attributes; if (!A.position || !A.normal || !A.uv) return; if (m.vertexColors && !o.userData.col && !A.color) return;
@@ -375,8 +383,12 @@
       const We = L[0].material.userData.wear ? new Float32Array(nv * 3) : null; const Pp = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), Uu = new Float32Array(nv * 2), I = new Uint32Array(ni); let vo = 0, io = 0;
       for (const o of L) {
         const g = o.geometry, A = g.attributes, c = A.position.count; M.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M); const flip = M.determinant() < 0;
-        for (let i = 0; i < c; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(M); Pp[(vo + i) * 3] = v.x; Pp[(vo + i) * 3 + 1] = v.y; Pp[(vo + i) * 3 + 2] = v.z;
-          v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); Nn[(vo + i) * 3] = v.x; Nn[(vo + i) * 3 + 1] = v.y; Nn[(vo + i) * 3 + 2] = v.z; Uu[(vo + i) * 2] = A.uv.getX(i); Uu[(vo + i) * 2 + 1] = A.uv.getY(i); }
+        { const pA = A.position.array, nA = A.normal.array, uA = A.uv.array, e = M.elements, f = nm.elements, raw = !A.position.isInterleavedBufferAttribute && !A.normal.isInterleavedBufferAttribute && !A.uv.isInterleavedBufferAttribute && !A.normal.normalized && !A.uv.normalized && !A.position.normalized;
+          if (raw) for (let i = 0, j = 0, q = vo * 3, w = vo * 2; i < c; i++, j += 3, q += 3, w += 2) { // v15.78f151 配列をじかに読む（1点ごとに物を通すより速い。計算は同じ）
+            const x = pA[j], y = pA[j + 1], z = pA[j + 2]; Pp[q] = e[0] * x + e[4] * y + e[8] * z + e[12]; Pp[q + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; Pp[q + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+            const a = nA[j], b = nA[j + 1], d = nA[j + 2], nx = f[0] * a + f[3] * b + f[6] * d, ny = f[1] * a + f[4] * b + f[7] * d, nz = f[2] * a + f[5] * b + f[8] * d, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; Nn[q] = nx / l; Nn[q + 1] = ny / l; Nn[q + 2] = nz / l; Uu[w] = uA[i * 2]; Uu[w + 1] = uA[i * 2 + 1]; }
+          else for (let i = 0; i < c; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(M); Pp[(vo + i) * 3] = v.x; Pp[(vo + i) * 3 + 1] = v.y; Pp[(vo + i) * 3 + 2] = v.z;
+            v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); Nn[(vo + i) * 3] = v.x; Nn[(vo + i) * 3 + 1] = v.y; Nn[(vo + i) * 3 + 2] = v.z; Uu[(vo + i) * 2] = A.uv.getX(i); Uu[(vo + i) * 2 + 1] = A.uv.getY(i); } }
         if (vc && !o.userData.col) { for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = A.color.getX(i); Cc[(vo + i) * 3 + 1] = A.color.getY(i); Cc[(vo + i) * 3 + 2] = A.color.getZ(i); } }
         else if (vc) { cc.set(o.userData.col); /* set() が sRGB→線形にするので重ねて変換しない */ for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = cc.r; Cc[(vo + i) * 3 + 1] = cc.g; Cc[(vo + i) * 3 + 2] = cc.b; } }
         if (L[0].material.userData.win) { // v15.78f147 窓ガラス：1枚ごとに番号と、横の位置(m)・縦の割合を絵の座標に入れる（描く側でカーテンや空の映りこみを変える）。枠は -9
@@ -391,11 +403,11 @@
       }
       const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.BufferAttribute(Pp, 3)); ng.setAttribute('normal', new T.BufferAttribute(Nn, 3)); ng.setAttribute('uv', new T.BufferAttribute(Uu, 2)); ng.setIndex(new T.BufferAttribute(I, 1)); if (We) ng.setAttribute('wy', new T.BufferAttribute(We, 3)); if (vc) ng.setAttribute('color', new T.BufferAttribute(Cc, 3));
       ng.computeBoundingSphere(); ng.computeBoundingBox();
-      const mm = new T.Mesh(ng, L[0].material); mm.castShadow = L[0].castShadow; mm.receiveShadow = L[0].receiveShadow; mm.name = 'merged'; root.add(mm);
-      for (const o of L) root.remove(o); // 形は geoCache で使い回すので捨てない
+      const mm = new T.Mesh(ng, L[0].material); mm.castShadow = L[0].castShadow; mm.receiveShadow = L[0].receiveShadow; mm.name = 'merged'; if (list) outM.push(mm); else root.add(mm);
+      if (list) for (const o of L) done.add(o); else for (const o of L) root.remove(o); // 形は geoCache で使い回すので捨てない
       n += L.length;
     }
-    return n;
+    return list ? outM : n;
   };
   // 重い端末むけ「かるく」
   let LIGHTV = null;
@@ -1905,7 +1917,8 @@
         for (const sg of R.landSegs || []) { const N = sg.rows.length, nb = (k) => { const q = sg.rows[k]; return !q || q[7] === 2; };
           for (const rs of [true, false]) { const jA = rs ? 4 : 1, wj = rs ? 41 : 39, b0 = rs ? 19 : 12, raw = sg.rows.map((q, k) => { if (nb(k) || q[7] === 1) return null; if (q[wj]) { /* 本物の水面：川の土地が2ます（100m）以上なら、幅10mの筋でなく28mの川に。線路の側へ広げる */ let n = 0; for (let j = 0; j < 3; j++) n += q[jA + j] === 12 ? 1 : 0; const w = q[wj + 1] * 5, w2 = q[wj + 1] > 0 && n >= 2 ? Math.max(w, 28) : w, d = q[wj] * 5, d2 = Math.max(Math.min(d, 16), d - (w2 - w) * 0.75); return [d2 + w2 / 2, w2, 1, n ? 1 : 0]; } if (nb(k - 1) || nb(k + 1)) return null; let ja = 0; while (ja < 3 && q[jA + ja] !== 12) ja++; if (ja === 3) return null; let jb = ja; while (jb < 2 && q[jA + jb + 1] === 12) jb++; const w = Math.min((LB[jb + 1] - LB[ja]) * 0.4, 26), c = 6 + (LB[ja] + LB[jb + 1]) / 2; let i = 0; while (i < 6 && DEM_OFF[i] < c) i++; if (q[b0 + i] === 255 || demH(q[b0 + i]) > 7) return null; return [c, w, 0]; });
             raw.forEach((v, k) => { if (!v) return; let c = 0, w = 0, n = 0; const rg = v[2] ? 1 : 3; for (let j = -rg; j <= rg; j++) { const q = raw[k + j]; if (!q || (v[2] && (!q[2] || Math.abs(q[0] - v[0]) > 60))) continue; const f = v[2] ? 2 - Math.abs(j) : 4 - Math.abs(j); c += q[0] * f; w += q[1] * f; n += f; } const q = sg.rows[k], o = M0.get(q) || [0, 0, 0, 0, 0, 0]; o[rs ? 4 : 5] = v[3] || 0; w /= n; o[rs ? 0 : 2] = Math.max(9, c / n - w / 2); o[rs ? 1 : 3] = w; M0.set(q, o); }); } } } return M0.get(r) || null; };
-    const sideH = (u, s) => { const q = landRows(R, sOf(u)); if (!q) return null; const rs = s === (R.dir || 1), L = (k) => ((q.a[k] + (q.b[k] - q.a[k]) * q.t) - 3) * 20;
+    const shM = [new Map(), new Map()], sideH = (u, s) => { const m = shM[s > 0 ? 1 : 0]; let r = m.get(u); if (r === undefined) m.set(u, r = sideH0(u, s)); return r; }; // v15.78f151 同じ所を何度も数えない（区画の中だけの覚え）
+    const sideH0 = (u, s) => { const q = landRows(R, sOf(u)); if (!q) return null; const rs = s === (R.dir || 1), L = (k) => ((q.a[k] + (q.b[k] - q.a[k]) * q.t) - 3) * 20;
       const b0 = rs ? 19 : 12, dem = q.a.length > 12 && q.a[b0] !== 255 && q.b[b0] !== 255 ? DEM_OFF.map((_, i) => demH(q.a[b0 + i]) * (1 - q.t) + demH(q.b[b0 + i]) * q.t) : null;
       if (dem) { const fr = Math.max(dem[2], dem[3]) + 2; for (let i = 0; i < 2; i++) if (dem[i] > fr && dem[i] > 3) dem[i] = fr + (dem[i] - fr) * 0.25; } // v15.78f60 線路のすぐ横だけが高い所（その先は低い）は、30m標高にふくまれる木や家の高さとみて低く（平らな町や田の中で、窓の前に草の丘がそびえていた）
       // v15.78f118 並ぶ道までの距離は前後の行でなめらかに。片方の行にしか道がない時は、道が線路から離れていく形に（区画の中で地面の棚と道の位置がずれ、道がぷつりと切れていた）
@@ -2060,7 +2073,8 @@
             if (run) { const k = fp.length / 3 - 4; if (s < 0) fi.push(k, k + 2, k + 1, k + 2, k + 3, k + 1); else fi.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } run = 1; }
           if (fi.length) { const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(new Float32Array(fp), 3)); fg.setAttribute('uv', new T.BufferAttribute(new Float32Array(fu), 2)); fg.setIndex(fi); fg.computeVertexNormals(); const fm = new T.Mesh(fg, surfMat()); fm.renderOrder = 1; G.add(fm); } }
         G.add(new T.Mesh(wg, !R.show ? seaMat(R) : Q() ? (matCache.seaShow || (matCache.seaShow = new T.MeshStandardMaterial({ color: seaHex(R), roughness: 0.22, metalness: 0.25 }))) : M.water)); } }; // v15.78f1 見本の区間の相模湾は青く
-    const finish = () => { G.updateMatrixWorld(true); const ms = []; G.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => G.attach(o)); G.children.slice().forEach((o) => { if (!o.isMesh) G.remove(o); }); SNOW_K = snowAmt(R, 0) > 0.3 ? 0.85 : 0; staticMerge(G); SNOW_K = 0; return G; };
+    const finish = () => { G.updateMatrixWorld(true); const ms = []; G.traverse((o) => { if (o.isMesh) ms.push(o); }); const done = new Set(); SNOW_K = snowAmt(R, 0) > 0.3 ? 0.85 : 0; const mg = staticMerge(G, ms, done); SNOW_K = 0;
+      const rest = ms.filter((o) => !done.has(o)); for (const o of rest) G.attach(o); const keep = new Set(rest); for (const o of G.children) if (!keep.has(o)) o.parent = null; G.children.length = 0; for (const o of rest) G.children.push(o); for (const o of mg) G.add(o); return G; }; // v15.78f151 まとめる物は、1つずつ G につなぎ直して外す手間をはぶく（千個以上あり、その出し入れが重かった）
     // 線路（道床・まくら木・レール・架線・通信線）を10mずつ
     const PS = -(R.seatZ || V), pz = zc + PS * ((dbl && Math.sign(R.dz2) === PS ? 4 : 0) + (elecH ? 4.2 : 3.4)); // v15.78f105 電柱・架線柱は座った窓の反対側に（窓のまん前を茶色の柱がふさいでいた。実際も片側だけ）
     for (let q = 0; q < RIDE_CH / 10; q++) { const qa = x0 + q * 10, qb = qa + 10, qc = qa + 5;
@@ -4207,7 +4221,7 @@
       Ambience.stop(); Speech.stop();
       window.removeEventListener('resize', this._resize);
       window.removeEventListener('keydown', this._kd); window.removeEventListener('keyup', this._ku);
-      const keepGeo = new Set(Object.values(geoCache).concat([headGeo, hairGeo])), keepMat = new Set(Object.values(matCache).concat(personM ? [personM] : []));
+      const keepGeo = new Set(Object.values(geoCache).concat([...boxKeys.values()], [headGeo, hairGeo])), keepMat = new Set(Object.values(matCache).concat(personM ? [personM] : []));
       const done = new Set();
       this.scene.traverse((o) => {
         if (o.geometry && !keepGeo.has(o.geometry) && !done.has(o.geometry)) { done.add(o.geometry); o.geometry.dispose(); }
