@@ -2281,18 +2281,20 @@
             continue; }
           const rk = rnd(), slpOpen = Math.max(Math.abs(GH(cx, zA + s * 2) - GH(cx, zB - s * 2)), Math.abs(GH(x0 + 3, zm) - GH(x0 + RIDE_CH - 3, zm))), flatOpen = slpOpen < 1.4; // v15.78f93 渓谷や斜面に50mの平らな空き地の板が突き出るのを防ぐ（磐越西線 山都など）
           if (rk > (R.urban > 0.3 ? 0.6 : 0.3) && rk < 0.8) { // 学校（鉄筋三階の校舎と土の校庭）・公園
-            if (rnd() < 0.55 && slpOpen <= 3.5) { const Ls = Math.min(RIDE_CH - 2, 34 + rnd() * 12), sz = zA + s * (dz - 9), sx = x0 + RIDE_CH / 2; vb(Ls, 13.6, 9, sx, -5.0, sz, '#e8e4d8', true); vb(Ls + 0.4, 0.4, 9.4, sx, 8.6, sz, '#cfcabd');
-              for (let f = 0; f < 3; f++) vb(Ls - 2, 1.3, 0.1, sx, -1.0 + f * 3.2 + 1.2, sz - s * 4.55, '#3a4656'); if (flatOpen) vb(RIDE_CH, 0.6, Math.max(2, dz - 14), cx, -1.62, zA + s * (dz - 14) / 2, '#a89678'); } /* v15.78f76 校庭は畑のうねの模様なしで地面と同じ高さに（木の床・束ねた枕木に見えた） */
+            if (rnd() < 0.55 && slpOpen <= 3.5) { const Ls = Math.min(RIDE_CH - 2, 34 + rnd() * 12), sz = zA + s * (dz - 9), sx = x0 + RIDE_CH / 2, nS = g.children.length; vb(Ls, 13.6, 9, sx, -5.0, sz, '#e8e4d8', true); vb(Ls + 0.4, 0.4, 9.4, sx, 8.6, sz, '#cfcabd');
+              for (let f = 0; f < 3; f++) { const yW = -1.0 + f * 3.2 + 1.2, nW = Math.max(4, Math.round((Ls - 2) / 2.2)); vb(Ls - 2, 1.3, 0.1, sx, yW, sz - s * 4.55, '#4a5a68'); for (let q = 0; q <= nW; q++) vb(q % 4 ? 0.09 : 0.55, 1.36, 0.08, sx - (Ls - 2) / 2 + q * (Ls - 2) / nW, yW - 0.03, sz - s * 4.62, q % 4 ? '#c6c9ca' : '#e8e4d8'); vb(Ls - 2, 0.07, 0.08, sx, yW + 0.85, sz - s * 4.62, '#c6c9ca'); }
+              for (let q = nS; q < g.children.length; q++) { g.children[q].userData.lx = sx; g.children[q].userData.lz = sz; } /* v15.78f146 壁・窓・屋根を1つの建物として同じ高さに（坂の上で窓の帯だけが宙に浮いて見えた：東福間） */ if (flatOpen) vb(RIDE_CH, 0.6, Math.max(2, dz - 14), cx, -1.62, zA + s * (dz - 14) / 2, '#a89678'); } /* v15.78f76 校庭は畑のうねの模様なしで地面と同じ高さに（木の床・束ねた枕木に見えた） */
             else for (let k = 0; k < 5; k++) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (2 + rnd() * (dz - 4)), R, pick);
             continue; }
           if (rk <= (R.urban > 0.3 ? 0.6 : 0.3) && slpOpen <= 3.5) { const L = Math.min(RIDE_CH - 2, 22 + rnd() * 24), Wd = Math.max(8, Math.min(dz - 6, 12 + rnd() * 16)), H = 4.5 + rnd() * 3.5, fx = x0 + L / 2 + 1 + rnd() * Math.max(0, RIDE_CH - L - 2), fz = zA + s * (3 + Wd / 2 + rnd() * Math.max(0, dz - Wd - 6));
-            const wc = pick(['#a9a59a', '#9c978a', '#b8b0a0', '#8e8a7e', '#9aa0a0']); vb(L, H + 4, Wd, fx, -5.0, fz, wc, true); /* v15.78f59g 下を埋める（坂で建屋が宙に浮いた板に見えた） */
+            const nF = g.children.length, wc = pick(['#a9a59a', '#9c978a', '#b8b0a0', '#8e8a7e', '#9aa0a0']); vb(L, H + 4, Wd, fx, -5.0, fz, wc, true); /* v15.78f59g 下を埋める（坂で建屋が宙に浮いた板に見えた） */
             if (rnd() >= 0.6) { vb(L - 0.6, 0.12, Wd - 0.6, fx, -1.0 + H, fz, '#7a7c80'); for (let k = 0; k < 3; k++) vb(1.6 + rnd() * 2, 1.2 + rnd(), 1.6 + rnd() * 2, fx + (rnd() - 0.5) * (L - 6), -1.0 + H, fz + (rnd() - 0.5) * (Wd - 5), pick(['#8e8a7e', '#b8b4a8', '#6c7a84'])); } /* 平らな屋根に屋上の機械と色 */
             if (rnd() < 0.6) { const n = Math.max(2, Math.floor(Wd / 4.5)); for (let k = 0; k < n; k++) { const zk = fz - Wd / 2 + (k + 0.5) * Wd / n; vb(L, 1.5, Wd / n * 0.55, fx, -1.0 + H, zk + Wd / n * 0.2, '#6f7378'); vb(L, 1.2, 0.18, fx, -1.0 + H, zk - Wd / n * 0.08, '#3e4a55'); } } // のこぎり屋根（明かり窓）
             else vb(L + 0.6, 0.5, Wd + 0.6, fx, -1.0 + H, fz, pick(['#6a6f74', '#7a5a48', '#55606a']));
             for (let wx = fx - L / 2 + 2; wx < fx + L / 2 - 2; wx += 4) vb(2.2, 1.1, 0.12, wx, -1.0 + H * 0.55, fz - s * (Wd / 2 + 0.05), '#3e4a55'); // 線路側の窓
             if (rnd() < 0.35) { const ch = vb(1.1, 14 + rnd() * 10, 1.1, fx + L * 0.3, -1.0, fz + s * Wd * 0.2, '#8a5a44', true); void ch; } // れんがの煙突
             else if (rnd() < 0.4) { vb(3.2, 3, 3.2, fx - L * 0.3, -1.0 + H, fz, '#b0aea6'); } // 屋上の水槽
+            for (let q = nF; q < g.children.length; q++) { g.children[q].userData.lx = fx; g.children[q].userData.lz = fz; } // v15.78f146 工場も1つの建物として同じ高さに
           } else if (flatOpen) { vb(RIDE_CH, 0.05, dz - 2, cx, -1.02, zm, '#8a857a'); if (rnd() < 0.5) for (let k = 0; k < 2 + Math.floor(rnd() * 3); k++) vb(6.5, 2.6, 2.3, x0 + rnd() * RIDE_CH, -1.0, zA + s * (4 + rnd() * (dz - 8)), pick(['#2f5d8a', '#b91c1c', '#e8e4da', '#3f6212']), true); } // 資材置き場・トラック
           else for (let k = 0; k < 4; k++) if (rnd() < 0.7) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (2 + rnd() * (dz - 4)), R, pick, 'bush');
           for (let k = 0; k < 2; k++) if (rnd() < 0.6) treeR(g, vb, x0 + rnd() * RIDE_CH, zA + s * (1 + rnd() * 3), R, pick, 'bush');
@@ -2384,7 +2386,7 @@
             const snOw = snowAmt(R, 0) > 0.55, oPts = [];
             for (let k = 0; k <= 10; k++) oPts.push([x0 + k * 5, roadZ]);
             if (!dense && M.lane) M.lane.userData.gc.value.set(grassHex(R, '#6f7a45'));
-            const orr = roadRibbon({ g, M, pts: oPts, w: dense ? 5.0 : 3.6, col: snOw ? (dense ? '#959ba2' : '#c4cad1') : (dense ? '#6e6d68' : '#8a8274'), matR: dense ? (M.asph || M.vc) : (!snOw && (M.lane || M.grv)) || M.vc, /* v15.78f144 村の道は細かい砂利の絵で（無地の板に見えた：早瀬） */ shCol: grassHex(R, '#6f7a45'), sw: 1.1, GH, gy: gSide.position.y, maxLat: 0.12, maxLon: 0.22, yOff: 0.03 }); // v15.78f92 村・町の道も50mの平たい板ではなく地形に沿うリボンに（能登線・甲などで雪の斜面に黒い板が浮いて見えていた）
+            const orr = roadRibbon({ g, M, pts: oPts, w: dense ? 5.0 : 3.6, col: snOw ? (dense ? '#959ba2' : '#c4cad1') : (dense ? '#6e6d68' : '#8a8274'), matR: dense ? (M.asph || M.vc) : (!snOw && (M.lane || M.grv)) || M.vc, /* v15.78f144 村の道は細かい砂利の絵で（無地の板に見えた：早瀬） */ shCol: grassHex(R, '#6f7a45'), matS: !snOw && M.terr ? M.terr : null /* v15.78f146 道の両わきも草の絵で（無地の黄緑の線に見えた） */, sw: 1.1, GH, gy: gSide.position.y, maxLat: 0.12, maxLon: 0.22, yOff: 0.03 }); // v15.78f92 村・町の道も50mの平たい板ではなく地形に沿うリボンに（能登線・甲などで雪の斜面に黒い板が浮いて見えていた）
             if (orr.drawn) fldB.push([x0, x0 + RIDE_CH, roadZ - (dense ? 1.8 : 1.1), roadZ + (dense ? 1.8 : 1.1)]); /* v15.78f145 道の上に草や木を置かない */
             const pzOw = roadZ - s * 2.4;
             if (orr.drawn >= 6 && Math.abs(pzOw - zc) <= 46) {
