@@ -1,6 +1,18 @@
 // v15.78f46 駅ウォーク3Dの町の建物（団地・ビル・名所・家）。station_walk3d.js が 500KB に近づいたので分けた。
 window.__SW_BLDG = (K) => {
   const { G, PAGODA_RE, REGION_LOOK, T, box, boxGeo, cyl, putRoof, rideMats, tree, rnd, LM_CLEAR } = K;
+  // v15.78f144 店の看板の字：横書き16・縦書き16を1枚の絵にまとめる（どの店も無地の看板で、何の店か分からなかった）
+  const SIGN_H = ['たばこ・酒', '食堂', '薬局', '理容', '喫茶', '電器', '書店', '時計・メガネ', '洋品店', '米穀店', '精肉店', '鮮魚', '自転車', 'パン・菓子', '文具', '金物'], SIGN_V = ['酒・たばこ', 'お食事', 'くすり', '理容', '喫茶', '電器', '書籍', '時計', '洋品', 'お米', '精肉', '鮮魚', '自転車', 'パン', '文具', '金物'];
+  const SIGN_C = [['#b91c1c', '#fff8e8'], ['#f3efe4', '#9b1c1c'], ['#fafafa', '#14532d'], ['#e8eef2', '#1e3a8a'], ['#5b3a22', '#f5e6c8'], ['#1e3a8a', '#fafafa'], ['#f3efe4', '#1f2937'], ['#14532d', '#f5efdc'], ['#f0d9a8', '#7c2d12'], ['#f5c400', '#7f1d1d'], ['#fafafa', '#b91c1c'], ['#1d4f7a', '#fafafa'], ['#f5c400', '#1f2937'], ['#fff3d6', '#b45309'], ['#e5e7eb', '#1e3a8a'], ['#374151', '#f3efe4']];
+  let signM = null;
+  const signMats = () => { if (signM) return signM; const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.fillStyle = '#ddd'; x.fillRect(0, 0, 1024, 1024); x.textAlign = 'center'; x.textBaseline = 'middle';
+    const F = '"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif';
+    for (let k = 0; k < 16; k++) { const [bg, fg] = SIGN_C[k], X = (k % 2) * 512, Y = Math.floor(k / 2) * 64; x.fillStyle = bg; x.fillRect(X, Y, 512, 64); x.fillStyle = fg; x.font = `900 46px ${F}`; const s = [...SIGN_H[k]], st = Math.min(110, 440 / s.length); s.forEach((h, q) => x.fillText(h, X + 256 + (q - (s.length - 1) / 2) * st, Y + 34));
+      const VX = k * 64, VY = 512; x.fillStyle = bg; x.fillRect(VX, VY, 64, 256); x.fillStyle = fg; const v = [...SIGN_V[k]], sv = Math.min(72, 236 / v.length); x.font = `900 ${Math.min(48, Math.floor(sv * 0.92))}px ${F}`; v.forEach((h, q) => x.fillText(h === '・' ? '・' : h, VX + 32, VY + 130 + (q - (v.length - 1) / 2) * sv)); }
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; signM = { day: new T.MeshStandardMaterial({ map: tx, vertexColors: true, roughness: 0.7 }), lit: new T.MeshBasicMaterial({ map: tx, vertexColors: true }) }; return signM; };
+  const signK = (x, z) => Math.floor(Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 * 16) % 16;
+  // k 番の看板の板。ry は板の向き（字は表からだけ正しく読める）
+  const signPl = (g, k, vert, W, H, x, y, z, ry, lit) => { const ge = new T.PlaneGeometry(W, H), u = ge.attributes.uv, u0 = vert ? k / 16 : (k % 2) / 2, du = vert ? 1 / 16 : 0.5, v1 = vert ? 0.5 : 1 - Math.floor(k / 2) / 16, dv = vert ? 0.25 : 1 / 16; for (let q = 0; q < 4; q++) u.setXY(q, u0 + du * (0.01 + 0.98 * u.getX(q)), v1 - dv + dv * (0.02 + 0.96 * u.getY(q))); const m = new T.Mesh(ge, lit ? signMats().lit : signMats().day); m.position.set(x, y, z); m.rotation.y = ry; m.userData.col = '#ffffff'; g.add(m); return m; };
   // v15.74k3 町の大きい建物：団地・雑居ビル・事務所ビル。窓は1つずつ枠とガラス、夜は明かり。返り値は幅
   const bldg = (g, x, z, R, pick, M) => {
     const tw = Math.sign(z - R.zc) || 1, Y0 = -1.0, G = M.glass || M.vc, NT = R.night;
@@ -28,12 +40,12 @@ window.__SW_BLDG = (K) => {
       const fc = pick(['#b9a48a', '#d3c7b0', '#a7a9a3', '#c9b9a0', '#9fa89a', '#c4a99a', '#e0dccf']), b = bx(w, h, d, x, Y0, z, M.tileW || M.wallP, fc); b.castShadow = b.receiveShadow = true;
       const fz = z - tw * d / 2, k = w > 9 ? 3 : 2, ww = (w - 1.2) / k - 0.4;
       for (let f = 1; f < fl; f++) { const y = Y0 + f * FH + 0.85; for (let q = 0; q < k; q++) { const wx = x - w / 2 + 0.6 + (q + 0.5) * (w - 1.2) / k; bx(ww + 0.14, 1.45, 0.06, wx, y - 0.07, fz - tw * 0.02, G, '#9a9d9f'); bx(ww, 1.3, 0.05, wx, y, fz - tw * 0.05, gl(), '#5d6e7e'); } }
-      const sc = pick(['#f3efe4', '#1e3a8a', '#b91c1c', '#f5c400', '#14532d', '#fafafa', '#ea580c']); bx(w - 0.3, 0.8, 0.12, x, Y0 + 2.75, fz - tw * 0.1, NT && rnd() < 0.7 ? M.lit : M.vc, sc); // 1階の看板
+      const sc = pick(['#f3efe4', '#1e3a8a', '#b91c1c', '#f5c400', '#14532d', '#fafafa', '#ea580c']); const kS = signK(x, z), nS = NT && rnd() < 0.7; bx(w - 0.3, 0.8, 0.12, x, Y0 + 2.75, fz - tw * 0.1, nS ? M.lit : M.vc, SIGN_C[kS][0]); signPl(g, kS, false, Math.min(w - 0.4, 6.2), 0.76, x, Y0 + 3.15, fz - tw * 0.17, tw > 0 ? Math.PI : 0, nS); // 1階の看板
       const op = NT ? rnd() < 0.5 : rnd() < 0.8; bx(w - 0.6, 2.3, 0.05, x, Y0 + 0.2, fz - tw * 0.04, op ? (NT ? M.lit : G) : M.vc, op ? '#4b5a66' : '#a3a6a8');
       const am = new T.Mesh(boxGeo(w - 0.3, 0.06, 1.2), M.vc); am.position.set(x, Y0 + 2.55, fz - tw * 0.6); am.rotation.x = -tw * 0.35; am.userData.col = pick(['#c2410c', '#1d4ed8', '#15803d', '#b91c1c', '#a16207']); g.add(am); // テントの庇
       if (rnd() < 0.55) { const sh = Math.min(h - 4, 2.8 + rnd() * 3.4), sx = x + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.55), sm = NT && rnd() < 0.7 ? M.lit : M.vc, sc2 = pick(['#f5f0e4', '#1e3a8a', '#eab308', '#f8fafc', '#991b1b']);
         bx(0.86, sh + 0.14, 0.36, sx, Y0 + 3.33, fz - tw * 0.46, M.vc, '#374151');
-        bx(0.74, sh, 0.4, sx, Y0 + 3.4, fz - tw * 0.46, sm, sc2);
+        bx(0.74, sh, 0.4, sx, Y0 + 3.4, fz - tw * 0.46, sm, SIGN_C[kS][0]); signPl(g, kS, true, 0.7, Math.min(sh * 0.76, 2.8), sx, Y0 + 3.4 + sh * 0.4, fz - tw * 0.67, tw > 0 ? Math.PI : 0, sm === M.lit);
         bx(0.76, Math.min(0.65, sh * 0.22), 0.42, sx, Y0 + 3.4 + sh - Math.min(0.65, sh * 0.22), fz - tw * 0.46, sm, sc2 === '#1e3a8a' || sc2 === '#991b1b' ? '#f5f0e4' : '#1e3a8a'); } // v15.78f97 袖看板に枠と上帯（細い赤縦線に見えていたのを解消）
       bx(w + 0.1, 0.4, d + 0.1, x, Y0 + h - 0.05, z, M.wallP, '#cfcac0');
       if (rnd() < 0.35) { const bw = w * (0.6 + rnd() * 0.3); for (const sd of [-1, 1]) bx(0.12, 1.2, 0.12, x + sd * bw * 0.4, Y0 + h, z, M.vc, '#6b6b6b'); bx(bw, 2.0, 0.15, x, Y0 + h + 1.1, z - tw * 0.1, NT && rnd() < 0.5 ? M.lit : M.vc, pick(['#f5c400', '#b91c1c', '#fafafa', '#1e3a8a'])); } // 屋上の広告塔
@@ -146,12 +158,12 @@ window.__SW_BLDG = (K) => {
     const amado = pick(['#8b7d6b', '#a3a5a6', '#7a6a55']), wR = rnd() < 0.5 ? -1 : 1;
     if (shop) { // v15.74k3 商店（看板建築）：正面の壁を屋根より高く立て、看板・テントの庇・店先
       const fc = pick(['#c9c2b0', '#b7b3a8', '#d9d2c0', '#8c9a92', '#a89a86']); bx(w + 0.06, 1.9, 0.3, x, Y0 + h - 0.5, zo(-0.12), M.tileW || wm, fc); wb.userData.col = fc; wb.material = M.tileW || wm; // 正面の壁（屋根の前に立ち上がる）
-      const sc = pick(['#f3efe4', '#1e3a8a', '#b91c1c', '#f5c400', '#14532d', '#fafafa']), nl = R.night && rnd() < 0.6; bx(w - 0.4, 0.75, 0.1, x, Y0 + 2.75, zo(0.2), nl ? M.lit : M.vc, sc); // 看板
+      const sc = pick(['#f3efe4', '#1e3a8a', '#b91c1c', '#f5c400', '#14532d', '#fafafa']), nl = R.night && rnd() < 0.6; const kS = signK(x, z); bx(w - 0.4, 0.75, 0.1, x, Y0 + 2.75, zo(0.2), nl ? M.lit : M.vc, SIGN_C[kS][0]); signPl(g, kS, false, Math.min(w - 0.5, 5.8), 0.72, x, Y0 + 3.125, zo(0.26), tw > 0 ? Math.PI : 0, nl); /* 看板 */ bx(w + 0.1, 0.95, 1.7, x, Y0 - 0.85, zo(0.8), M.conc, '#a5a198'); /* v15.78f144 店先のたたき（草の上にじかに建って見えた） */
       const ac = pick(['#c2410c', '#1d4ed8', '#15803d', '#b91c1c', '#a16207', '#7c2d12', '#e5e7eb']); pl(w - 0.3, 1.3, x, Y0 + 2.55, zo(0.78), -tw * 0.38, M.vc, ac); // テントの庇
       const open = R.night ? rnd() < 0.3 : rnd() < 0.75; bx(w - 0.6, 2.2, 0.05, x, Y0 + 0.2, zo(0.22), open ? (R.night ? M.lit : G) : M.vc, open ? '#4b5a66' : '#a3a6a8'); // 店先（ガラス戸かシャッター）
       if (open && !R.night && rnd() < 0.6) for (let q = 0; q < 3; q++) bx(0.9 + rnd() * 0.6, 0.7 + rnd() * 0.4, 0.6, x - w / 2 + 0.8 + q * (w - 1.6) / 2.4, Y0, zo(0.6), M.vc, pick(['#d97706', '#65a30d', '#e5e7eb', '#9a3412', '#2563eb'])); // 店先の品物
       for (const sx of w > 6.4 ? [-w * 0.24, w * 0.24] : [0]) win(x + sx, Y0 + H1 + 0.75, 1.5, 1.1, { amado, shut: 0.3, tob: false, hood: false });
-      if (rnd() < 0.35) bx(0.22, 2.6, 0.8, x + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.3), Y0 + 3.4, zo(0.55), R.night && rnd() < 0.6 ? M.lit : M.vc, pick(['#dc2626', '#f5c400', '#1d4ed8', '#fafafa'])); // 袖看板
+      if (rnd() < 0.35) { const xS = x + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.3), lS = R.night && rnd() < 0.6; pick(['', '', '', '']); bx(0.22, 2.6, 0.8, xS, Y0 + 3.4, zo(0.55), lS ? M.lit : M.vc, SIGN_C[kS][0]); for (const q of [-1, 1]) signPl(g, kS, true, 0.76, 2.5, xS + q * 0.125, Y0 + 4.7, zo(0.55), q * Math.PI / 2, lS); } // 袖看板
       return w; }
     // 1階：掃き出し窓と縁側、小窓、玄関
     { const ww = Math.min(w * 0.42, 2.6 + rnd() * 0.8), cx = x + wR * (w / 2 - ww / 2 - 0.9); win(cx, Y0 + BASE + 0.05, ww, 1.8, { amado, tob: true, hood: false });

@@ -854,6 +854,28 @@
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; WV.forEach((k, j) => { v += per(x + 9 * per(x, y, [3, 2, j]), y + 7 * per(x, y, [1, 4, j * 2]), k) / (1 + j * 0.25); }); const b = Math.max(120, Math.min(255, 206 + v * 13)), q = (y * n + x) * 4; im.data[q] = im.data[q + 1] = im.data[q + 2] = b; im.data[q + 3] = 255; sum += Math.pow((b / 255 + 0.055) / 1.055, 2.4); }
       g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return (matCache.ripple = { t, mean: sum / n / n }); };
   // v15.78f123 川と水田の水：浅く見るほど空の色を映し、真下に近いほど水の色（灰色の舗装に見えた）。空の色はかすみの色から作るので、夕方や雨の日もついてくる
+  // v15.78f144 川の水面の色。水の板だけでなく、岸の浅瀬（地面の側）も同じ色で描く（水の板のふちが、色のちがう定規の線に見えた）
+  const RV_GLSL = `
+        float rvH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+        float rvN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( rvH( i ), rvH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( rvH( i + vec2( 0.0, 1.0 ) ), rvH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+        #ifdef USE_FOG
+        vec3 rvWater( vec2 q, float se ) {
+        mat2 r1 = mat2( 0.80, 0.60, -0.60, 0.80 ), r2 = mat2( 0.28, 0.96, -0.96, 0.28 ); float fw = length( fwidth( q ) ), rf = smoothstep( 0.60, 0.84, rvN( q / 41.0 + 7.0 ) );
+        vec2 qw = q + 1.6 * vec2( rvN( r2 * q / 4.3 ), rvN( r1 * q / 4.3 + 9.0 ) );
+        float f1 = 1.0 - smoothstep( 0.5, 2.0, fw / 1.3 ), f2 = 1.0 - smoothstep( 0.5, 2.0, fw / 0.55 ), f0 = 1.0 - smoothstep( 0.5, 2.0, fw / 4.6 );
+        float sl = ( rvN( r1 * qw / 4.6 ) - 0.5 ) * 0.7 * f0 + ( rvN( r2 * qw / 1.3 ) - 0.5 ) * 0.9 * f1 + ( rvN( r1 * qw / 0.55 + 3.0 ) - 0.5 ) * 0.7 * f2;
+        float e2 = max( 0.0, se + sl * ( 0.13 + 0.10 * rf ) + 0.02 );
+        float hl = 0.12 + 0.08 * rvN( q / 67.0 + 2.0 ), big = 0.86 + 0.28 * rvN( r2 * q / 27.0 );
+        vec3 rSky = fogColor * vec3( 0.37, 0.47, 0.53 ), rHil = fogColor * vec3( 0.085, 0.145, 0.125 ), dp = fogColor * vec3( 0.040, 0.094, 0.098 ) * big;
+        vec3 rc = mix( mix( rHil, rSky, 0.42 * ( 1.0 - smoothstep( 0.015, 0.11, se ) ) ), rSky, smoothstep( hl - 0.05, hl + 0.09, e2 ) ); /* 遠くほど空の明るさがまざる */
+        vec3 oc = mix( dp, rc, 0.05 + 0.95 * pow( 1.0 - min( e2, 1.0 ), 4.0 ) );
+        float fl = rvN( r1 * qw / 0.95 + 5.0 ) * 0.42 + rvN( r2 * qw / 0.42 ) * 0.34 + rvN( q / 0.17 ) * 0.24, fo = rf * mix( 0.10, smoothstep( 0.54, 0.80, fl ), 1.0 - smoothstep( 0.25, 1.1, fw ) );
+        return mix( oc, fogColor * 0.80, fo * 0.5 ); }
+        #endif`;
+  const rvShal = (sh, per) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG
+      if ( swW > 0.0 ) outgoingLight = mix( outgoingLight, rvWater( vMapUv * ${per.toFixed(3)}, abs( dot( normalize( vViewPosition ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ) ), swW );
+      #endif
+      #include <opaque_fragment>`).replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); };
   const wetMat = (deep, wave, size, lo, hi, riff) => { if (!Q()) return mat(deep); const { t: t0, mean } = rippleTex(), t = t0.clone(); t.repeat.set(1 / size, 1 / size); t.needsUpdate = true; const m = new T.MeshStandardMaterial({ color: deep, map: t, roughness: 0.4 });
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG
       float wv = ( texture2D( map, vMapUv ).r + texture2D( map, vMapUv.yx * 0.43 + 0.2 ).r ) / ${(2 * mean).toFixed(3)} - 1.0;
@@ -861,22 +883,10 @@
       vec3 wsky = fogColor * mix( vec3( ${lo} ), vec3( ${hi} ), clamp( wc * 2.2, 0.0, 1.0 ) );
       outgoingLight = mix( outgoingLight, wsky, 0.06 + 0.9 * pow( 1.0 - wc, 3.0 ) );
       ${riff ? `{ /* v15.78f134 川の水面：さざ波の傾きで、向こうの山の映りこみと空の明るさがまざる。波は向きのないノイズ（線路と直角の筋が放射状に見えていた） */
-        vec2 q = vMapUv * ${size.toFixed(1)}; mat2 r1 = mat2( 0.80, 0.60, -0.60, 0.80 ), r2 = mat2( 0.28, 0.96, -0.96, 0.28 ); float fw = length( fwidth( q ) ), rf = smoothstep( 0.60, 0.84, rvN( q / 41.0 + 7.0 ) );
-        vec2 qw = q + 1.6 * vec2( rvN( r2 * q / 4.3 ), rvN( r1 * q / 4.3 + 9.0 ) );
-        float f1 = 1.0 - smoothstep( 0.5, 2.0, fw / 1.3 ), f2 = 1.0 - smoothstep( 0.5, 2.0, fw / 0.55 ), f0 = 1.0 - smoothstep( 0.5, 2.0, fw / 4.6 );
-        float sl = ( rvN( r1 * qw / 4.6 ) - 0.5 ) * 0.7 * f0 + ( rvN( r2 * qw / 1.3 ) - 0.5 ) * 0.9 * f1 + ( rvN( r1 * qw / 0.55 + 3.0 ) - 0.5 ) * 0.7 * f2;
-        float se = abs( dot( normalize( vViewPosition ), normal ) ), e2 = max( 0.0, se + sl * ( 0.13 + 0.10 * rf ) + 0.02 );
-        float hl = 0.12 + 0.08 * rvN( q / 67.0 + 2.0 ), big = 0.86 + 0.28 * rvN( r2 * q / 27.0 );
-        vec3 rSky = fogColor * vec3( 0.37, 0.47, 0.53 ), rHil = fogColor * vec3( 0.085, 0.145, 0.125 ), dp = fogColor * vec3( 0.040, 0.094, 0.098 ) * big;
-        vec3 rc = mix( mix( rHil, rSky, 0.42 * ( 1.0 - smoothstep( 0.015, 0.11, se ) ) ), rSky, smoothstep( hl - 0.05, hl + 0.09, e2 ) ); /* 遠くほど空の明るさがまざる */
-        outgoingLight = mix( dp, rc, 0.05 + 0.95 * pow( 1.0 - min( e2, 1.0 ), 4.0 ) );
-        float fl = rvN( r1 * qw / 0.95 + 5.0 ) * 0.42 + rvN( r2 * qw / 0.42 ) * 0.34 + rvN( q / 0.17 ) * 0.24, fo = rf * mix( 0.10, smoothstep( 0.54, 0.80, fl ), 1.0 - smoothstep( 0.25, 1.1, fw ) );
-        outgoingLight = mix( outgoingLight, fogColor * 0.80, fo * 0.5 ); }` : ''}
+        vec2 q = vMapUv * ${size.toFixed(1)}; outgoingLight = rvWater( q, abs( dot( normalize( vViewPosition ), normal ) ) ); }` : ''}
       #endif
       #include <opaque_fragment>`);
-      if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        float rvH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
-        float rvN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( rvH( i ), rvH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( rvH( i + vec2( 0.0, 1.0 ) ), rvH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }`); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wet${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
+      if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wet${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
   // v15.78f140 田植えのあとの水田：水面に、30cmおきの苗の列（水の板が一色の厚い板に見えた）。遠くでは色だけがまざる
   const seedling = (m) => { if (!m.onBeforeCompile || !m.map) return m; const o0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(), rp = (1 / m.map.repeat.x).toFixed(3); m.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         float sdH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -1664,14 +1674,31 @@
         float shH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
         float shN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( shH( i ), shH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( shH( i + vec2( 0.0, 1.0 ) ), shH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
+        float swW = 0.0;
         if ( vRvd < 30.0 ) { vec2 q = vMapUv * ${mPer.toFixed(3)};
           float wd = mix( -3.0, 14.0, smoothstep( 0.25, 0.75, shN( q / 47.0 ) ) ), e = vRvd + ( shN( q / 6.5 ) - 0.5 ) * 7.0 + ( shN( q / 1.3 ) - 0.5 ) * 2.6;
           float g = smoothstep( 0.0, 1.4, wd - e ); vec3 st = texture2D( shoreT, q / 1.15 ).rgb * 0.5 + texture2D( shoreT, q.yx / 2.9 + 0.3 ).rgb * 0.5; st *= 0.72 + 0.56 * shN( q / 0.32 );
           vec3 gc = vec3( 0.40, 0.375, 0.335 ) * st * ( 0.75 + 0.5 * shN( q / 3.7 ) ); gc = mix( gc * 0.5, gc, smoothstep( -1.0, 2.5, e ) );
           diffuseColor.rgb = mix( diffuseColor.rgb, gc, g );
           /* v15.78f139 浅瀬とぬれた縁：水面からの高さ(vWsh)で、浅い水の色、ぬれて暗い石、かわいた石の順に */
-          float wt = vWsh + ( shN( q / 2.6 + 4.0 ) - 0.5 ) * 0.20 + ( shN( q / 0.7 ) - 0.5 ) * 0.10;
-          if ( wt < 0.8 && wt > -0.6 ) { float nw = ( 1.0 - smoothstep( -3.0, 1.5, vRvd ) ) * smoothstep( -8.0, -6.0, vRvd ) * smoothstep( -0.6, -0.3, wt ); /* 水の板のない低い草地を水の色にしない（河山） */ diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.50, 0.52, 0.50 ), vec3( 1.0 ), smoothstep( 0.20, 0.50, wt ) ), nw ); float sw = nw * ( 1.0 - smoothstep( 0.10, 0.19, wt ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.045, 0.105, 0.130 ), diffuseColor.rgb * vec3( 0.80, 1.05, 1.0 ), 0.55 * smoothstep( 0.0, 0.17, wt ) ), sw ); } }`); }; terrG.customProgramCacheKey = () => 'shore' + (terr.userData.photo ? 1 : 0) + terr.customProgramCacheKey(); }
+          float wt = vWsh - 0.10 + 0.6 * smoothstep( 0.0, 3.5, vRvd ) + ( shN( q / 6.0 + 2.0 ) - 0.5 ) * 0.50 + ( shN( q / 2.1 + 4.0 ) - 0.5 ) * 0.30 + ( shN( q / 0.7 ) - 0.5 ) * 0.12; /* v15.78f144 出入りを大きく（岸が定規の線・折れ線に見えた） */
+          if ( wt < 0.8 ) { float nw = 1.0 - smoothstep( 1.5, 5.5, vRvd ); /* v15.78f144 水面より低い川底は、水の板が届かない所も水の面として描く（川底の砂利がむき出しだった：河山・上小川） */ diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.50, 0.52, 0.50 ), vec3( 1.0 ), smoothstep( 0.20, 0.50, wt ) ), nw ); float sw = nw * ( 1.0 - smoothstep( 0.10, 0.19, wt ) ); swW = nw * ( 1.0 - smoothstep( 0.02, 0.17, wt ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.045, 0.105, 0.130 ), diffuseColor.rgb * vec3( 0.80, 1.05, 1.0 ), 0.55 * smoothstep( 0.0, 0.17, wt ) ), sw ); } }`); rvShal(sh, mPer); }; terrG.customProgramCacheKey = () => 'shore' + (terr.userData.photo ? 1 : 0) + terr.customProgramCacheKey(); }
+    // v15.78f144 雪の岸：雪は水ぎわの少し上で不ぞろいに終わり、下にぬれた石が見える（雪と水が折れ線で切り絵のように分かれていた）
+    const snowG = !terrG || !snow.map ? null : new T.MeshStandardMaterial({ vertexColors: true, map: snow.map, roughness: 0.95 }), sPer = snow.map ? 1 / snow.map.repeat.x : 1;
+    if (snowG) { snowG.onBeforeCompile = (sh) => { snow.onBeforeCompile(sh); sh.uniforms.shoreT = { value: shoreT };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float rvd; attribute float wsh; varying float vRvd; varying float vWsh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRvd = rvd; vWsh = 10.0 - wsh;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        uniform sampler2D shoreT; varying float vRvd; varying float vWsh;
+        float shH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+        float shN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( shH( i ), shH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( shH( i + vec2( 0.0, 1.0 ) ), shH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        float swW = 0.0;
+        if ( vRvd < 12.0 && vWsh < 2.2 ) { vec2 q = vMapUv * ${sPer.toFixed(3)}; float n1 = shN( q / 6.0 + 2.0 ), n2 = shN( q / 2.1 + 4.0 ), n3 = shN( q / 0.7 );
+          float nw = 1.0 - smoothstep( 2.0, 7.0, vRvd ), wt = vWsh - 0.10 + 0.6 * smoothstep( 0.0, 3.5, vRvd ) + ( n1 - 0.5 ) * 0.5 + ( n2 - 0.5 ) * 0.3 + ( n3 - 0.5 ) * 0.12;
+          float ed = 0.34 + 0.5 * n1 + 0.45 * ( n2 - 0.5 ), op = ( 1.0 - smoothstep( ed, ed + 0.025, vWsh + ( n3 - 0.5 ) * 0.16 + ( shN( q / 0.22 ) - 0.5 ) * 0.10 ) ) * smoothstep( 0.35, 0.5, nw );
+          float nb = shN( q / 0.30 + 5.0 ); vec3 st = ( texture2D( shoreT, q / 1.15 ).rgb * 0.5 + texture2D( shoreT, q.yx / 2.9 + 0.3 ).rgb * 0.5 ) * vec3( 0.44, 0.42, 0.40 ) * ( 0.60 + 0.35 * n3 + 0.42 * smoothstep( 0.30, 0.70, nb ) ); st *= mix( 0.45, 1.0, smoothstep( 0.05, 0.6, wt ) );
+          diffuseColor.rgb *= 1.0 - 0.16 * nw * ( 1.0 - smoothstep( ed + 0.05, ed + 0.55, vWsh ) ); /* 雪のへりの丸みの陰 */
+          diffuseColor.rgb = mix( diffuseColor.rgb, st, op ); float sw = nw * ( 1.0 - smoothstep( 0.10, 0.19, wt ) ); swW = nw * ( 1.0 - smoothstep( 0.02, 0.17, wt ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.045, 0.105, 0.130 ), st, 0.45 * smoothstep( 0.0, 0.17, wt ) ), sw ); }`); rvShal(sh, sPer); }; snowG.customProgramCacheKey = () => 'snowShore' + snow.customProgramCacheKey(); }
     // v15.78f131 山と草地をまとめて1枚で：森の絵は斜面の向きに合わせて3方向から貼り（急な斜面で縦に流れていた）、森と草地の境・杉の植林・紅葉は木1本ずつの細かさで分ける。lnd＝(森の割合, 紅葉の強さ)。模様は区画の中の位置でなく線路全体の座標(position)で決めるので、カーブの外がわでも伸びない
     const GL3 = '\nfloat shK( vec3 p ) { p = fract( mod( p, 911.0 ) * 0.1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }\nfloat sh3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec2 e = vec2( 0.0, 1.0 ); return mix( mix( mix( shK( i ), shK( i + e.yxx ), f.x ), mix( shK( i + e.xyx ), shK( i + e.yyx ), f.x ), f.y ), mix( mix( shK( i + e.xxy ), shK( i + e.yxy ), f.x ), mix( shK( i + e.xyy ), shK( i + e.yyy ), f.x ), f.y ), f.z ); }\nvec3 lCrown( vec3 p ) { vec3 b = floor( p - 0.5 ), dA = vec3( 0.0 ); float h1 = -9.0, h2 = -9.0, id = 0.0; for ( int k = 0; k < 8; k ++ ) { vec3 c = b + vec3( float( k - ( k / 2 ) * 2 ), float( k / 2 - ( k / 4 ) * 2 ), float( k / 4 ) ); float r = shK( c ); vec3 q = p - c - 0.5 - ( vec3( fract( r * 13.7 ), fract( r * 57.3 ), fract( r * 191.9 ) ) - 0.5 ) * 0.66; float h = r * 0.30 - dot( q, q ); if ( h > h1 ) { h2 = h1; h1 = h; dA = q; id = r; } else if ( h > h2 ) h2 = h; } return vec3( clamp( ( 0.58 + dA.y * 0.75 ) * ( 0.52 + 0.48 * smoothstep( 0.0, 0.34, h1 - h2 ) ), 0.0, 1.0 ), id, 0.0 ); }';
     const landM = !terrG || !forest.map ? null : new T.MeshStandardMaterial({ vertexColors: true, map: terr.map, roughness: 0.97 });
@@ -1727,7 +1754,7 @@
     const rice = cropFx(detail('rice', '#c6c6c6', 2.8, 0.94), 0.26), stub = cropFx(detail('stubble', '#dcdcdc', 3.2, 0.96), 0.75); const hedge = detail('canopy', '#cfcfcf', 3, 0.98); if (hedge.map) hedge.map.repeat.set(1 / 3, 1 / 3);
     const grv = detail('ballast', '#e6e6e6', 1.6, 1, true); if (grv.map) grv.map.repeat.multiplyScalar(3); // v15.78f140 細かい砂利（ホーム・駅前）
     const bal = detail('ballast', '#e6e6e6', 1.6, 1, true), asph = detail('asphalt', '#e6e6e6', 3, 0.95, true), tileW = detail('tile', '#e4e4e4', 2.4, 0.6, true); const glass = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.35 }) : vc, metal = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 }) : vc; // v15.74z16 道床の砂利・道の舗装にも絵
-    return (matCache.rideVC = { steelP, steelL, terrG, landM, pond, trees, conc, stone, green, vc, grv, bal, asph, glass, metal, hedge, tileW, rice, stub, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC, snow });
+    return (matCache.rideVC = { steelP, steelL, terrG, snowG, landM, pond, trees, conc, stone, green, vc, grv, bal, asph, glass, metal, hedge, tileW, rice, stub, water, lit, red, crossM, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC, snow });
   };
   const RIDE_COL = { paddy: ['#c9a646', '#bf9c3e', '#d1b052'], cut: ['#9c8a52', '#8f7f4c'], soil: ['#6e5236', '#7a5c3c'], grass: ['#6f7f50', '#66784a', '#7b8a55'], crop: '#4f7a3a', aze: '#7b8f52', road: '#55565a', gravel: '#8a8478', ballast: '#6b6255', sleeper: '#5b4636', pole: '#5b4a3a', wire: '#2a2a2a', concrete: '#a8a49a', trunk: '#5b4636', leaf: ['#35522e', '#3f5e33', '#2c4a2a'], haze: '#c4a24a' };
   const { TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, tree, cutSlope, carParts, roadRibbon, poleWires, pondWater, precip } = window.__SW_SLOPE({ T, G: (...a) => G(...a), box: (...a) => box(...a), cyl: (...a) => cyl(...a), sph: (...a) => sph(...a), rideMats: (...a) => rideMats(...a), rnd: () => rnd(), shade, season: () => SEASON, snowLat: () => SNOW_LAT, snowAmt: (...a) => snowAmt(...a), RIDE_COL, RIDE_CH }); // v15.78f90〜f92 斜面・道リボン・電柱電線・池の土手は station_walk3d_slope.js へ
@@ -1885,7 +1912,7 @@
     const terrain = (s) => {
       const DS = [2, 6, 10, 14, 19, 25, 32, 40, 50, 62, 76, 92, 110, 130, 142, 155, 170, 185, 200, 220, 242, 265, 292, 320, 354, 390, 430, 470] /* v15.78f137 山の斜面は細かく、どの区画も同じ間隔に（となりの区画と間隔がちがい、境に縦の継ぎ目が立った） */, D0 = (tun ? [0].concat(DS) : DS).concat([4.2 + (dbl && Math.sign(R.dz2) === s ? 4 : 0)]).sort((a, b) => a - b) /* v15.74k9 線路の肩（のりの始まり） */, rrC = (sideH(cx, s) || {}).road, shC = R.show ? null : sideH(cx, s), wE = shC && shC.shore != null && shC.bw != null && shC.bw > 0 ? shC.shore + shC.bw : null, D1 = wE != null ? D0.concat([-12, -6, 0, 6, 12].map((o) => wE + o).filter((x) => x > 5 && x < 470)).sort((a, b) => a - b) /* v15.78f114 線路から5m以内の地面の点まで消していて、浜のある海ぞいで窓のすぐ下に穴があき、空の青が板に見えた */ : D0 /* v15.78f23 波打ちぎわのまわりは細かく（浜の端がぎざぎざだった） */, wNr = shC && shC.wt && shC.wt.d < 130 && !rvP, D2 = wNr ? D1.concat([45, 56, 69, 84, 101, 120]).sort((a, b) => a - b) : rvP ? D1.concat([45, 56, 69, 84, 101, 120]).sort((a, b) => a - b) : D1, D = rrC ? D2.concat([-7, -1.3, 0, 1.3, 7].map((o) => rrC.d + Math.sign(o) * (rrC.w / 2) * (o !== 0) + o)).filter((x) => x >= 0 && x <= 470).sort((a, b) => a - b).filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8) : D2.filter((x, j, A) => j === 0 || x - A[j - 1] > 0.8), U = []; // v15.74k8 道の両端に地形の段を足す
       for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) U.push(u);
-      const pos = [], col = [], uv = [], rvd = [], wsh = [], idx = [], idxF = [], fv = [], nd = D.length, gOK = !R.show && !tun && !!M.terrG && snowAmt(R, 0) <= 0.5, lOK = !R.show && !!M.landM && snowAmt(R, 0) <= 0.5 && !(SNOW_K > 0), lAu = []; let rvN = 60; let water = null;
+      const pos = [], col = [], uv = [], rvd = [], wsh = [], idx = [], idxF = [], fv = [], nd = D.length, gOK = !R.show && !tun && !!M.terrG && (snowAmt(R, 0) <= 0.5 || !!M.snowG), lOK = !R.show && !!M.landM && snowAmt(R, 0) <= 0.5 && !(SNOW_K > 0), lAu = []; let rvN = 60; let water = null;
       const wLo = rrC ? rrC.d + rrC.w / 2 + 7.5 : 14, warp = wE != null && wE > wLo + 8 && wE < 455, rh = rrC ? rrC.w / 2 + 1.3 : 0, sh4 = 4.3 + (dbl && Math.sign(R.dz2) === s ? 4 : 0);
       const dOf = (sh) => { if (!warp && !rrC) return D; const A = [[0, 0]]; // v15.78f116 地面の網の目を波打ちぎわの曲がりに、v15.78f118 並ぶ道の曲がりにもそわせる（元の距離→この場所での距離）
         if (rrC && sh && sh.road) A.push([sh4, sh4], [rrC.d - rh, Math.max(sh4 + 0.5, sh.road.d - rh)], [rrC.d + rh, Math.max(sh4 + 0.5 + rh * 2, sh.road.d + rh)]); else A.push([wLo, wLo]); if (!warp) { const e = A[A.length - 1], q = Math.max(e[0], e[1]) + 45; if (q < 400) A.push([Math.max(130, q), Math.max(130, q)]); } /* v15.78f137 道にそわせるのは道のまわりだけ。その先の山は、どの区画も同じ距離の点に（区画の境で点の位置がずれ、山に縦の継ぎ目と裂け目ができていた） */
@@ -1928,7 +1955,7 @@
       if (lOK && fv.some((v) => v)) { const nv = U.length * nd, N3 = pos.length / 3, ln = new Float32Array(N3 * 2), ed = N3 - nd * 2; // 足した点（すそ）は、もとの点と同じ値
         for (let i = 0; i < N3; i++) { const q = i < nv ? i : i >= ed ? (i - ed < nd ? i - ed : nv - nd + (i - ed - nd)) : -1; ln[i * 2] = q < 0 ? 1 : fw[q]; ln[i * 2 + 1] = q < 0 ? 0 : lAu[q]; }
         geo.setAttribute('lnd', new T.BufferAttribute(ln, 2)); geo.setAttribute('rvd', new T.BufferAttribute(new Float32Array(rvd), 1)); geo.setAttribute('wsh', new T.BufferAttribute(new Float32Array(wsh), 1)); geo.setIndex(idx.concat(idxF)); const m = new T.Mesh(geo, M.landM); m.userData.keep = true; m.receiveShadow = true; G.add(m); }
-      else { for (const [L, mt] of [[idx, snowAmt(R, 0) > 0.5 ? (M.snow || M.terr) : M.terr], [idxF, snowAmt(R, 0) > 0.65 ? (M.snow || M.forest) : M.forest]]) { if (!L.length) continue; const g2 = new T.BufferGeometry(); for (const k of ['position', 'color', 'uv', 'normal']) g2.setAttribute(k, geo.attributes[k]); g2.setIndex(L); const gv = rvN < 14 && mt === M.terr; if (gv) { g2.setAttribute('rvd', new T.BufferAttribute(new Float32Array(rvd), 1)); g2.setAttribute('wsh', new T.BufferAttribute(new Float32Array(wsh), 1)); } const m = new T.Mesh(g2, gv ? M.terrG : mt); if (gv) m.userData.keep = true; m.receiveShadow = true; G.add(m); } }
+      else { for (const [L, mt] of [[idx, snowAmt(R, 0) > 0.5 ? (M.snow || M.terr) : M.terr], [idxF, snowAmt(R, 0) > 0.65 ? (M.snow || M.forest) : M.forest]]) { if (!L.length) continue; const g2 = new T.BufferGeometry(); for (const k of ['position', 'color', 'uv', 'normal']) g2.setAttribute(k, geo.attributes[k]); g2.setIndex(L); const gv = rvN < 14 && (mt === M.terr || (mt === M.snow && M.snowG)); if (gv) { g2.setAttribute('rvd', new T.BufferAttribute(new Float32Array(rvd), 1)); g2.setAttribute('wsh', new T.BufferAttribute(new Float32Array(wsh), 1)); } const m = new T.Mesh(g2, gv ? (mt === M.terr ? M.terrG : M.snowG) : mt); if (gv) m.userData.keep = true; m.receiveShadow = true; G.add(m); } }
       // v15.78f142 雪国の冬の山に林を植える：落葉した雑木と雪をかぶった杉の絵を、種類ごとに1つの形にまとめる（木のない白い壁に見えた。地面に木の模様を描くと岩に見えた）
       if (!R.show && !tun && M.trees.bare && M.trees.cedarS && snowAmt(R, 0) > 0.65 && fv.some((v) => v)) { const hs2 = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); }, u0 = U[0], uL = U[U.length - 1] - u0;
         for (let b = 0; b < nd - 1; b++) { const d0 = Math.max(D[b], 24), d1 = Math.min(D[b + 1], 330); if (d1 <= d0) continue; const n = Math.round(uL * (d1 - d0) / (d0 < 90 ? 30 : d0 < 180 ? 40 : 46));
@@ -1998,13 +2025,13 @@
         if (!EL && !tun && !inStation && !wet && !arr) {
           const zlo = Math.min(...tz) - 1.7, zhi = Math.max(...tz) + 1.7;
           vb(10.2, 0.22, 1.3, qc, -1.2, zlo - 0.55, '#5c554b'); vb(10.2, 0.22, 1.3, qc, -1.2, zhi + 0.55, '#5c554b');
-          const tzz = V > 0 ? zhi + 1.0 : zlo - 1.0; vb(10.1, 0.3, 0.42, qc, -1.08, tzz, '#9a968c'); vb(10.1, 0.04, 0.46, qc, -0.78, tzz, '#8a867c'); // トラフ（ケーブルの溝）
+          const cutX = (a, b) => !isCross || crx + 3.2 <= a || crx - 3.2 >= b ? [[a, b]] : [[a, crx - 3.2], [crx + 3.2, b]].filter((q) => q[1] - q[0] > 0.4); /* v15.78f144 柵やケーブルの溝は、踏切の道の所で切る（柵が道をふさいでいた：早瀬） */ const tzz = V > 0 ? zhi + 1.0 : zlo - 1.0; for (const [a, b] of cutX(qa - 0.05, qb + 0.05)) { vb(b - a, 0.3, 0.42, (a + b) / 2, -1.08, tzz, '#9a968c'); vb(b - a, 0.04, 0.46, (a + b) / 2, -0.78, tzz, '#8a867c'); } // トラフ（ケーブルの溝）
           for (const sd of [-1, 1]) { const ez = sd > 0 ? zhi : zlo, hg = GH(qc, zc + sd * 14, 1), hw = Math.min(1.05 + (i % 3) * 0.12, hg * 0.3); // v15.78f95 擁壁は窓の下（腰高）までに抑えて景色をふさがない
             if (hg > 4.2) { const stoneW = (R.seed + i) % 5 < 3, w2 = box(g, 10.15, hw + 0.55, 0.7, qc, -1.6, ez + sd * 2.2, stoneW ? M.stone : M.conc); w2.userData.col = stoneW ? '#a39a88' : '#b3aea2'; w2.receiveShadow = true; w2.userData.noLift = true;
               if (!stoneW) vb(10.15, 0.16, 0.85, qc, hw - 1.05, ez + sd * 2.2, '#9e998e');
               for (let k = 0; k < 3; k++) { const n0 = g.children.length; const bx = qa + rnd() * 10, bz = ez + sd * (4.1 + rnd() * 2.6); tree(g, vb, bx, bz, R, pick, 'bush'); for (let k2 = n0; k2 < g.children.length; k2++) { const o = g.children[k2]; wallB.push([o, g, bx, bz]); o.position.y += hw - 0.55; o.scale.multiplyScalar(0.55); } } /* v15.78f128 小さくして天端の奥へ（壁の前へ大きな葉のかたまりがたれていた） */ } // 擁壁の天端と上のやぶ（のり面へ）
             else { const sh2 = sideH(qc, sd), c60 = sh2 ? sh2.c[0] : 0; if ((c60 === 7 || c60 === 8 || (!sh2 && R.urban > 0.35)) && hw > -1.5) { const fz2 = ez + sd * 3.0; // 町なかの柵（コンクリート柱と鉄の横棒）
-                const sn2 = sideH(qc + 10, sd), cn2 = sn2 ? sn2.c[0] : 0, last = !(cn2 === 7 || cn2 === 8 || (!sn2 && R.urban > 0.35)) || GH(qc + 10, zc + sd * 14, 1) > 4.2; for (let x = qa; x < qb + (last ? 0.1 : -0.1); x += 2.5) vb(0.12, 1.5, 0.12, x, -1.05, fz2, '#a8a397'); /* v15.78f123 端にも柱（横棒が宙で切れて見えた） */ for (const yy of [-0.35, 0.2]) vb(10.1, 0.05, 0.04, qc, yy, fz2, '#5d6266'); } } }
+                const sn2 = sideH(qc + 10, sd), cn2 = sn2 ? sn2.c[0] : 0, last = !(cn2 === 7 || cn2 === 8 || (!sn2 && R.urban > 0.35)) || GH(qc + 10, zc + sd * 14, 1) > 4.2; const cq = cutX(qa, qb), inX = (x) => cq.some((q) => x > q[0] - 0.05 && x < q[1] + 0.05); for (let x = qa; x < qb + (last ? 0.1 : -0.1); x += 2.5) if (inX(x)) vb(0.12, 1.5, 0.12, x, -1.05, fz2, '#a8a397'); for (const q of cq) for (const x of [q[0], q[1]]) if (x > qa + 0.3 && x < qb - 0.3) vb(0.12, 1.5, 0.12, x, -1.05, fz2, '#a8a397'); /* v15.78f123 端にも柱（横棒が宙で切れて見えた） */ for (const [a, b] of cq) for (const yy of [-0.35, 0.2]) vb(b - a + 0.1, 0.05, 0.04, (a + b) / 2, yy, fz2, '#5d6266'); } } }
           const sA = sOf(qa), sB = sOf(qb), kp = Math.floor(Math.max(sA, sB) / 100);
           if (kp !== Math.floor(Math.min(sA, sB) / 100)) { const kx = R.uDep + (R.dir || 1) * kp * 100, kz = (V > 0 ? zhi : zlo) + V * 1.6; vb(0.16, kp % 5 ? 0.7 : 1.0, 0.16, kx, -1.05, kz, '#f2f0ea'); if (kp % 5 === 0) vb(0.5, 0.35, 0.06, kx, -0.4, kz, '#f2f0ea'); } // キロポスト（100mごと、500mは大きく）
           const sg = Math.floor(Math.max(sA, sB) / 1300); if (sg !== Math.floor(Math.min(sA, sB) / 1300) && sg > 0) { const lx = R.uDep + (R.dir || 1) * sg * 1300, ls = -(R.dir || 1), lz = (ls > 0 ? zhi : zlo) + ls * 1.4; // 閉そく信号（進む向きの左）
@@ -2336,7 +2363,7 @@
           if (own) {
             const snOw = snowAmt(R, 0) > 0.55, oPts = [];
             for (let k = 0; k <= 10; k++) oPts.push([x0 + k * 5, roadZ]);
-            const orr = roadRibbon({ g, M, pts: oPts, w: dense ? 5.0 : 3.6, col: snOw ? (dense ? '#959ba2' : '#c4cad1') : (dense ? '#6e6d68' : '#8a8274'), matR: dense ? (M.asph || M.vc) : M.vc, shCol: grassHex(R, '#6f7a45'), sw: 1.1, GH, gy: gSide.position.y, maxLat: 0.12, maxLon: 0.22, yOff: 0.03 }); // v15.78f92 村・町の道も50mの平たい板ではなく地形に沿うリボンに（能登線・甲などで雪の斜面に黒い板が浮いて見えていた）
+            const orr = roadRibbon({ g, M, pts: oPts, w: dense ? 5.0 : 3.6, col: snOw ? (dense ? '#959ba2' : '#c4cad1') : (dense ? '#6e6d68' : '#8a8274'), matR: dense ? (M.asph || M.vc) : (!snOw && M.grv) || M.vc, /* v15.78f144 村の道は細かい砂利の絵で（無地の板に見えた：早瀬） */ shCol: grassHex(R, '#6f7a45'), sw: 1.1, GH, gy: gSide.position.y, maxLat: 0.12, maxLon: 0.22, yOff: 0.03 }); // v15.78f92 村・町の道も50mの平たい板ではなく地形に沿うリボンに（能登線・甲などで雪の斜面に黒い板が浮いて見えていた）
             const pzOw = roadZ - s * 2.4;
             if (orr.drawn >= 6 && Math.abs(pzOw - zc) <= 46) {
               const rNx = landRowAt(R, sOf(cx + RIDE_CH)), cNx = rNx ? rNx[(rightS ? 4 : 1) + (b0 < 26 ? 0 : b0 < 72 ? 1 : 2)] : 0;
