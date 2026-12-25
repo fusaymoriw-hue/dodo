@@ -387,37 +387,40 @@ window.__SW_SLOPE = (K) => {
       const cX0 = x0 + kStart * dx, mortar = h2 < 0.3;
       const act = Array.from({ length: nb }, () => [false, false, false, false, false]);
       let nCells = 0;
+      // v15.78f147 先に使うますを決める：となりにつながらない切れ端は除き、端のますは上と横の辺も閉じる（開いたはしごのように折れて浮いて見えた：成瀬・東福間）
+      const use = Array.from({ length: nb }, (_, bi) => Array.from({ length: 5 }, (_, ti) => { const xa = cX0 + bi * dx, xb = xa + dx, za = zA + s * (-0.4 + ti * dzS), zb = za + s * dzS; if (hitRoad((xa + xb) * 0.5, (za + zb) * 0.5, 2.2)) return false; const rise = (yS(xa, zb) + yS(xb, zb) - yS(xa, za) - yS(xb, za)) * 0.5; return rise >= 0.32 && rise <= 5.8; }));
+      const on = (b, k) => b >= 0 && b < nb && k >= 0 && k < 5 && use[b][k]; for (let pass = 0; pass < 2; pass++) for (let bi = 0; bi < nb; bi++) for (let ti = 0; ti < 5; ti++) if (use[bi][ti] && !on(bi - 1, ti) && !on(bi + 1, ti)) use[bi][ti] = false;
       for (let bi = 0; bi < nb; bi++) {
         const xa = cX0 + bi * dx, xb = xa + dx, xm = (xa + xb) * 0.5;
         for (let ti = 0; ti < 5; ti++) {
           const za = zA + s * (-0.4 + ti * dzS), zb = za + s * dzS, zm = (za + zb) * 0.5;
-          if (hitRoad(xm, zm, 2.2)) continue;
+          if (!use[bi][ti]) continue;
           const y00 = yS(xa, za), y10 = yS(xb, za), y01 = yS(xa, zb), y11 = yS(xb, zb);
           const rise = ((y01 + y11) - (y00 + y10)) * 0.5;
-          if (rise < 0.32 || rise > 5.8) continue;
           act[bi][ti] = true; nCells++;
           cribMaxD[kStart + bi] = -0.4 + (ti + 1) * dzS;
           const rx = -s * Math.atan2(rise, dzS), rz = Math.atan2((y10 + y11 - y00 - y01) * 0.5, dx);
-          const mkV = (xx, ya, yb, chute) => {
-            const L = Math.hypot(dzS, yb - ya) + 0.1, m = box(g, chute ? 0.5 : 0.24, 0.36, L, xx, 0, zm, M.conc);
-            m.position.set(xx, (ya + yb) * 0.5 - 0.07, zm);
+          const mkV = (xx, ya, yb, chute, eg) => { const Hb = eg ? 0.85 : 0.6;
+            const L = Math.hypot(dzS, yb - ya) + 0.1, m = box(g, chute ? 0.5 : 0.24, Hb, L, xx, 0, zm, M.conc);
+            m.position.set(xx, (ya + yb) * 0.5 + 0.11 - Hb / 2, zm); // 地面へ深く埋める（くぼんだ所で下が透けた）
             m.rotation.x = -s * Math.atan2(yb - ya, dzS);
             m.userData.col = chute ? '#7a766c' : '#a6a194'; m.userData.noLift = true; m_noCast(m);
           };
-          mkV(xa, y00, y01, bi === Math.floor(nb / 2));
-          if (bi === nb - 1) mkV(xb, y10, y11, false);
-          const mkH = (zz, ya, yb) => {
-            const Lx = Math.hypot(dx, yb - ya) + 0.1, m = box(g, Lx, 0.34, 0.24, xm, 0, zz, M.conc);
-            m.position.set(xm, (ya + yb) * 0.5 - 0.07, zz);
+          mkV(xa, y00, y01, bi === Math.floor(nb / 2), !on(bi - 1, ti));
+          if (!on(bi + 1, ti)) mkV(xb, y10, y11, false, true);
+          const mkH = (zz, ya, yb, eg) => { const Hb = eg ? 0.8 : 0.5;
+            const Lx = Math.hypot(dx, yb - ya) + 0.1, m = box(g, Lx, Hb, 0.24, xm, 0, zz, M.conc);
+            m.position.set(xm, (ya + yb) * 0.5 + 0.10 - Hb / 2, zz);
             m.rotation.set(rx, 0, Math.atan2(yb - ya, dx));
             m.userData.col = '#9c978b'; m.userData.noLift = true; m_noCast(m);
           };
-          mkH(za, y00, y10);
+          mkH(za, y00, y10); if (!on(bi, ti + 1)) mkH(zb, y01, y11);
+          if (!on(bi, ti - 1)) { const Lx = Math.hypot(dx, y10 - y00) + 0.1, ft = box(g, Lx, 2.0, 0.36, xm, 0, za - s * 0.06, M.conc); ft.position.set(xm, (y00 + y10) * 0.5 - 0.94, za - s * 0.06); ft.rotation.z = Math.atan2(y10 - y00, dx); ft.userData.col = '#97928a'; ft.userData.noLift = true; m_noCast(ft); } // いちばん下の土留め（枠の下が透けた）
           const cap = box(g, 0.38, 0.22, 0.38, xa, 0, za, M.conc);
           cap.position.set(xa, y00 + 0.02, za); cap.rotation.x = rx; cap.userData.col = '#807c71'; cap.userData.noLift = true; m_noCast(cap);
           if (mortar) {
-            const mp = box(g, dx - 0.18, 0.2, Math.hypot(dzS, rise) - 0.12, xm, 0, zm, M.conc);
-            mp.position.set(xm, (y00 + y10 + y01 + y11) * 0.25 - 0.13, zm);
+            const mp = box(g, dx - 0.18, 0.9, Math.hypot(dzS, rise) - 0.12, xm, 0, zm, M.conc);
+            mp.position.set(xm, (y00 + y10 + y01 + y11) * 0.25 - 0.48, zm);
             mp.rotation.set(rx, 0, rz); mp.userData.col = (bi + ti) % 2 ? '#918d83' : '#8b877d'; mp.userData.noLift = true; m_noCast(mp);
           } else if (rnd() < 0.28 && sn < 0.4) {
             putKudzu(xm, zm, 1, null, 1.4);

@@ -379,6 +379,9 @@
           v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); Nn[(vo + i) * 3] = v.x; Nn[(vo + i) * 3 + 1] = v.y; Nn[(vo + i) * 3 + 2] = v.z; Uu[(vo + i) * 2] = A.uv.getX(i); Uu[(vo + i) * 2 + 1] = A.uv.getY(i); }
         if (vc && !o.userData.col) { for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = A.color.getX(i); Cc[(vo + i) * 3 + 1] = A.color.getY(i); Cc[(vo + i) * 3 + 2] = A.color.getZ(i); } }
         else if (vc) { cc.set(o.userData.col); /* set() が sRGB→線形にするので重ねて変換しない */ for (let i = 0; i < c; i++) { Cc[(vo + i) * 3] = cc.r; Cc[(vo + i) * 3 + 1] = cc.g; Cc[(vo + i) * 3 + 2] = cc.b; } }
+        if (L[0].material.userData.win) { // v15.78f147 窓ガラス：1枚ごとに番号と、横の位置(m)・縦の割合を絵の座標に入れる（描く側でカーテンや空の映りこみを変える）。枠は -9
+          const pr = g.parameters, cl = vc && o.userData.col ? cc : null, pane = pr && pr.width && cl && cl.b > cl.r * 1.08 && (cl.r + cl.g + cl.b) / 3 < 0.2, e = o.matrixWorld.elements, id = pane ? Math.floor((Math.abs(Math.sin(e[12] * 12.9898 + e[13] * 37.719 + e[14] * 78.233) * 43758.5453) % 1) * 240) : 0;
+          for (let i = 0; i < c; i++) { const j = (vo + i) * 2; if (!pane) { Uu[j] = 0; Uu[j + 1] = -9; continue; } const wd = pr.width >= pr.depth; Uu[j] = id * 64 + Math.min(63, (wd ? A.position.getX(i) + pr.width / 2 : A.position.getZ(i) + pr.depth / 2) + 0.02); Uu[j + 1] = A.position.getY(i) / pr.height + 0.5; } }
         if (vc && SNOW_K > 0) for (let i = 0; i < c; i++) { const j = vo + i, ny = Nn[j * 3 + 1]; if (ny > 0.55 && Pp[j * 3 + 1] > -0.7) { const k = SNOW_K * Math.min(1, (ny - 0.55) / 0.3); Cc[j * 3] += (0.82 - Cc[j * 3]) * k; Cc[j * 3 + 1] += (0.85 - Cc[j * 3 + 1]) * k; Cc[j * 3 + 2] += (0.9 - Cc[j * 3 + 2]) * k; } } // v15.74k9 冬：上を向いた面（屋根・こずえ）に雪
         const ix = g.index ? g.index.array : null, k = ix ? ix.length : c;
         for (let j = 0; j < k; j += 3) { const a = ix ? ix[j] : j, b = ix ? ix[j + 1] : j + 1, d = ix ? ix[j + 2] : j + 2; I[io++] = vo + a; I[io++] = vo + (flip ? d : b); I[io++] = vo + (flip ? b : d); }
@@ -1771,6 +1774,24 @@
           float md = ( 1.0 - smoothstep( 0.10, 0.42, abs( lv ) ) ) * ( 0.55 + 0.6 * ln3 ), sd = smoothstep( 1.25, 1.85, abs( lv ) ), gr = smoothstep( 0.42, 0.62, max( md * 0.75, sd ) + ( ln1 - 0.5 ) * 0.5 + ( ln2 - 0.5 ) * 0.45 );
           diffuseColor.rgb = mix( diffuseColor.rgb, lnG * ( 0.42 + 0.58 * ln2 ), gr * 0.9 ); }`); }; lane.customProgramCacheKey = () => 'lane1'; }
     const bal = detail('ballast', '#e6e6e6', 1.6, 1, true), asph = detail('asphalt', '#e6e6e6', 3, 0.95, true), tileW = detail('tile', '#e4e4e4', 2.4, 0.6, true); const glass = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.35 }) : vc, metal = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 }) : vc; // v15.74z16 道床の砂利・道の舗装にも絵
+    if (glass !== vc) { glass.userData.win = true; // v15.78f147 窓の中：レースや厚いカーテン・障子・暗い部屋と、空や向かいの家の映りこみ（どの窓も同じ青灰色の板だった）
+      glass.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWin = uv;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec2 vWin;
+        float wnH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+        float wnN( float p, float k ) { float i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( wnH( vec2( i, k ) ), wnH( vec2( i + 1.0, k ) ), f ); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        if ( vWin.y > -1.0 ) { float id = floor( vWin.x / 64.0 ), um = vWin.x - id * 64.0, ce = floor( um / 1.15 ), cu = fract( um / 1.15 ), y = vWin.y, h1 = wnH( vec2( id + 3.0, ce * 7.0 + 1.0 ) ), h2 = wnH( vec2( id * 1.7 + 9.0, ce + 4.0 ) ), fd = 1.0 - smoothstep( 0.03, 0.12, fwidth( um ) );
+          vec3 rm = diffuseColor.rgb * mix( 0.60, 0.92, y ), cc = rm; float cv = 0.0;
+          float fold = 1.0 + ( 0.07 * sin( um * 46.0 + h2 * 9.0 ) + 0.045 * sin( um * 21.0 + h1 * 30.0 ) ) * fd;
+          if ( h1 < 0.20 ) { cc = mix( vec3( 0.50, 0.50, 0.46 ), rm, 0.35 ) * fold; cv = 1.0; } // レースのカーテン
+          else if ( h1 < 0.33 ) { cc = ( h2 < 0.35 ? vec3( 0.46, 0.38, 0.25 ) : h2 < 0.6 ? vec3( 0.30, 0.36, 0.28 ) : h2 < 0.8 ? vec3( 0.42, 0.26, 0.20 ) : vec3( 0.26, 0.31, 0.40 ) ) * fold; cv = 1.0; } // 厚いカーテン
+          else if ( h1 < 0.42 ) { float gx = abs( fract( um / 0.28 ) - 0.5 ), gy = abs( fract( y * 5.0 ) - 0.5 ); cc = vec3( 0.58, 0.55, 0.46 ) * ( 1.0 - 0.28 * fd * max( smoothstep( 0.44, 0.49, gx ), smoothstep( 0.44, 0.49, gy ) ) ); cv = 1.0; } // 障子
+          else if ( h1 < 0.66 ) { float ew = 0.16 + 0.16 * h2, sd = step( cu, ew ) + step( 0.55, h2 ) * step( 1.0 - ew, cu ); cv = min( 1.0, sd ); cc = mix( rm, ( h2 < 0.5 ? vec3( 0.48, 0.46, 0.38 ) : vec3( 0.40, 0.34, 0.24 ) ) * fold, cv ); } // 開けたカーテン
+/* 映りこみ：上は空、下は向かいの家並みの薄い影（四角い屋根の段。窓ごとに高さが違う） */
+          float bx = um * 0.8 + id * 0.37, hz = 0.10 + 0.34 * wnH( vec2( floor( bx ), id ) ) + 0.16 * wnH( vec2( floor( bx * 2.3 ), id + 3.0 ) ), sk = smoothstep( hz - 0.03, hz + 0.05, y );
+          vec3 rf = mix( vec3( 0.150, 0.165, 0.170 ), mix( vec3( 0.36, 0.42, 0.46 ), vec3( 0.24, 0.33, 0.43 ), clamp( y, 0.0, 1.0 ) ), sk );
+          diffuseColor.rgb = mix( cc, rf, mix( 0.34, 0.14, cv ) * ( 0.7 + 0.6 * h2 ) ); }`); }; glass.customProgramCacheKey = () => 'win2'; }
     return (matCache.rideVC = { steelP, steelL, terrG, snowG, landM, pond, trees, conc, stone, green, vc, grv, bal, asph, glass, metal, hedge, tileW, rice, stub, water, lit, red, crossM, lane, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC, snow });
   };
   const RIDE_COL = { paddy: ['#c9a646', '#bf9c3e', '#d1b052'], cut: ['#9c8a52', '#8f7f4c'], soil: ['#6e5236', '#7a5c3c'], grass: ['#6f7f50', '#66784a', '#7b8a55'], crop: '#4f7a3a', aze: '#7b8f52', road: '#55565a', gravel: '#8a8478', ballast: '#6b6255', sleeper: '#5b4636', pole: '#5b4a3a', wire: '#2a2a2a', concrete: '#a8a49a', trunk: '#5b4636', leaf: ['#35522e', '#3f5e33', '#2c4a2a'], haze: '#c4a24a' };
