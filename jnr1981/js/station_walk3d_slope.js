@@ -106,6 +106,12 @@ window.__SW_SLOPE = (K) => {
         for (let c = 0; c < 46; c++) { const q = 0.72 + 0.28 * rnd(), [px, py] = P(q), ww = 5.2 * Math.sin(Math.min(1, (1.03 - q) / 0.2) * 1.571) * Math.min(1, (q - 0.7) / 0.05); g.strokeStyle = shade('#cfc6b0', 0.72 + rnd() * 0.36); g.lineWidth = 1.6; g.beginPath(); g.moveTo(px, py); g.lineTo(px + (rnd() - 0.5) * 2 * ww + Math.cos(a) * 5, py - 5 - rnd() * 5); g.stroke(); } }
       g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h * 0.45, 0, h); gr.addColorStop(0, 'rgba(40,42,24,0)'); gr.addColorStop(1, 'rgba(40,42,24,.5)'); g.fillStyle = gr; g.fillRect(0, h * 0.45, w, h * 0.55); g.restore();
     },
+    // v15.78f139 手前の草地にまく低い草。まばらに立つ細い葉だけ（つめて描くと、遠くで四角い箱に見える）
+    turf(g, w, h) {
+      g.clearRect(0, 0, w, h); const gs = () => (rnd() + rnd() + rnd()) / 1.5 - 1;
+      for (let k = 0; k < 74; k++) { const o = gs(), x0 = w * (0.5 + o * 0.3), a = -1.571 + o * 0.55 + gs() * 0.45, l = h * (0.3 + 0.66 * rnd()) * (1 - 0.55 * Math.abs(o)), wd = 2.6 + rnd() * 2.2, sg = Math.cos(a) < 0 ? -1 : 1, ex = Math.max(4, Math.min(w - 4, x0 + Math.cos(a) * l + sg * l * 0.12)), ey = Math.max(5, h + Math.sin(a) * l + l * 0.06), mx = x0 + Math.cos(a) * l * 0.5, my = h + Math.sin(a) * l * 0.62;
+        g.fillStyle = shade('#c8c8b8', 0.72 + rnd() * 0.5); g.beginPath(); g.moveTo(x0 - wd, h); g.quadraticCurveTo(mx - wd, my, ex, ey); g.quadraticCurveTo(mx + wd, my, x0 + wd, h); g.fill(); }
+    },
     susuki(g, w, h) { TREE_PAINT.reed(g, w, h, true); },
     bare(g, w, h) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
       g.clearRect(0, 0, w, h); g.lineCap = 'round';
