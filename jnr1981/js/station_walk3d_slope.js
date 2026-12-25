@@ -307,8 +307,10 @@ window.__SW_SLOPE = (K) => {
       else if (S === 'autumn') m.userData.col = sv < 0.52 ? pick(['#f4b252', '#ec8c48', '#de6c40', '#ecc260']) : pick(['#c6ba76', '#b6b270', '#a8aa6c', '#d0bc74']); // v15.78f90 紅葉していない秋の広葉樹も落ち着いた深緑〜黄緑寄りに（夏色の明るい緑が浮いていた）
       else if (S === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']);
     }
+    let W2 = W, H2 = H; // v15.78f148 平地の町や村の庭に、とがった杉ばかり立っていた→多くを、一年中緑の丸い木（かし・くす・つばき）に。乱数の順は変えない
+    if (kind === 'cedar' && !force && !snowy && R.region !== 'hokkaido' && (R.hilly || 0) < 0.5) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < 0.8) { m.material = M.trees.broad; W2 = 7.5 - q * 2; H2 = 8 - q * 3; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; } }
     const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0);
-    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W * s * (1 + 0.35 * q), H * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
+    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
 
   // v15.78f138 草の株を1つ置く（乱数は使わない。q＝その場所だけの 0〜1）。よしは水ぎわ、すすきは土手と草地
