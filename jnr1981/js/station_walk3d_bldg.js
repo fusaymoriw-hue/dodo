@@ -1,6 +1,6 @@
 // v15.78f46 駅ウォーク3Dの町の建物（団地・ビル・名所・家）。station_walk3d.js が 500KB に近づいたので分けた。
 window.__SW_BLDG = (K) => {
-  const { G, PAGODA_RE, REGION_LOOK, T, box, boxGeo, cyl, putRoof, rideMats, tree, rnd, LM_CLEAR, aged, sph, cardAt, winterSnow, season } = K;
+  const { G, PAGODA_RE, REGION_LOOK, roofsAt, T, box, boxGeo, cyl, putRoof, rideMats, tree, rnd, LM_CLEAR, aged, sph, cardAt, winterSnow, season } = K;
   // v15.78f144 店の看板の字：横書き16・縦書き16を1枚の絵にまとめる（どの店も無地の看板で、何の店か分からなかった）
   const SIGN_H = ['たばこ・酒', '食堂', '薬局', '理容', '喫茶', '電器', '書店', '時計・メガネ', '洋品店', '米穀店', '精肉店', '鮮魚', '自転車', 'パン・菓子', '文具', '金物'], SIGN_V = ['酒・たばこ', 'お食事', 'くすり', '理容', '喫茶', '電器', '書籍', '時計', '洋品', 'お米', '精肉', '鮮魚', '自転車', 'パン', '文具', '金物'];
   const SIGN_C = [['#b91c1c', '#fff8e8'], ['#f3efe4', '#9b1c1c'], ['#fafafa', '#14532d'], ['#e8eef2', '#1e3a8a'], ['#5b3a22', '#f5e6c8'], ['#1e3a8a', '#fafafa'], ['#f3efe4', '#1f2937'], ['#14532d', '#f5efdc'], ['#f0d9a8', '#7c2d12'], ['#f5c400', '#7f1d1d'], ['#fafafa', '#b91c1c'], ['#1d4f7a', '#fafafa'], ['#f5c400', '#1f2937'], ['#fff3d6', '#b45309'], ['#e5e7eb', '#1e3a8a'], ['#374151', '#f3efe4']];
@@ -176,7 +176,7 @@ window.__SW_BLDG = (K) => {
     const RL = REGION_LOOK[R.region] || REGION_LOOK.mild, M = rideMats();
     if (tall) return bldg(g, x, z, R, pick, M);
     // v15.74z18 家の形を作り直し：基礎・軒天と鼻隠し・アルミサッシの窓・雨戸と戸袋・霧除け庇・掃き出し窓と縁側・2階のベランダと物干し・玄関の庇・部分二階
-    const w = shop ? 5.4 + rnd() * 2.2 : dense ? 5.8 + rnd() * 2.4 : 6.5 + rnd() * 4, d = shop ? 7.5 : 5.5 + rnd() * 2, two = shop || rnd() < (dense ? 0.6 : 0.45), WP = pick(RL.walls), RP = pick(RL.roofs), wall = aged(WP[0]), roof = aged(RP[0]);
+    const w = shop ? 5.4 + rnd() * 2.2 : dense ? 5.8 + rnd() * 2.4 : 6.5 + rnd() * 4, d = shop ? 7.5 : 5.5 + rnd() * 2, two = shop || rnd() < (dense ? 0.6 : 0.45), WP = pick(RL.walls), RP = pick(roofsAt(R)), wall = aged(WP[0]), roof = aged(RP[0]);
     const wm = WP[1] === 'siding' ? M.wallS : M.wallP, rm = RP[1] === 'kawara' ? M.roofK : M.roofC, tw = Math.sign(z - R.zc) || 1; // tw：線路から見て奥へ
     const Y0 = -1.0, BASE = 0.45, H1 = 2.85, part = !shop && two && rnd() < 0.4, h = two && !part ? 5.5 : H1, G = M.glass || M.vc, MT = G; // 枠もガラスと同じ材質（描く回数を減らす）
     const bx = (W, Hh, D, px, py, pz, mt, col) => { const m = box(g, W, Hh, D, px, py, pz, mt); m.userData.col = col; return m; };

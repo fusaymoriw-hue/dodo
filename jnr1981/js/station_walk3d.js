@@ -746,6 +746,17 @@
     if (lat < 33.95 && lon < 132.2) return 'south';
     return 'mild';
   };
+  // v15.78f179 町の屋根の色と材料：1974〜78年のカラー空中写真（国土地理院）で全国60の町を見て決めた割合（20軒あたり）。どの家がどの色かは作ったもの
+  //   北海道＝赤・だいだい・水色・緑のトタン、北東北＝赤と青に銀色、越後・関東＝灰色のかわらにトタンがまじる、北陸＝黒いかわら、石見＝赤茶の石州がわら、西日本＝ほとんど灰色のかわら
+  const ROOF_ZONES = (() => { const t = (...c) => c.map((x) => [x, 'corrugated']), k = (...c) => c.map((x) => [x, 'kawara']), C = { red: t('#8f4236', '#a1513f', '#7c3a30'), org: t('#b0643f'), blu: t('#5f87a0', '#4a6f8c', '#7296a8'), grn: t('#557a5c', '#6a8a6c'), sil: t('#9ea3a2', '#8d9494'), brn: t('#6b5243', '#5b4a40'), K: k('#4a4d50', '#55585c', '#606366'), B: k('#34373a', '#3c4043'), S: k('#7a4a3a', '#865440', '#6c4335', '#74503f'), kb: k('#66564c') };
+    const mk = (o) => { const L = []; for (const q in o) for (let i = 0; i < o[q]; i++) L.push(C[q][i % C[q].length]); return L; };
+    return { hok: mk({ red: 6, org: 2, blu: 7, grn: 2, sil: 2, brn: 1 }), kita: mk({ red: 5, blu: 4, sil: 4, grn: 2, brn: 2, K: 3 }), minami: mk({ red: 4, blu: 3, sil: 2, grn: 1, brn: 2, K: 8 }), echigo: mk({ red: 2, blu: 2, sil: 2, grn: 1, brn: 1, K: 12 }), shinshu: mk({ red: 4, blu: 2, sil: 4, grn: 1, brn: 2, K: 7 }), hokuriku: mk({ B: 12, K: 3, sil: 2, red: 1, grn: 1, blu: 1 }), kanto: mk({ K: 10, red: 3, blu: 3, grn: 2, sil: 2 }), iwami: mk({ S: 10, K: 5, kb: 2, blu: 1, sil: 2 }), nishi: mk({ K: 15, kb: 1, red: 1, blu: 1, sil: 1, grn: 1 }) }; })();
+  const roofZone = (la, lo) => la >= 41.35 && lo >= 139.4 ? 'hok' : la >= 39 || (la >= 38 && lo < 140.65) ? 'kita' : la >= 37.05 && lo >= 139.6 ? 'minami' : la >= 36.75 && lo >= 137.65 && lo < 139.6 ? 'echigo' : la >= 35.4 && la < 36.75 && lo >= 137.1 && lo < 138.75 ? 'shinshu' : la >= 35.95 && lo >= 136 && lo < 137.65 ? 'hokuriku' : lo >= 138.75 ? 'kanto' : lo >= 131.2 && lo < 132.6 && (la >= 34.75 || (la >= 34.42 && lo < 132)) ? 'iwami' : 'nishi';
+  // 北陸・山陰の駅舎は、雪国でもかわら屋根
+  const stRoofs = (rg, lat, lon) => { const z = roofZone(lat, lon); return rg === 'snow' && /^(hokuriku|iwami|nishi)$/.test(z) ? (z === 'iwami' ? ['#5f3c31', '#6b4538', '#55595c'] : z === 'hokuriku' ? ['#34373a', '#3f4346'] : ['#4a4d50', '#55585c']).map((c) => [c, 'kawara']) : null; };
+  const canopyCol = (name, k) => (k === 0 && { 盛岡: '#8d6154', 八雲: '#94694f' }[name] || ['#cfcdc3', '#bcbab0', '#d8d6cc', '#a5a39a'][(hashName(name) >>> 5) % 4]); // 赤い屋根が写っていた2駅の1本のほかは灰色
+  const ST_ROOF = { 横手: '#a05a42', 八雲: '#a8653f' }; // 空中写真で屋根の色が読めた木造駅舎
+  const roofsAt = (R) => R.envAt ? ROOF_ZONES[roofZone(R.envAt[0], R.envAt[1])] : (REGION_LOOK[R.region] || REGION_LOOK.mild).roofs;
   // v15.74z8 まわりの土地を本物から：国土地理院の標高（ゲームに入っている JNR_1981_TOPO、2.5km目）と、近くの国鉄駅の数（町の密度）
   let TOPOG = null;
   const topoAt = (lat, lon) => {
@@ -800,9 +811,9 @@
     if (out == null) return 90; LBC.set(stIdx, out); return out;
   };
   const REGION_LOOK = { // 壁 [色, 絵]・屋根 [色, 絵]・屋根の勾配・煙突/風除室/車寄せの出やすさ
-    hokkaido: { walls: [['#e8dfc4', 'siding'], ['#cfdcc8', 'siding'], ['#d8cdb0', 'siding'], ['#e9e4d8', 'stucco'], ['#c9d6dc', 'siding']], roofs: [['#84392e', 'corrugated'], ['#45566e', 'corrugated'], ['#4b6a54', 'corrugated'], ['#5e4538', 'corrugated']], rise: 0.55, chimney: 0.9, windbreak: 0.95, porch: 0.15, label: '北海道の駅舎（とたん屋根・風除室・ストーブの煙突）' },
-    snow: { walls: [['#8b5a2b', 'siding'], ['#6e4a2e', 'siding'], ['#e9e4d8', 'stucco'], ['#d8cdb0', 'siding']], roofs: [['#78392f', 'corrugated'], ['#4a5566', 'corrugated'], ['#45484c', 'kawara'], ['#4f5a44', 'corrugated']], rise: 0.5, chimney: 0.5, windbreak: 0.3, porch: 0.35, label: '雪国の駅舎（急な屋根）' },
-    mild: { walls: [['#8b5a2b', 'siding'], ['#e7e5e4', 'stucco'], ['#d8cdb0', 'stucco'], ['#a16207', 'siding'], ['#6e4a2e', 'siding']], roofs: [['#45484c', 'kawara'], ['#6e4636', 'kawara'], ['#55585c', 'kawara'], ['#78392f', 'corrugated'], ['#4a5566', 'corrugated']], rise: 0.38, chimney: 0.05, windbreak: 0, porch: 0.45, label: '瓦屋根の木造駅舎' },
+    hokkaido: { walls: [['#e8dfc4', 'siding'], ['#cfdcc8', 'siding'], ['#d8cdb0', 'siding'], ['#e9e4d8', 'stucco'], ['#c9d6dc', 'siding']], roofs: [['#84392e', 'corrugated'], ['#5b7084', 'corrugated'], ['#4b6a54', 'corrugated'], ['#5e4538', 'corrugated']], rise: 0.55, chimney: 0.9, windbreak: 0.95, porch: 0.15, label: '北海道の駅舎（とたん屋根・風除室・ストーブの煙突）' },
+    snow: { walls: [['#8b5a2b', 'siding'], ['#6e4a2e', 'siding'], ['#e9e4d8', 'stucco'], ['#d8cdb0', 'siding']], roofs: [['#78392f', 'corrugated'], ['#59666f', 'corrugated'], ['#45484c', 'kawara'], ['#4f5a44', 'corrugated']], rise: 0.5, chimney: 0.5, windbreak: 0.3, porch: 0.35, label: '雪国の駅舎（急な屋根）' },
+    mild: { walls: [['#8b5a2b', 'siding'], ['#e7e5e4', 'stucco'], ['#d8cdb0', 'stucco'], ['#a16207', 'siding'], ['#6e4a2e', 'siding']], roofs: [['#45484c', 'kawara'], ['#6e4636', 'kawara'], ['#55585c', 'kawara'], ['#78392f', 'corrugated'], ['#59666f', 'corrugated']], rise: 0.38, chimney: 0.05, windbreak: 0, porch: 0.45, label: '瓦屋根の木造駅舎' },
     south: { walls: [['#e7e5e4', 'stucco'], ['#efe8d8', 'stucco'], ['#8b5a2b', 'siding'], ['#d8cdb0', 'stucco']], roofs: [['#45484c', 'kawara'], ['#55585c', 'kawara'], ['#45484c', 'kawara'], ['#80503a', 'kawara']], rise: 0.32, chimney: 0, windbreak: 0, porch: 0.4, label: '南国の駅舎（ゆるい瓦屋根・白壁）' },
   };
   // 史実の駅舎（1981年に建っていたもの）。形の特徴をとらえた再現で、細部は推定
@@ -811,7 +822,7 @@
   const stationLook = (name, lat, lon, type) => {
     const h = hashName(name), pick = (a, k) => a[(h >>> k) % a.length], ch = (k) => ((h >>> k) & 255) / 255;
     const rg = regionOf(lat, lon), R0 = REGION_LOOK[rg], LM = landmarkOf(name, lat);
-    const lk = { region: rg, seed: h, wall: pick(R0.walls, 3), roof: pick(R0.roofs, 7), kind: ch(11) < 0.6 ? 'gable' : 'hip', axis: 'x', rise: R0.rise * (0.9 + ch(13) * 0.25), over: 0.7,
+    const lk = { region: rg, seed: h, wall: pick(R0.walls, 3), roof: ST_ROOF[name] ? [ST_ROOF[name], 'corrugated'] : pick(stRoofs(rg, lat, lon) || R0.roofs, 7), kind: ch(11) < 0.6 ? 'gable' : 'hip', axis: 'x', rise: R0.rise * (0.9 + ch(13) * 0.25), over: 0.7,
       chimney: ch(15) < R0.chimney, windbreak: ch(17) < R0.windbreak, porch: ch(19) < R0.porch, palm: rg === 'south' && lat < 32.9 && ch(21) < 0.6, pine: rg === 'mild' && ch(23) < 0.35,
       H: 4.0 + ch(5) * 0.8, annex: ch(27) < 0.55 ? (ch(29) < 0.5 ? -1 : 1) : 0, label: R0.label, small: type === 'small' && ch(25) < 0.55 };
     if (type === 'large') { lk.wall = pick([['#cfc8bb', 'stucco'], ['#d6d3c4', 'stucco'], ['#b8b0a2', 'stucco'], ['#e2ddd0', 'stucco'], ['#c9c2b0', 'stucco']], 3); lk.kind = 'flat'; lk.bigVar = h % 3; lk.annex = 0; lk.label = ['鉄筋コンクリートの駅ビル（民衆駅）', '時計の塔屋がある駅ビル', '3階建ての駅ビル（民衆駅）'][lk.bigVar]; }
@@ -858,7 +869,7 @@
   const putRoof = (scene, lk, w, d, x, y, z, roofM, wallM) => {
     const ax = lk.axis === 'z', ww = ax ? d : w, dd = ax ? w : d, rise = Math.min(dd * lk.rise, 9), D = dd / 2 + lk.over;
     const G2 = roofGeo(lk.kind, ww, dd, rise, lk.over), y0 = y - rise * lk.over / (lk.kind === 'pyramid' ? Math.max(D, ww / 2 + lk.over) : D);
-    for (const [g, mm] of [[G2.roof, roofM], [G2.ends, wallM]]) if (g) { const m = new T.Mesh(g, mm); m.position.set(x, y0, z); if (ax) m.rotation.y = Math.PI / 2; scene.add(m); }
+    for (const [g, mm] of [[G2.roof, roofM], [G2.ends, wallM]]) if (g) { const m = new T.Mesh(g, mm); m.position.set(x, y0 + (g === G2.roof ? 0.04 : 0), z); /* 壁の上の角が屋根の面にふれて、白い点線に見えていた */ if (ax) m.rotation.y = Math.PI / 2; scene.add(m); }
     return { rise, eave: ax ? y : y0, top: y0 + rise };
   };
   // 山なみの形を高さの列 H で作りなおす（上の段ほど高く。H<0 は海の向きで、地平線の下にしずめる）
@@ -1134,7 +1145,7 @@
     }
 
     // ホーム
-    const platM = mat('#b8b2a7'), edgeM = mat('#f5f5f4'), roofM = mat('#4b5563');
+    const platM = mat('#b8b2a7'), edgeM = mat('#f5f5f4'), roofM = mat(canopyCol(name), 'corrugated'); // v15.78f179 ホームの屋根：1974〜78年の空中写真（25駅）では、ほとんどが白っぽい灰色か、うすよごれた灰色
     const up = dirs.find((d) => d.canUp), dn = dirs.find((d) => d.canDown);
     const { prevSt, nextSt } = (() => {
       const A = window.JNR_1981_ALL_STATIONS, adj = edgeGraph();
@@ -1198,7 +1209,7 @@
       const rpieces = []; const rxa = rx - roofLen / 2, rxb = rx + roofLen / 2;
       if (cut) { rpieces.push([rxa, cut.x0, rz0, rz1], [cut.x1, rxb, rz0, rz1]); if (st.z0 - 0.15 > rz0) rpieces.push([cut.x0, cut.x1, rz0, st.z0 - 0.15]); if (rz1 > st.z1 + 0.15) rpieces.push([cut.x0, cut.x1, st.z1 + 0.15, rz1]); }
       else rpieces.push([rxa, rxb, rz0, rz1]);
-      for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a, 0.15, d - c, (a + b) / 2, 3.3, (c + d) / 2, roofM);
+      for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a, 0.15, d - c, (a + b) / 2, 3.3, (c + d) / 2, p === L.platforms[0] ? mat(canopyCol(name, 0), 'corrugated') : roofM);
       if (stSnow) for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a + 0.05, 0.2, d - c + 0.05, (a + b) / 2, 3.44, (c + d) / 2, mat('#e6ebf2'));
       if (Q()) { // v15.74s 屋根の裏：ホームの照り返しで明るい塗装の天井と、6mおきのはり（真っ黒な板に見えないように）
         const uM = matCache.roofUnder || (matCache.roofUnder = new T.MeshStandardMaterial({ color: '#cfccc2', roughness: 0.8, emissive: '#5a574e', emissiveIntensity: 0.55 }));
@@ -1666,7 +1677,7 @@
     }
     if (Q()) { // v15.78f122 駅のまわりの家：窓も戸もない箱をやめ、車窓と同じ家・商店・団地・木を、道にそって並べる（駅ごとにいつも同じ並び）
       const hg = new T.Group(), M = rideMats(), pickQ = (a) => a[Math.floor(rnd() * a.length) % a.length], vbQ = (w, h, d, x, y, z, col) => { const m = box(hg, w, h, d, x, y, z, M.vc); m.userData.col = col; m.castShadow = m.receiveShadow = true; return m; };
-      const urb = Math.max(type === 'large' ? 0.75 : type === 'small' ? 0 : 0.35, (ctx.land && ctx.land.urban) || 0), RQ = { region: regS, zc: 0, urban: urb, night: false, hilly: 0 };
+      const urb = Math.max(type === 'large' ? 0.75 : type === 'small' ? 0 : 0.35, (ctx.land && ctx.land.urban) || 0), RQ = { region: regS, envAt: rowS ? [rowS[1], rowS[2]] : null, zc: 0, urban: urb, night: false, hilly: 0 };
       srnd = hashName(`${name}|town`) % 2147483000 + 1;
       const yardTree = (x, z, kind) => { const n0 = hg.children.length; tree(hg, vbQ, x, z, RQ, pickQ, kind); for (const o of hg.children.slice(n0)) { if (o.scale.y > 5.6) o.scale.multiplyScalar(5.6 / o.scale.y); if (LF) o.position.y += LF.el(x, z); } }; // 庭の木は2階の屋根より低く
       const houseAt = []; const fill = urb > 0.6 ? 0.88 : urb > 0.3 ? 0.66 : 0.3, zN = ARP ? ARP.houseF : -44, zP = ARP ? ARP.houseB : L.zMax + 15, step = urb > 0.6 ? 11.5 : 14.5;
@@ -2601,13 +2612,13 @@
           for (let rd = 152; rd < 330; rd += 15) for (let x = x0 + 2 + rnd() * 4; x < x0 + RIDE_CH - 3; x += 9 + rnd() * 4) { if (rnd() > dens) continue;
             const w = 6 + rnd() * 3, dd = 6 + rnd() * 2, hq = rnd(), hh = hq < (R.urban > 0.6 ? 0.25 : 0.06) ? (hq < 0.25 && R.urban > 0.6 || hq < 0.06 * Math.max(0, Math.min(1, (R.urban - 0.3) / 0.15)) ? 9 + rnd() * 12 : (rnd(), 5.2)) : rnd() < 0.5 ? 5.2 : 2.9, /* v15.78f143 山里の町の奥に、細いビルを立てない */ z2 = near0 + s * (rd - 5.5 + rnd() * 2);
             const stH = (wk && Math.abs(x - wk.uc) < 194 && s * (z2 - zc) > wk.d0 - 18 && s * (z2 - zc) < wk.d0 + 112) || Math.abs(GH(x, z2 + 7) - GH(x, z2 - 7)) > 4.5 || Math.abs(GH(x + 7, z2) - GH(x - 7, z2)) > 4.5, /* v15.78f150 急な山の斜面や尾根に家を建てない（色えらびの乱数は同じだけ使う） */ a1 = vb(w, hh, dd, x, -1.0, z2, hh > 8 ? pick(['#b8b4a8', '#c8c2b2', '#a8a69e']) : aged(pick(RL.walls)[0])); a1.castShadow = false; if (stH) { a1.parent.remove(a1); if (hh < 8) pick(RL.roofs); else if (R.night) for (let fy = 1.2; fy < hh - 1.5; fy += 3.1) rnd(); continue; } a1.userData.lx = x; a1.userData.lz = z2;
-            if (hh < 8) { farRoof(g, w, dd, x, hh - 1.0, z2, aged(pick(RL.roofs)[0])); }
+            if (hh < 8) { farRoof(g, w, dd, x, hh - 1.0, z2, aged(pick(roofsAt(R))[0])); }
             else for (let fy = 1.2; fy < hh - 1.5; fy += 3.1) { const gw = box(gSide, w - 0.8, 1.3, 0.05, x, -1.0 + fy, z2 - s * (dd / 2 + 0.03), R.night && rnd() < 0.5 ? M.lit : (M.glass || M.vc)); gw.userData.col = '#5a6b7b'; gw.userData.lx = x; gw.userData.lz = z2; } } }
         else if (((cF >= 1 && cF <= 4) || cF === 6) && !(arr && s === V)) { // v15.74k6 遠くの田畑：散居の農家と屋敷林、送電線の鉄塔
           const RL = REGION_LOOK[R.region] || REGION_LOOK.mild, put = (o, x, z) => { o.userData.lx = x; o.userData.lz = z; return o; };
           const far = (kd, x, z, w, h) => { const Mt = rideMats().trees, sn = snowAmt(R, 0) > 0.45, t = new T.Mesh(cardAt(x, z), kd === 'cedar' ? (sn ? Mt.cedarS : Mt.cedar) : sn ? Mt.bare : Mt.broad), q = 0.74 + (Math.abs(Math.sin(x * 7.1 + z * 3.3) * 43758.5) % 1) * 0.24; t.userData.col = `#${new T.Color(q, q, q * 0.95).getHexString()}`; t.position.set(x, -1.5, z); t.rotation.y = (x * 1.7 + z) % 3.14; t.scale.set(w, h, w); g.add(put(t, x, z)); }; // v15.78f119 遠くの屋敷林・防風林も葉の絵の木に（前は緑の丸い玉と円すい）
           if (cF !== 6 && rnd() < 0.55) { const x = x0 + 8 + rnd() * (RIDE_CH - 16), z2 = near0 + s * (125 + rnd() * 310), n = 1 + Math.floor(rnd() * 3);
-            for (let q = 0; q < n; q++) { const hx = x + (rnd() - 0.5) * 16, hz = z2 - s * rnd() * 6, w = 8 + rnd() * 4, dd = 6 + rnd() * 2.5, hh = rnd() < 0.45 ? 5.4 : 3.3, rf = aged(pick(RL.roofs)[0]);
+            for (let q = 0; q < n; q++) { const hx = x + (rnd() - 0.5) * 16, hz = z2 - s * rnd() * 6, w = 8 + rnd() * 4, dd = 6 + rnd() * 2.5, hh = rnd() < 0.45 ? 5.4 : 3.3, rf = aged(pick(roofsAt(R))[0]);
               put(vb(w, hh, dd, hx, -1.0, hz, aged(pick(RL.walls)[0])), hx, hz); farRoof(g, w, dd, hx, hh - 1.0, hz, rf); }
             { const snT = snowAmt(R, 0) > 0.45;
             if (R.yashiki === 'tsuiji') { const tc = pick(snT ? ['#5c6b67', '#687672', '#52615d'] : ['#2c4429', '#314a2c', '#28402a']); for (let q = 0; q < 9; q++) { const hx2 = x - 15 + q * 3.8, hz2 = z2 + s * 11; put(vb(4.2, 12 + rnd() * 2.5, 4.5, hx2, -1.0, hz2, tc), hx2, hz2); } for (let q = 0; q < 6; q++) { const hx2 = x - 17, hz2 = z2 + s * (q * 3.8 - 9); put(vb(4.5, 12 + rnd() * 2.5, 4.2, hx2, -1.0, hz2, tc), hx2, hz2); } } /* v15.78f47/f97 出雲の築地松 */
@@ -2754,7 +2765,7 @@
   const ARD = window.__SW_ARD({ FRT, mesher: PORT.mesher, rideMats: (...a) => rideMats(...a), brgOf, demH: (q) => demH(q), landRoute: (...a) => landRoute(...a) }); window.__ARD = ARD; // v15.78f166 駅のまわり
   const YARD = window.__SW_YARD({ T, box: (...a) => box(...a), cyl: (...a) => cyl(...a), carQ: (...a) => carQ(...a), weed, tree, rideMats: (...a) => rideMats(...a), matCache }), cv0Lots = (R, x) => [R.stX, R.arriveX, ...(R.platX || [])].some((q) => q != null && Math.abs(x - q) < 130); // v15.78f148 駅の前後はホームと駅前にまかせる
   const LM_CLEAR = []; // v15.78f46 町の建物は station_walk3d_bldg.js へ
-  const { bigPlace, landmark, house, houseIn, buildTachisoba, buildSmallWaitingRoom } = window.__SW_BLDG({ PAGODA_RE: () => PAGODA_RE, REGION_LOOK, T, G: (...a) => G(...a), box: (...a) => box(...a), boxGeo: (...a) => boxGeo(...a), cyl: (...a) => cyl(...a), sph: (...a) => sph(...a), cardAt: (...a) => cardAt(...a), winterSnow: (R) => snowAmt(R, 0) > 0.45, season: () => SEASON, putRoof: (...a) => putRoof(...a), rideMats: (...a) => rideMats(...a), tree: (...a) => tree(...a), rnd: (...a) => rnd(...a), LM_CLEAR, aged }); // v15.78f94 立ちそば・小さな待合室を追加
+  const { bigPlace, landmark, house, houseIn, buildTachisoba, buildSmallWaitingRoom } = window.__SW_BLDG({ PAGODA_RE: () => PAGODA_RE, REGION_LOOK, roofsAt, T, G: (...a) => G(...a), box: (...a) => box(...a), boxGeo: (...a) => boxGeo(...a), cyl: (...a) => cyl(...a), sph: (...a) => sph(...a), cardAt: (...a) => cardAt(...a), winterSnow: (R) => snowAmt(R, 0) > 0.45, season: () => SEASON, putRoof: (...a) => putRoof(...a), rideMats: (...a) => rideMats(...a), tree: (...a) => tree(...a), rnd: (...a) => rnd(...a), LM_CLEAR, aged }); // v15.78f94 立ちそば・小さな待合室を追加
 
   // 着く駅のホーム（車窓から見える側）。駅名標・上屋・待つ人・小さな駅舎
   const arrivalPlatform = (...a) => window.__swRide.arrivalPlatform(...a); // v15.78f24 着く駅のホームと駅前は js/ride_town3d.js へ（PLiCy の1ファイル上限）
