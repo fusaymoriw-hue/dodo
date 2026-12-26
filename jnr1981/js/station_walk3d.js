@@ -465,6 +465,7 @@
   const quadsGeo = (qs) => { const P = new Float32Array(qs.length * 12), U = new Float32Array(qs.length * 8), I = new Uint32Array(qs.length * 6);
     qs.forEach((q, i) => { const { x, y, z, w, d } = q; P.set([x - w / 2, y, z - d / 2, x + w / 2, y, z - d / 2, x + w / 2, y, z + d / 2, x - w / 2, y, z + d / 2], i * 12); U.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); I.set([i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2], i * 6); });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; };
+  const boxL = (parent, w, h, d, x, y, z, m) => { const n = Q() ? Math.max(1, Math.round(w / 16)) : 1; for (let i = 0; i < n; i++) box(parent, w / n, h, d, x - w / 2 + (i + 0.5) * w / n, y, z, m); }; // v15.78f169 細く長い物は16mごとに分ける（1本の長い三角形だと、手前の人の上に点線がすけて見えた）
   const box = (parent, w, h, d, x, y, z, m) => { const ms = new T.Mesh(boxGeo(w, h, d), m); ms.position.set(x, y + h / 2, z); parent.add(ms); return ms; };
   const sign = (parent, tex, w, h, x, y, z, rotY, both) => {
     const side = both ? T.FrontSide : T.DoubleSide;
@@ -502,6 +503,28 @@
     cook: () => ({ top: '#f5f3ee', leg: '#2b3440', shoe: '#1f2937', cap: null, bag: null }),
   };
   const cloth = (c) => mat(c, 'cloth');
+  // v15.78f169 季節の服。冬は外套・えりまき・厚い靴下（学生と駅員も）、夏は半そで（背広を脱いだ白いシャツ・夏の制服・白い覆いの制帽）。これまでは雪の中でも一年じゅう同じ服だった
+  const dress = (P, role) => {
+    const any = (a) => a[(Math.random() * a.length) | 0], r = Math.random();
+    if (role === 'cook') return P;
+    if (SEASON === 'winter') {
+      const legs = P.leg || P.top; P.leg = P.skirt ? null : legs; P.tights = role === 'sailor' ? null : any(['#4a3a34', '#8a6450', '#2a2624']);
+      if (role === 'gakuran' || role === 'sailor') { P.coat = r < 0.55 ? any(['#1b2233', '#23252b', '#3a3226']) : null; P.muff = r < 0.75 ? any(['#8a2a2c', '#c9c2ae', '#2f4a6a', '#3f5a3c']) : null; }
+      else if (role === 'staff') P.coat = '#172339';
+      else if (role === 'worker') { P.coat = null; P.top = any(['#3c4a3a', '#2f3b4a', '#5a4f3c']); P.muff = any(['#d8d2c0', '#8f8a7c']); P.cap = r < 0.75 ? 'work' : 'knit'; P.shoe = '#17191a'; }
+      else if (role === 'casual') { P.coat = r < 0.45 ? any(['#6a5236', '#4a5a4a', '#7a6a4c']) : null; P.top = P.coat || any(['#7a2f2a', '#2c4a66', '#7a5a28', '#39523f']); P.muff = r < 0.6 ? any(['#c9c2ae', '#a4442f', '#5a6a8a']) : null; if (r > 0.7) P.cap = 'knit'; }
+      else { P.coat = role === 'ol' ? any(['#8a5a3a', '#7a2f35', '#3a4658', '#b59a72', '#5a4a5a']) : role === 'elderW' ? any(['#54404a', '#454754', '#5a4634']) : any(['#3d3a36', '#2c313a', '#5b4d3a', '#4a4b4d', '#25282d']); P.muff = r < 0.6 ? any(['#7a2a2a', '#c4bba4', '#4a5a72', '#8a7a58', '#5f6b58']) : null; if (role === 'elder' && !P.cap) P.cap = 'knit'; if (role === 'elderW' && r < 0.5) P.cap = 'knit'; }
+      if (P.coat) { P.top = P.coat; P.shirt = P.muff ? null : P.shirt; P.buttons = role === 'staff' || role === 'gakuran'; P.collar = null; }
+    } else if (SEASON === 'summer') {
+      const legs = P.leg || P.top;
+      if (role === 'salary') { if (r < 0.75) { P.leg = legs; P.top = any(['#eeeee8', '#e6ebf0', '#ece6d6']); P.shirt = null; P.bare = r < 0.5; } }
+      else if (role === 'gakuran') { P.top = '#f1f1ec'; P.buttons = false; P.bare = true; }
+      else if (role === 'sailor') { P.top = '#f1f2f2'; P.bare = true; }
+      else if (role === 'staff') { P.top = '#d9dcdd'; P.shirt = null; P.tie = null; P.bare = true; P.capW = true; }
+      else { P.leg = P.skirt ? null : legs; P.bare = true; if (role === 'ol') P.top = any(['#f0ece0', '#cfe0e6', '#ead0cc', '#e6e2b8']); if (role === 'elder') { P.top = any(['#eae6da', '#d8d8cf']); if (P.cap) P.cap = 'straw'; } if (role === 'elderW') P.top = any(['#cfc8bc', '#b9c0c4', '#d2c0b4']); if (role === 'worker') P.top = any(['#9aa394', '#8f9aa6', '#b0a68c']); }
+    }
+    return P;
+  };
   let personM = null; const PERSON_M = () => personM || (personM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
   const person = (parent, x, z, rotY, opt) => {
     opt = opt || {};
@@ -515,7 +538,7 @@
       g.position.set(x, 0, z); g.rotation.y = rotY || 0; parent.add(g); return g;
     }
     const role = opt.role || (opt.body === '#1e3a5f' ? 'staff' : pickRole());
-    const P = LOOKP[role](); const k = role === 'gakuran' || role === 'sailor' ? 0.93 : (0.96 + Math.random() * 0.1); // 背の高さ
+    const P = dress(LOOKP[role](), role); const k = role === 'gakuran' || role === 'sailor' ? 0.93 : (0.96 + Math.random() * 0.1); // 背の高さ
     const skin = mat(SKIN[(Math.random() * SKIN.length) | 0]), hair = mat(P.gray ? HAIR[3 + ((Math.random() * 2) | 0)] : HAIR[(Math.random() * 3) | 0]);
     const g = new T.Group(), body = new T.Group(); g.add(body); body.scale.setScalar(k);
     const M = (geo, m, px, py, pz, par) => { const ms = new T.Mesh(geo, PERSON_M()); ms.userData.col = m.userData.base || `#${m.color.getHexString()}`; ms.position.set(px, py, pz); (par || body).add(ms); return ms; };
@@ -526,10 +549,10 @@
       const hip = new T.Group(); hip.position.set(s * 0.1, 0.86, 0); body.add(hip);
       if (opt.sit) { // 座っている人：ももを前へ、すねは下へ（v15.74x 車内の乗客）
         M(cyl(0.08, 0.07, 0.44), P.skirt ? cloth(P.skirt) : legM, 0, 0, 0.2, hip).rotation.x = Math.PI / 2;
-        M(cyl(0.065, 0.055, 0.42), P.skirt ? (role === 'sailor' ? mat('#1a1a1a') : skin) : legM, 0, -0.21, 0.42, hip);
+        M(cyl(0.065, 0.055, 0.42), P.skirt ? (role === 'sailor' ? mat('#1a1a1a') : P.tights ? mat(P.tights) : skin) : legM, 0, -0.21, 0.42, hip);
         M(G('shoe', () => new T.BoxGeometry(0.1, 0.07, 0.24)), shoeM, 0, -0.42, 0.48, hip); limbs[s < 0 ? 'hl' : 'hr'] = hip; continue;
       }
-      if (P.skirt) { M(cyl(0.055, 0.045, 0.5), skin, 0, -0.55, 0, hip); M(cyl(0.065, 0.06, 0.32), mat(role === 'sailor' ? '#1a1a1a' : '#c8a890'), 0, -0.62, 0, hip); }
+      if (P.skirt) { M(cyl(0.055, 0.045, 0.5), P.tights ? mat(P.tights) : skin, 0, -0.55, 0, hip); M(cyl(0.065, 0.06, 0.32), mat(role === 'sailor' ? '#1a1a1a' : P.tights || '#c8a890'), 0, -0.62, 0, hip); }
       else { M(cyl(0.08, 0.07, 0.44), legM, 0, -0.22, 0, hip); M(cyl(0.07, 0.06, 0.42), legM, 0, -0.62, 0, hip); }
       const sh = M(G('shoe', () => new T.BoxGeometry(0.1, 0.07, 0.24)), shoeM, 0, -0.83, 0.04, hip);
       limbs[s < 0 ? 'hl' : 'hr'] = hip; void sh;
@@ -538,6 +561,7 @@
     if (P.skirt && opt.sit) { const sk = M(cyl(0.17, 0.2, 0.2, 12), cloth(P.skirt), 0, 0.88, 0.04); sk.scale.z = 0.9; }
     else if (P.skirt) { const sk = M(cyl(0.16, 0.26, 0.48, 12), cloth(P.skirt), 0, 0.72, 0); sk.scale.z = 0.8; }
     else M(cyl(0.17, 0.16, 0.18, 10), legM, 0, 0.9, 0).scale.z = 0.72;
+    if (P.coat) { if (opt.sit) M(cyl(0.18, 0.21, 0.19, 12), cloth(P.coat), 0, 0.89, 0.05).scale.z = 0.95; else M(cyl(0.185, P.skirt ? 0.285 : 0.255, 0.56, 12), cloth(P.coat), 0, 0.72, 0).scale.z = 0.8; } // 外套のすそ
     const torso = new T.Group(); torso.position.y = 0.98; torso.rotation.x = P.bend || 0; body.add(torso);
     const tM = cloth(P.top);
     M(cyl(0.2, 0.165, 0.52, 12), tM, 0, 0.26, 0, torso).scale.z = 0.66;
@@ -545,11 +569,12 @@
     if (P.shirt) { M(cyl(0.07, 0.004, 0.22, 3), mat(P.shirt), 0, 0.41, 0.118, torso).scale.z = 0.3; if (P.tie) M(G('tie', () => new T.BoxGeometry(0.035, 0.2, 0.02)), mat(P.tie), 0, 0.4, 0.142, torso); }
     if (P.buttons) for (let i = 0; i < 4; i++) M(sph(0.012, 6, 4), mat('#c8a040'), 0, 0.12 + i * 0.1, 0.135, torso);
     if (P.collar) { M(G('collar', () => new T.BoxGeometry(0.36, 0.02, 0.2)), mat(P.collar), 0, 0.5, -0.06, torso); M(G('scarf', () => new T.BoxGeometry(0.08, 0.1, 0.03)), mat(P.scarf), 0, 0.38, 0.135, torso); M(G('collarW', () => new T.BoxGeometry(0.34, 0.012, 0.004)), mat('#f0f0f0'), 0, 0.485, 0.04, torso); }
+    if (P.muff) { M(cyl(0.082, 0.1, 0.085, 12), cloth(P.muff), 0, 0.555, 0.005, torso); M(G('muffE', () => new T.BoxGeometry(0.075, 0.26, 0.03)), cloth(P.muff), 0.045, 0.4, 0.14, torso).rotation.x = -0.04; } // えりまき
     // 腕（肩を軸に振る）
     for (const s of [-1, 1]) {
       const sh = new T.Group(); sh.position.set(s * 0.23, 0.46, 0); torso.add(sh);
       M(cyl(0.055, 0.05, 0.3), tM, 0, -0.15, 0, sh); const fore = new T.Group(); fore.position.y = -0.3; sh.add(fore);
-      M(cyl(0.05, 0.045, 0.26), tM, 0, -0.13, 0, fore); M(sph(0.045, 8, 6), skin, 0, -0.29, 0, fore);
+      M(cyl(0.05, 0.045, 0.26), P.bare ? skin : tM, 0, -0.13, 0, fore); M(sph(0.045, 8, 6), skin, 0, -0.29, 0, fore);
       fore.rotation.x = -0.12; limbs[s < 0 ? 'sl' : 'sr'] = sh; limbs[s < 0 ? 'fl' : 'fr'] = fore;
     }
     // 首と頭
@@ -560,9 +585,11 @@
     const hm = M(sph(0.118, 14, 8, Math.PI * 0.55), hair, 0, 0.012, -0.01, head); hm.scale.set(0.95, 1.08, 1.04); hm.rotation.x = -0.25;
     if (P.longHair) M(G('longhair', () => new T.BoxGeometry(0.22, 0.26, 0.06)), hair, 0, -0.1, -0.09, head);
     const capM = (c) => mat(c);
-    if (P.cap === 'staff') { M(cyl(0.12, 0.115, 0.07, 14), capM('#1b2a44'), 0, 0.1, 0, head); M(cyl(0.13, 0.13, 0.02, 14), capM('#1b2a44'), 0, 0.14, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); M(G('badge', () => new T.BoxGeometry(0.035, 0.03, 0.01)), mat('#d4a640'), 0, 0.11, 0.12, head); }
+    if (P.cap === 'staff') { M(cyl(0.12, 0.115, 0.07, 14), capM('#1b2a44'), 0, 0.1, 0, head); M(cyl(0.13, 0.13, 0.02, 14), capM(P.capW ? '#eeeee8' : '#1b2a44'), 0, 0.14, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); M(G('badge', () => new T.BoxGeometry(0.035, 0.03, 0.01)), mat('#d4a640'), 0, 0.11, 0.12, head); }
     if (P.cap === 'gakusei') { M(cyl(0.122, 0.118, 0.08, 14), capM('#101010'), 0, 0.1, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); }
     if (P.cap === 'work') { M(sph(0.12, 12, 6, Math.PI / 2), capM('#4a5a3a'), 0, 0.03, 0, head); M(G('visor2', () => new T.BoxGeometry(0.18, 0.01, 0.1)), capM('#3a4a2a'), 0, 0.04, 0.11, head); }
+    if (P.cap === 'knit') { const c = capM(P.gray ? '#5a4a44' : '#7a3a34'); M(sph(0.126, 12, 6, Math.PI / 2), c, 0, 0.03, 0, head); M(cyl(0.128, 0.126, 0.045, 14), c, 0, 0.035, 0, head); }
+    if (P.cap === 'straw') { M(cyl(0.1, 0.115, 0.085, 14), capM('#d8c48c'), 0, 0.11, 0, head); M(cyl(0.19, 0.19, 0.01, 16), capM('#d8c48c'), 0, 0.07, 0, head); }
     if (P.cap === 'hat') { M(cyl(0.1, 0.11, 0.08, 14), capM('#5a5040'), 0, 0.11, 0, head); M(cyl(0.17, 0.17, 0.01, 16), capM('#5a5040'), 0, 0.07, 0, head); }
     // 持ち物（右手）
     const rh = limbs.fr;
@@ -1047,11 +1074,11 @@
     const railM = mat('#57534e'), sleeperM = Q() && type !== 'small' ? mat('#7a756b', 'concrete') : mat('#5b4636'); // 大きな駅の本線はPC（コンクリート）まくら木
     const railTopM = Q() ? (matCache.railTop || (matCache.railTop = new T.MeshStandardMaterial({ color: '#b9b6b0', roughness: 0.32, metalness: 0.75 }))) : railM;
     L.tracks.forEach((t) => {
-      box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc - 0.53, railM);
-      box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc + 0.53, railM);
-      if (Q()) { box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc - 0.53, railTopM); box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc + 0.53, railTopM); }
+      boxL(scene, 260, 0.15, 0.08, 0, -0.95, t.zc - 0.53, railM);
+      boxL(scene, 260, 0.15, 0.08, 0, -0.95, t.zc + 0.53, railM);
+      if (Q()) { boxL(scene, 260, 0.012, 0.06, 0, -0.80, t.zc - 0.53, railTopM); boxL(scene, 260, 0.012, 0.06, 0, -0.80, t.zc + 0.53, railTopM); }
       for (let x = -120; x <= 120; x += Q() ? 0.9 : 1.8) box(scene, 0.22, 0.08, 2.1, x, -1.0, t.zc, sleeperM);
-      if (Q()) box(scene, 260, 0.004, 1.5, 0, -0.951, t.zc, mat('#4a4038', 'oilbed'));
+      if (Q()) boxL(scene, 260, 0.004, 1.5, 0, -0.951, t.zc, mat('#4a4038', 'oilbed'));
       if (Q()) { // v15.74s 道床：線路ごとに砂利を台形に盛る（肩が斜めに落ちて、線路の列が見分けられる）
         const P = [], U = [], sec = [[-1.95, -1.0], [-1.4, -0.958], [1.4, -0.958], [1.95, -1.0]];
         for (let k = 0; k < 3; k++) { const [z0, y0] = sec[k], [z1, y1] = sec[k + 1], X0 = -130, X1 = 130, a = [X0, y0, t.zc + z0], b = [X1, y0, t.zc + z0], c = [X1, y1, t.zc + z1], d = [X0, y1, t.zc + z1];
@@ -1059,8 +1086,8 @@
         const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); bg.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); bg.computeVertexNormals();
         scene.add(new T.Mesh(bg, mat(stSnow ? '#a3a19e' : '#6b6255')));
       }
-      if (electrified) box(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
-      if (electrified && Q()) { box(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
+      if (electrified) boxL(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
+      if (electrified && Q()) { boxL(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
     });
     if (electrified) {
       const zs = [L.tracks[0].zc - 2.4, L.zMax + 0.6];
@@ -1119,11 +1146,11 @@
         if (p.z1 > p.stair.z1) box(scene, xb - xa, 1.0, p.z1 - p.stair.z1, (xa + xb) / 2, -1.0, (p.stair.z1 + p.z1) / 2, platM);
       } else box(scene, p.len, 1.0, p.z1 - p.z0, 0, -1.0, zc, platM);
       if (p.concourse) { p.board = null; return; }
-      if (p.island) box(scene, p.len, 0.02, 0.3, 0, 0, p.z0 + 0.45, edgeM);
-      box(scene, p.len, 0.02, 0.3, 0, 0, p.z1 - 0.45, edgeM);
+      if (p.island) boxL(scene, p.len, 0.02, 0.3, 0, 0, p.z0 + 0.45, edgeM);
+      boxL(scene, p.len, 0.02, 0.3, 0, 0, p.z1 - 0.45, edgeM);
       if (Q()) { // v15.74s ホームの線路側：へりの笠石（少し出っぱる）と、その下の影
         const cpM = mat('#c9c5ba'), shM = matCache.platShade || (matCache.platShade = new T.MeshStandardMaterial({ color: '#2e2b27', roughness: 1 }));
-        for (const [fz, sg] of p.island ? [[p.z0, -1], [p.z1, 1]] : [[p.z1, 1]]) { box(scene, p.len, 0.12, 0.14, 0, -0.12, fz + sg * 0.05, cpM); box(scene, p.len, 0.5, 0.02, 0, -0.95, fz + sg * 0.012, shM); }
+        for (const [fz, sg] of p.island ? [[p.z0, -1], [p.z1, 1]] : [[p.z1, 1]]) { boxL(scene, p.len, 0.12, 0.14, 0, -0.115, fz + sg * 0.05, cpM); boxL(scene, p.len, 0.5, 0.02, 0, -0.95, fz + sg * 0.012, shM); }
       }
       const roofLen = type === 'small' ? 8 : p.len * 0.55;
       const rx = type === 'small' ? L.shelter.x : -roofLen * 0.1;
@@ -1134,6 +1161,7 @@
       if (cut) { rpieces.push([rxa, cut.x0, rz0, rz1], [cut.x1, rxb, rz0, rz1]); if (st.z0 - 0.15 > rz0) rpieces.push([cut.x0, cut.x1, rz0, st.z0 - 0.15]); if (rz1 > st.z1 + 0.15) rpieces.push([cut.x0, cut.x1, st.z1 + 0.15, rz1]); }
       else rpieces.push([rxa, rxb, rz0, rz1]);
       for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a, 0.15, d - c, (a + b) / 2, 3.3, (c + d) / 2, roofM);
+      if (stSnow) for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a + 0.05, 0.2, d - c + 0.05, (a + b) / 2, 3.44, (c + d) / 2, mat('#e6ebf2'));
       if (Q()) { // v15.74s 屋根の裏：ホームの照り返しで明るい塗装の天井と、6mおきのはり（真っ黒な板に見えないように）
         const uM = matCache.roofUnder || (matCache.roofUnder = new T.MeshStandardMaterial({ color: '#cfccc2', roughness: 0.8, emissive: '#5a574e', emissiveIntensity: 0.55 }));
         for (const [a, b, c, d] of rpieces) if (b - a > 0.1 && d - c > 0.1) box(scene, b - a - 0.1, 0.02, d - c - 0.1, (a + b) / 2, 3.27, (c + d) / 2, uM);
@@ -1181,7 +1209,7 @@
             box(scene, 2.6, 1.0, 1.3, kx, 0, kz, kM); box(scene, 2.8, 0.06, 1.5, kx, 1.0, kz, mat('#78716c')); box(scene, 2.6, 0.9, 0.9, kx, 1.06, kz - 0.2, kM); box(scene, 2.9, 0.12, 1.6, kx, 2.2, kz, mat('#b91c1c'));
             if (!ctx.kioskTex) { ctx.kioskTex = signTex(['キヨスク', { text: '新聞・雑誌・たばこ・おみやげ', size: 20 }], { bg: '#b91c1c', fg: '#fff', w: 512, h: 112 }); }
             if (!ctx.newsTex) { ctx.newsTex = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#f5f0e1'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { g.fillStyle = ['#fefce8', '#fff', '#fde68a', '#fecaca'][i % 4]; g.fillRect(8 + i * 56, 8, 50, 144); g.fillStyle = i % 3 ? '#111' : '#b91c1c'; g.font = `bold 24px ${FONT}`; g.fillText(['報', '知', '日', '刊', '週', '朝', '毎', '読', '夕'][i], 20 + i * 56, 40); g.fillStyle = '#6b7280'; for (let k = 0; k < 6; k++) g.fillRect(14 + i * 56, 56 + k * 14, 38, 4); } }); }
-            sign(scene, ctx.kioskTex, 2.6, 0.55, kx, 1.95, kz + 0.66, 0); sign(scene, ctx.newsTex, 2.4, 0.75, kx, 1.5, kz + 0.26, 0);
+            sign(scene, ctx.kioskTex, 2.6, 0.55, kx, 1.95, kz + 0.66, 0, true); sign(scene, ctx.newsTex, 2.4, 0.75, kx, 1.5, kz + 0.26, 0);
           }
           let fx = rx - roofLen / 2 + 3; while (fx + 6 <= -8) fx += 6; fx += 0.28; const fz = zc; // 柱の足元の消火器
           const ext = new T.Mesh(cyl(0.075, 0.075, 0.44, 10), mat('#dc2626')); ext.position.set(fx, 0.22, fz); scene.add(ext);
@@ -1197,6 +1225,7 @@
       p.board = { tex: boardTex };
     });
 
+    if (stSnow && Q() && window.__SW_SNOW) { const SN = window.__SW_SNOW({ T, box, mat }), M = rideMats(), o = { L, M: M.snow || M.terr, heavy: regS === 'snow' ? 1 : 0.7, type, yard: !!(ARP && ARP.y[1]) }; SN.tracks(scene, o); SN.platforms(scene, o); } // v15.78f169 雪国の冬：線路とホームの雪
     // 跨線橋
     if (L.bridge && L.bridge.under) {
       const B = L.bridge, DH = L.deckH, wallM = mat('#cbd5e1'), stepM = mat('#a8a29e'), tileM = mat('#9ca3af', 'tile');
