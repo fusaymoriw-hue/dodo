@@ -1431,7 +1431,7 @@
         person(scene, -hw - 0.2, tk.z, Math.PI / 2, { body: '#1e3a5f', cap: '#1e3a5f' });
       }
       const lines = dirs.slice(0, 4).map((d) => `${d.line.name}：${d.shortUp} ⇔ ${d.shortDown}`);
-      if (HL) sign(scene, signTex([{ text: '路 線 案 内', size: 44 }, ...lines.map((f) => ({ text: f, size: 26 }))], { bg: '#efece0', fg: '#111827', border: '#57534e', w: 768, h: 320 }), 2.7, 1.12, -hw + 0.21, 2.0, -2.75, Math.PI / 2); else sign(scene, signTex([{ text: '路 線 案 内', size: 44 }, ...lines.map((f) => ({ text: f, size: 26 }))], { bg: '#fafaf9', fg: '#111827', border: '#57534e', w: 768, h: 320 }), EKB ? 2.8 : 4.2, EKB ? 1.17 : 1.75, -hw + (EKB ? 0.28 : 0.25), EKB ? 1.95 : 2.6, EKB ? tk.z + 3.75 : tk.z + (tk.machines ? 4.2 : 3.2), Math.PI / 2);
+      if (HL) sign(scene, HL.plate('路 線 案 内', lines.map((f) => [[], f]), 1080, 448), 2.7, 1.12, -hw + 0.21, 2.0, -2.75, Math.PI / 2); else sign(scene, signTex([{ text: '路 線 案 内', size: 44 }, ...lines.map((f) => ({ text: f, size: 26 }))], { bg: '#fafaf9', fg: '#111827', border: '#57534e', w: 768, h: 320 }), EKB ? 2.8 : 4.2, EKB ? 1.17 : 1.75, -hw + (EKB ? 0.28 : 0.25), EKB ? 1.95 : 2.6, EKB ? tk.z + 3.75 : tk.z + (tk.machines ? 4.2 : 3.2), Math.PI / 2);
       if (EKB) EKB.hall(scene, { Bd, LK, zf, zb, ch: ceilH, gx0, gx1, tkz: tk.z, person, tubeM, names: nearNames(ctx.stIdx, name), cold: coldNow(LK) });
       const latchM = mat('#e7e5e4');
       const latchXs = new Set(); L.gate.lanes.forEach((x) => { latchXs.add((x - 0.75).toFixed(2)); latchXs.add((x + 0.75).toFixed(2)); });
@@ -1490,7 +1490,8 @@
       else { box(scene, 0.7, 1.0, 0.7, hw - 1.8, 0, -Bd.d / 2 + 2, mat('#1f2937')); box(scene, 0.12, 2.2, 0.12, hw - 1.8, 1.0, -Bd.d / 2 + 2, mat('#374151')); }
       if (L.profile) {
         const P = L.profile;
-        sign(scene, signTex([{ text: 'の り ば 案 内', size: 42 }, ...P.rows.filter((r) => !r.t).map((r) => { const ts = r.i || r.s || r.e; return { text: ts.map((t) => `${t}番線 ${P.names[t] || ''}`).join('　'), size: 22 }; }).slice(0, 10)], { bg: '#fafaf9', fg: '#111827', border: '#1e3a8a', w: 1024, h: 560 }), 5.6, 3.06, hw - 0.25, 2.4, -Bd.d / 2 - 4.5, -Math.PI / 2);
+        const gd = HL && HL.guide(P.rows.filter((r) => !r.t), P.names); if (gd) { sign(scene, gd, 5.2, 2.6, hw - 0.25, 2.62, -Bd.d / 2 - 4.5, -Math.PI / 2); box(scene, 0.06, 2.72, 5.32, hw - 0.21, 1.26, -Bd.d / 2 - 4.5, mat('#3a3d3a')); }
+        else if (!HL) sign(scene, signTex([{ text: 'の り ば 案 内', size: 42 }, ...P.rows.filter((r) => !r.t).map((r) => { const ts = r.i || r.s || r.e; return { text: ts.map((t) => `${t}番線 ${P.names[t] || ''}`).join('　'), size: 22 }; }).slice(0, 10)], { bg: '#fafaf9', fg: '#111827', border: '#1e3a8a', w: 1024, h: 560 }), 5.6, 3.06, hw - 0.25, 2.4, -Bd.d / 2 - 4.5, -Math.PI / 2);
         sign(scene, signTex([{ text: 'ご 案 内', size: 40 }, ...P.notices.map((n) => ({ text: n, size: 22 }))], { bg: '#1e3a8a', fg: '#fff', w: 1024, h: 300 }), 4.5, 1.14, hw - 0.25, 2.81, -Bd.d / 2 + 2.6, -Math.PI / 2);
       }
       if (L.kiosk) {
