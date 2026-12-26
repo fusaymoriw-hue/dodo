@@ -415,6 +415,15 @@
   // 重い端末むけ「かるく」
   let LIGHTV = null;
   const LIGHT = () => { if (LIGHTV == null) { try { LIGHTV = localStorage.getItem('jnr1981_sw_light') === '1'; } catch (_e) { LIGHTV = false; } } return LIGHTV; };
+  // 「かるく」の時は、縦横とも256px以上の canvas の絵を半分の大きさでGPUへ送る（絵のメモリが約3分の1〜4分の1）。もとの canvas は t.source.data にそのまま残る
+  const sentTex = new Set(), halfCv = document.createElement('canvas'); let halfOf = null, halfVer = -1; // sentTex＝GPUへ送った絵（切りかえた時に送り直す）。縮める canvas は1枚を使い回す
+  Object.defineProperty(T.CanvasTexture.prototype, 'image', { configurable: true,
+    get() { const c = this.source.data; if (!c || !c.getContext) return c; if (!this._sent) { this._sent = true; sentTex.add(new WeakRef(this)); }
+      if (!LIGHT() || Math.min(c.width, c.height) < 256) return c;
+      if (halfOf !== this.source || halfVer !== this.source.version) { halfOf = this.source; halfVer = this.source.version; halfCv.width = c.width >> 1; halfCv.height = c.height >> 1; halfCv.getContext('2d').drawImage(c, 0, 0, halfCv.width, halfCv.height); }
+      return halfCv; },
+    set(v) { this.source.data = v; } });
+  const resendTex = () => { const a = [...sentTex].map((w) => w.deref()).filter(Boolean); sentTex.clear(); halfOf = null; a.forEach((t) => { t._sent = false; t.dispose(); }); a.forEach((t) => { t.needsUpdate = true; }); };
   // 空：上の色・地平の色・光の色（時刻ごと）
   const SKY = {
     昼: { top: '#4f86c8', hor: '#d9e5ee', sun: '#fff4e0', exp: 1.0 },
@@ -4399,6 +4408,7 @@
     }
     _liteBtn() { const b = this.root && this.root.querySelector('.sw-lite'); if (!b) return; b.classList.remove('warn'); b.textContent = LIGHT() ? '絵：かるく' : '絵：ふつう'; }
     _setLight(on) {
+      if (LIGHT() !== !!on) resendTex();
       LIGHTV = !!on; try { localStorage.setItem('jnr1981_sw_light', on ? '1' : '0'); } catch (_e) { /* なし */ }
       const r = this.renderer; r.setPixelRatio(on ? 1 : Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = !on; this._resize();
       if (on) { this.scene.environment = null; } this._skyLabel = null; this._applySky(true);
