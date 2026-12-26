@@ -10,7 +10,7 @@ window.__SW_MAST = (K) => {
   const bar = (B, a, b, w, t = w) => { const u = nrm(sub(b, a)), h = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], v = nrm(cross(u, h)), q = cross(v, u);
     const c = (p, i, j) => add(add(p, v, i * w / 2), q, j * t / 2), k = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
     for (let i = 0; i < 4; i++) { const [p0, p1] = k[i], [q0, q1] = k[(i + 1) % 4]; quad(B, c(a, p0, p1), c(b, p0, p1), c(b, q0, q1), c(a, q0, q1)); } };
-  const boxB = (B, x, y0, y1, z, w, d) => { bar(B, [x, y0, z], [x, y1, z], w, d); quad(B, [x - w / 2, y1, z - d / 2], [x - w / 2, y1, z + d / 2], [x + w / 2, y1, z + d / 2], [x + w / 2, y1, z - d / 2]); };
+  const boxB = (B, x, y0, y1, z, w, d) => { bar(B, [x, y0, z], [x, y1, z], d, w); quad(B, [x - w / 2, y1, z - d / 2], [x - w / 2, y1, z + d / 2], [x + w / 2, y1, z + d / 2], [x + w / 2, y1, z - d / 2]); };
   // 平たい帯（レーシングバー）。面の向きは表裏どちらからも見える材料にまかせる
   const strap = (B, a, b, w, n) => { const u = nrm(sub(b, a)), v = cross(n, u); quad(B, add(a, v, w / 2), add(a, v, -w / 2), add(b, v, -w / 2), add(b, v, w / 2)); };
   const drum = (B, x, y0, y1, z, r0, r1, n = 10) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; quad(B, [x + Math.cos(b) * r0, y0, z + Math.sin(b) * r0], [x + Math.cos(a) * r0, y0, z + Math.sin(a) * r0], [x + Math.cos(a) * r1, y1, z + Math.sin(a) * r1], [x + Math.cos(b) * r1, y1, z + Math.sin(b) * r1]); } };
@@ -33,7 +33,7 @@ window.__SW_MAST = (K) => {
 
   // tracks=[z…] 線路のまん中、zs=[手前の柱, 向こうの柱]、xs=柱の場所、base(x,i)=柱の根もとの高さ
   const build = (scene, o) => {
-    const S = buf(), C = buf(), W = buf(), I = buf(), D = buf(), big = o.tracks.length >= 3 || o.big, solo = o.tracks.length === 1 && !big, zA = solo ? o.tracks[0] - 1.35 : o.zs[0], zB = o.zs[1], span = zB - zA, h = big ? Math.min(0.9, 0.42 + span * 0.008) : 0.34, Yb = 6.05, topY = Yb + h + 0.75;
+    const S = buf(), C = buf(), W = buf(), I = buf(), D = buf(), big = !!o.big, solo = o.tracks.length === 1 && !big, zA = solo ? o.tracks[0] - 1.35 : o.zs[0], zB = o.zs[1], span = zB - zA, h = big ? Math.min(0.9, 0.42 + span * 0.008) : 0.34, Yb = 6.05, topY = Yb + h + 0.75;
     const plates = [];
     const xs = o.xs.slice().sort((a, b) => a - b), MY = 5.62; // ちょう架線の、つり下げ点の高さ
     xs.forEach((x, n) => {
@@ -65,5 +65,6 @@ window.__SW_MAST = (K) => {
     const B = buf(), U = []; plates.forEach(([x, y, z, s, r], k) => { const zz = z + s * (r + 0.02), w = 0.135 * s, u0 = k % NC / NC, v1 = 1 - (k / NC | 0) / NR, u1 = u0 + 1 / NC, v0 = v1 - 1 / NR; quad(B, [x - w, y, zz], [x + w, y, zz], [x + w, y + 0.18, zz], [x - w, y + 0.18, zz]); U.push(u0, v0, u1, v0, u1, v1, u0, v1); });
     const pm = mesh(B, new T.MeshStandardMaterial({ map: t, roughness: 0.6 })); if (pm) { pm.castShadow = false; pm.geometry.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); }
   };
-  return { build };
+  const mesh = (scene, B, m, sh) => { if (!B.I.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(B.P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(B.N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(B.P.length / 3 * 2).map((_, k) => B.P[(k >> 1) * 3 + (k & 1) * 2]), 2)); g.setIndex(B.I); const q = new T.Mesh(g, m); q.userData.keep = true; q.castShadow = sh !== false; q.receiveShadow = true; scene.add(q); return q; };
+  return { build, mesh, H: { buf, bar, quad, boxB, strap, drum } };
 };

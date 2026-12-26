@@ -1049,7 +1049,7 @@
       if (LF && LF.hasH) ge.computeVertexNormals();
       const M = rideMats(), sG = !stSnow && ARP && M.terrG; if (sG) { const nV = P.length / 3, cy = new Float32Array(nV); for (let i = 0; i < nV; i++) cy[i] = ARD.soil(ARP, L, urbS, P[i * 3], P[i * 3 + 2], LF); ge.setAttribute('cty', new T.BufferAttribute(cy, 1)); ge.setAttribute('rvd', new T.BufferAttribute(new Float32Array(nV).fill(60), 1)); ge.setAttribute('wsh', new T.BufferAttribute(new Float32Array(nV), 1)); } /* v15.78f166 土と砂利の構内 */
       const g = new T.Mesh(ge, stSnow ? M.snow || M.terr : sG ? M.terrG : M.terr); g.userData.gnd = true; if (sG) g.userData.keep = true; scene.add(g); }); // keep＝まとめると土の割合(cty)が消える（地下通路の駅だけ緑に戻っていた）
-    { const bedM = stSnow || !Q() ? mat(stSnow ? '#c3c8ce' : '#6b6255') : mat('#857c6d', 'stbal'), bz0 = (4.5 + L.zMax) / 2 - (L.zMax - 4.5 + 6) / 2, bz1 = bz0 + (L.zMax - 4.5 + 6); holed(-130, 130, bz0, bz1, (a, b, c, d) => box(scene, b - a, 0.05, d - c, (a + b) / 2, -1.0, (c + d) / 2, bedM)); }
+    { const bedM = stSnow || !Q() ? mat(stSnow ? '#e4e9ef' : '#6b6255') : mat('#857c6d', 'stbal'), bz0 = (4.5 + L.zMax) / 2 - (L.zMax - 4.5 + 6) / 2, bz1 = bz0 + (L.zMax - 4.5 + 6); holed(-130, 130, bz0, bz1, (a, b, c, d) => box(scene, b - a, 0.05, d - c, (a + b) / 2, -1.0, (c + d) / 2, bedM)); }
     const plaza = L.regions.find((r) => r.tag === 'plaza');
     box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat(stSnow ? '#bfc6cf' : '#9ca3af'));
     if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, mat(stSnow ? '#cfd5dd' : '#a8a29e'));
@@ -1088,7 +1088,8 @@
       if (electrified && !MST) boxL(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
       if (electrified && Q() && !MST) { boxL(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
     });
-    if (electrified && MST) MST.build(scene, { tracks: L.tracks.map((t) => t.zc), zs: [L.platforms.length && L.platforms[0].z0 < 0.1 ? -0.42 : L.tracks[0].zc - 2.4, L.zMax + 0.6], xs: [-100, -60, -20, BX1 + 2.4, 60, 100], base: () => -1.0, big: type === 'large', no0: 101 + hashName(name) % 380 }); // v15.78f174
+    ctx.sigs = MST && window.__SW_SIDE ? window.__SW_SIDE({ T, cache: matCache, MST }).build(scene, { L, type, snowy: stSnow, season: SEASON, code: hashName(name) % 997, wire: electrified, ramp: mat(stSnow ? '#dfe4ea' : type === 'small' ? '#a39c8c' : '#8f8b82', type === 'small' ? 'platsoil' : 'asphalt2') }) : null; // v15.78f175 線路わきの物
+    if (electrified && MST) MST.build(scene, { tracks: L.tracks.map((t) => t.zc), zs: [L.platforms.length && L.platforms[0].z0 < 0.1 ? -0.42 : L.tracks[0].zc - 2.4, L.zMax + 0.6], xs: [-100, -60, -20, BX1 + 2.4, 60, 100], base: () => -1.0, big: type === 'large' || (type === 'medium' && hashName(name) % 2 === 0), no0: 101 + hashName(name) % 380 }); // v15.78f174
     else if (electrified) {
       const zs = [L.tracks[0].zc - 2.4, L.zMax + 0.6];
       for (let x = -120; x <= 120; x += 40) {
@@ -2711,7 +2712,7 @@
   const PORT = window.__SW_PORT({ T, G: (...a) => G(...a), box: (...a) => box(...a), rideMats: (...a) => rideMats(...a) }); // v15.78f158 港の景色は station_walk3d_port.js
   const FUJI = window.__SW_FUJI({ T, season: () => SEASON }); // v15.78f164 富士山
   const WORKS = window.__SW_WORKS({ T, rideMats: (...a) => rideMats(...a) }, PORT.mesher); // v15.78f163 工業地帯の工場
-  const FRT = window.__SW_FRT({ T, rideMats: (...a) => rideMats(...a), canvasTex: (...a) => canvasTex(...a), mesher: PORT.mesher, season: () => SEASON }); // v15.78f165 貨物ヤード・機関区
+  const FRT = window.__SW_FRT({ T, rideMats: (...a) => rideMats(...a), canvasTex: (...a) => canvasTex(...a), mesher: PORT.mesher, season: () => SEASON, photo: photoImg, photoWait: (k, f) => { if (PHOTO[k]) PHOTO[k].addEventListener('load', f); } }); // v15.78f165 貨物ヤード・機関区
   const ARD = window.__SW_ARD({ FRT, mesher: PORT.mesher, rideMats: (...a) => rideMats(...a), brgOf, demH: (q) => demH(q), landRoute: (...a) => landRoute(...a) }); window.__ARD = ARD; // v15.78f166 駅のまわり
   const YARD = window.__SW_YARD({ T, box: (...a) => box(...a), cyl: (...a) => cyl(...a), carQ: (...a) => carQ(...a), weed, tree, rideMats: (...a) => rideMats(...a), matCache }), cv0Lots = (R, x) => [R.stX, R.arriveX, ...(R.platX || [])].some((q) => q != null && Math.abs(x - q) < 130); // v15.78f148 駅の前後はホームと駅前にまかせる
   const LM_CLEAR = []; // v15.78f46 町の建物は station_walk3d_bldg.js へ
@@ -3490,7 +3491,7 @@
         if (!pp.path) continue;
         const t = pp.path[pp.seg], dx = t.x - pp.g.position.x, dz = t.z - pp.g.position.z, d = Math.hypot(dx, dz);
         if (d < 0.3) { pp.seg++; if (pp.seg >= pp.path.length) { pp.path.reverse(); pp.seg = 1; } continue; }
-        pp.g.position.x += (dx / d) * pp.speed * dt; pp.g.position.z += (dz / d) * pp.speed * dt;
+        const go = Math.min(d, pp.speed * dt); pp.g.position.x += (dx / d) * go; pp.g.position.z += (dz / d) * go; // v15.78f175 こまが遅いと行きすぎて、ホームの先の宙に立っていた
         pp.g.rotation.y = Math.atan2(dx, dz);
         pp.phase += dt * 6.2 * pp.speed; pp.g.position.y = Math.abs(Math.sin(pp.phase)) * 0.025;
         const lm = pp.g.userData.limbs; if (lm && lm.hl) { const a = Math.sin(pp.phase) * 0.5; lm.hl.rotation.x = a; lm.hr.rotation.x = -a; if (!lm.news) { lm.sl.rotation.x = -a * 0.7; lm.sr.rotation.x = a * 0.7; } }
@@ -3665,6 +3666,7 @@
     }
 
     _trainTick(dt) {
+      if (this.ctx && this.ctx.sigs) for (const q of this.ctx.sigs) { const t = this.train, go = !!t && t.state !== 'approach' && t.dirSign === q.e && Math.abs(t.g.position.z - q.z) < 1 || (!!this._leave && this._leave.g.visible && this._leave.dir === q.e && Math.abs(this._leave.g.position.z - q.z) < 1); q.green.visible = go; q.red.visible = !go; } // v15.78f175 出発信号機
       const s = this.state, { L } = this.ctx;
       const lv = this._leave;
       if (lv && lv.g.visible) { lv.t += dt; if (lv.t > 5) { if (!lv.go) { lv.go = true; SE.door(); setTimeout(() => { if (this.open) { SE.horn(); SE.rumble(6); } }, 1500); } if (lv.t > 7) { lv.v = Math.min(16, lv.v + dt * 1.2); lv.x += lv.dir * lv.v * dt; lv.g.position.x = lv.x; if (Math.abs(lv.x) > 420) lv.g.visible = false; } } }
@@ -4259,7 +4261,7 @@
       const redMot = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
       const frame = (now) => {
         if (!this.open) return;
-        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
         this._step(dt);
         if (!this.open) return;
         this._trainTick(dt);
