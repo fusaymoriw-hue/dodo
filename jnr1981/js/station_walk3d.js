@@ -291,12 +291,15 @@
     return best;
   };
   const platformOfTrack = (L, no) => L.platforms.find((p) => p.tracks.includes(no));
+  // v15.78f180 駅舎のある向き（空中写真と1976年の土地の記録から：jnr1981_front.js）にあわせて、場面の +x を上りの向きにする駅がある。gdir/gtr＝場面の中での進む向き
+  let FLIP = false, FDIR = new Map(); const gdir = (tr) => FDIR.get(tr) || (FLIP ? (tr.dir === 'up' ? 'down' : 'up') : tr.dir), gtr = (tr) => (FLIP ? Object.assign(Object.create(tr), { dir: gdir(tr) }) : tr);
   const trackFor = (L, tr) => {
     if (L.profile) return profileTrack(L.profile, tr);
     const fast = tr.type === 'ltd' || tr.type === 'exp' || tr.type === 'bluetrain' || tr.type === 'rapid';
     if (L.type === 'small') return 1;
-    if (L.type === 'medium') return tr.dir === 'up' ? 1 : (fast ? 3 : 2);
-    if (tr.dir === 'up') return fast ? 2 : 1;
+    const fwd = gdir(tr) !== 'up'; // +x へ進む列車。左がわ通行なので、駅舎に近い線路（v15.78f180 右がわ通行になっていた）
+    if (L.type === 'medium') return fwd ? 1 : (fast || hashName(tr.id || tr.name || '') % 4 ? 3 : 2);
+    if (fwd) return fast ? 2 : 1;
     return fast ? 4 : (tr.type === 'local' ? 5 : 3);
   };
 
@@ -801,14 +804,16 @@
   };
   // この駅の線路の向き（+x が下り列車の進む向き）を、北から時計まわりの度で
   // v15.78f167 となりの主な駅ではなく、すぐとなりの駅への向きを使う（曲がりくねった線では90度近くちがい、海や山が別の方に見えた：下灘など）
-  const LBC = new Map(), lineBearing = (stIdx, deps) => {
-    if (LBC.has(stIdx)) return LBC.get(stIdx); const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx], here = { lat: row[1], lon: row[2] }, ST = window.JNR_1981_DATA.stations, hub = row[5] === -1;
+  const LBC = new Map(), LBF = new Set(), lineBearing = (stIdx, deps) => {
+    if (LBC.has(stIdx)) { FLIP = LBF.has(stIdx); return LBC.get(stIdx); } const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx], here = { lat: row[1], lon: row[2] }, ST = window.JNR_1981_DATA.stations, hub = row[5] === -1;
     const local = (to) => { const keys = hub ? [`${row[4]}|${to}`, `${to}|${row[4]}`].filter((k) => A.edgeSeq[k]) : [row[4]]; if (!keys.length) return null; const p = keys[0].split('|'); if (!p.includes(to)) return null; const e = p[1] === to ? 1 : -1, pm = hub ? (e > 0 ? 0 : 1000) : row[5];
-      const q = A.edgeSeq[keys[0]].slice().sort((a, b) => (a[0] - b[0]) * e).filter((v) => (v[0] - pm) * e > 0).map((v) => A.all[v[1]]).concat([A.all[(A.hubIdx || {})[to]]]).find((r) => r && Math.hypot(r[1] - row[1], r[2] - row[2]) > 0.004); return q ? brgOf(here, { lat: q[1], lon: q[2] }) : null; };
+      const q = A.edgeSeq[keys[0]].slice().sort((a, b) => (a[0] - b[0]) * e).filter((v) => (v[0] - pm) * e > 0).map((v) => A.all[v[1]]).filter((r) => r && (r[0] === to || !p.includes(r[0]))).concat([A.all[(A.hubIdx || {})[to]]]).find((r) => r && Math.hypot(r[1] - row[1], r[2] - row[2]) > 0.004); return q ? brgOf(here, { lat: q[1], lon: q[2] }) : null; };
     let out = null; for (const d of deps || []) { const nx = d.next && ST[d.next.st]; if (!nx || (nx.lat === here.lat && nx.lon === here.lon)) continue; const b0 = brgOf(here, nx); let b = local(d.next.st);
       if (b == null && !hub) { for (const to of row[4].split('|')) { const v = local(to); if (v != null && Math.cos((v - b0) * Math.PI / 180) >= 0) { b = v; break; } } } if (b == null) b = b0; else if (!hub) { const o = local(row[4].split('|').find((k) => k !== d.next.st) || ''); if (o != null) { const r = Math.PI / 180, x = Math.sin(b * r) - Math.sin(o * r), y = Math.cos(b * r) - Math.cos(o * r); if (Math.hypot(x, y) > 0.7) b = (Math.atan2(x, y) / r + 360) % 360; } } // 前後の駅の向きのまん中
       out = d.tr.dir === 'up' ? b + 180 : b; break; }
-    if (out == null) return 90; LBC.set(stIdx, out); return out;
+    if (out == null) { FLIP = false; return 90; }
+    { const c = (window.JNR_1981_FRONT || '')[stIdx]; FLIP = !!c && c !== '.' && Math.cos((+c * 45 - (out - 90)) * Math.PI / 180) < 0; if (FLIP) { out += 180; LBF.add(stIdx); } } // 駅舎は −z がわ＝+x の左（北から時計まわりに β−90°）
+    out = ((out % 360) + 360) % 360; LBC.set(stIdx, out); return out;
   };
   const REGION_LOOK = { // 壁 [色, 絵]・屋根 [色, 絵]・屋根の勾配・煙突/風除室/車寄せの出やすさ
     hokkaido: { walls: [['#e8dfc4', 'siding'], ['#cfdcc8', 'siding'], ['#d8cdb0', 'siding'], ['#e9e4d8', 'stucco'], ['#c9d6dc', 'siding']], roofs: [['#84392e', 'corrugated'], ['#5b7084', 'corrugated'], ['#4b6a54', 'corrugated'], ['#5e4538', 'corrugated']], rise: 0.55, chimney: 0.9, windbreak: 0.95, porch: 0.15, label: '北海道の駅舎（とたん屋根・風除室・ストーブの煙突）' },
@@ -3044,6 +3049,9 @@
       const prof = PROFILES[name] && allSt.all[stIdx][5] === -1 ? PROFILES[name] : null;
       let deps = departuresAt(stIdx);
       if (prof) deps = deps.filter((d) => profileTrack(prof, d.tr) != null);
+      { // 場面の向き（FLIP）を先に決める。上り・下りの名前と本当の進む向きがちがう列車（線のつながる駅）は、次の駅のある方へ走らせる
+        const be = lineBearing(stIdx, deps), rw = allSt.all[stIdx], ST = window.JNR_1981_DATA.stations; FDIR = new Map();
+        for (const d of deps) { const nx = d.next && ST[d.next.st]; if (!nx || (nx.lat === rw[1] && nx.lon === rw[2])) continue; const c = Math.cos((brgOf({ lat: rw[1], lon: rw[2] }, nx) - be) * Math.PI / 180); if (Math.abs(c) > 0.5) FDIR.set(d.tr, c > 0 ? 'down' : 'up'); } }
       let type = prof ? 'large' : classify(stIdx, deps);
       const row = allSt.all[stIdx];
       const LMs = !prof && landmarkOf(name, row[1]); if (LMs && !LMs.modern && LMs.kind !== 'flat') type = 'medium'; // 木造の史実駅舎は木造駅舎の大きさの型で（駅ビルの型だと形がくずれる）
@@ -3079,10 +3087,10 @@
       const no = trackFor(L, tr), P = (no != null && platformOfTrack(L, no)) || L.platforms.find((q) => q.tracks.length) || L.platforms[0];
       const tno = no != null && P.tracks.includes(no) ? no : P.tracks[0], e = P.edgeZ[tno], mid = (P.z0 + P.z1) / 2;
       Object.assign(this.pos, { x: L.type === 'small' ? -2 : -6, z: e > mid ? e - 1.5 : e + 1.5, h: 0 });
-      const base = tr.dir === 'up' ? -Math.PI / 2 : Math.PI / 2; this.yaw = base - (e > mid ? 1 : -1) * 0.4 * Math.sign(base); this.pitch = 0; // 列車が出ていく向きを見る
+      const base = gdir(tr) === 'up' ? -Math.PI / 2 : Math.PI / 2; this.yaw = base - (e > mid ? 1 : -1) * 0.4 * Math.sign(base); this.pitch = 0; // 列車が出ていく向きを見る
       const trk = L.tracks.find((x) => x.no === tno);
-      if (trk) { const cars = carsFor(tr, L), g = buildTrain(tr, cars, skyFor(this.clock).night >= 0.5), stopX = -((cars - 1) * CAR_LEN) / 2 + (L.type === 'small' ? -2 : 0);
-        g.position.set(stopX, 0, trk.zc); this.scene.add(g); this._leave = { g, x: stopX, v: 0, t: 0, dir: tr.dir === 'up' ? -1 : 1 }; }
+      if (trk) { const cars = carsFor(tr, L), g = buildTrain(gtr(tr), cars, skyFor(this.clock).night >= 0.5), stopX = -((cars - 1) * CAR_LEN) / 2 + (L.type === 'small' ? -2 : 0);
+        g.position.set(stopX, 0, trk.zc); this.scene.add(g); this._leave = { g, x: stopX, v: 0, t: 0, dir: gdir(tr) === 'up' ? -1 : 1 }; }
       setTimeout(() => { if (this.open) Speech.say(`${this.ctx.name}、${this.ctx.name}です。ご乗車、ありがとうございました。`); }, 600);
       setTimeout(() => { if (this.open) this._toast(`🚉 ${esc(this.ctx.name)}駅に着きました。改札を出て駅前へ。また乗るなら「乗る列車を選ぶ」`, 4200); }, 400);
     }
@@ -3725,8 +3733,8 @@
         const tr = L.tracks.find((t) => t.no === d.track) || L.tracks[0];
         const cars = carsFor(d.tr, L);
         const night = skyFor(this.clock).night >= 0.5;
-        const g = buildTrain(d.tr, cars, night);
-        const dirSign = d.tr.dir === 'up' ? -1 : 1;
+        const g = buildTrain(gtr(d.tr), cars, night);
+        const dirSign = gdir(d.tr) === 'up' ? -1 : 1;
         const stopX = -((cars - 1) * CAR_LEN) / 2 + (L.type === 'small' ? -2 : 0);
         g.position.set(stopX - dirSign * 240, 0, tr.zc);
         this.scene.add(g);
@@ -3768,7 +3776,7 @@
       const carX = k * CAR_LEN;
       // 乗る車両の中を作る（座席・網棚・つり革・扇風機・中づり）と、乗っている人
       { const tg = t.g.getObjectByName && t.g.getObjectByName('trim' + k); if (tg) tg.visible = false; }
-      const night = skyFor(this.clock).night >= 0.5, I = buildInterior(d.tr, night);
+      const night = skyFor(this.clock).night >= 0.5, I = buildInterior(gtr(d.tr), night);
       I.g.position.set(carX, 0, 0); t.g.add(I.g);
       const cand = I.seats.filter((q) => Math.sign(q.z) === (I.style === 'long' ? -side : side) && (I.style === 'long' || Math.abs(q.z) > 1.05)); // v15.78f1 ボックスの車両で戸口のロングシートに座って通路しか見えなかった
       const fwd = (q) => (I.style === 'long' || Math.sign(Math.sin(q.face)) === t.dirSign ? 0 : 6); // v15.78f1 ボックスは進行方向を向く席から
@@ -3842,7 +3850,7 @@
       { const vs = viewSide(R, R.dist0, R.dist0 + R.Dtot), cur = this._visZ(); R.vside = vs; if (vs) vs.sea = this._seaSide(R.dist0 + R.Dtot * 0.5); if (vs) { let p = 0, m = 0, k = 0; for (const f of [0.25, 0.5, 0.75]) { const D0 = demSkyRide(R, R.dist0 + R.Dtot * f); if (!D0) continue; const H = D0[0], N = H.length - 1; k++; for (let i = 0; i < N; i++) if (H[i] < 0) { if (i < N / 2) p += 2 / N; else m += 2 / N; } let mp = 0, mm = 0; for (const b of [1, 2]) for (let i = 0; i < N; i++) { const h = D0[b][i] * (b === 2 ? 1.3 : 1); if (i < N / 2) mp = Math.max(mp, h); else mm = Math.max(mm, h); } p += Math.min(1, mp / 22) * 0.5; m += Math.min(1, mm / 22) * 0.5; } if (k) { vs.r += 1.6 * p / k; vs.l += 1.6 * m / k; } } /* v15.78f86 反対側の窓に海ぞい(土地14/15)が2割以上あるか、その土地の海の向き(R.sea)が反対側だけなら、差が0.3でも海の側へ移る（大竹〜玖波で瀬戸内の反対の山側に座っていた） */ /* v15.78f63 6kmまでの山なみで海の見える向き（陸奥湾・瀬戸内など線路から220mより先の海）と、6〜45km先の高い山（羊蹄山・大山など）の見える向きも景色のよさに */ // v15.78f60 景色のよい側の窓が空いていれば、発車のときにそちらの席へ移る（乗り鉄の座り方）
         if (vs && (cur > 0 ? vs.l - vs.r : vs.r - vs.l) > ((cur > 0 ? vs.sl : vs.sr) >= 0.2 || (vs.sea && vs.sea[-cur] && !vs.sea[cur]) ? 0.3 : 0.6) && c.stage === 'seated' && !this._dragging) { const s2 = this._swapSeat(); if (s2) { c.seat.taken = false; c.seat = s2; s2.taken = true; c.wp = [{ lx: c.lx, lz: 0, h: 0.15 }, { lx: s2.x, lz: 0, h: 0.15 }, this._sitWp(s2)]; c.stage = 'toSeat'; this._toast(`👀 ${-cur * t.dirSign > 0 ? '右' : '左'}側の窓のほうが景色がよさそう。空いた席へ移ります`, 3800); } } } R.seatZ = this._visZ(); // v15.78f104b 座った窓の側（電柱は反対側に立てる）
       const night = skyFor(this.clock).night >= 0.5, kMe = Math.round(c.carX / CAR_LEN), sh = { skipTrim: kMe }, holder = new T.Group(); t.carsG = [];
-      for (let i = 0; i < t.cars; i++) { const cg = buildTrain(d.tr, t.cars, night, i, sh); cg.position.set(t.x + i * CAR_LEN, 0, R.zc); holder.add(cg); t.carsG.push(cg); }
+      for (let i = 0; i < t.cars; i++) { const cg = buildTrain(gtr(d.tr), t.cars, night, i, sh); cg.position.set(t.x + i * CAR_LEN, 0, R.zc); holder.add(cg); t.carsG.push(cg); }
       t.g.remove(c.I.g); c.I.g.position.set(0, 0, 0); t.carsG[kMe].add(c.I.g);
       this.scene.remove(t.g); disposeTree(t.g); t.g = holder; this.scene.add(holder);
       t.state = 'ride';
