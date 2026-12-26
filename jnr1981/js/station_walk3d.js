@@ -467,6 +467,9 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; };
   const boxL = (parent, w, h, d, x, y, z, m) => { const n = Q() ? Math.max(1, Math.round(w / 16)) : 1; for (let i = 0; i < n; i++) box(parent, w / n, h, d, x - w / 2 + (i + 0.5) * w / n, y, z, m); }; // v15.78f169 細く長い物は16mごとに分ける（1本の長い三角形だと、手前の人の上に点線がすけて見えた）
   const box = (parent, w, h, d, x, y, z, m) => { const ms = new T.Mesh(boxGeo(w, h, d), m); ms.position.set(x, y + h / 2, z); parent.add(ms); return ms; };
+  // 運賃表にならべる、近い順の駅名（42まで）。ストーブを出す季節か
+  const nearNames = (i, name) => { const A = window.JNR_1981_ALL_STATIONS.all, r0 = A[i]; return [...new Set(A.filter((q) => q[0] !== name && Math.abs(q[1] - r0[1]) < 0.9 && Math.abs(q[2] - r0[2]) < 1.1).map((q) => [q[0], Math.hypot((q[1] - r0[1]) * 1.23, q[2] - r0[2])]).sort((a, b) => a[1] - b[1]).slice(0, 48).map((q) => q[0]))].slice(0, 42); };
+  const coldNow = (lk) => SEASON === 'winter' || (lk.region === 'hokkaido' && SEASON !== 'summer');
   const sign = (parent, tex, w, h, x, y, z, rotY, both) => {
     const side = both ? T.FrontSide : T.DoubleSide;
     const mc = tex.userData.mc || (tex.userData.mc = {}); // 同じ絵の看板は材質を1つにして、まとめて描けるように
@@ -1386,7 +1389,7 @@
       }
       const lines = dirs.slice(0, 4).map((d) => `${d.line.name}：${d.shortUp} ⇔ ${d.shortDown}`);
       sign(scene, signTex([{ text: '路 線 案 内', size: 44 }, ...lines.map((f) => ({ text: f, size: 26 }))], { bg: '#fafaf9', fg: '#111827', border: '#57534e', w: 768, h: 320 }), EKB ? 2.8 : 4.2, EKB ? 1.17 : 1.75, -hw + (EKB ? 0.28 : 0.25), EKB ? 1.95 : 2.6, EKB ? tk.z + 3.75 : tk.z + (tk.machines ? 4.2 : 3.2), Math.PI / 2);
-      if (EKB) EKB.hall(scene, { Bd, LK, zf, zb, ch: ceilH, gx0, gx1, tkz: tk.z, person, tubeM, names: (() => { const A = window.JNR_1981_ALL_STATIONS.all, r0 = A[ctx.stIdx]; return [...new Set(A.filter((q) => q[0] !== name && Math.abs(q[1] - r0[1]) < 0.9 && Math.abs(q[2] - r0[2]) < 1.1).map((q) => [q[0], Math.hypot((q[1] - r0[1]) * 1.23, q[2] - r0[2])]).sort((a, b) => a[1] - b[1]).slice(0, 48).map((q) => q[0]))].slice(0, 42); })(), cold: SEASON === 'winter' || (LK.region === 'hokkaido' && SEASON !== 'summer') });
+      if (EKB) EKB.hall(scene, { Bd, LK, zf, zb, ch: ceilH, gx0, gx1, tkz: tk.z, person, tubeM, names: nearNames(ctx.stIdx, name), cold: coldNow(LK) });
       const latchM = mat('#e7e5e4');
       const latchXs = new Set(); L.gate.lanes.forEach((x) => { latchXs.add((x - 0.75).toFixed(2)); latchXs.add((x + 0.75).toFixed(2)); });
       if (!EKB) [...latchXs].map(Number).forEach((x) => box(scene, 0.55, 1.0, 1.4, x, 0, -1.3, latchM));
@@ -1616,7 +1619,7 @@
         sign(scene, signTex([`${name}駅`], { bg: '#ffffff', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 2.4, 0.6, -12, 2.2, -5.6, Math.PI, true);
         box(scene, 0.1, 2.0, 0.1, -13.1, 0, -5.6, poleM); box(scene, 0.1, 2.0, 0.1, -10.9, 0, -5.6, poleM);
       }
-      if (lk && lk.small) buildSmallWaitingRoom(ctx, scene, L, lk, name, { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache, stSnow, EK });
+      if (lk && lk.small) buildSmallWaitingRoom(ctx, scene, L, lk, name, { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache, stSnow, EK, names: EK && nearNames(ctx.stIdx, name), cold: coldNow(lk) });
     }
 
     // 遠景
@@ -1713,7 +1716,7 @@
         scene.children.forEach((o) => { if (!o.isMesh || o.userData.keep || !o.geometry || !o.geometry.parameters) return; const m = o.material; if (!m || Array.isArray(m) || m.transparent || !m.isMeshStandardMaterial) return;
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); const fy = floors.find((f) => Math.abs(bb.min.y - f) < 0.06); if (fy == null) return;
           const w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y; if (h < 0.25 || w * d > 40 || w < 0.04 || d < 0.04) return;
-          const mg = Math.min(0.5, 0.18 + h * 0.08); qs.push({ x: (bb.min.x + bb.max.x) / 2, y: fy + 0.006, z: (bb.min.z + bb.max.z) / 2, w: w + mg * 2, d: d + mg * 2 }); });
+          const mg = Math.min(0.5, 0.18 + h * 0.08); qs.push({ x: (bb.min.x + bb.max.x) / 2, y: fy + 0.019, z: (bb.min.z + bb.max.z) / 2, w: w + mg * 2, d: d + mg * 2 }); });
         if (qs.length) { const aoM = new T.MeshBasicMaterial({ map: aoTex(), transparent: true, opacity: 0.5, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1 });
           const ao = new T.Mesh(quadsGeo(qs), aoM); ao.renderOrder = 0; ao.userData.keep = true; scene.add(ao); ctx.aoMat = aoM; }
       }

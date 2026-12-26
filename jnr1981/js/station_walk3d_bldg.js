@@ -362,15 +362,16 @@ window.__SW_BLDG = (K) => {
     const { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache } = H;
     const w = 6 + (lk.seed % 3), d = 4.2, x = -3.2, z0 = -5.6, z1 = z0 + d, h = 2.9, zc = (z0 + z1) / 2;
     const x0 = x - w / 2, x1 = x + w / 2, dx = x1 - 1.6, dHalf = 0.8;
-    const wM = H.EK ? H.EK.gable(lk) : mat(lk.wall[0], lk.wall[1]), dk = mat('#3b2a1c'), concM = mat('#9a948a');
+    const wM = H.EK ? H.EK.gable(lk) : mat(lk.wall[0], lk.wall[1]), dk = H.EK ? H.EK.frameM(lk) : mat('#3b2a1c'), concM = H.EK ? H.EK.plas('#a39c8d') : mat('#9a948a');
     const inLowM = mat('#5b4636'), inUpM = mat('#e7e0d0'), ceilM = mat('#c8b69b'), wx = x - 1.0, lwz = z0 + 1.35;
     const wn = matCache.roomGlass || (matCache.roomGlass = new T.MeshStandardMaterial({ color: '#b7cedb', roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.28, depthWrite: false }));
     void glass;
     // 土台・床・前後アプローチ
     box(scene, w, 0.25, d, x, -0.25, zc, concM);
-    box(scene, w - 0.18, 0.02, d - 0.18, x, -0.005, zc, mat('#b4aea2', 'concrete'));
+    box(scene, w - 0.18, 0.02, d - 0.18, x, -0.005, zc, H.EK ? H.EK.lit(H.EK.doma(), 0.1) : mat('#b4aea2', 'concrete'));
     box(scene, 1.8, 0.25, 0.45, dx, -0.25, z0 - 0.22, concM);
     box(scene, 1.8, 0.25, Math.max(0.4, 0.2 - z1), dx, -0.25, (z1 + 0.2) / 2, concM);
+    if (H.EK) { const S = H.EK.solid, Dr = [dx - dHalf, dx + dHalf, 0, 2.1]; S(scene, wM, h, 0.15, z0, x0 - 0.075, x1 + 0.075, 'x', [Dr, [wx - 0.8, wx + 0.8, 1.2, 2.1]]); S(scene, wM, h, 0.15, z1, x0 - 0.075, x1 + 0.075, 'x', [Dr]); S(scene, wM, h, 0.15, x0, z0, z1, 'z', [[lwz - 0.6, lwz + 0.6, 1.2, 2.1]]); S(scene, wM, h, 0.15, x1, z0, z1, 'z', []); } else {
     // 左外壁（窓を実際に抜く）と右外壁
     box(scene, 0.15, h, lwz - 0.6 - z0, x0, 0, (z0 + lwz - 0.6) / 2, wM);
     box(scene, 0.15, h, z1 - (lwz + 0.6), x0, 0, (lwz + 0.6 + z1) / 2, wM);
@@ -386,25 +387,27 @@ window.__SW_BLDG = (K) => {
     box(scene, dHalf * 2, h - 2.1, 0.15, dx, 2.1, z0, wM);
     box(scene, dx - dHalf - x0, h, 0.15, (x0 + dx - dHalf) / 2, 0, z1, wM);
     box(scene, x1 - (dx + dHalf), h, 0.15, (dx + dHalf + x1) / 2, 0, z1, wM);
-    box(scene, dHalf * 2, h - 2.1, 0.15, dx, 2.1, z1, wM);
+    box(scene, dHalf * 2, h - 2.1, 0.15, dx, 2.1, z1, wM); }
+    const fd = H.EK ? 0.25 : 0.2, fw = H.EK ? 0.03 : 0; // わくは壁の面より少し出す（同じ面だと点線がちらつく）
     for (const zw of [z0, z1]) {
-      for (const s of [-1, 1]) box(scene, 0.08, 2.12, 0.2, dx + s * (dHalf - 0.02), 0, zw, dk);
-      box(scene, dHalf * 2 + 0.08, 0.08, 0.2, dx, 2.08, zw, dk);
+      for (const s of [-1, 1]) box(scene, H.EK ? 0.12 : 0.08, 2.12, fd, dx + s * (dHalf - 0.02), 0, zw, dk);
+      box(scene, dHalf * 2 + 0.08, H.EK ? 0.1 : 0.08, fd, dx, 2.07, zw, dk);
     }
     // 外装：腰板・正面窓・左窓（中からも透けて見えるガラス＋十字さん）
     if (H.EK) H.EK.small(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz }); else box(scene, dx - dHalf - x0, 0.7, 0.06, (x0 + dx - dHalf) / 2, 0, z0 - 0.09, dk);
     if (!H.EK) box(scene, x1 - (dx + dHalf), 0.7, 0.06, (dx + dHalf + x1) / 2, 0, z0 - 0.09, dk);
     box(scene, 1.6, 0.9, 0.03, wx, 1.2, z0, wn);
-    box(scene, 1.74, 0.07, 0.22, wx, 2.1, z0, dk);
-    box(scene, 1.74, 0.07, 0.24, wx, 1.15, z0, dk);
-    for (const s of [-1, 1]) box(scene, 0.07, 0.92, 0.22, wx + s * 0.8, 1.2, z0, dk);
+    box(scene, 1.74, 0.07, 0.22 + fw, wx, 2.1, z0, dk);
+    box(scene, 1.74, 0.07, 0.24 + fw, wx, 1.15, z0, dk);
+    for (const s of [-1, 1]) box(scene, 0.07 + fw, 0.92, 0.22 + fw, wx + s * 0.8, 1.2, z0, dk);
     box(scene, 0.05, 0.9, 0.06, wx, 1.2, z0, dk);
     box(scene, 1.6, 0.04, 0.06, wx, 1.65, z0, dk);
     box(scene, 0.03, 0.9, 1.2, x0, 1.2, lwz, wn);
-    box(scene, 0.22, 0.07, 1.32, x0, 2.1, lwz, dk);
-    box(scene, 0.24, 0.07, 1.32, x0, 1.15, lwz, dk);
-    for (const s of [-1, 1]) box(scene, 0.22, 0.92, 0.07, x0, 1.2, lwz + s * 0.6, dk);
+    box(scene, 0.22 + fw, 0.07, 1.32, x0, 2.1, lwz, dk);
+    box(scene, 0.24 + fw, 0.07, 1.32, x0, 1.15, lwz, dk);
+    for (const s of [-1, 1]) box(scene, 0.22 + fw, 0.92, 0.07 + fw, x0, 1.2, lwz + s * 0.6, dk);
     box(scene, 0.06, 0.9, 0.05, x0, 1.2, lwz, dk);
+    if (!H.EK) {
     // 内装：腰板・漆喰壁・天井・蛍光灯
     const inner = (pw, ph, px, py, pz, rot, m) => { if (pw < 0.05 || ph < 0.05) return; if (rot) box(scene, 0.03, ph, pw, px, py, pz, m); else box(scene, pw, ph, 0.03, px, py, pz, m); };
     for (const [zw, sg] of [[z0 + 0.095, 1], [z1 - 0.095, -1]]) {
@@ -431,15 +434,17 @@ window.__SW_BLDG = (K) => {
     inner(1.2, h - 2.18, x0 + 0.095, 2.1, lwz, true, inUpM);
     inner(d - 0.18, 0.85, x1 - 0.095, 0, zc, true, inLowM);
     inner(d - 0.18, h - 0.93, x1 - 0.095, 0.85, zc, true, inUpM);
-    box(scene, w - 0.16, 0.06, d - 0.16, x, h - 0.08, zc, ceilM);
+    }
+    box(scene, w - 0.16, 0.06, d - 0.16, x, h - 0.08, zc, H.EK ? H.EK.lit(H.EK.tenjo(), 0.42) : ceilM);
     const tubeMat = matCache.roomTube || (matCache.roomTube = new T.MeshBasicMaterial({ color: '#fbfbf4' }));
-    box(scene, 1.3, 0.05, 0.1, x - 0.6, h - 0.13, zc, tubeMat);
+    if (H.EK) { ctx.clockTex = canvasTex(128, 128, () => {}); ctx.clockTex.userData.lit = true; const sit = H.EK.room(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz, names: H.names, tubeM: tubeMat, clockTex: ctx.clockTex }); if (sit) L.smallRoom = sit; } else box(scene, 1.3, 0.05, 0.1, x - 0.6, h - 0.13, zc, tubeMat);
     // 通り抜けできる床区域（入口・待合室・ホーム側出口）
     L.regions.push(
       { x0: dx - 0.65, x1: dx + 0.65, z0: -6.1, z1: z0 + 0.35, h: 0, tag: 'door' },
       { x0: x0 + 0.45, x1: x1 - 0.45, z0: z0 + 0.25, z1: z1 - 0.25, h: 0, tag: 'hall' },
       { x0: dx - 0.65, x1: dx + 0.65, z0: z1 - 0.35, z1: 0.25, h: 0, tag: 'door' }
     );
+    if (!H.EK) {
     // 家具：すべて通路（x >= dx - 0.9）の左側に収める
     // 1) 板張りの旧きっぷうりば（左壁奥側）
     const tx = x0 + 0.16, tz = z1 - 1.05;
@@ -466,8 +471,9 @@ window.__SW_BLDG = (K) => {
       sign(scene, signTex(['駅メモ・伝言板', { text: '次の列車までどうぞ', size: 20 }], { bg: '#1f3a2c', fg: '#f5f0e1', border: '#5a3a20', w: 384, h: 224 }), 0.82, 0.48, x0 + 3.0, 1.52, rWallZ, Math.PI);
     }
     sign(scene, signTex([{ text: 'いい日旅立ち', size: 34 }, { text: '国鉄', size: 22 }], { bg: '#b45309', fg: '#fff7ed', w: 256, h: 360 }), 0.55, 0.78, x1 - 0.13, 1.55, zc - 0.4, -Math.PI / 2);
+    }
     // 4) 寒冷地・煙突付きの駅は黒い鋳物の「だるまストーブ」＋石炭バケツ
-    if (lk.chimney || lk.region === 'hokkaido' || lk.region === 'snow') {
+    if (lk.chimney || lk.region === 'hokkaido' || lk.region === 'snow') if (!H.EK || H.cold) {
       const sx = x0 + 1.95, sz = zc + 0.45, ironM = mat('#1f2326');
       box(scene, 0.92, 0.04, 0.92, sx, 0, sz, mat('#5a5650')); // 敷板
       const base = new T.Mesh(cyl(0.24, 0.28, 0.16, 12), ironM); base.position.set(sx, 0.12, sz); scene.add(base);
@@ -477,7 +483,7 @@ window.__SW_BLDG = (K) => {
       // 焚き口から覗く赤い熾火（おきび）
       box(scene, 0.04, 0.14, 0.18, sx + 0.23, 0.38, sz, matCache.ember || (matCache.ember = new T.MeshBasicMaterial({ color: '#ff6a2b' })));
       // 煙突管（天井まで）
-      const pipe = new T.Mesh(cyl(0.055, 0.055, h - 0.92, 10), mat('#2b2f33')); pipe.position.set(sx, 0.92 + (h - 0.92) / 2, sz); scene.add(pipe);
+      const pipe = new T.Mesh(cyl(0.055, 0.055, h - 0.92, 10), mat('#2b2f33')); pipe.position.set(sx, 0.92 + (h - 0.92) / 2, sz); scene.add(pipe); if (H.EK) { box(scene, 0.5, 0.025, 0.5, sx, h - 0.1, sz, mat('#a9a69c')); const fl = new T.Mesh(cyl(0.09, 0.09, 0.05, 12), ironM); fl.position.set(sx, h - 0.12, sz); scene.add(fl); } // 天井をぬける所のブリキ板
       // 安全ガード枠（4本柱＋2段の輪。THREE_JNR に TorusGeometry が無いので細棒12本で輪を作る）
       for (const a of [0.4, 2.0, 3.6, 5.2]) box(scene, 0.03, 0.82, 0.03, sx + Math.cos(a) * 0.44, 0.04, sz + Math.sin(a) * 0.44, ironM);
       for (const gy of [0.48, 0.84]) for (let k = 0; k < 12; k++) {
@@ -495,7 +501,7 @@ window.__SW_BLDG = (K) => {
     if (H.stSnow) putRoof(scene, Object.assign({}, lkr, { over: 0.28 }), w + 0.26, d + 0.26, x, h + 0.05, zc, mat('#dfe5ec'), wM);
     if (lk.chimney) box(scene, 0.36, rf.top - h + 0.45, 0.36, x0 + 1.95, h, zc + 0.45, mat('#525252'));
     if (H.EK) H.EK.smallSign(scene, lk, name, dx, z0, dHalf, mat(lk.roof[0], lk.roof[1])); else sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 1.95, 0.44, dx, 2.34, z0 - 0.11, Math.PI);
-    sign(scene, signTex(['のりば'], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 80 }), 1.1, 0.34, dx, 2.38, z1 + 0.11, 0);
+    sign(scene, signTex(['のりば'], { bg: H.EK ? '#f3f0e6' : '#1e3a8a', fg: H.EK ? '#15181c' : '#fff', w: 256, h: 80 }), 1.1, 0.34, dx, 2.38, z1 + 0.11, 0);
     treeQ(scene, x1 + 3.2, z0 - 1.5, lk);
   };
 
