@@ -1081,6 +1081,8 @@
     const tubeM = new T.MeshBasicMaterial({ color: '#e5e7eb' }); ctx.tubeMat = tubeM;
     const floorAt = (x, y, z) => { if (!ctx.pools) return; let fy = 0.012; if (y > DECK_H + 1) fy = DECK_H + 0.012; else if (L.deckH && y > L.deckH + 1) fy = L.deckH + 0.012; ctx.pools.push({ x, y: fy, z, w: 4.2, d: 4.2 }); };
     const tube = (x, y, z, len) => { floorAt(x, y, z); return box(scene, len || 1.2, 0.06, 0.1, x, y, z, tubeM); };
+    const NLL = Q() && window.__SW_NIGHT ? (ctx.nlLines = []) : null; // v15.78f186 夜のホームの明かり（ride_night3d.js の dress）
+    const ntube = (x, y, z, len, p) => { if (!NLL) return tube(x, y, z, len); NLL.push({ x0: x - len / 2, x1: x + len / 2, y: y - 0.13, z, p }); y -= 0.1; box(scene, len + 0.06, 0.05, 0.17, x, y + 0.06, z, mat('#c3c5bb')); return box(scene, len, 0.06, 0.1, x, y, z, tubeM); };
     const poleM = mat('#78716c');
 
     // v15.74z5 地下通路の駅は、階段の穴のところだけ地面と道床をぬく（前は階段の途中に地面の板が見えていた）
@@ -1225,15 +1227,17 @@
       for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a, 0.15, d - c, (a + b) / 2, 3.3, (c + d) / 2, p === L.platforms[0] ? mat(canopyCol(name, 0), 'corrugated') : roofM);
       if (stSnow) for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a + 0.05, 0.2, d - c + 0.05, (a + b) / 2, 3.44, (c + d) / 2, mat('#e6ebf2'));
       if (Q()) { // v15.74s 屋根の裏：ホームの照り返しで明るい塗装の天井と、6mおきのはり（真っ黒な板に見えないように）
-        const uM = matCache.roofUnder || (matCache.roofUnder = new T.MeshStandardMaterial({ color: '#cfccc2', roughness: 0.8, emissive: '#5a574e', emissiveIntensity: 0.55 }));
+        const uM = matCache.roofUnder || (matCache.roofUnder = Object.assign(mat('#a7a294', 'corrugated').clone(), { emissive: new T.Color('#5a574e'), emissiveIntensity: 0.38 }));
         for (const [a, b, c, d] of rpieces) if (b - a > 0.1 && d - c > 0.1) box(scene, b - a - 0.1, 0.02, d - c - 0.1, (a + b) / 2, 3.27, (c + d) / 2, uM);
+        for (const [a, b, c, d] of rpieces) if (b - a > 1 && d - c > 0.5) for (let n = Math.max(2, Math.round((d - c) / 1.15)), k = 0; k <= n; k++) box(scene, b - a - 0.14, 0.09, 0.06, (a + b) / 2, 3.18, c + 0.12 + (d - c - 0.24) * k / n, mat('#8a877c')); // 母屋（長さの向きの細い桁）
         const rw = (p.z1 - p.z0) - 0.7;
         for (let x = rxa + 3; x <= rxb - 2 && !SHL; x += 6) if (!(cut && x > cut.x0 - 0.2 && x < cut.x1 + 0.2)) box(scene, 0.12, 0.22, rw, x, 3.05, zc, mat('#78716c'));
       }
       for (let x = rxa + 3; x <= rxb - 2 && !SHL; x += 6) {
         if (inStair(x, 1.6)) { for (const sg of p.island ? [-1, 1] : [-1]) box(scene, 0.18, 3.3, 0.18, x, 0, zc + sg * 1.65, postM); continue; } // 階段の両わきに
         box(scene, 0.18, 3.3, 0.18, x, 0, zc, postM); if (EKM && type !== 'small' && Math.round((x - rxa - 3) / 6) % 2 === 0) for (const e of [-1, 1]) sign(scene, EKM.tate(name, ctx.stIdx), 0.155, 0.775, x, 1.78, zc + e * 0.096, e > 0 ? 0 : Math.PI); if (PLT) PLT.struts(scene, x, zc, postM, p.island, [[type === 'small' ? 4 : -12, 2.12], [-6, L.profile && L.profile.names ? 1.62 : 0.82]]);
-        if (inStair(x + 3, 0.3)) continue; tube(x + 3, 3.2, zc - 0.6, 1.2); if (p.island) tube(x + 3, 3.2, zc + 0.6, 1.2); }
+        if (inStair(x + 3, 0.3)) continue; for (const o of NLL ? type === 'large' ? [0.75, 2.25, 3.75, 5.25] : [1.5, 4.5] : [3]) { if (x + o > rxb - 0.7) continue; const q = (type === 'large' ? 0.95 : 1.6) * (p.island ? 1 : 1.7); ntube(x + o, 3.2, zc - 0.6, 1.2, q); if (p.island) ntube(x + o, 3.2, zc + 0.6, 1.2, q); } }
+      if (NLL && SHL) for (const e of [-1, 1]) { const x = e * (p.len / 2 - 9.8), z = p.z0 + 0.3; box(scene, 0.13, 4.3, 0.13, x, 0, z, postM); box(scene, 0.07, 0.07, 1.0, x, 4.12, z + 0.45, poleM); box(scene, 0.38, 0.09, 0.38, x, 4.03, z + 0.95, mat('#c9ccc6')); box(scene, 0.32, 0.04, 0.32, x, 3.985, z + 0.95, tubeM); NLL.push({ x0: x - 0.2, x1: x + 0.2, y: 3.96, z: z + 0.95, p: 26 }); } // 小さな駅のホームの灯柱
       const pn = L.profile && L.profile.names;
       const plabel = pn && p.tracks.some((t) => pn[t]) ? p.tracks.map((t) => ({ text: `${t}番線 ${pn[t] || ''}`, size: 34 })) : [`${p.tracks.join('・')}番線`];
       if (!SHL) sign(scene, signTex(plabel, { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: pn ? 512 : 256, h: pn ? 128 : 96 }), pn ? 3.2 : 1.6, pn ? 0.8 : 0.6, -6, 2.8, zc, 0, true);
@@ -1299,7 +1303,7 @@
       box(scene, BX1 - SX1 + 4, 0.3, zc1 - zc0, (SX1 - 3 + BX1 + 0.6) / 2, DH + 3.0, (zc0 + zc1) / 2, mat('#e5e7eb'));
       box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc0, wallM);
       box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc1, wallM);
-      for (let zz = zc0 + 1.5; zz < zc1; zz += 3) tube((SX1 + BX1) / 2, DH + 2.85, zz, 1.4);
+      for (let zz = zc0 + 1.5; zz < zc1; zz += 3) ntube((SX1 + BX1) / 2, DH + 2.85, zz, 1.4, 1.6);
       { // v15.74z4 通路のホーム側の壁（階段の口だけあける）。前は横がぬけて外が見えていた
         const gaps = L.platforms.map((q) => [q.stair.z0, q.stair.z1]).sort((a, b) => a[0] - b[0]); let z = zc0;
         for (const [g0, g1] of gaps) { if (g0 - z > 0.05) box(scene, 0.3, 3.3, g0 - z, SX1 - 0.15, DH, (z + g0) / 2, wallM); z = Math.max(z, g1); }
@@ -1326,7 +1330,7 @@
       box(scene, 0.15, 1.1, B.z1 - B.z0, BX1, DECK_H, (B.z0 + B.z1) / 2, wallM);
       for (let zz = B.z0; zz <= B.z1; zz += 3) { box(scene, 0.15, 1.6, 0.15, BX1, DECK_H + 1.1, zz, poleM); }
       box(scene, BX1 - SX1 + 0.6, 0.2, B.z1 - B.z0 + 0.6, (SX1 + BX1) / 2, DECK_H + 2.7, (B.z0 + B.z1) / 2, roofM);
-      for (let zz = B.z0 + 1; zz < B.z1; zz += 3) tube((SX1 + BX1) / 2, DECK_H + 2.55, zz, 1.4);
+      for (let zz = B.z0 + 1; zz < B.z1; zz += 3) ntube((SX1 + BX1) / 2, DECK_H + 2.55, zz, 1.4, 1.6);
       L.platforms.forEach((p) => {
         const n = 16, dx = (SX1 - SX0) / n, zc = (p.stair.z0 + p.stair.z1) / 2, span = SX1 - SX0, railLen = Math.hypot(span, DECK_H), railAng = Math.atan2(DECK_H, span);
         for (let i = 0; i < n; i++) box(scene, dx + 0.02, ((i + 1) / n) * DECK_H, p.stair.z1 - p.stair.z0, SX0 + dx * (i + 0.5), 0, zc, stepM);
@@ -1619,7 +1623,7 @@
           box(scene, 1.5, h + 0.2, 0.1, x, y0 - 0.1, zf - 0.2, white); box(scene, 1.2, h, 0.05, x, y0, zf - 0.27, winM); for (let k = 1; k < 4; k++) box(scene, 1.2, 0.05, 0.06, x, y0 + h * k / 4, zf - 0.3, white); }
       }
     } else {
-      if (EK && Q()) { const [kind, sd] = shelterKind(name, regS); EK.shelter(scene, L.look, { x: L.shelter.x, z: 0.32, kind, seed: sd, snow: stSnow, tube, lits: ctx.litMats = new Set() }); } else {
+      if (EK && Q()) { const [kind, sd] = shelterKind(name, regS); EK.shelter(scene, L.look, { x: L.shelter.x, z: 0.32, kind, seed: sd, snow: stSnow, tube, lits: ctx.litMats = new Set() }); if (NLL) NLL.push({ x0: L.shelter.x - 0.6, x1: L.shelter.x + 0.6, y: 2.1, z: 1.6, p: 2.2 }); } else {
       const s = L.shelter, shM = EK ? (L.look && L.look.seed % 2 ? EK.tate('#75675a') : EK.yoko('#7b6b59')) : mat('#8b5a2b');
       box(scene, 4, 2.6, 0.15, s.x, 0, s.z - 1, shM);
       box(scene, 0.15, 2.6, 2.2, s.x - 2, 0, s.z, shM);
@@ -3101,7 +3105,7 @@
       this._three();
       this.open = true; { const f = document.getElementById('swEnterFab'); if (f) f.style.display = 'none'; }
       this._applySky(true); this._liteBtn();
-      this._spawnPeople();
+      this._spawnPeople(); if (Q()) this._nightLamps();
       if (arv) this._arriveSetup(arv);
       this._setGoal();
       this._refreshBoards(true);
@@ -3467,7 +3471,7 @@
     _applySky(force) {
       const s = skyFor(this.clock);
       s.wx = Q() ? wxNow(this.clock) : 1; const sk = s.label + s.wx + SEASON;
-      if (!force && this._skyLabel === sk) return;
+      if (!force && this._skyLabel === sk) { const c = this.ctx; if (c.nl && s.night > 0.1 && this.people) for (const q of this.people) c.nlKit.dressPerson(q.g, c.nl.P); return; } // あとから来た人にも明かりを
       this._skyLabel = sk; this._skyWx = s.wx;
       const { lights, tubeMat, nightMats } = this.ctx;
       if (Q()) this._applySkyQ(s); else {
@@ -3509,7 +3513,14 @@
       }
       { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
         if (this.ctx.floor) this.ctx.floor.material.color.set('#ffffff').multiplyScalar(lit); if (matCache.seaFlat && (this.cine && this.cine.R || this.ctx.seaSt)) seaMat(this.cine && this.cine.R || this.ctx.seaSt); (this.ctx.ridges || []).forEach((e) => { const { m, k, near } = e; m.material.color.set(SEASON === 'winter' ? (this.ctx.snowSt ? (near ? '#5f6a62' : '#737f7a') : near ? '#4a5040' : '#4c5446') : SEASON === 'autumn' ? (near ? '#4a5a30' : '#475838') : near ? '#2f6034' : '#3b5a3c') /* v15.78f49 冬の山は落葉で灰茶色まじり、秋は少し黄ばむ */.multiplyScalar(lit).lerp(haze, k); e.snowT = new T.Color('#f6f9fc').multiplyScalar(lit * 1.1).lerp(haze, k * 0.38); e.haze = haze.clone(); if (e.H0) setRidge(e, e.H0); if (e.band === 2) { e.lit = lit; e.dusk = s.label === '夕方' || s.label === '明け方' ? 1 : 0; const st0 = window.JNR_1981_ALL_STATIONS.all[this.ctx.stIdx]; if (!(this.cine && this.cine.R) && st0) FUJI.update(e, st0[1], st0[2], (this.ctx.land || {}).elev, this.ctx.beta, s.wx); FUJI.paint(e); } }); }
-      if (this.ctx.litMats) this.ctx.litMats.forEach((m) => { m.emissiveIntensity = 0.17 * s.night; }); this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
+      this._nightLamps(s); if (this.ctx.litMats) this.ctx.litMats.forEach((m) => { m.emissiveIntensity = 0.17 * s.night; }); this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
+    }
+
+    // v15.78f186 夜のホームの明かり。はじめて暗くなった時に1度だけ計算する
+    _nightLamps(s) {
+      const c = this.ctx; if (!c.nlLines || !c.nlLines.length) return; const NK = c.nlKit || (c.nlKit = window.__SW_NIGHT({ T, cache: matCache, canvasTex })); NK.uNL.value = s ? s.night : NK.uNL.value;
+      if (NK.uNL.value > 0.1 && !c.nl) { const L = c.L, len = Math.max(...L.platforms.map((p) => p.len || 0)), z1 = Math.max(...L.platforms.map((p) => p.z1)); c.nl = NK.dress(this.scene, c.nlLines, { x0: -len / 2 - 3, x1: len / 2 + 3, y0: -1.3, y1: 9, z0: -0.6, z1: z1 + 5 }, new Set([...(c.glassMats || []), ...(c.litMats || [])])); }
+      if (c.nl && this.people) for (const q of this.people) NK.dressPerson(q.g, c.nl.P);
     }
 
     // ---- 人の気配 ----
