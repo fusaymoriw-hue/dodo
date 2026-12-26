@@ -19,6 +19,15 @@ window.__SW_ARD = (K) => {
     }
     return W;
   };
+  // v15.78f167 駅の両がわの本物の土地（1976年の土地利用）。c[z側][x側][列 0〜2＝線路から約60・120・220m][行＝100mごと]。値は車窓と同じ土地の種類
+  const land = (stIdx, beta) => {
+    const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx], hub = row[5] === -1, me = { lat: row[1], lon: row[2] }, best = {}, out = { 1: {}, '-1': {} }; let any = false;
+    const keys = hub ? Object.keys((window.JNR_1981_LAND || { e: {} }).e).filter((k) => k.split('|').includes(row[4])).map((k) => k.split('|').find((q) => q !== row[4])) : row[4].split('|');
+    for (const to of keys) { let r = null; try { r = to && K.landRoute(stIdx, to); } catch (e) { r = null; } if (!r || !r.length) continue;
+      const key = hub ? [`${row[4]}|${to}`, `${to}|${row[4]}`].find((k) => A.edgeSeq[k]) || '' : row[4], p = key.split('|'), pm = hub ? (p[0] === row[4] ? 0 : 1000) : row[5], e = to === p[1] ? 1 : -1, seq = (A.edgeSeq[key] || []).slice().sort((a, b) => (a[0] - b[0]) * e), q = seq.map((v) => [v[0], A.all[v[1]]]).find((v) => v[1] && (v[0] - pm) * e > 0 && Math.hypot(v[1][1] - row[1], v[1][2] - row[2]) > 0.004), h = q ? q[1] : A.all[(A.hubIdx || {})[to]]; if (!h) continue; const c = Math.cos((brgOf(me, { lat: h[1], lon: h[2] }) - beta) * Math.PI / 180), xs = c >= 0 ? 1 : -1; if (best[xs] && best[xs].c >= Math.abs(c)) continue; best[xs] = { c: Math.abs(c), r, xs }; }
+    for (const xs of [1, -1]) { const b = best[xs]; if (!b) continue; any = true; for (const zs of [1, -1]) { const o = zs * xs > 0 ? 4 : 1; out[zs][xs] = [0, 1, 2].map((l) => [0, 1, 2].map((k) => b.r[Math.min(k, b.r.length - 1)][o + l])); } }
+    if (!any) return null; for (const zs of [1, -1]) for (const xs of [1, -1]) if (!out[zs][xs]) out[zs][xs] = out[zs][-xs]; return out;
+  };
   // 何をどこに置くか（地面の色・家の列の位置も、これを見て決める）
   const plan = (row, beta, L, type) => {
     const W = widths(row, beta), small = type === 'small', plaza = L.regions.find((r) => r.tag === 'plaza'), xB = Math.max(Math.abs(plaza.x0), Math.abs(plaza.x1)) + 5, y = {};
@@ -28,9 +37,47 @@ window.__SW_ARD = (K) => {
     const side = y[-1] ? Math.min(front, y[-1].zc - y[-1].m - 4.5) : front;
     return { y, xB, small, plaza, back, roadB: back + 4.2, houseB: back + (small ? 9 : 14), front, roadF: small ? null : Math.min(front - 4.4, side - 4.4), houseF: small ? -44 : Math.min(front - 15, side - 15), type };
   };
+  // v15.78f167 その土地を、場所 (x,z) から引く。境目は少しうねらせる（100mの四角に見えないように）。sh＝なぎさまでの距離、dy＝海へ下る地面の低さ
+  const field = (LN, P, L, code) => {
+    const wob = (x, z) => Math.sin(x * 0.071 + z * 0.043 + code) * 7 + Math.sin(x * 0.023 - z * 0.057 + code * 2) * 9, dOf = (x, z) => (z > L.zMax / 2 ? [1, z - L.zMax] : [-1, -z]);
+    const cls = (x, z) => { const [zs, d] = dOf(x, z), w = wob(x, z), xx = x + w, dd = d + w * 0.8, q = LN[zs][xx >= 0 ? 1 : -1]; return q[dd < 90 ? 0 : dd < 170 ? 1 : 2][Math.min(2, Math.floor(Math.abs(xx) / 100))]; };
+    const sea = (v) => v === 15 || v === 11, S = {}; for (const zs of [1, -1]) { const lo = zs > 0 ? P.roadB - L.zMax + (P.small ? 7 : 22) : P.small ? 17 : -P.roadF + 9; S[zs] = [-2, -1, 0, 1, 2, 3].map((i) => { const q = LN[zs][i > 0 ? 1 : -1], k = i > 0 ? i - 1 : -i, a = q[0][k], b = q[1][k], c = q[2][k]; return Math.max(lo, sea(a) ? 24 : a === 14 && sea(b) ? 40 : a === 14 && sea(c) ? 55 : sea(b) ? 88 : b === 14 && sea(c) ? 115 : sea(c) ? 150 : 330); }); }
+    const any = [1, -1].some((zs) => S[zs].some((v) => v < 200));
+    const sh = (x, z) => { const [zs] = dOf(x, z), f = Math.max(0, Math.min(4.999, (x + 250) / 100)), i = Math.floor(f), t = f - i, A = S[zs]; const v = A[i] + (A[i + 1] - A[i]) * t * t * (3 - 2 * t) + Math.sin(x * 0.05 + code) * 2.5; if (z > L.zMax / 2 || !P.small) return v; const g = Math.max(0, Math.min(1, (Math.abs(x) - P.xB - 2) / 16)); return Math.max(v, 17 + 27 * (1 - g * g * (3 - 2 * g))); }; /* 駅前の広場の所だけ岬のように残す */
+    const past = (x, z) => dOf(x, z)[1] - sh(x, z); // 0より大きければ海の中
+    const dy = (x, z) => { if (!any) return 0; const e = past(x, z); return e < -9 ? 0 : e > 9 ? 2.6 : 2.6 * Math.pow((e + 9) / 18, 1.2); };
+    return { cls, any, past, sh, S, dy, seaSide: [1, -1].filter((zs) => S[zs].some((v) => v < 200)), dOf }; };
+  // 家・木・田畑をその土地にあわせて置く時の、家のたちやすさ
+  const DENS = { 7: 0.92, 8: 0.62, 9: 0.55, 10: 0.45, 16: 0.5, 17: 0.4, 0: 0.2, 1: 0.05, 2: 0.08, 3: 0.08, 4: 0.08, 5: 0.02, 6: 0.05, 13: 0.03 }, dens = (F, x, z, row) => { if (F.any && F.past(x, z) > -20) return 0; const c = F.cls(x, z), v = DENS[c] || 0, nr = Math.abs(x) < 75; return row === 0 && nr && z < 0 ? Math.max(v, c === 5 ? 0.42 : c === 13 ? 0.35 : 0.6) : row === 0 && nr ? Math.max(v, c === 5 || c === 13 ? 0 : 0.2) : row === 1 && nr && z < 0 && c !== 5 ? Math.max(v, 0.2) : v; }; // 駅前には、田のまん中でも何軒かの集落がある
+  // 田・畑・果樹園・林・荒れ地
+  const cover = (scene, P, F, o) => {
+    const { L, M, S, snowy, houses, put, putM, code } = o, tree = (x, z, kd) => { if (!(snowy && kd === 'bush')) o.tree(x, z, kd); /* 雪の中の枝だけの茂みは、遠くで点々にちぎれる */ }, Q = mesher(), top = { P: [], U: [], C: [] }, aze = { P: [], U: [], C: [] }, gq = (a, b, c, d, col, k) => { const v = [a, b, c, d]; for (const j of [0, 1, 2, 0, 2, 3]) { aze.P.push(...v[j]); aze.U.push(v[j][0], v[j][2]); aze.C.push(col[0] * k, col[1] * k, col[2] * k); } }, R0 = (n, c) => hs(n * 1.7 + code, c), XM = 122, tint = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.pow(v / 255, 2.2); return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
+    const pal = o.pal, busy = (x0, x1, z0, z1) => houses.some(([x, z]) => x > x0 - 9 && x < x1 + 9 && z > z0 - 9 && z < z1 + 9); let nT = 0; const cut = S === 'winter' ? 1 : S === 'autumn' ? (code % 10) / 10 < 0.5 ? 1 : 0 : 0;
+    for (const zs of [1, -1]) { const start = zs > 0 ? P.roadB + (P.small ? 2.4 : 4.5) : P.small ? -9 : P.houseF - 4; let z = start; for (let r = 0; Math.abs(z - start) < 92; r++) { const dep = 11 + R0(r, 60 + zs) * 6, z1 = z + zs * dep, a = Math.min(z, z1), b = Math.max(z, z1); let x = -XM + R0(r, 61 + zs) * 8;
+        for (let i = 0; x < XM - 12; i++) { const w = 17 + R0(r * 31 + i, 62 + zs) * 13, x1 = Math.min(XM, x + w), xc = (x + x1) / 2, zc = (a + b) / 2, near = zs < 0 && P.small && (b > -40 && x < P.xB + 3 && x1 > -P.xB - 3 || a < P.houseF + 11 && b > P.houseF + 5), c = F.cls(xc, zc), id = r * 57 + i + (zs > 0 ? 0 : 999), wet = F.any && F.past(xc, zs > 0 ? b : a) > -20;
+          if (!near && !wet && !busy(x, x1, a, b)) {
+            const y = Y + 0.02, bund = () => { const W = 0.62, H = 0.17, gc = snowy ? tint('#eef2f7') : o.grass, k1 = 0.8 + R0(id, 71) * 0.25, e = (p, q, n) => { const [X0, Z0] = p, [X1, Z1] = q; gq([X0 - n[0] * W, y - 0.02, Z0 - n[1] * W], [X1 - n[0] * W, y - 0.02, Z1 - n[1] * W], [X1, y + H, Z1], [X0, y + H, Z0], gc, k1); gq([X1 + n[0] * W, y - 0.02, Z1 + n[1] * W], [X0 + n[0] * W, y - 0.02, Z0 + n[1] * W], [X0, y + H, Z0], [X1, y + H, Z1], gc, k1 * 1.08); }; e([x, b], [x1, b], [0, -1]); e([x, a], [x1, a], [0, -1]); e([x, b], [x, a], [-1, 0]); };
+            if (c === 1) { bund(); const h = cut || snowy ? 0.05 : S === 'spring' ? 0.08 : 0.34, col = tint(snowy ? '#e6ebf1' : pal.paddy[Math.floor(R0(id, 63) * pal.paddy.length)]), k = 0.8 + R0(id, 64) * 0.35, A = [x + 0.6, b - 0.6], B = [x1 - 0.6, a + 0.6], v = [[A[0], y + h, A[1]], [B[0], y + h, A[1]], [B[0], y + h, B[1]], [A[0], y + h, B[1]]]; for (const j of [0, 1, 2, 0, 2, 3]) { top.P.push(...v[j]); top.U.push(v[j][0], v[j][2]); top.C.push(col[0] * k, col[1] * k, col[2] * k); }
+              if (h > 0.2) { const sc = S === 'summer' ? '#3f6a2a' : '#8a7434'; for (const [p, q] of [[v[0], v[1]], [v[1], v[2]], [v[2], v[3]], [v[3], v[0]]]) Q.quad([p[0], y, p[2]], [q[0], y, q[2]], q, p, sc); } }
+            else if (c === 2 || (((c >= 7 && c <= 10) || c === 6 || c === 0) && R0(id, 70) < (c === 7 ? 0.35 : 0.5))) { const so = snowy ? '#dfe4ea' : ['#6e5236', '#7a5c3c', '#66503a'][Math.floor(R0(id, 65) * 3)], crop = snowy ? null : R0(id, 66) < (S === 'winter' ? 0.35 : 0.75) ? ['#4f7236', '#5f7f3e', '#6d8a44', '#48663a'][Math.floor(R0(id, 67) * 4)] : null; Q.quad([x + 0.5, y, b - 0.5], [x1 - 0.5, y, b - 0.5], [x1 - 0.5, y, a + 0.5], [x + 0.5, y, a + 0.5], so); for (let q = a + 1; q < b - 0.8; q += 1.15) { const h = crop ? 0.34 : 0.17, t = crop || so, X0 = x + 0.9, X1 = x1 - 0.9; Q.quad([X0, y, q + 0.42], [X1, y, q + 0.42], [X1, y + h, q + 0.1], [X0, y + h, q + 0.1], t); Q.quad([X0, y + h, q + 0.1], [X1, y + h, q + 0.1], [X1, y + h, q - 0.1], [X0, y + h, q - 0.1], t); Q.quad([X1, y, q - 0.42], [X0, y, q - 0.42], [X0, y + h, q - 0.1], [X1, y + h, q - 0.1], t); } }
+            else if (c === 3 || c === 4) { for (let u = x + 3; u < x1 - 1; u += 5.6) for (let v = a + 3; v < b - 1; v += 5.6) if (nT < 230) { nT++; tree(u + (hs(u, v) - 0.5), v + (hs(v, u) - 0.5), o.fruit); } }
+            else if (c === 5) { for (let u = x + 2; u < x1; u += 7.4) for (let v = a + 2; v < b; v += 7) if (nT < 230 && hs(u * 3.1, v) < (r < 3 ? 0.95 : 0.6)) { nT++; tree(u + (hs(u, v) - 0.5) * 5, v + (hs(v, u) - 0.5) * 4, r === 0 && hs(v, u + 3) < 0.5 ? 'bush' : hs(id, 68) < 0.45 ? 'cedar' : undefined); } }
+            else if ((c === 6 || c === 13 || c === 0 || (c >= 7 && c <= 10)) && nT < 230) { for (let q = 0; q < 3; q++) if (hs(id, q) < 0.6) { nT++; tree(x + hs(id, q + 4) * (x1 - x), a + hs(id, q + 8) * (b - a), hs(id, q + 12) < 0.6 ? 'bush' : undefined); } } }
+          x = x1 + 0.1; }
+        z = z1 + (r % 3 === 2 ? zs * 2.8 : 0); } }
+    // 小さな駅の前：集落の家の前を通る道と、広場からの道、電柱
+    if (P.small) { const zr = P.houseF + 7.5, col = snowy ? '#cdd2d8' : code % 3 ? '#8c8371' : '#6b6963', y = Y + 0.035, ok = (x) => !(F.any && F.past(x, zr) > -14); for (let x = -232; x < 232; x += 8) if (ok(x) && ok(x + 8)) Q.quad([x, y, zr + 2], [x + 8, y, zr + 2], [x + 8, y, zr - 2], [x, y, zr - 2], col); const xp = (P.plaza.x0 + P.plaza.x1) / 2; if (P.plaza.z0 > zr + 2 && ok(xp)) Q.quad([xp - 2.2, y + 0.002, P.plaza.z0 + 0.2], [xp + 2.2, y + 0.002, P.plaza.z0 + 0.2], [xp + 2.2, y + 0.002, zr], [xp - 2.2, y + 0.002, zr], col);
+      let q = null; for (let x = -126 + (code % 9); x < 130; x += 33) { if (!ok(x)) { q = null; continue; } const z = zr + 2.9, h = 7.6; Q.bar([x, Y, z], [x, Y + h, z], 0.12, '#8d887e'); Q.bx(x, Y + h - 0.6, z, 0.09, 0.09, 1.3, '#6b665d'); if (q != null) for (const e of [-0.5, 0.5]) { let p0 = [q, Y + h - 0.46, z + e]; for (let i = 1; i <= 5; i++) { const t = i / 5, p1 = [q + (x - q) * t, Y + h - 0.46 - Math.sin(t * Math.PI) * 0.6, z + e]; Q.bar(p0, p1, 0.011, '#2b2927'); p0 = p1; } } q = x; } }
+    // なぎさ：波のあわ、砂浜でない所はコンクリートの護岸と消波ブロック
+    if (F.any) for (const zs of F.seaSide) { const Z = (x, e) => (zs > 0 ? L.zMax + F.sh(x, L.zMax + 1) + e : -F.sh(x, -1) - e), wall = !(F.S[zs].some((v) => v > 38 && v < 57)), yW = -2.3; for (let x = -236; x < 236; x += 4) { const s0 = F.sh(x, zs > 0 ? 1e3 : -1), s1 = F.sh(x + 4, zs > 0 ? 1e3 : -1); if (Math.max(s0, s1) > 190) continue; const qd = (a, b, c, d, col) => (zs > 0 ? Q.quad(b, a, d, c, col) : Q.quad(a, b, c, d, col));
+        for (const [e, w, col] of [[1.2, 0.9, '#e9eeee'], [5.5, 0.5, '#c9d6d8'], [10.5, 0.35, '#b4c5ca']]) { const j = (v) => e + (hs(v, e) - 0.5) * 2.4, a = [x, yW + 0.05, Z(x, j(x))], b = [x + 4, yW + 0.05, Z(x + 4, j(x + 4))], c = [x + 4, yW + 0.05, Z(x + 4, j(x + 4) + w)], d = [x, yW + 0.05, Z(x, j(x) + w)]; qd(a, b, c, d, col); }
+        if (wall) { const t = (v, e, y) => [v, y, Z(v, e)], yT = -0.35, c1 = '#a7a398', c2 = '#8f8b80'; qd(t(x, -5, yT), t(x + 4, -5, yT), t(x + 4, -4.4, yT), t(x, -4.4, yT), snowy ? '#e6ebf1' : '#b9b5aa'); qd(t(x, -5, -2.6), t(x + 4, -5, -2.6), t(x + 4, -5, yT), t(x, -5, yT), c1); const u = [t(x, -4.4, yT), t(x + 4, -4.4, yT), t(x + 4, -2.6, yW - 0.6), t(x, -2.6, yW - 0.6)]; qd(u[0], u[1], u[2], u[3], c2);
+          if (hs(x, code) < 0.85) { const p = [x + 1 + hs(x, 3) * 2, yW - 0.1 + hs(x, 4) * 0.5, Z(x + 2, -0.6 + hs(x, 5) * 2.2)], v = (k) => hs(x * 1.3, k) * 6.28; for (let k = 0; k < 3; k++) { const a = v(k) , l = 0.75; Q.bar([p[0] - Math.cos(a) * l * 0.8, p[1] - 0.25, p[2] - Math.sin(a) * l * 0.8], [p[0] + Math.cos(a) * l, p[1] + 0.5, p[2] + Math.sin(a) * l], 0.32, k ? '#98968e' : '#a5a298'); } } } } }
+    put(Q.done()); if (aze.P.length) putM(aze, snowy ? M.vc : M.terr); if (top.P.length) putM(top, snowy ? M.vc : cut ? M.stub : S === 'spring' ? o.wet() : M.rice);
+    if (F.any) for (const zs of F.seaSide) o.sea(zs); };
   // 地面の「土と砂利」の度合い（0＝草、1.3＝ほとんど土）
-  const soil = (P, L, urb, x, z) => {
-    const town = urb > 0.6 ? 1.25 : urb > 0.3 ? 0.95 : 0.45, ed = (d) => Math.max(0, Math.min(1, d));
+  const soil = (P, L, urb, x, z, F) => {
+    const c = F ? F.cls(x, z) : -1, town = F ? (F.any && F.past(x, z) > -13 ? 1.15 : { 7: 1.0, 8: 0.7, 9: 0.8, 10: 0.55, 5: 0.55, 16: 1.1 }[c] || 0.3) : urb > 0.6 ? 1.25 : urb > 0.3 ? 0.95 : 0.45, ed = (d) => Math.max(0, Math.min(1, d));
     const top = P.back + 1, bot = P.small ? -9 : -14; const rail = ed((z - bot) / 5) * ed((top - z) / 4) * ed((190 - Math.abs(x)) / 60);
     let v = town + (1.3 - town) * rail; if (!P.small && z < 0 && z > P.houseF) v = Math.max(v, 1.12); if (P.small && Math.abs(x) < 30 && z < 0 && z > -30) v = Math.max(v, 0.9); return v;
   };
@@ -60,5 +107,5 @@ window.__SW_ARD = (K) => {
           else { for (let k = 0; k < 4; k++) for (let j = 0; j < 5; j++) FRT.rb(Q, c, (k % 2) * Math.PI / 2, 0, k * 0.2, (j - 2) * 0.48, 2.2, 0.17, 0.24, ['#5b4c3e', '#66564a', '#51443a'][(k + j) % 3], sw('#6a5b4d')); x += 8; }
           if (hs(i, code + 3) < 0.55) treeQ(seg(x - 3), P.front + 4 + hs(i, 9) * 4); } } }
     const g = Q.done(); put(g); };
-  return { widths, plan, soil, build };
+  return { widths, plan, soil, build, land, field, dens, cover };
 };
