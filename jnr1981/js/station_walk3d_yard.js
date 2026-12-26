@@ -59,7 +59,7 @@ window.__SW_YARD = (K) => {
       const H = [[xa, za], [xb, za], [xa, zb], [xb, zb], [cx, zm]].map(([p, q]) => GH(p, q)); if (Math.max(...H) - Math.min(...H) > 1.5) continue;
       let bad = false; for (const f of [0.02, 0.35, 0.65, 0.98]) for (const e of [0.02, 0.5, 0.98]) if (inFld(xa + w * f, za + (zb - za) * e)) bad = true; if (bad) continue;
       const zl = Math.min(za, zb), zh = Math.max(za, zb), hit = occ.filter((o) => o[1] > xa - 0.4 && o[0] < xb + 0.4 && o[3] > zl - 0.4 && o[2] < zh + 0.4); if (hit.some((o) => !o[4])) continue;
-      const k8 = !fd && cl.some((v) => v === 8), U = !fd && urban > 0.3; const kind = fd ? (h < 0.85 ? 'big' : null) : U ? (h < 0.3 ? 'garden' : h < 0.55 ? 'park$' : h < 0.72 ? 'yard' : h < 0.79 ? 'play' : h < 0.88 ? 'sale' : null) : (h < (k8 ? 0.7 : 0.5) ? 'garden' : h < (k8 ? 0.78 : 0.62) ? 'yard' : null);
+      const k8 = !fd && cl.some((v) => v === 8), U = !fd && urban > 0.3; const kind = fd ? (h < 0.85 ? 'big' : null) : U ? (h < (urban > 0.6 ? 0.04 : 0.3) ? 'garden' : h < 0.55 ? 'park$' : h < 0.72 ? 'yard' : h < 0.79 ? 'play' : h < 0.88 ? 'sale' : null) : (h < (k8 ? 0.7 : 0.5) ? 'garden' : h < (k8 ? 0.78 : 0.62) ? 'yard' : null);
       if (!kind || (kind === 'sale' && (sale++ || hs(3) > 0.5)) || (kind === 'yard' && yd++)) continue; /* 同じ物を1つの眺めに並べない */ for (const o of hit) g.remove(o[4]); made++; mine.push([xa, xb, zl, zh]);
       const wk = hs(n + 41, rw) < 0.55 ? 0 : 1;
       if (kind === 'big') garden(xa, xb - 0.6, za, zb, h, true);
