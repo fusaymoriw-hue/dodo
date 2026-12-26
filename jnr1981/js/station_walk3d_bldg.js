@@ -362,7 +362,7 @@ window.__SW_BLDG = (K) => {
     const { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache } = H;
     const w = 6 + (lk.seed % 3), d = 4.2, x = -3.2, z0 = -5.6, z1 = z0 + d, h = 2.9, zc = (z0 + z1) / 2;
     const x0 = x - w / 2, x1 = x + w / 2, dx = x1 - 1.6, dHalf = 0.8;
-    const wM = mat(lk.wall[0], lk.wall[1]), dk = mat('#3b2a1c'), concM = mat('#9a948a');
+    const wM = H.EK ? H.EK.gable(lk) : mat(lk.wall[0], lk.wall[1]), dk = mat('#3b2a1c'), concM = mat('#9a948a');
     const inLowM = mat('#5b4636'), inUpM = mat('#e7e0d0'), ceilM = mat('#c8b69b'), wx = x - 1.0, lwz = z0 + 1.35;
     const wn = matCache.roomGlass || (matCache.roomGlass = new T.MeshStandardMaterial({ color: '#b7cedb', roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.28, depthWrite: false }));
     void glass;
@@ -392,8 +392,8 @@ window.__SW_BLDG = (K) => {
       box(scene, dHalf * 2 + 0.08, 0.08, 0.2, dx, 2.08, zw, dk);
     }
     // 外装：腰板・正面窓・左窓（中からも透けて見えるガラス＋十字さん）
-    box(scene, dx - dHalf - x0, 0.7, 0.06, (x0 + dx - dHalf) / 2, 0, z0 - 0.09, dk);
-    box(scene, x1 - (dx + dHalf), 0.7, 0.06, (dx + dHalf + x1) / 2, 0, z0 - 0.09, dk);
+    if (H.EK) H.EK.small(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz }); else box(scene, dx - dHalf - x0, 0.7, 0.06, (x0 + dx - dHalf) / 2, 0, z0 - 0.09, dk);
+    if (!H.EK) box(scene, x1 - (dx + dHalf), 0.7, 0.06, (dx + dHalf + x1) / 2, 0, z0 - 0.09, dk);
     box(scene, 1.6, 0.9, 0.03, wx, 1.2, z0, wn);
     box(scene, 1.74, 0.07, 0.22, wx, 2.1, z0, dk);
     box(scene, 1.74, 0.07, 0.24, wx, 1.15, z0, dk);
@@ -490,11 +490,11 @@ window.__SW_BLDG = (K) => {
       const coal = new T.Mesh(cyl(0.12, 0.12, 0.04, 10), mat('#111315')); coal.position.set(sx - 0.62, 0.28, sz + 0.12); scene.add(coal);
     }
     // 屋根・外の煙突・駅名看板・脇の木
-    const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: Math.min(lk.rise + 0.05, 0.6), over: 0.4 });
-    const rf = putRoof(scene, lkr, w, d, x, h, zc, mat(lk.roof[0], lk.roof[1]), wM);
-    if (H.stSnow) putRoof(scene, Object.assign({}, lkr, { over: 0.41 }), w, d, x, h + 0.05, zc, mat('#dfe5ec'), wM);
+    const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: Math.min(lk.rise + 0.05, 0.6) * 0.82, over: 0.27 });
+    const rf = putRoof(scene, lkr, w + 0.26, d + 0.26, x, h, zc, mat(lk.roof[0], lk.roof[1]), wM);
+    if (H.stSnow) putRoof(scene, Object.assign({}, lkr, { over: 0.28 }), w + 0.26, d + 0.26, x, h + 0.05, zc, mat('#dfe5ec'), wM);
     if (lk.chimney) box(scene, 0.36, rf.top - h + 0.45, 0.36, x0 + 1.95, h, zc + 0.45, mat('#525252'));
-    sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 1.95, 0.44, dx, 2.34, z0 - 0.11, Math.PI);
+    if (H.EK) H.EK.smallSign(scene, lk, name, dx, z0, dHalf, mat(lk.roof[0], lk.roof[1])); else sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 1.95, 0.44, dx, 2.34, z0 - 0.11, Math.PI);
     sign(scene, signTex(['のりば'], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 80 }), 1.1, 0.34, dx, 2.38, z1 + 0.11, 0);
     treeQ(scene, x1 + 3.2, z0 - 1.5, lk);
   };
