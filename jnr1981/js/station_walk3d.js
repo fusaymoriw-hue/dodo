@@ -1007,14 +1007,16 @@
     if (rowS) { SNOW_LAT = rowS[1]; SNOW_LON = rowS[2]; }
     const regS = rowS ? regionOf(rowS[1], rowS[2]) : 'mild', stSnow = SEASON === 'winter' && (regS === 'hokkaido' || regS === 'snow'), stAut = SEASON === 'autumn' && (regS === 'hokkaido' || regS === 'snow');
     ctx.stSnow = stSnow;
+    const landS = rowS && Q() ? landAt(rowS[1], rowS[2], lineBearing(ctx.stIdx, ctx.deps)) : null, ARP = landS ? ARD.plan(rowS, lineBearing(ctx.stIdx, ctx.deps), L, type) : null, urbS = Math.max(type === 'large' ? 0.75 : type === 'small' ? 0 : 0.35, landS ? landS.urban : 0); // v15.78f166 駅のまわり
     const groundM = mat(stSnow ? '#dfe5ec' : stAut ? '#7e7c4e' : '#6f7f50');
     holed(-250, 250, -250, 250, (a, b, c, d) => { if (!Q()) { const g = new T.Mesh(new T.PlaneGeometry(b - a, d - c), groundM); g.rotation.x = -Math.PI / 2; g.position.set((a + b) / 2, -1.0, (c + d) / 2); scene.add(g); return; }
       const nx = Math.max(1, Math.ceil((b - a) / 9)), nz = Math.max(1, Math.ceil((d - c) / 9)), P = [], N = [], U = [], C = [], I = [], bc = new T.Color(stSnow ? '#eef2f7' : SEASON === 'summer' ? '#5f8440' : SEASON === 'spring' ? '#78964a' : SEASON === 'winter' ? '#8c8660' : stAut ? '#9a9054' : '#7c8650'), dc = new T.Color(stSnow ? '#e2e8f0' : SEASON === 'winter' ? '#77694c' : '#7a7048'); // v15.78f122 駅のまわりの地面も車窓と同じ草の絵と色むらに（一色のぼやけた緑だった）
       for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = a + (b - a) * i / nx, z = c + (d - c) * j / nz, n = fbm(x / 26 + 3, z / 26 + 7), w = Math.max(0, Math.min(0.7, (n - 0.52) * 3.2)), k = 0.86 + n * 0.3; P.push(x, -1.0, z); N.push(0, 1, 0); U.push(x, z); C.push((bc.r + (dc.r - bc.r) * w) * k, (bc.g + (dc.g - bc.g) * w) * k, (bc.b + (dc.b - bc.b) * w) * k); }
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = i * (nz + 1) + j, q = p + nz + 1; I.push(p, p + 1, q, q, p + 1, q + 1); }
       const ge = new T.BufferGeometry(); for (const [k, A, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) ge.setAttribute(k, new T.BufferAttribute(new Float32Array(A), n)); ge.setIndex(I);
-      const M = rideMats(), g = new T.Mesh(ge, stSnow ? M.snow || M.terr : M.terr); g.userData.gnd = true; scene.add(g); });
-    { const bedM = mat('#6b6255'), bz0 = (4.5 + L.zMax) / 2 - (L.zMax - 4.5 + 6) / 2, bz1 = bz0 + (L.zMax - 4.5 + 6); holed(-130, 130, bz0, bz1, (a, b, c, d) => box(scene, b - a, 0.05, d - c, (a + b) / 2, -1.0, (c + d) / 2, bedM)); }
+      const M = rideMats(), sG = !stSnow && ARP && M.terrG; if (sG) { const nV = P.length / 3, cy = new Float32Array(nV); for (let i = 0; i < nV; i++) cy[i] = ARD.soil(ARP, L, urbS, P[i * 3], P[i * 3 + 2]); ge.setAttribute('cty', new T.BufferAttribute(cy, 1)); ge.setAttribute('rvd', new T.BufferAttribute(new Float32Array(nV).fill(60), 1)); ge.setAttribute('wsh', new T.BufferAttribute(new Float32Array(nV), 1)); } /* v15.78f166 土と砂利の構内 */
+      const g = new T.Mesh(ge, stSnow ? M.snow || M.terr : sG ? M.terrG : M.terr); g.userData.gnd = true; if (sG) g.userData.keep = true; scene.add(g); }); // keep＝まとめると土の割合(cty)が消える（地下通路の駅だけ緑に戻っていた）
+    { const bedM = mat(stSnow ? '#c3c8ce' : '#6b6255'), bz0 = (4.5 + L.zMax) / 2 - (L.zMax - 4.5 + 6) / 2, bz1 = bz0 + (L.zMax - 4.5 + 6); holed(-130, 130, bz0, bz1, (a, b, c, d) => box(scene, b - a, 0.05, d - c, (a + b) / 2, -1.0, (c + d) / 2, bedM)); }
     const plaza = L.regions.find((r) => r.tag === 'plaza');
     box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat(stSnow ? '#bfc6cf' : '#9ca3af'));
     if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, mat(stSnow ? '#cfd5dd' : '#a8a29e'));
@@ -1049,7 +1051,7 @@
         for (let k = 0; k < 3; k++) { const [z0, y0] = sec[k], [z1, y1] = sec[k + 1], X0 = -130, X1 = 130, a = [X0, y0, t.zc + z0], b = [X1, y0, t.zc + z0], c = [X1, y1, t.zc + z1], d = [X0, y1, t.zc + z1];
           P.push(...a, ...c, ...b, ...a, ...d, ...c); U.push(X0, z0, X1, z1, X1, z0, X0, z0, X0, z1, X1, z1); }
         const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); bg.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); bg.computeVertexNormals();
-        scene.add(new T.Mesh(bg, mat('#6b6255')));
+        scene.add(new T.Mesh(bg, mat(stSnow ? '#a3a19e' : '#6b6255')));
       }
       if (electrified) box(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
       if (electrified && Q()) { box(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
@@ -1547,6 +1549,7 @@
     // 遠景
     if (Q()) { // v15.74s 山なみ：とがった山を並べるのをやめ、つながった尾根を2重に。遠いほど空の色に近づく（色は時刻で _applySkyQ が決める）
       ctx.ridges = [];
+      ctx.rgZ = Math.min(60, L.zMax / 2); ctx.rgS = Math.max(1, Math.min(1.25, (L.zMax + 240) / 300)); // v15.78f166 ホームの多い駅（上野など）では、いちばん奥のホームが手前の山なみの輪の外にはみ出し、床が青緑の面でかくれていた。輪を駅のまん中に置き、広げる
       const row0 = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx], beta0 = lineBearing(ctx.stIdx, ctx.deps), land0 = landAt(row0[1], row0[2], beta0);
       ctx.land = land0; ctx.beta = beta0; SNOW_LAT = row0[1]; SNOW_LON = row0[2];
       const ridge = (R, seed, k, near, band) => { const N = 240, ROWS = 8, Cc = [], I = [];
@@ -1574,7 +1577,7 @@
             float l1 = 1.0 - smoothstep( -aw, aw, ht - t1 ), l2 = 1.0 - smoothstep( -aw, aw, ht - t2 ), dn = mix( max( 0.0, ht - max( t1, t2 ) ), max( 0.0, ht - t2 ), l1 ), hz = ( 0.16 + 0.26 * v2 ) * exp( -dn * ( 4.0 + 4.0 * v1 ) ) * ( 1.0 - l2 );
             float near = max( l1 * 0.5, l2 ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.84, 0.90, 0.82 ), near * k ); rMix = hz * k; } }
           #endif`).replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb = mix( diffuseColor.rgb, rHz, rMix );\n#endif'); }; m.material.customProgramCacheKey = () => 'ridgeRk3'; // v15.78f133 低い山は谷の影を弱く（縦の黒いしみに見えた）
-        m.userData.keep = true; m.renderOrder = -1; scene.add(m); const e = { m, k, R, near, N, ROWS, seed, band }; ctx.snowSt = !!stSnow; /* v15.78f121 雪国の冬の山は、木に雪がのって白っぽく */ ctx.ridges.push(e); const DS = demSkyStation(ctx.name, beta0, land0.urban); if (DS) FUJI.mask(DS, beta0, row0[1], row0[2]); setRidge(e, DS ? DS[band] : band === 2 ? new Float32Array(N + 1).fill(-1.4) : skyline(row0[1], row0[2], beta0, land0.urban, near)); };
+        m.userData.keep = true; m.renderOrder = -1; m.position.z = ctx.rgZ; m.scale.setScalar(ctx.rgS); scene.add(m); const e = { m, k, R, near, N, ROWS, seed, band }; ctx.snowSt = !!stSnow; /* v15.78f121 雪国の冬の山は、木に雪がのって白っぽく */ ctx.ridges.push(e); const DS = demSkyStation(ctx.name, beta0, land0.urban); if (DS) FUJI.mask(DS, beta0, row0[1], row0[2]); setRidge(e, DS ? DS[band] : band === 2 ? new Float32Array(N + 1).fill(-1.4) : skyline(row0[1], row0[2], beta0, land0.urban, near)); };
       { const fg = new T.BufferGeometry(), NR = 96, pp = [], ii = []; for (let i = 0; i <= NR; i++) { const a = i / NR * Math.PI * 2; for (const r of [40, 206]) pp.push(Math.cos(a) * r, -14, Math.sin(a) * r); } for (let i = 0; i < NR; i++) { const q = i * 2; ii.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } fg.setAttribute('position', new T.BufferAttribute(new Float32Array(pp), 3)); { const cl = new T.Color(stSnow ? '#cfd7e0' : '#2e4a30'), ca = []; for (let i = 0; i < pp.length / 3; i++) ca.push(cl.r, cl.g, cl.b); fg.setAttribute('color', new T.BufferAttribute(new Float32Array(ca), 3)); } fg.setIndex(ii); const fm = new T.Mesh(fg, new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, fog: true, toneMapped: false, side: T.DoubleSide })); fm.userData.keep = true; fm.renderOrder = -2; scene.add(fm); ctx.floor = fm; } // v15.78f20 山なみの裾から手前の地面（ここがないと、地形の先と山のあいだに空の色が水色の帯になって見えていた）
       ridge(205, 7.7, 0.6, false, 2); // v15.74k7 山なみは3重：近い(0.4〜6km)・中(6〜18km)・遠い(18〜45km)。30m標高から前もって計算した見上げ角（jnr1981_dem）
       ridge(175, 1.3, 0.36, false, 1);
@@ -1588,12 +1591,13 @@
       const urb = Math.max(type === 'large' ? 0.75 : type === 'small' ? 0 : 0.35, (ctx.land && ctx.land.urban) || 0), RQ = { region: regS, zc: 0, urban: urb, night: false, hilly: 0 };
       srnd = hashName(`${name}|town`) % 2147483000 + 1;
       const yardTree = (x, z, kind) => { const n0 = hg.children.length; tree(hg, vbQ, x, z, RQ, pickQ, kind); for (const o of hg.children.slice(n0)) if (o.scale.y > 5.6) o.scale.multiplyScalar(5.6 / o.scale.y); }; // 庭の木は2階の屋根より低く
-      const fill = urb > 0.6 ? 0.88 : urb > 0.3 ? 0.66 : 0.3, zN = -44, zP = L.zMax + 15, step = urb > 0.6 ? 11.5 : 14.5;
+      const fill = urb > 0.6 ? 0.88 : urb > 0.3 ? 0.66 : 0.3, zN = ARP ? ARP.houseF : -44, zP = ARP ? ARP.houseB : L.zMax + 15, step = urb > 0.6 ? 11.5 : 14.5;
       for (const [z0, s] of [[zN, -1], [zP, 1]]) for (let row = 0; row < 3; row++) { const zr = z0 + s * row * 17;
         for (let x = -108 + rnd() * 6; x < 110; x += step + rnd() * 3) { const zh = zr + s * rnd() * 3; if (type === 'small' && s > 0 && Math.abs(x) < 14) { rnd(); continue; }
           const f = fill * (Math.abs(x) < 60 ? 1 : 0.8) * (s > 0 && urb < 0.6 ? 0.7 : 1);
-          if (rnd() < f) { const tall = urb > 0.6 && row > 0 && rnd() < 0.42, w = house(hg, vbQ, x, zh, RQ, pickQ, tall, urb > 0.3, !tall && s < 0 && row === 0 && urb > 0.2 && rnd() < 0.4); if (tall) x += Math.max(0, (w || 12) - step + 3); else if (rnd() < 0.5) yardTree(x + step * 0.5, zh + s * (3 + rnd() * 3), rnd() < 0.5 ? 'bush' : undefined); }
+          if (rnd() < f) { const tall = urb > 0.6 && row > 0 && rnd() < (urb > 0.85 ? 0.75 : 0.42) || (urb > 0.85 && row === 0 && hashName(`${name}${x | 0}`) % 10 < 4), w = house(hg, vbQ, x, zh, RQ, pickQ, tall, urb > 0.3, !tall && s < 0 && row === 0 && urb > 0.2 && rnd() < 0.4); if (tall) x += Math.max(0, (w || 12) - step + 3); else if (rnd() < 0.5) yardTree(x + step * 0.5, zh + s * (3 + rnd() * 3), rnd() < 0.5 ? 'bush' : undefined); }
           else if (rnd() < 0.55) yardTree(x + rnd() * 5, zh + s * (3 + rnd() * 6), rnd() < 0.4 ? 'bush' : undefined); } }
+      if (ARP) ARD.build(scene, ARP, { L, region: regS, snowy: stSnow, urb, name, put: (g) => { const m = new T.Mesh(g, M.vc); m.userData.keep = true; m.castShadow = m.receiveShadow = true; scene.add(m); }, carQ: (x, z, col) => { const n0 = scene.children.length; carQ(scene, x, z, Math.PI / 2, col); for (const o of scene.children.slice(n0)) o.position.y -= 1.0; }, treeQ: (x, z) => { yardTree(x, z, undefined); } }); // v15.78f166
       if (urb < 0.6) for (let k = 0; k < 34; k++) { const s = rnd() < 0.5 ? -1 : 1; tree(hg, vbQ, -118 + rnd() * 236, (s < 0 ? zN : zP) + s * (50 + rnd() * 34), RQ, pickQ); } // 町のうしろの林
       SNOW_K = stSnow ? 0.85 : 0; staticMerge(hg); SNOW_K = 0;
       hg.children.slice().forEach((o) => { o.userData.keep = true; scene.add(o); });
@@ -2665,6 +2669,7 @@
   const FUJI = window.__SW_FUJI({ T, season: () => SEASON }); // v15.78f164 富士山
   const WORKS = window.__SW_WORKS({ T, rideMats: (...a) => rideMats(...a) }, PORT.mesher); // v15.78f163 工業地帯の工場
   const FRT = window.__SW_FRT({ T, rideMats: (...a) => rideMats(...a), canvasTex: (...a) => canvasTex(...a), mesher: PORT.mesher, season: () => SEASON }); // v15.78f165 貨物ヤード・機関区
+  const ARD = window.__SW_ARD({ FRT, mesher: PORT.mesher, rideMats: (...a) => rideMats(...a), brgOf }); // v15.78f166 駅のまわり
   const YARD = window.__SW_YARD({ T, box: (...a) => box(...a), cyl: (...a) => cyl(...a), carQ: (...a) => carQ(...a), weed, tree, rideMats: (...a) => rideMats(...a), matCache }), cv0Lots = (R, x) => [R.stX, R.arriveX, ...(R.platX || [])].some((q) => q != null && Math.abs(x - q) < 130); // v15.78f148 駅の前後はホームと駅前にまかせる
   const LM_CLEAR = []; // v15.78f46 町の建物は station_walk3d_bldg.js へ
   const { bigPlace, landmark, house, houseIn, buildTachisoba, buildSmallWaitingRoom } = window.__SW_BLDG({ PAGODA_RE: () => PAGODA_RE, REGION_LOOK, T, G: (...a) => G(...a), box: (...a) => box(...a), boxGeo: (...a) => boxGeo(...a), cyl: (...a) => cyl(...a), sph: (...a) => sph(...a), cardAt: (...a) => cardAt(...a), winterSnow: (R) => snowAmt(R, 0) > 0.45, season: () => SEASON, putRoof: (...a) => putRoof(...a), rideMats: (...a) => rideMats(...a), tree: (...a) => tree(...a), rnd: (...a) => rnd(...a), LM_CLEAR, aged }); // v15.78f94 立ちそば・小さな待合室を追加
@@ -4229,7 +4234,7 @@
         else this.ctx.lights.lamp.position.set(p.x, p.h + 3.0, p.z);
         if (this.cine && this.cine.R && this.ctx.ridges) { this.ctx.ridges.forEach(({ m }) => { m.position.x = p.x; m.position.z = p.z; }); const fl = this.ctx.floor, Rr = this.cine.R; if (fl) { fl.position.x = p.x; fl.position.z = p.z; fl.visible = !Rr.show; } } // 遠い山なみはいっしょに動く
         { const rideV = !!(this.cine && this.cine.R && this.cine.R.hidden), F = this.scene.fog; // v15.74z14 走っている間は遠くまで見通す（空気のかすみはゆるやかに）
-          const far = rideV ? 1500 : 260, near = rideV ? 90 : 30; if (F && (F.far !== far || F.near !== near)) { F.far = far; F.near = near; this.camera.far = rideV ? 1100 : 500; this.camera.updateProjectionMatrix(); if (this.ctx.sky) { this.ctx.sky.dome.scale.set(rideV ? 3.8 : 1, rideV ? 2.6 : 1, rideV ? 3.8 : 1); this.ctx.sky.dome.position.y = rideV ? 70 : 40; const mp = this.ctx.sky.dome.material.map; if (mp) mp.repeat.x = rideV ? 4 : 3; this.ctx.sky.rideV = !!rideV; } /* v15.78f56 乗車中の空：雲が横に引きのばされないように */ (this.ctx.ridges || []).forEach(({ m }) => m.scale.setScalar(rideV ? 4.2 : 1)); if (this.ctx.floor) { this.ctx.floor.scale.setScalar(rideV ? 4.2 : 1); this.ctx.floor.visible = !!rideV; } }
+          const far = rideV ? 1500 : 260, near = rideV ? 90 : 30; if (F && (F.far !== far || F.near !== near)) { F.far = far; F.near = near; this.camera.far = rideV ? 1100 : 500; this.camera.updateProjectionMatrix(); if (this.ctx.sky) { this.ctx.sky.dome.scale.set(rideV ? 3.8 : 1, rideV ? 2.6 : 1, rideV ? 3.8 : 1); this.ctx.sky.dome.position.y = rideV ? 70 : 40; const mp = this.ctx.sky.dome.material.map; if (mp) mp.repeat.x = rideV ? 4 : 3; this.ctx.sky.rideV = !!rideV; } /* v15.78f56 乗車中の空：雲が横に引きのばされないように */ (this.ctx.ridges || []).forEach(({ m }) => { m.scale.setScalar(rideV ? 4.2 : this.ctx.rgS || 1); if (!rideV) { m.position.x = 0; m.position.z = this.ctx.rgZ || 0; } }); if (this.ctx.floor) { this.ctx.floor.scale.setScalar(rideV ? 4.2 : 1); this.ctx.floor.visible = !!rideV; } }
           if (this.cine && this.cine.R && this.cine.R.show) this.cine.R.show.frame(this); } // 山なみも地形(〜470m)の外へ
         if (this.ctx.sky) { this.ctx.sky.dome.position.x = p.x; this.ctx.sky.dome.position.z = p.z; this.ctx.sky.stars.position.x = p.x; this.ctx.sky.stars.position.z = p.z; }
         if (this._sunDir && this.ctx.sky && this.ctx.sky.glow) { const gl = this.ctx.sky.glow; gl.position.copy(this.camera.position).addScaledVector(this._sunDir, 220); gl.lookAt(this.camera.position); }
