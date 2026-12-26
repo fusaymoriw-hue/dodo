@@ -320,7 +320,7 @@ window.__SW_SLOPE = (K) => {
         const q = new T.Mesh(cardAt(x, z), M.trees.bare), kb = 0.9 + rnd() * 0.25;
         q.userData.col = `#${new T.Color(kb, kb * 0.97, kb * 0.93).getHexString()}`; q.userData.lx = x; q.userData.lz = z; q.position.set(x, -1.15 - (slopeDrop || 0), z); q.rotation.y = rnd() * 3.14; q.scale.set(10 * s, 10.5 * s, 10 * s); g.add(q); return;
       } else if (S === 'winter') m.userData.col = pick(['#a8957e', '#9c8a74', '#b09c84', '#8f8270']);
-      else if (S === 'autumn') m.userData.col = sv < 0.52 ? pick(['#f4b252', '#ec8c48', '#de6c40', '#ecc260']) : pick(['#c6ba76', '#b6b270', '#a8aa6c', '#d0bc74']); // v15.78f90 紅葉していない秋の広葉樹も落ち着いた深緑〜黄緑寄りに（夏色の明るい緑が浮いていた）
+      else if (S === 'autumn') m.userData.col = sv < 0.52 ? (M.trees.leafA && (m.material = M.trees.leafA), pick(['#c4903f', '#b87c3c', '#a8623a', '#cfae4c'])) : pick(['#c6ba76', '#b6b270', '#a8aa6c', '#d0bc74']); // v15.78f90 紅葉していない秋の広葉樹も落ち着いた深緑〜黄緑寄りに（夏色の明るい緑が浮いていた）
       else if (S === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']);
     }
     let W2 = W, H2 = H; // v15.78f148 平地の町や村の庭に、とがった杉ばかり立っていた→多くを、一年中緑の丸い木（かし・くす・つばき）に。乱数の順は変えない
