@@ -323,7 +323,7 @@
     '#7c5a3a': ['wood', 1.5, 0.55], '#78716c': ['painted', 2, 0.5, 0.35], '#f1ece2': ['stucco', 2, 0.85], '#3f4a4f': ['corrugated', 2, 0.5, 0.45],
     '#a16207': ['siding', 2.4, 0.85], '#f5f5f4': [null, 0, 0.75], '#4d6b4a': [null, 0, 1],
     siding: ['siding', 1.8, 0.85], stucco: ['stucco', 3, 0.85], kawara: ['kawara', 2, 0.6, 0.1], corrugated: ['corrugated', 2.5, 0.55, 0.4],
-    tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1], cloth: ['cloth', 0.5, 0.95, 0], oilbed: ['oilbed', 1.6, 1],
+    postwood: ['wood', 1.5, 0.85], asphalt2: ['asphalt', 3, 0.95], platsoil: ['concrete', 2.5, 1], tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1], cloth: ['cloth', 0.5, 0.95, 0], oilbed: ['oilbed', 1.6, 1],
   };
   const texCache = {};
   // v15.74z16 写真のような絵（js/jnr1981_tex_*.js、scripts/tex/make_tex.py で作る）があれば、手描きの絵の代わりに使う。PHOTO_M は絵1枚が何m四方か
@@ -573,7 +573,7 @@
     // 腕（肩を軸に振る）
     for (const s of [-1, 1]) {
       const sh = new T.Group(); sh.position.set(s * 0.23, 0.46, 0); torso.add(sh);
-      M(cyl(0.055, 0.05, 0.3), tM, 0, -0.15, 0, sh); const fore = new T.Group(); fore.position.y = -0.3; sh.add(fore);
+      M(cyl(0.055, 0.05, 0.3), tM, 0, -0.15, 0, sh); M(sph(0.062, 8, 6), tM, 0, 0, 0, sh); M(sph(0.05, 8, 5), P.bare ? skin : tM, 0, -0.3, 0, sh); /* v15.78f171 肩とひじの丸み（腕を上げると筒の切り口が見えた） */ const fore = new T.Group(); fore.position.y = -0.3; sh.add(fore);
       M(cyl(0.05, 0.045, 0.26), P.bare ? skin : tM, 0, -0.13, 0, fore); M(sph(0.045, 8, 6), skin, 0, -0.29, 0, fore);
       fore.rotation.x = -0.12; limbs[s < 0 ? 'sl' : 'sr'] = sh; limbs[s < 0 ? 'fl' : 'fr'] = fore;
     }
@@ -1053,7 +1053,7 @@
     const plaza = L.regions.find((r) => r.tag === 'plaza');
     box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat(stSnow ? '#bfc6cf' : '#9ca3af'));
     if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, mat(stSnow ? '#cfd5dd' : '#a8a29e'));
-      box(scene, 0.1, 2.06, 0.1, p.x1 + 0.85, 0, p.z0 - 0.4, poleM); sign(scene, signTex(['⇧ のりば'], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 80 }), 1.0, 0.32, p.x1 + 0.85, 2.12, p.z0 - 0.46, Math.PI, true); } // v15.74z/f96 ホームへの坂道の入口（ミニ地図と離す）
+      box(scene, 0.1, 2.06, 0.1, p.x1 + 0.85, 0, p.z0 - 0.4, poleM); sign(scene, signTex(['⇧ のりば'], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 80 }), 1.0, 0.32, p.x1 + 0.85, 2.12, p.z0 - 0.46, Math.PI, true); } // v15.74z/f96 ホームへの坂道の入口（ミニ地図と離す）
 
     // 駅前：街灯・赤電話・タクシー・バス停・ポスター
     const lampM = new T.MeshBasicMaterial({ color: '#9ca3af' }); ctx.nightMats.push(lampM);
@@ -1136,9 +1136,11 @@
       g.textAlign = 'right'; g.fillText(nmR, w - 30, h * 0.85, w / 2 - 40);
     });
     const underSt = L.bridge && L.bridge.under;
+    const PLT = Q() && window.__SW_PLAT ? window.__SW_PLAT({ T, box, mat, canvasTex, cache: matCache }) : null, pSeed = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 5), postM = type === 'large' ? poleM : mat('#75664f', 'postwood'); // v15.78f171 ホームの床・側面・柱
     L.platforms.forEach((p) => {
       const zc = (p.z0 + p.z1) / 2;
-      if (underSt) { // 地下通路への階段口をあけてホームを置く
+      if (PLT) { const h = p.len / 2, xa = SX0, xb = SX1 + 0.05; PLT.deck(scene, p, type, underSt ? [[-h, xa, p.z0, p.z1], [xb, h, p.z0, p.z1], [xa, xb, p.z0, p.stair.z0], [xa, xb, p.stair.z1, p.z1]] : [[-h, h, p.z0, p.z1]], pSeed); }
+      else if (underSt) { // 地下通路への階段口をあけてホームを置く
         const xa = SX0, xb = SX1 + 0.05, w0 = xa + p.len / 2, w1 = p.len / 2 - xb;
         box(scene, w0, 1.0, p.z1 - p.z0, -p.len / 2 + w0 / 2, -1.0, zc, platM);
         box(scene, w1, 1.0, p.z1 - p.z0, xb + w1 / 2, -1.0, zc, platM);
@@ -1146,11 +1148,11 @@
         if (p.z1 > p.stair.z1) box(scene, xb - xa, 1.0, p.z1 - p.stair.z1, (xa + xb) / 2, -1.0, (p.stair.z1 + p.z1) / 2, platM);
       } else box(scene, p.len, 1.0, p.z1 - p.z0, 0, -1.0, zc, platM);
       if (p.concourse) { p.board = null; return; }
-      if (p.island) boxL(scene, p.len, 0.02, 0.3, 0, 0, p.z0 + 0.45, edgeM);
-      boxL(scene, p.len, 0.02, 0.3, 0, 0, p.z1 - 0.45, edgeM);
+      if (!PLT) { if (p.island) boxL(scene, p.len, 0.02, 0.3, 0, 0, p.z0 + 0.45, edgeM);
+        boxL(scene, p.len, 0.02, 0.3, 0, 0, p.z1 - 0.45, edgeM); }
       if (Q()) { // v15.74s ホームの線路側：へりの笠石（少し出っぱる）と、その下の影
         const cpM = mat('#c9c5ba'), shM = matCache.platShade || (matCache.platShade = new T.MeshStandardMaterial({ color: '#2e2b27', roughness: 1 }));
-        for (const [fz, sg] of p.island ? [[p.z0, -1], [p.z1, 1]] : [[p.z1, 1]]) { boxL(scene, p.len, 0.12, 0.14, 0, -0.115, fz + sg * 0.05, cpM); boxL(scene, p.len, 0.5, 0.02, 0, -0.95, fz + sg * 0.012, shM); }
+        for (const [fz, sg] of p.island ? [[p.z0, -1], [p.z1, 1]] : [[p.z1, 1]]) { boxL(scene, p.len, 0.12, 0.14, 0, -0.115, fz + sg * 0.05, cpM); if (!PLT) boxL(scene, p.len, 0.5, 0.02, 0, -0.95, fz + sg * 0.012, shM); }
       }
       const roofLen = type === 'small' ? 8 : p.len * 0.55;
       const rx = type === 'small' ? L.shelter.x : -roofLen * 0.1;
@@ -1169,25 +1171,25 @@
         for (let x = rxa + 3; x <= rxb - 2; x += 6) if (!(cut && x > cut.x0 - 0.2 && x < cut.x1 + 0.2)) box(scene, 0.12, 0.22, rw, x, 3.05, zc, mat('#78716c'));
       }
       for (let x = rxa + 3; x <= rxb - 2; x += 6) {
-        if (inStair(x, 1.6)) { for (const sg of p.island ? [-1, 1] : [-1]) box(scene, 0.18, 3.3, 0.18, x, 0, zc + sg * 1.65, poleM); continue; } // 階段の両わきに
-        box(scene, 0.18, 3.3, 0.18, x, 0, zc, poleM);
+        if (inStair(x, 1.6)) { for (const sg of p.island ? [-1, 1] : [-1]) box(scene, 0.18, 3.3, 0.18, x, 0, zc + sg * 1.65, postM); continue; } // 階段の両わきに
+        box(scene, 0.18, 3.3, 0.18, x, 0, zc, postM); if (PLT) PLT.struts(scene, x, zc, postM, p.island, [[type === 'small' ? 4 : -12, 2.12], [-6, L.profile && L.profile.names ? 1.62 : 0.82]]);
         if (inStair(x + 3, 0.3)) continue; tube(x + 3, 3.2, zc - 0.6, 1.2); if (p.island) tube(x + 3, 3.2, zc + 0.6, 1.2); }
       const pn = L.profile && L.profile.names;
       const plabel = pn && p.tracks.some((t) => pn[t]) ? p.tracks.map((t) => ({ text: `${t}番線 ${pn[t] || ''}`, size: 34 })) : [`${p.tracks.join('・')}番線`];
-      sign(scene, signTex(plabel, { bg: '#1e3a8a', fg: '#ffffff', w: pn ? 512 : 256, h: pn ? 128 : 96 }), pn ? 3.2 : 1.6, pn ? 0.8 : 0.6, -6, 2.8, zc, 0, true);
+      sign(scene, signTex(plabel, { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: pn ? 512 : 256, h: pn ? 128 : 96 }), pn ? 3.2 : 1.6, pn ? 0.8 : 0.6, -6, 2.8, zc, 0, true);
       for (const x of type === 'small' ? [9] : [-28, 28]) { // v15.74z5 小さな駅は坂道の上り口（x=-12）をさけて
         sign(scene, nmTex, 3.0, 1.0, x, 1.9, zc, 0, true);
         box(scene, 0.1, 1.4, 0.1, x - 1.4, 0, zc, poleM); box(scene, 0.1, 1.4, 0.1, x + 1.4, 0, zc, poleM);
       }
       if (!Q()) {
-        for (const x of [-16, 34]) box(scene, 2.2, 0.45, 0.5, x, 0, zc + (p.island ? 0 : -1.2), mat('#2563eb'));
+        for (const x of [-16, 34]) box(scene, 2.2, 0.45, 0.5, x, 0, zc + (p.island ? 0 : -1.2), mat('#4a6b96'));
         box(scene, 0.5, 0.9, 0.5, 40, 0, zc + (p.island ? 0 : -1.4), mat('#16a34a'));
       } else { // ベンチ（板の座面・背もたれ・鉄の脚）、くず入れ、灰皿、時刻表、広告
         const bz = zc + (p.island ? 0 : -1.2);
         for (const x of [-16, 34, -44]) { if (Math.abs(x) > p.len / 2 - 3) continue;
           for (const lx of [-0.9, 0.9]) box(scene, 0.06, 0.42, 0.42, x + lx, 0, bz, mat('#2a2a2a'));
-          for (let k = 0; k < 3; k++) box(scene, 2.2, 0.035, 0.12, x, 0.42, bz - 0.15 + k * 0.15, mat('#2563eb'));
-          if (!p.island) for (let k = 0; k < 2; k++) box(scene, 2.2, 0.1, 0.03, x, 0.62 + k * 0.16, bz - 0.24, mat('#2563eb'));
+          for (let k = 0; k < 3; k++) box(scene, 2.2, 0.035, 0.12, x, 0.42, bz - 0.15 + k * 0.15, mat('#4a6b96'));
+          if (!p.island) for (let k = 0; k < 2; k++) box(scene, 2.2, 0.1, 0.03, x, 0.62 + k * 0.16, bz - 0.24, mat('#4a6b96'));
         }
         const bin = new T.Mesh(cyl(0.24, 0.22, 0.8, 14), mat('#2f6b3a')); bin.position.set(40, 0.4, zc + (p.island ? 0 : -1.4)); scene.add(bin);
         const binTop = new T.Mesh(cyl(0.25, 0.25, 0.06, 14), mat('#78716c')); binTop.position.set(40, 0.82, bin.position.z); scene.add(binTop);
@@ -1220,7 +1222,7 @@
           box(scene, 0.08, 1.1, 0.08, 22, 0, zc + (p.island ? 0 : -1.75), mat('#78716c'));
         }
       }
-      const boardTex = canvasTex(1024, 256, () => {}); boardTex.userData.lit = true;
+      const boardTex = canvasTex(1024, 256, () => {}); boardTex.userData.lit = type === 'large';
       sign(scene, boardTex, 4.2, 1.05, type === 'small' ? 4 : -12, 2.75, zc, 0, true);
       p.board = { tex: boardTex };
     });
@@ -1243,7 +1245,7 @@
         for (const [g0, g1] of gaps) box(scene, 0.3, 3.3 - 2.6, g1 - g0, SX1 - 0.15, DH + 2.6, (g0 + g1) / 2, wallM); // 口の上のはり
       }
       const nm = L.profile && L.profile.elevated ? '中央通路（高架下）' : '地下通路';
-      for (let zz = zc0 + 8; zz < zc1 - 4; zz += 24) sign(scene, signTex([nm, { text: '各ホームへ', size: 30 }], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 140 }), 1.8, 0.66, BX1 + 0.2, DH + 2.0, zz, -Math.PI / 2);
+      for (let zz = zc0 + 8; zz < zc1 - 4; zz += 24) sign(scene, signTex([nm, { text: '各ホームへ', size: 30 }], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 384, h: 140 }), 1.8, 0.66, BX1 + 0.2, DH + 2.0, zz, -Math.PI / 2);
       L.platforms.forEach((p) => {
         const n = 16, dx = (SX1 - SX0) / n, zc = (p.stair.z0 + p.stair.z1) / 2, wz = p.stair.z1 - p.stair.z0;
         for (let i = 0; i < n; i++) { const top = DH * ((i + 0.5) / n); box(scene, dx + 0.02, top - DH + 0.2, wz, SX0 + dx * (i + 0.5), DH - 0.2, zc, stepM); }
@@ -1251,8 +1253,8 @@
         box(scene, SX1 - SX0, -DH + 1.0, 0.12, (SX0 + SX1) / 2, DH, p.stair.z1, wallM);
         box(scene, 0.12, 1.0, wz, SX1 + 0.12, 0, zc, mat('#e7e5e4'));
         const lbl = p.concourse ? '⇩ 各ホームへ' : `⇩ ${p.tracks.join('・')}番線 → 出口`;
-        sign(scene, signTex([lbl], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2, true);
-        if (!p.concourse) sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線`], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DH + 2.3, zc, Math.PI / 2);
+        sign(scene, signTex([lbl], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2, true);
+        if (!p.concourse) sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DH + 2.3, zc, Math.PI / 2);
       });
     } else if (L.bridge) {
       const B = L.bridge, wallM = mat('#d6d3d1'), stepM = mat('#a8a29e');
@@ -1270,8 +1272,8 @@
           const pw = new T.Mesh(boxGeo(railLen, 1.04, 0.1), wallM); pw.position.set((SX0 + SX1) / 2, DECK_H / 2 + 0.42, zSide); pw.rotation.z = railAng; scene.add(pw);
           const hr = new T.Mesh(boxGeo(railLen, 0.07, 0.08), poleM); hr.position.set((SX0 + SX1) / 2, DECK_H / 2 + 0.96, zSide); hr.rotation.z = railAng; scene.add(hr);
         }
-        sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線 のりば`], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2);
-        sign(scene, signTex([`${p.tracks.join('・')}番線 ⇩`], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DECK_H + 2.35, zc, Math.PI / 2);
+        sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線 のりば`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2);
+        sign(scene, signTex([`${p.tracks.join('・')}番線 ⇩`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DECK_H + 2.35, zc, Math.PI / 2);
       });
     }
 
@@ -1357,7 +1359,7 @@
       sign(scene, signTex(['改 札 口'], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 2.2, 0.55, (gx0 + gx1) / 2, 3.15, zb - 0.2, Math.PI);
       ctx.clockTex = canvasTex(128, 128, () => {}); ctx.clockTex.userData.lit = true;
       sign(scene, ctx.clockTex, 0.8, 0.8, gx1 + 1.2, 3.1, zb - 0.2, Math.PI);
-      ctx.hallBoardTex = canvasTex(1024, 384, () => {}); ctx.hallBoardTex.userData.lit = true;
+      ctx.hallBoardTex = canvasTex(1024, 384, () => {}); ctx.hallBoardTex.userData.lit = type === 'large';
       sign(scene, ctx.hallBoardTex, type === 'large' ? 5.6 : 4.2, type === 'large' ? 2.1 : 1.58, gx0 - (type === 'large' ? 3.2 : 2.4), 2.75, zb - 0.2, Math.PI);
       if (!Q()) box(scene, 3.2, 0.45, 0.6, hw - 3, 0, -Bd.d / 2 - 1, mat('#7c5a3a'));
       if (!Bd.wood && !Q()) box(scene, 0.8, 0.8, 0.8, hw - 1.5, 0, -Bd.d / 2 + 2, mat('#78716c'));
@@ -3342,21 +3344,26 @@
       }
       const drawBoard = (tex, items, title, rowsN) => {
         const c = tex.userData.canvas, g = c.getContext('2d'), w = c.width, h = c.height;
-        g.fillStyle = '#0b0f19'; g.fillRect(0, 0, w, h); g.strokeStyle = '#334155'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-        g.fillStyle = '#93c5fd'; g.font = `bold 30px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(title, 16, 26, w - 32);
+        const flap = L.type === 'large' || !Q(); // v15.78f171 大きな駅は反転フラップ（ぱたぱた）、ほかは白い板に黒と赤の字の差し札。光る色つきの文字の案内板は1981年にはまだなかった
+        g.fillStyle = flap ? '#15171a' : '#efebdf'; g.fillRect(0, 0, w, h); g.strokeStyle = flap ? '#5b6066' : '#4a4f55'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+        if (flap) { g.fillStyle = '#e9e6da'; g.fillRect(6, 6, w - 12, 42); } else { g.fillStyle = '#33414f'; g.fillRect(6, 46, w - 12, 3); }
+        g.fillStyle = '#20242a'; g.font = `bold 30px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(title, 16, 26, w - 32);
         const lh = (h - 56) / rowsN;
         items.forEach((d, i) => {
           const y = 56 + lh * (i + 0.5);
           g.font = `bold ${Math.min(46, lh * 0.62)}px ${FONT}`;
-          g.fillStyle = '#fde68a'; g.textAlign = 'left'; g.fillText(hm(d.dep), 16, y, 130);
+          const ink = flap ? '#f0eee4' : '#1c1f23', red = flap ? '#f2b8a8' : '#b3261e';
+          if (flap) for (const [x0, x1] of [[12, 140], [146, 300], [306, w - 392], [w - 386, w - 136], [w - 130, w - 10]]) { g.fillStyle = '#24272b'; g.fillRect(x0, y - lh * 0.42, x1 - x0, lh * 0.84); g.strokeStyle = '#050607'; g.lineWidth = 2; g.strokeRect(x0, y - lh * 0.42, x1 - x0, lh * 0.84); }
+          g.fillStyle = ink; g.textAlign = 'left'; g.fillText(hm(d.dep), 16, y, 122);
           const tl = (d.tr.typeLabel || '普通').replace('寝台特急', '寝台特');
-          g.fillStyle = /特急/.test(tl) ? '#f87171' : /急行/.test(tl) ? '#60a5fa' : /快速/.test(tl) ? '#fb923c' : '#e5e7eb';
+          g.fillStyle = /特急|急行/.test(tl) ? red : ink;
           g.fillText(tl, 150, y, 150);
-          g.fillStyle = '#f8fafc'; g.fillText(shortName(d.tr), 310, y, w - 690);
-          g.textAlign = 'right'; g.fillText(`${d.tr.dest}`, w - 140, y, 240);
-          g.fillStyle = '#86efac'; g.fillText(`${d.track}番線`, w - 14, y, 120);
+          g.fillStyle = ink; g.fillText(shortName(d.tr), 312, y, w - 710);
+          g.textAlign = 'right'; g.fillText(`${d.tr.dest}`, w - 144, y, 236);
+          g.fillText(`${d.track}番線`, w - 16, y, 110);
+          if (flap) { g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(12, y - 1, w - 22, 2); }
         });
-        if (!items.length) { g.fillStyle = '#9ca3af'; g.font = `bold 38px ${FONT}`; g.textAlign = 'center'; g.fillText('しばらく列車はありません', w / 2, h / 2 + 20); }
+        if (!items.length) { g.fillStyle = flap ? '#c9c6ba' : '#3a3f45'; g.font = `bold 38px ${FONT}`; g.textAlign = 'center'; g.fillText('しばらく列車はありません', w / 2, h / 2 + 20); }
         tex.needsUpdate = true;
       };
       if (this.ctx.hallBoardTex) drawBoard(this.ctx.hallBoardTex, list.slice(0, 4), `発車案内　${hm(this.clock)} 現在`, 4);
