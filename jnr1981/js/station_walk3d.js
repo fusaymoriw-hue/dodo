@@ -2296,7 +2296,7 @@
         if (rCls >= 2 && !snRd && rr.drawn) for (let q = 0; q < 5; q++) if (rr.ok[q * 2]) { const xq0 = x0 + q * 10 + 2.5, zq = zRx(xq0), cl = vb(4.6, 0.02, 0.14, xq0, -1.03 + rUp(xq0) + GH(xq0, zq) - gSide.position.y, zq, '#e8e6df'); cl.rotation.z = Math.atan2(GH(xq0 + 2.3, zq) - GH(xq0 - 2.3, zq), 4.6); { const a = cvU(xq0 - 2.3, zRx(xq0 - 2.3)), b = cvU(xq0 + 2.3, zRx(xq0 + 2.3)); cl.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); cl.position.x = (a[0] + b[0]) / 2; cl.position.z = (a[1] + b[1]) / 2; } cl.userData.noLift = true; }
         if (rCls <= 2 && rr.drawn >= 2 && Math.abs(zR - zc) <= 46) {
           const rNx = landRowAt(R, sOf(cx + RIDE_CH)), rdNx = hasRd && (!rNx || (rNx[7] !== 1 && rNx[7] !== 2)) ? (sideH(cx + RIDE_CH, s) || {}).road : null;
-          const contNx = !!(rdNx && rdNx.c <= 2 && rr.ok[9] && !(R.arriveX != null && s === V && Math.abs(cx + RIDE_CH - R.arriveX) < 120));
+          const contNx = !!(rdNx && rdNx.c <= 2 && rdNx.d <= 45.5 /* v15.78f161 道が46mより離れる先には柱を立てないので、線もここで止める */ && rr.ok[9] && !(R.arriveX != null && s === V && Math.abs(cx + RIDE_CH - R.arriveX) < 120));
           const pls = [];
           for (const fk of [0, 5, 10]) if (rr.ok[Math.min(9, fk)] || (fk > 0 && rr.ok[fk - 1])) { const px = x0 + (fk === 0 ? 0 : fk === 10 ? (contNx ? RIDE_CH : RIDE_CH - 0.5) : 25); pls.push([px, zRx(px) + s * (rW / 2 + 0.35), fk === 10 && contNx]); }
           if (pls.length >= 2) { const pl2 = pls.map(([x, z, no]) => [...cvU(x, z), no]); poleWires({ g, vb, poles: pl2, GH: (x, z) => { let b = 0, bd = 1e9; pl2.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; b = i; } }); return GH(pls[b][0], pls[b][1]); }, gy: gSide.position.y }); }
@@ -2483,7 +2483,7 @@
             const pzOw = roadZ - s * 2.4;
             if (orr.drawn >= 6 && Math.abs(pzOw - zc) <= 46) {
               const rNx = landRowAt(R, sOf(cx + RIDE_CH)), cNx = rNx ? rNx[(rightS ? 4 : 1) + (b0 < 26 ? 0 : b0 < 72 ? 1 : 2)] : 0;
-              const contOw = !!(orr.ok[9] && rNx && rNx[7] !== 1 && rNx[7] !== 2 && (cNx === 7 || cNx === 8) && !(R.arriveX != null && s === V && Math.abs(cx + RIDE_CH - R.arriveX) < 120));
+              const contOw = !!(orr.ok[9] && rNx && rNx[7] !== 1 && rNx[7] !== 2 && (cNx === 7 || cNx === 8) && (!!realRoad === !!(sideH(cx + RIDE_CH, s) || {}).road) && !(R.arriveX != null && s === V && Math.abs(cx + RIDE_CH - R.arriveX) < 120));
               const pls = [];
               for (const fk of [0, 5, 10]) if (orr.ok[Math.min(9, fk)] || (fk > 0 && orr.ok[fk - 1])) pls.push([x0 + (fk === 0 ? 0 : fk === 10 ? (contOw ? RIDE_CH : RIDE_CH - 0.5) : 25), pzOw, fk === 10 && contOw]);
               if (pls.length >= 2) poleWires({ g, vb, poles: pls, GH, gy: gSide.position.y, xfm: true });
@@ -2543,30 +2543,25 @@
             return { sg, tx, zL, H, yW, F: R.F(tx) };
           };
           const tpOf = (T0, ox, oy, oz) => { const sn = Math.sin(T0.F.phi), cs = Math.cos(T0.F.phi), dz = T0.zL - zc + oz; return new T.Vector3(T0.F.x + ox * cs + dz * sn, T0.yW + oy, T0.F.z - ox * sn + dz * cs); };
-          const seg3 = (P1, P2, th, col, rTop) => { const dv = P2.clone().sub(P1), L = dv.length(); if (L < 1e-3) return; const m = new T.Mesh(cyl((rTop || th) * 0.5, th * 0.5, L + 0.03, 4), M.vc); m.userData.col = col; m.quaternion.setFromUnitVectors(up, dv.multiplyScalar(1 / L)); m.position.copy(P1).add(P2).multiplyScalar(0.5); G.add(m); };
-          const spanValid = (t0, A0, B0) => !!(A0 && B0 && A0.sg === B0.sg && Math.abs(B0.yW - A0.yW) < 40 && !clearX.some((qx) => qx > t0 - 240 && qx < t0 + 560));
-          for (const tCand of [Math.floor(x0 / 320) * 320, Math.floor(x0 / 320) * 320 + 320]) {
-            if (tCand < x0 || tCand >= x0 + RIDE_CH) continue;
-            const T0 = twrAt(tCand), prevT = twrAt(tCand - 320), nextT = twrAt(tCand + 320);
-            if (!T0 || !(spanValid(tCand - 320, prevT, T0) || spanValid(tCand, T0, nextT))) continue;
-            const { H } = T0;
-            for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) seg3(tpOf(T0, a * 3.4, -0.4, b * 3.4), tpOf(T0, a * 0.7, H, b * 0.7), 0.42, GR, 0.25);
+          // 鉄塔の骨と電線は、1本ずつ物にせず、頂点をじかに並べて1つの形にする（1本ずつだと区画づくりが1割ほど長くなった）
+          const seg3 = (P1, P2, th, col, rTop) => { const dx = P2.x - P1.x, dy = P2.y - P1.y, dz = P2.z - P1.z, L = Math.hypot(dx, dy, dz); if (L < 1e-3) return; const h = Math.hypot(dx, dz), ax = h > 1e-4 ? dz / h : 1, az = h > 1e-4 ? -dx / h : 0, bx = -az * dy / L, by = (az * dx - ax * dz) / L, bz = ax * dy / L, c = colOf(col), v0 = WG.P.length / 3;
+            for (const [p, r] of [[P1, th * 0.5], [P2, (rTop || th) * 0.5]]) for (let k = 0; k < 4; k++) { const cs = k === 0 ? 1 : k === 2 ? -1 : 0, sn = k === 1 ? 1 : k === 3 ? -1 : 0, nx = ax * cs + bx * sn, ny = by * sn, nz = az * cs + bz * sn, w = SNOW_K > 0 && ny > 0.55 ? SNOW_K * Math.min(1, (ny - 0.55) / 0.3) : 0; WG.P.push(p.x + nx * r, p.y + ny * r, p.z + nz * r); WG.N.push(nx, ny, nz); WG.C.push(c.r + (0.82 - c.r) * w, c.g + (0.85 - c.g) * w, c.b + (0.9 - c.b) * w); }
+            for (let k = 0; k < 4; k++) { const a = v0 + k, b = v0 + (k + 1) % 4; WG.I.push(a, a + 4, b, b, a + 4, b + 4); } };
+          const colM = {}, colOf = (c) => colM[c] || (colM[c] = new T.Color(c)), newG = () => ({ P: [], N: [], C: [], I: [] });
+          const putG = (key, x) => { const ge = new T.BufferGeometry(), nv = WG.P.length / 3; for (const [n, A] of [['position', WG.P], ['normal', WG.N], ['color', WG.C]]) ge.setAttribute(n, new T.BufferAttribute(new Float32Array(A), 3)); ge.setAttribute('uv', new T.BufferAttribute(new Float32Array(nv * 2), 2)); ge.setIndex(WG.I); const m = new T.Mesh(ge, M.vc), g2 = new T.Group(); m.name = 'merged'; g2.add(m); R.chunks.set(key, { g: g2, x }); (R.addG = R.addG || []).push(g2); };
+          let WG = null; const spanValid = (t0, A0, B0) => !!(A0 && B0 && A0.sg === B0.sg && Math.abs(B0.yW - A0.yW) < 40 && !clearX.some((qx) => qx > t0 - 240 && qx < t0 + 560));
+          // v15.78f161 鉄塔から次の鉄塔まで（320m）を1つの組にして、区画とは別に出し入れする（区画ごとに10mずつ張っていたので、まだ作っていない先の区画の手前で線が空中で切れていた：清水・室蘭）
+          const tower = (T0) => { const { H } = T0;
+            for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) seg3(tpOf(T0, a * 3.4, -3, b * 3.4), tpOf(T0, a * 0.7, H, b * 0.7), 0.42, GR, 0.25);
             for (let hy = 4; hy < H; hy += 5.5) { const r = 3.4 - (3.4 - 0.7) * hy / H; seg3(tpOf(T0, -r, hy, -r), tpOf(T0, r, hy, -r), 0.14, GR); seg3(tpOf(T0, -r, hy, r), tpOf(T0, r, hy, r), 0.14, GR); seg3(tpOf(T0, -r, hy, -r), tpOf(T0, -r, hy, r), 0.14, GR); seg3(tpOf(T0, r, hy, -r), tpOf(T0, r, hy, r), 0.14, GR); }
             for (const ay of [H - 14, H - 8.5, H - 3]) { seg3(tpOf(T0, 0, ay, -6.4), tpOf(T0, 0, ay, 6.4), 0.42, GR); for (const oz of [-6.2, 6.2]) seg3(tpOf(T0, 0, ay, oz), tpOf(T0, 0, ay - 1.6, oz), 0.18, '#c8ccd0'); }
-            seg3(tpOf(T0, 0, H, 0), tpOf(T0, 0, H + 3.3, 0), 0.3, GR);
-          }
-          for (let q = 0; q < 5; q++) {
-            const xa = x0 + q * 10, xb = xa + 10, t0 = Math.floor(((xa + xb) * 0.5) / 320) * 320, A0 = twrAt(t0), B0 = twrAt(t0 + 320);
-            if (!spanValid(t0, A0, B0)) continue;
-            const ta = (xa - t0) / 320, tb = (xb - t0) / 320;
-            const wSeg = (oyA, oyB, oz, th) => {
-              const PA = tpOf(A0, 0, oyA, oz), PB = tpOf(B0, 0, oyB, oz);
-              const pt = (t) => new T.Vector3(PA.x + (PB.x - PA.x) * t, PA.y + (PB.y - PA.y) * t - 6.2 * 4 * t * (1 - t), PA.z + (PB.z - PA.z) * t);
-              seg3(pt(ta), pt(tb), th, '#3e3f42');
-            };
-            for (const off of [-14, -8.5, -3]) for (const oz of [-6.2, 6.2]) wSeg(A0.H + off - 1.6, B0.H + off - 1.6, oz, 0.13);
-            wSeg(A0.H + 3.3, B0.H + 3.3, 0, 0.09);
-          }
+            seg3(tpOf(T0, 0, H, 0), tpOf(T0, 0, H + 3.3, 0), 0.3, GR); };
+          const tS = Math.floor(x0 / 320) * 320; for (const t0 of x0 + RIDE_CH > tS + 320 ? [tS, tS + 320] : [tS]) { const kW = `W${s}|${t0}`; if (R.chunks.has(kW)) continue; const A0 = twrAt(t0), B0 = twrAt(t0 + 320); if (!spanValid(t0, A0, B0)) continue;
+            for (const [tx, T0] of [[t0, A0], [t0 + 320, B0]]) { const kT = `T${s}|${tx}`; if (R.chunks.has(kT)) continue; WG = newG(); tower(T0); putG(kT, tx); } // 線の両はしの鉄塔は、線と同時に必ず立てる
+            WG = newG();
+            const wire = (oyA, oyB, oz, th) => { const PA = tpOf(A0, 0, oyA, oz), PB = tpOf(B0, 0, oyB, oz), pt = (t) => new T.Vector3(PA.x + (PB.x - PA.x) * t, PA.y + (PB.y - PA.y) * t - 6.2 * 4 * t * (1 - t), PA.z + (PB.z - PA.z) * t); for (let q = 0; q < 16; q++) seg3(pt(q / 16), pt((q + 1) / 16), th, '#3e3f42'); };
+            for (const off of [-14, -8.5, -3]) for (const oz of [-6.2, 6.2]) wire(A0.H + off - 1.6, B0.H + off - 1.6, oz, 0.13); wire(A0.H + 3.3, B0.H + 3.3, 0, 0.09);
+            putG(kW, t0 + 160); }
         } // v15.74k3 遠くのビルにも窓の帯
       if (realRail) { // v15.74k9 ほかの線路をかく（10mずつ、坂は傾ける。高架は橋脚つき）
         const put = (o, x, z) => { o.userData.lx = x; o.userData.lz = z; return o; }, shin = oKd === 4 || oKd === 5, nT = oKd === 6 ? 0 : oW >= 8 ? 2 : 1, Hd = oEl ? (shin ? 8.5 : 6.5) : 0, elec = shin || oKd === 2 || oKd === 3 || (oKd === 1 ? elecH : false), CG = shin ? '#b9b5aa' : '#a9a59a';
@@ -3801,7 +3796,7 @@
         if (R.stop && (remD != null ? remD <= bD : rs <= R.v / R.a + 2) && (this._ffTarget == null || remD != null)) { if (this._ffTarget != null) { this._ffTarget = null; this.root.querySelector('.sw-ff').classList.add('hidden'); } // ブレーキ：止まる位置に着く駅のホームを置く
           const dist = remD != null ? Math.max(1, remD) : R.v * R.v / (2 * R.a) + R.v * 2; R.mode = 'brake'; R.brake = { x0: t.x, dist };
           R.arriveX = t.x + c.carX + t.dirSign * dist;
-          for (const [k, ch] of R.chunks) if (Math.abs(ch.x - R.arriveX) < 170) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); }
+          for (const [k, ch] of R.chunks) if (k[0] !== 'W' && k[0] !== 'T' && Math.abs(ch.x - R.arriveX) < 170) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); }
           const prevName = this._rideLastName || this.ctx.name, nx = R.seq[R.j + 1];
           const ap = arrivalPlatform(R, R.arriveX, stationLabel(R.stop.st), prevName, nx ? stationLabel(nx.st) : ''); this.rw.add(ap); R.chunks.set(`A${R.j}`, { g: ap, x: R.arriveX });
           Speech.say(`まもなく、${stationLabel(R.stop.st)}です。${R.stop === R.seq[R.seq.length - 1] ? '終点です。' : ''}お出口は、${R.view === t.dirSign ? '右' : '左'}側です。`);
@@ -3823,10 +3818,10 @@
       // 景色の区画を作る・捨てる（1コマに1つまで作る）
       let made = 0;
       const i0 = Math.floor((camX - 200) / RIDE_CH), i1 = Math.floor((camX + 280) / RIDE_CH);
-      for (let i = t.dirSign > 0 ? i0 : i1; t.dirSign > 0 ? i <= i1 : i >= i0; i += t.dirSign) { const key = `c${i}`; if (R.chunks.has(key)) continue; if (made++ >= 1) break; const g = rideChunk(i, R); this.rw.add(g); R.chunks.set(key, { g, x: i * RIDE_CH + RIDE_CH / 2 }); }
+      for (let i = t.dirSign > 0 ? i0 : i1; t.dirSign > 0 ? i <= i1 : i >= i0; i += t.dirSign) { const key = `c${i}`; if (R.chunks.has(key)) continue; if (made++ >= 1) break; const g = rideChunk(i, R); this.rw.add(g); while (R.addG && R.addG.length) this.rw.add(R.addG.pop()); R.chunks.set(key, { g, x: i * RIDE_CH + RIDE_CH / 2 }); }
       if (R.passes) for (const q of R.passes) if (!q.done && Math.abs(q.x - camX) < 300) { q.done = true; // 通過駅のホーム
         if (R.arriveX == null || Math.abs(q.x - R.arriveX) > 200) { const ap = arrivalPlatform(R, q.x, q.name, q.prev, q.next); this.rw.add(ap); R.chunks.set(`P${q.x.toFixed(1)}`, { g: ap, x: q.x }); this._toast(`💨 ${esc(q.name)} 通過`, 2200); } }
-      for (const [k, ch] of R.chunks) if (k[0] === 'A' ? (ch.x - camX) * this.train.dirSign < -330 : Math.abs(ch.x - camX) > 330) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); } // v15.78f17 着く駅のホームはブレーキをかけた所（600m先にもなる）で置くので、前にあるうちは片づけない（新大阪などでホームが消えて草原に止まっていた）
+      for (const [k, ch] of R.chunks) if (k[0] === 'A' ? (ch.x - camX) * this.train.dirSign < -330 : Math.abs(ch.x - camX) > (k[0] === 'W' ? 480 : k[0] === 'T' ? 660 : 330)) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); } // v15.78f17 着く駅のホームはブレーキをかけた所（600m先にもなる）で置くので、前にあるうちは片づけない（新大阪などでホームが消えて草原に止まっていた）
       if (R.dq && R.dq.length) disposeTree(R.dq.shift());
       if (this._rideFun) this._rideFun(dt); // v15.78f1 すれ違う列車・踏切の灯
       if (!R.hidden && Math.abs(camX) > 520) { R.hidden = true; this._hideStation(); }
