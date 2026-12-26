@@ -2672,6 +2672,10 @@
   let EDGE_G = null;
   const edgeGraph = () => { if (EDGE_G) return EDGE_G; const A = window.JNR_1981_ALL_STATIONS, D = window.JNR_1981_DATA, adj = {};
     for (const k in A.edgeSeq) { const [u, v] = k.split('|'), su = D.stations[u], sv = D.stations[v]; if (!su || !sv) continue;
+      const rt = window.JNR_1981_ROUTE && window.JNR_1981_ROUTE[k]; // v15.78f159 本当の道すじ：駅の順と位置を線路の形から（前の表は約100の駅間で順がちがい、枝線へ寄り道していた：長崎の次が貨物駅の長崎港、和歌山〜天王寺が108km）
+      if (rt) { const mk = (q, L, runs) => { const pts = [[su.lat, su.lon, -1]], sm = [0]; for (let j = 0; j < q.length; j += 2) { pts.push([A.all[q[j]][1], A.all[q[j]][2], q[j]]); sm.push(q[j + 1] * 10); } pts.push([sv.lat, sv.lon, -1]); sm.push(L * 10);
+          const o = { key: k, len: L * 10, runs, T: rt[3] * 10 }, a = { ...o, to: v, pts, sm, rev: false }, b = { ...o, to: u, pts: pts.slice().reverse(), sm: sm.map((x) => L * 10 - x).reverse(), rev: true }; return [a, b]; };
+        const [a, b] = mk(rt[1], rt[0], rt[2]); if (rt[4]) { const F = mk(rt[4], rt[3], 0); a.full = F[0]; b.full = F[1]; } (adj[u] = adj[u] || []).push(a); (adj[v] = adj[v] || []).push(b); continue; }
       const mids = A.edgeSeq[k].slice().sort((a, b) => a[0] - b[0]).map(([, i]) => [A.all[i][1], A.all[i][2], i]);
       const pts = [[su.lat, su.lon, -1], ...mids, [sv.lat, sv.lon, -1]]; let len = 0; for (let j = 1; j < pts.length; j++) len += llDist(pts[j - 1], pts[j]);
       (adj[u] = adj[u] || []).push({ to: v, pts, len, key: k, rev: false }); (adj[v] = adj[v] || []).push({ to: u, pts: pts.slice().reverse(), len, key: k, rev: true }); }
@@ -2683,6 +2687,7 @@
     const dist = { [from]: 0 }, prev = {}, done = new Set();
     for (let it = 0; it < 500; it++) { let u = null, best = Infinity; for (const k in dist) if (!done.has(k) && dist[k] < best) { best = dist[k]; u = k; } if (u == null || u === to || best > 500000) break; done.add(u);
       for (const e of adj[u]) { const nd = best + e.len; if (nd < (dist[e.to] == null ? Infinity : dist[e.to])) { dist[e.to] = nd; prev[e.to] = { u, e }; } } }
+    const dir = prev[to] && adj[from].find((e) => e.to === to && e.len < dist[to] * 1.6); if (dir) { const q = dir.pts.slice(); q.edges = [dir]; return q; } // v15.78f159 となりの主な駅なら、その線を走る（桜木町→大船が、根岸線でなく横浜まわりになる）
     if (!prev[to]) return null; const seq = []; let c = to; while (c !== from) { seq.unshift(prev[c].e); c = prev[c].u; }
     const pts = []; seq.forEach((e) => e.pts.forEach((q) => pts.push(q))); pts.edges = seq; return pts; };
   // v15.74z10 乗った列車の止まる駅の並び：時刻表は主な駅だけなので、あいだの小駅・駅を線路の順に足す
@@ -2692,7 +2697,8 @@
   const LOCAL_SKIP = [
     [/東海道線/, '有楽町 浜松町 田町 大井町 大森 蒲田 新川崎 鶴見 新子安 東神奈川 保土ヶ谷 保土ケ谷 東戸塚'], // 1980年10月のSM分離から 東京・新橋・品川・川崎・横浜・戸塚・大船
     [/横須賀線/, '有楽町 浜松町 田町 大井町 大森 蒲田 川崎 鶴見 新子安 東神奈川'], // 東京〜品川は地下、品川〜鶴見は品鶴線（新川崎）
-    [/東北線/, '鶯谷 日暮里 西日暮里 田端 上中里 王子 東十条 川口 西川口 蕨 南浦和 北浦和 与野'], // 上野・(尾久)・赤羽・浦和・大宮
+    [/総武線各駅停車/, '新日本橋 馬喰町'], // 地下の快速線だけの駅
+    [/東北線|高崎線/, '鶯谷 日暮里 西日暮里 田端 上中里 王子 東十条 川口 西川口 蕨 南浦和 北浦和 与野'], // 上野・(尾久)・赤羽・浦和・大宮
     [/常磐線/, '鶯谷 西日暮里 綾瀬 亀有 金町 北松戸 馬橋 新松戸 北小金 南柏 北柏'], // 中距離は 上野・日暮里・三河島・南千住・北千住・松戸・柏・我孫子
     [/中央線|中央東線/, '水道橋 飯田橋 市ケ谷 市ヶ谷 信濃町 千駄ケ谷 千駄ヶ谷 代々木 大久保 東中野'], // 快速線は 東京・神田・御茶ノ水・四ツ谷・新宿・中野
   ].map(([re, v]) => [re, new Set(v.split(' '))]);
@@ -2721,7 +2727,7 @@
     for (let i = 0; i < S.length; i++) { const a = S[i], b = S[i + 1]; out.push(i > 0 && b && skipsAt(tr, a.st) ? Object.assign({}, a, { pass: true, extra: true }) : a); if (!b || !(b.arr > a.dep)) continue; // 本作のダイヤで止まる駅でも、1981年の中距離電車が通過した駅（東海道線の鶴見など）は通過
       const P = hubPath(a.st, b.st); if (!P || !P.edges) continue;
       let tot = 0; const marks = [];
-      P.edges.forEach((e, ei) => { for (let j = 1; j < e.pts.length; j++) { tot += llDist(e.pts[j - 1], e.pts[j]); const q = e.pts[j];
+      P.edges.forEach((e, ei) => { for (let j = 1; j < e.pts.length; j++) { tot += e.sm ? e.sm[j] - e.sm[j - 1] : llDist(e.pts[j - 1], e.pts[j]); const q = e.pts[j];
         if (j < e.pts.length - 1) { if (q[2] >= 0 && (window.JNR_1981_ALL_STATIONS.all[q[2]] || [])[5] !== -1) marks.push({ key: '#m' + q[2], d: tot }); } /* 線の途中の点がハブ自身のことがある（沼津など） */ else if (ei < P.edges.length - 1) marks.push({ key: e.to, d: tot }); } });
       if (tot <= 0) continue;
       for (const mk of marks) { if (hubIndex(mk.key) < 0) continue; const t = a.dep + (b.arr - a.dep) * mk.d / tot; out.push({ st: mk.key, arr: t, dep: t + 0.4, pass: !loc || skipsAt(tr, mk.key), extra: true }); } }
@@ -2729,38 +2735,44 @@
   // v15.74z10 小駅（'#m'+番号）までの区間：同じ駅間（区間 e）の上で from から to まで
   const hubAlias = (fromStIdx, to) => { if (typeof to !== 'string' || to.startsWith('#m')) return to; const A = window.JNR_1981_ALL_STATIONS, row = A.all[fromStIdx]; if (!row || row[5] !== -1) return to; const h = row[4]; if (A.edgeSeq[`${h}|${to}`] || A.edgeSeq[`${to}|${h}`]) return to; // v15.78f16 主な駅が別の区間のあいだの駅でもある（大阪〜京都の新大阪）ときは、その区間の途中までを走る
     const ti = hubIndex(to); if (ti < 0) return to; const me = minorEdge('#m' + ti); return me && (me.m.u === h || me.m.v === h) ? '#m' + ti : to; };
-  const minorEdge = (toKey) => { const ti = +toKey.slice(2), lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[ti]; if (!m) { const G2 = edgeGraph(); for (const u in G2) for (const e of G2[u]) { if (e.rev) continue; const kt = e.pts.findIndex((q, j) => j > 0 && q[2] === ti); if (kt > 0) return { e, kt, m: { u, v: e.to } }; } return null; } // v15.78f16 主な駅が別の区間のあいだにあるとき（新大阪）
-    const e = (edgeGraph()[m.u] || []).find((x) => x.to === m.v); if (!e) return null; const kt = e.pts.findIndex((q) => q[2] === ti); return kt < 0 ? null : { e, kt, m }; };
+  // 小駅 a・b がのっている区間 u→v。枝線の駅（海芝浦・上砂川など）なら、枝線もふくむ並びのほう
+  const edgeOf = (u, v, a, b) => { const e = (edgeGraph()[u] || []).find((x) => x.to === v); if (!e || !e.full) return e || null; const has = (q, i) => i == null || q.pts.some((p) => p[2] === i); return has(e, a) && has(e, b) ? e : has(e.full, a) && has(e.full, b) ? e.full : e; };
+  const minorEdge = (toKey, fromIdx) => { const ti = +toKey.slice(2), lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[ti]; if (!m) { const G2 = edgeGraph(); for (const u in G2) for (const e of G2[u]) { if (e.rev) continue; const kt = e.pts.findIndex((q, j) => j > 0 && q[2] === ti); if (kt > 0) return { e, kt, m: { u, v: e.to } }; } return null; } // v15.78f16 主な駅が別の区間のあいだにあるとき（新大阪）
+    const fr = fromIdx != null && lr.minorMetaByIdx[fromIdx], e = edgeOf(m.u, m.v, ti, fr && fr.u === m.u && fr.v === m.v ? fromIdx : null); if (!e) return null; const kt = e.pts.findIndex((q) => q[2] === ti); return kt < 0 ? null : { e, kt, m }; };
   const posOn = (me, stIdx) => { const row = window.JNR_1981_ALL_STATIONS.all[stIdx]; if (!row) return -1; if (row[5] === -1) return row[4] === me.m.u ? 0 : row[4] === me.m.v ? me.e.pts.length - 1 : -1; return me.e.pts.findIndex((q) => q[2] === stIdx); };
   // ---------- v15.74z11 車窓の土地（国土数値情報：昭和51年の土地利用100m・標高250m → js/jnr1981_land.js、scripts/n05/make_land.py） ----------
   const LANDC = {};
   const landDec = (s) => { const out = []; let i = 0; while (i < s.length) { const v = parseInt(s[i++], 36); let n = 0, had = false; while (i < s.length) { const c = s.charCodeAt(i); if (c < 97) break; n = n * 26 + c - 97; i++; had = true; } const k = had ? n + 1 : 1; for (let j = 0; j < k; j++) out.push(v); } return out; };
-  const landEdge = (key) => { if (key in LANDC) return LANDC[key]; const raw = window.JNR_1981_LAND && window.JNR_1981_LAND.e[key]; if (!raw) return (LANDC[key] = null); const lanes = raw.split(';').map(landDec); for (const [a, b] of NO_TUN[key] || []) for (let k = a; k < b && k < lanes[7].length; k++) if (lanes[7][k] === 1) lanes[7][k] = 0; for (const [a, b] of CITY_VIA[key] || []) for (let k = a; k <= b && k < lanes[7].length; k++) { if (lanes[7][k] === 2) lanes[7][k] = 0; if (lanes[0][k] === 11 || lanes[0][k] === 12) lanes[0][k] = 7; } return (LANDC[key] = { n: lanes[0].length, lanes }); };
+  const landEdge = (key) => { if (key in LANDC) return LANDC[key]; const raw = window.JNR_1981_LAND && window.JNR_1981_LAND.e[key]; if (!raw) return (LANDC[key] = null); const lanes = raw.split(';').map(landDec); for (const [a, b] of NO_TUN[key] || []) for (let k = a; k < b && k < lanes[7].length; k++) if (lanes[7][k] === 1) lanes[7][k] = 0; for (const [a, b] of ADD_TUN[key] || []) for (let k = a; k < b && k < lanes[7].length; k++) lanes[7][k] = 1; for (const [a, b] of CITY_VIA[key] || []) for (let k = a; k <= b && k < lanes[7].length; k++) { if (lanes[7][k] === 2) lanes[7][k] = 0; if (lanes[0][k] === 11 || lanes[0][k] === 12) lanes[0][k] = 7; } return (LANDC[key] = { n: lanes[0].length, lanes }); };
   const NO_TUN = { '成東|銚子': [[310, 320]], '志文|追分': [[96, 112]], '吉浜|盛': [[172, 191]] }; // v15.78f64 標高から推しはかったトンネルのうち、本当はない所（総武本線 飯岡〜倉橋・室蘭本線 栗山〜志文・盛線 陸前赤崎〜盛（湾ぞいの地上）。乗り鉄の指摘）
   const CITY_VIA = { '大船|桜木町': [[179, 198]], '桜木町|横浜': [[0, 4]] }; // v15.78f158 町の高架が「橋」、わきの細い運河が「川の上」になっていて、桜木町〜関内〜石川町の2kmが海の上の鉄橋に見えた。高架橋と町にする（VIADUCT_1981 と組）
+  const ADD_TUN = { '諫早|長崎': [[368, 430]] }; // v15.78f159 長崎本線の新線の長崎トンネル（元の線路の形にない所）
   const LSWAP = [0, 4, 5, 6, 1, 2, 3, 7, 10, 11, 8, 9]; // 逆向きに走る時は左右を入れかえ
   // 区間 e を e の向きの割合 f0→f1 だけ、100mごとの行 [中, 左60/120/220, 右60/120/220, トンネル, 左高150/400, 右高150/400] にして out へ
   const landPiece = (e, f0, f1, out) => { const d = landEdge(e.key); if (!d) return false; const n = d.n;
-    const a = e.rev ? 1 - f0 : f0, b = e.rev ? 1 - f1 : f1, cl = (x) => Math.max(0, Math.min(n - 1, x));
-    const ia = cl(Math.floor(a * n)), ib = cl(Math.floor(b * n - (b > a ? 1e-6 : -1e-6))), st = ib >= ia ? 1 : -1, sw = b < a;
-    if (out.meta) out.meta.push({ key: e.key, n, ia, st, k0: out.length, k1: out.length + Math.abs(ib - ia) }); // v15.74z15 見本の区間の位置合わせ用
+    const a = e.rev ? 1 - f0 : f0, b = e.rev ? 1 - f1 : f1, N = e.runs ? Math.max(1, Math.round(e.len / 100)) : n, cl = (x) => Math.max(0, Math.min(N - 1, x));
+    const ia = cl(Math.floor(a * N)), ib = cl(Math.floor(b * N - (b > a ? 1e-6 : -1e-6))), st = ib >= ia ? 1 : -1, bw = b < a;
+    // v15.78f159 枝線への寄り道をのぞいた道すじ（e.runs）では、100mごとに、元のデータの何行目を・どちら向きに使うかを引く
+    const rowOf = !e.runs ? (k) => [k, 1] : (k) => { let x = (k + 0.5) / N * e.runs.reduce((q, r) => q + Math.abs(r[1] - r[0]), 0); for (const r of e.runs) { const L = Math.abs(r[1] - r[0]); if (x <= L || r === e.runs[e.runs.length - 1]) { const dr = r[1] < r[0] ? -1 : 1, y = r[0] + dr * Math.min(x, L); return [Math.max(0, Math.min(n - 1, Math.floor(y * 10 / e.T * n))), dr]; } x -= L; } };
+    if (out.meta && !e.runs) out.meta.push({ key: e.key, n, ia, st, k0: out.length, k1: out.length + Math.abs(ib - ia) }); // v15.74z15 見本の区間の位置合わせ用
     const dm = demEdge(e.key), okD = dm && dm[0].length === n, rdE = roadEdge(e.key), okR = rdE && rdE.lanes[0].length === n; const rlE = railEdge(e.key), okL = rlE && rlE.lanes[0].length === n; const hwE = hwyEdge(e.key), okH = hwE && hwE.lanes[0].length === n, wtE = waterEdge(e.key), okW = wtE && wtE[0].length === n, seE = seaEdge(e.key), okS = seE && seE[0].length === n; // v15.74k7 行の 12..18 = 左の高さ(30m標高、off の7点)、19..25 = 右。なければ 255
-    for (let k = ia; ; k += st) { const row = new Uint8Array(45); for (let j = 0; j < 12; j++) row[j] = d.lanes[sw ? LSWAP[j] : j][k]; for (let j = 0; j < 14; j++) row[12 + j] = okD ? dm[sw ? (j + 7) % 14 : j][k] : 255; for (let j = 0; j < 4; j++) row[26 + j] = okR ? rdE.lanes[sw ? (j + 2) % 4 : j][k] : 255; row[30] = okL ? rlE.lanes[0][k] : 255; for (let j = 0; j < 4; j++) row[31 + j] = okL ? rlE.lanes[1 + (sw ? (j + 2) % 4 : j)][k] : 255; for (let j = 0; j < 4; j++) row[35 + j] = okH ? hwE.lanes[sw ? (j + 2) % 4 : j][k] : 0; for (let j = 0; j < 4; j++) row[39 + j] = okW ? wtE[sw ? (j + 2) % 4 : j][k] : 0; if (okS) for (let j = 0; j < 2; j++) row[43 + j] = seE[sw ? 1 - j : j][k]; out.push(row); if (k === ib) break; } // 26..29 = 左の道の距離(5m)・種類・右の距離・種類
+    for (let kk = ia; ; kk += st) { const [k, dr] = rowOf(kk), sw = bw !== (dr < 0), row = new Uint8Array(45);
+      if (out.meta && e.runs) { const m = out.meta[out.meta.length - 1], s2 = st * dr; if (m && m.run === e && m.k1 === out.length - 1 && m.st === s2 && k === m.ia + (m.k1 - m.k0 + 1) * s2) m.k1++; else out.meta.push({ key: e.key, n, ia: k, st: s2, k0: out.length, k1: out.length, run: e }); } for (let j = 0; j < 12; j++) row[j] = d.lanes[sw ? LSWAP[j] : j][k]; for (let j = 0; j < 14; j++) row[12 + j] = okD ? dm[sw ? (j + 7) % 14 : j][k] : 255; for (let j = 0; j < 4; j++) row[26 + j] = okR ? rdE.lanes[sw ? (j + 2) % 4 : j][k] : 255; row[30] = okL ? rlE.lanes[0][k] : 255; for (let j = 0; j < 4; j++) row[31 + j] = okL ? rlE.lanes[1 + (sw ? (j + 2) % 4 : j)][k] : 255; for (let j = 0; j < 4; j++) row[35 + j] = okH ? hwE.lanes[sw ? (j + 2) % 4 : j][k] : 0; for (let j = 0; j < 4; j++) row[39 + j] = okW ? wtE[sw ? (j + 2) % 4 : j][k] : 0; if (okS) for (let j = 0; j < 2; j++) row[43 + j] = seE[sw ? 1 - j : j][k]; out.push(row); if (kk === ib) break; } // 26..29 = 左の道の距離(5m)・種類・右の距離・種類
     return true; };
-  const edgeFrac = (e) => e._frac || (e._frac = (() => { const c = [0]; for (let j = 1; j < e.pts.length; j++) c.push(c[j - 1] + llDist(e.pts[j - 1], e.pts[j])); const L = c[c.length - 1] || 1; return c.map((x) => x / L); })());
+  const edgeFrac = (e) => e._frac || (e._frac = (() => { if (e.sm) { const T = e.sm[e.sm.length - 1] || 1; return e.sm.map((x) => x / T); } const c = [0]; for (let j = 1; j < e.pts.length; j++) c.push(c[j - 1] + llDist(e.pts[j - 1], e.pts[j])); const L = c[c.length - 1] || 1; return c.map((x) => x / L); })());
   const pathLen = (P) => { let s = 0; if (!P) return Infinity; for (let j = 1; j < P.length; j++) s += llDist(P[j - 1], P[j]); return s; };
   const landRoute = (fromStIdx, toKey) => { if (!window.JNR_1981_LAND) return null; const A = window.JNR_1981_ALL_STATIONS, row = A.all[fromStIdx]; if (!row) return null; const out = []; out.meta = [];
     const hubs = (u, v) => { if (u === v) return true; const P = hubPath(u, v); if (!P || !P.edges) return false; for (const e of P.edges) if (!landPiece(e, 0, 1, out)) return false; return true; };
     const isM = typeof toKey === 'string' && toKey.startsWith('#m');
     if (row[5] === -1) {
       if (!isM) return hubs(row[4], toKey) && out.length ? out : null;
-      const me = minorEdge(toKey); if (!me) return null; const ft = edgeFrac(me.e)[me.kt];
+      const me = minorEdge(toKey, fromStIdx); if (!me) return null; const ft = edgeFrac(me.e)[me.kt];
       if (row[4] === me.m.u) return landPiece(me.e, 0, ft, out) ? out : null;
       if (row[4] === me.m.v) return landPiece(me.e, 1, ft, out) ? out : null;
       return null; }
     const lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[fromStIdx]; if (!m) return null;
-    const e = (edgeGraph()[m.u] || []).find((x) => x.to === m.v); if (!e) return null; const kf = e.pts.findIndex((q) => q[2] === fromStIdx); if (kf < 0) return null; const ff = edgeFrac(e)[kf];
-    if (isM) { const me = minorEdge(toKey); if (!me || me.e.key !== e.key) return null; return landPiece(e, ff, edgeFrac(e)[me.kt], out) ? out : null; }
+    const tM = isM ? minorEdge(toKey, fromStIdx) : null, e = tM ? tM.e : edgeOf(m.u, m.v, fromStIdx); if (!e) return null; const kf = e.pts.findIndex((q) => q[2] === fromStIdx); if (kf < 0) return null; const ff = edgeFrac(e)[kf];
+    if (isM) { const me = tM; if (!me || me.e.key !== e.key) return null; return landPiece(e, ff, edgeFrac(e)[me.kt], out) ? out : null; }
     const eL = pathLen(e.pts), viaV = (1 - ff) * eL + (m.v === toKey ? 0 : pathLen(hubPath(m.v, toKey))), viaU = ff * eL + (m.u === toKey ? 0 : pathLen(hubPath(m.u, toKey)));
     const ok = viaV <= viaU ? landPiece(e, ff, 1, out) && hubs(m.v, toKey) : landPiece(e, ff, 0, out) && hubs(m.u, toKey);
     return ok && out.length ? out : null; };
@@ -2849,11 +2861,11 @@
   const onsenNear = (lat, lon) => { if (!ONSEN_P) ONSEN_P = (window.JNR_1981_ALL_STATIONS.all || []).filter((r) => ONSEN_N.has(r[0])).map((r) => [r[1], r[2]]); let best = 1e9; for (const [a, b] of ONSEN_P) { const dy = (a - lat) * 111000, dx = (b - lon) * 111000 * Math.cos(lat * Math.PI / 180), d = dx * dx + dy * dy; if (d < best) best = d; } return Math.sqrt(best) < 1600 ? 1 : 0; };
   const landRowAt = (R, s) => { const L = R.landSegs; if (!L || !L.length) return null; let g = L[0]; for (const q of L) if (q.s0 <= s) g = q; const N = g.rows.length; return g.rows[Math.max(0, Math.min(N - 1, Math.floor((s - g.s0) / g.Dtot * N)))]; };
   const routePts = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row) return null;
-    if (typeof toHub === 'string' && toHub.startsWith('#m')) { const me = minorEdge(toHub); if (!me) return null; const kf = posOn(me, stIdx); if (kf < 0) return null;
+    if (typeof toHub === 'string' && toHub.startsWith('#m')) { const me = minorEdge(toHub, stIdx); if (!me) return null; const kf = posOn(me, stIdx); if (kf < 0) return null;
       return kf <= me.kt ? me.e.pts.slice(kf, me.kt + 1) : me.e.pts.slice(me.kt, kf + 1).reverse(); }
     if (row[5] === -1) return hubPath(row[4], toHub);
     const lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[stIdx]; if (!m) return null;
-    const e = (edgeGraph()[m.u] || []).find((x) => x.to === m.v); if (!e) return null; const k = e.pts.findIndex((q) => q[2] === stIdx); if (k < 0) return null;
+    const e = edgeOf(m.u, m.v, stIdx); if (!e) return null; const k = e.pts.findIndex((q) => q[2] === stIdx); if (k < 0) return null;
     const towardV = e.pts.slice(k), towardU = e.pts.slice(0, k + 1).reverse();
     const viaV = m.v === toHub ? towardV : (hubPath(m.v, toHub) ? towardV.concat(hubPath(m.v, toHub)) : null), viaU = m.u === toHub ? towardU : (hubPath(m.u, toHub) ? towardU.concat(hubPath(m.u, toHub)) : null);
     const L = (P) => { let s = 0; if (P) for (let j = 1; j < P.length; j++) s += llDist(P[j - 1], P[j]); return P ? s : Infinity; };
@@ -2865,7 +2877,9 @@
     for (let j = 2; j < parts.length; j++) { if (!parts[j]) continue; const [g, l, a] = parts[j].split(',').map(Number); const st = pos + g * 10; cur.push([st, l * 10, a / 2]); pos = st + l * 10; }
     return (N05C[key] = { L, stops, cur }); };
   // 区間 e を向き（e.rev）どおりに：{L, stops(e.pts と同じ並び), cur[[始まり,長さ,角度]]}
-  const n05Dir = (e) => { const d = n05Edge(e.key); if (!d) return null; if (!e.rev) return d;
+  const n05Rt = (e) => { const d = n05Edge(e.key); if (!d || !e.sm) return d; if (e._n05) return e._n05; const f = d.L / e.T, sm = e.rev ? e.sm.map((x) => e.len - x).reverse() : e.sm;
+    const j = e.runs ? n05Join(e.runs.map(([a, b]) => n05Cut(d, a * 10 * f, b * 10 * f))) : d; return (e._n05 = { L: j.L, cur: j.cur, stops: sm.map((x) => x / e.len * j.L) }); };
+  const n05Dir = (e) => { const d = n05Rt(e); if (!d) return null; if (!e.rev) return d;
     return { L: d.L, stops: d.stops.map((x) => d.L - x).reverse(), cur: d.cur.map(([st, l, a]) => [d.L - st - l, l, -a]).reverse() }; };
   // 区間の a〜b(m) の部分を切り出し、向きを rev で
   const n05Cut = (d, a, b) => { const out = []; if (b >= a) { for (const [st, l, ang] of d.cur) { const s0 = Math.max(st, a), s1 = Math.min(st + l, b); if (s1 - s0 > 5) out.push([s0 - a, s1 - s0, ang * (s1 - s0) / l]); } return { L: b - a, cur: out }; }
@@ -2874,11 +2888,11 @@
   const n05Hubs = (from, to) => { const P = hubPath(from, to); if (!P || !P.edges) return null; return n05Join(P.edges.map((e) => { const d = n05Dir(e); return d && { L: d.L, cur: d.cur }; })); };
   // 駅 stIdx から toHub までの本物の線路のカーブ（データのない区間があれば null）
   const n05Route = (stIdx, toHub) => { const A = window.JNR_1981_ALL_STATIONS, row = A.all[stIdx]; if (!row || !window.JNR_1981_CURVES) return null;
-    if (typeof toHub === 'string' && toHub.startsWith('#m')) { const me = minorEdge(toHub); if (!me) return null; const d = n05Dir(me.e); if (!d || d.stops.length !== me.e.pts.length) return null;
+    if (typeof toHub === 'string' && toHub.startsWith('#m')) { const me = minorEdge(toHub, stIdx); if (!me) return null; const d = n05Dir(me.e); if (!d || d.stops.length !== me.e.pts.length) return null;
       const kf = posOn(me, stIdx); return kf < 0 ? null : n05Join([n05Cut(d, d.stops[kf], d.stops[me.kt])]); }
     if (row[5] === -1) return n05Hubs(row[4], toHub);
     const lr = window.jnrApp && window.jnrApp.liveRail, m = lr && lr.minorMetaByIdx && lr.minorMetaByIdx[stIdx]; if (!m) return null;
-    const e = (edgeGraph()[m.u] || []).find((x) => x.to === m.v); if (!e) return null; const d = n05Dir(e); if (!d || d.stops.length !== e.pts.length) return null;
+    const e = edgeOf(m.u, m.v, stIdx); if (!e) return null; const d = n05Dir(e); if (!d || d.stops.length !== e.pts.length) return null;
     const k = e.pts.findIndex((q) => q[2] === stIdx); if (k < 0) return null; const x = d.stops[k];
     const viaV = m.v === toHub ? n05Join([n05Cut(d, x, d.L)]) : n05Join([n05Cut(d, x, d.L), n05Hubs(m.v, toHub)]);
     const viaU = m.u === toHub ? n05Join([n05Cut(d, x, 0)]) : n05Join([n05Cut(d, x, 0), n05Hubs(m.u, toHub)]);
