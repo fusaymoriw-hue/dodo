@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const DIST = path.join(ROOT, 'dist');
+fs.mkdirSync(DIST, { recursive: true });
+
+const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const cssText = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
+const gridJson = fs.readFileSync(path.join(ROOT, 'assets', 'japan_grid.json'), 'utf8');
+const dataJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_data.js'), 'utf8');
+const allStJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_all_stations.js'), 'utf8');
+const stampJs = fs.readFileSync(path.join(ROOT, 'js', 'stamp_stations_1980.js'), 'utf8');
+const topoJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_topo.js'), 'utf8');
+const tourJs = fs.readFileSync(path.join(ROOT, 'js', 'tour_mode.js'), 'utf8');
+const winJs = fs.readFileSync(path.join(ROOT, 'js', 'window_view.js'), 'utf8');
+const questJs = fs.readFileSync(path.join(ROOT, 'js', 'quest_mode.js'), 'utf8');
+const chaseJs = fs.readFileSync(path.join(ROOT, 'js', 'chase_mode.js'), 'utf8');
+const v3SchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v3_tokaido_schedule.js'), 'utf8');
+const v5HkSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v5_hokkaido_schedule.js'), 'utf8');
+const v6CsSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v6_chugoku_shikoku_schedule.js'), 'utf8');
+const v7HkcSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v7_hokuriku_kansai_schedule.js'), 'utf8');
+const v8KjSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v8_kanto_joshinetsu_schedule.js'), 'utf8');
+const v9ThSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v9_tohoku_schedule.js'), 'utf8');
+const v10KySchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v10_kyushu_schedule.js'), 'utf8');
+const v11ShSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v11_shinkansen_schedule.js'), 'utf8');
+const v12ThSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v12_national_through_schedule.js'), 'utf8');
+const v13HerSchedJs = fs.readFileSync(path.join(ROOT, 'js', 'v13_heritage_complete_schedule.js'), 'utf8');
+const v15RealJs = fs.readFileSync(path.join(ROOT, 'js', 'v15_real_timetable.js'), 'utf8');
+const v4FeatJs = fs.readFileSync(path.join(ROOT, 'js', 'v4_live_features.js'), 'utf8');
+const v3LiveJs = fs.readFileSync(path.join(ROOT, 'js', 'v3_live_rail.js'), 'utf8');
+const appJs = fs.readFileSync(path.join(ROOT, 'js', 'viewer_app.js'), 'utf8');
+const quizJs = fs.readFileSync(path.join(ROOT, 'js', 'quiz_mode.js'), 'utf8');
+const threeJs = fs.readFileSync(path.join(ROOT, 'js', 'vendor_three_r170_min.js'), 'utf8');
+const walkJs = fs.readFileSync(path.join(ROOT, 'js', 'station_walk3d.js'), 'utf8');
+const myStJs = fs.readFileSync(path.join(ROOT, 'js', 'my_station_now.js'), 'utf8');
+
+// PLiCy個別ファイルサイズ上限チェック (< 500 KB)
+const checkFiles = [
+  'index.html',
+  'css/style.css',
+  'assets/japan_grid.json',
+  'js/jnr1981_data.js',
+  'js/jnr1981_all_stations.js',
+  'js/jnr1981_topo.js',
+  'js/tour_mode.js',
+  'js/window_view.js',
+  'js/quest_mode.js',
+  'js/chase_mode.js',
+  'js/viewer_app.js',
+];
+
+console.log('=== PLiCy 個別ファイルサイズ検証 (< 500 KB) ===');
+for (const rel of checkFiles) {
+  const sz = fs.statSync(path.join(ROOT, rel)).size;
+  const kb = (sz / 1024).toFixed(1);
+  console.log(`  ${rel}: ${kb} KB`);
+  if (sz >= 500 * 1024) {
+    throw new Error(`File exceeds 500KB PLiCy limit: ${rel} (${kb} KB)`);
+  }
+}
+
+let single = indexHtml;
+single = single.replace(
+  '<link rel="stylesheet" href="./css/style.css" />',
+  () => `<style>\n${cssText}\n</style>`
+);
+single = single.replace(
+  '<script src="./js/jnr1981_data.js"></script>',
+  () => `<script>\nwindow.EMBEDDED_JAPAN_GRID = ${gridJson.trim()};\n</script>\n<script>\n${dataJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/jnr1981_all_stations.js"></script>',
+  () => `<script>\n${allStJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/jnr1981_topo.js"></script>',
+  () => `<script>\n${topoJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/tour_mode.js"></script>',
+  () => `<script>\n${tourJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/window_view.js"></script>',
+  () => `<script>\n${winJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/quest_mode.js"></script>',
+  () => `<script>\n${questJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/chase_mode.js"></script>',
+  () => `<script>\n${chaseJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/v3_tokaido_schedule.js"></script>',
+  () => `<script>\n${v3SchedJs}\n</script>`
+);
+single = single.replace('<script src="./js/stamp_stations_1980.js"></script>', () => `<script>\n${stampJs}\n</script>`);
+single = single.replace('<script src="./js/v5_hokkaido_schedule.js"></script>', () => `<script>\n${v5HkSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v6_chugoku_shikoku_schedule.js"></script>', () => `<script>\n${v6CsSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v7_hokuriku_kansai_schedule.js"></script>', () => `<script>\n${v7HkcSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v8_kanto_joshinetsu_schedule.js"></script>', () => `<script>\n${v8KjSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v9_tohoku_schedule.js"></script>', () => `<script>\n${v9ThSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v10_kyushu_schedule.js"></script>', () => `<script>\n${v10KySchedJs}\n</script>`);
+single = single.replace('<script src="./js/v11_shinkansen_schedule.js"></script>', () => `<script>\n${v11ShSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v12_national_through_schedule.js"></script>', () => `<script>\n${v12ThSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v13_heritage_complete_schedule.js"></script>', () => `<script>\n${v13HerSchedJs}\n</script>`);
+single = single.replace('<script src="./js/v15_real_timetable.js"></script>', () => `<script>\n${v15RealJs}\n</script>`);
+single = single.replace(
+  '<script src="./js/v4_live_features.js"></script>',
+  () => `<script>\n${v4FeatJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/v3_live_rail.js"></script>',
+  () => `<script>\n${v3LiveJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/viewer_app.js"></script>',
+  () => `<script>\n${appJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/quiz_mode.js"></script>',
+  () => `<script>\n${quizJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/vendor_three_r170_min.js"></script>',
+  () => `<script>\n${threeJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/station_walk3d.js"></script>',
+  () => `<script>\n${walkJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/my_station_now.js"></script>',
+  () => `<script>\n${myStJs}\n</script>`
+);
+
+const outFile = path.join(DIST, '1981年国鉄在来線_24時間完全ダイヤ再現マップ_v14.html');
+fs.writeFileSync(outFile, single, 'utf8');
+const outKb = (fs.statSync(outFile).size / 1024).toFixed(1);
+console.log(`\nGenerated Single HTML: ${outFile} (${outKb} KB)`);

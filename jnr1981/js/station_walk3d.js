@@ -1,0 +1,1709 @@
+// 1981年 国鉄駅 一人称3Dウォーク（v14.4、v15.74q で質感を喫茶店づくりのやり方で作り直し）
+// いまの時刻の「1981年10月の駅」に入り、24hダイヤの本物の列車を見て、きっぷを買い、改札を抜け、
+// 跨線橋を渡ってホームで待ち、その列車に乗ってそのまま24hダイヤの旅へ出る。
+// 構内配置は駅の規模（大・中・小）からつくった再現。ただし PROFILES の主要14駅は1981年ごろの番線・ホームの並びを資料にもとづいて再現（推定をふくむ）。
+(function () {
+  'use strict';
+  const T = window.THREE_JNR;
+  if (!T) return;
+
+  const BIG_STATIONS = new Set(['東京', '上野', '新宿', '池袋', '渋谷', '品川', '横浜', '大宮', '千葉', '名古屋', '京都', '大阪', '天王寺', '三ノ宮', '神戸', '岡山', '広島', '下関', '門司', '小倉', '博多', '熊本', '西鹿児島', '仙台', '盛岡', '青森', '函館', '札幌', '旭川', '新潟', '長野', '金沢', '富山', '静岡', '浜松', '高松', '松山', '高知', '徳島', '米子', '福知山', '姫路', '米原', '岐阜', '高崎', '水戸', '郡山', '福島', '秋田', '山形', '長崎', '鹿児島', '大分', '宮崎']);
+  const EYE = 1.6, STEP = 0.6, DECK_H = 6.6, UNDER_H = 4.4;
+  const SX0 = 4, SX1 = 16, BX1 = 19.5; // 階段 x=4→16、跨線橋 x=16→19.5
+  const CAR_LEN = 20.5;
+
+  // ---------- 小物 ----------
+  const el = (tag, attrs, html) => { const e = document.createElement(tag); if (attrs) Object.assign(e, attrs); if (html != null) e.innerHTML = html; return e; };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hm = (m) => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const canon = (a, b) => (a <= b ? `${a}|${b}` : `${b}|${a}`);
+  const ahead = (t, now) => ((t - now) % 1440 + 1440) % 1440; // now から t まで何分後か
+  const plainName = (tr) => String(tr.name || '').replace(/[「」『』]/g, '').replace(/（.*?）/g, '');
+  const shortName = (tr) => (tr.type === 'local' || tr.type === 'mixed' ? '' : plainName(tr).replace(/^(L特急|特急|急行|寝台特急|快速|夜行急行|新快速)/, ''));
+  const FONT = '"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif';
+
+  const canvasTex = (w, h, draw) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    tex.userData = { canvas: c };
+    return tex;
+  };
+  const signTex = (lines, opt) => {
+    opt = opt || {};
+    return canvasTex(opt.w || 512, opt.h || 128, (g, w, h) => {
+      g.fillStyle = opt.bg || '#f8fafc'; g.fillRect(0, 0, w, h);
+      if (opt.border) { g.strokeStyle = opt.border; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8); }
+      g.textBaseline = 'middle';
+      const n = lines.length;
+      lines.forEach((ln, i) => {
+        const t = typeof ln === 'string' ? { text: ln } : ln;
+        const size = t.size || Math.floor(h / (n + 0.6));
+        g.font = `bold ${size}px ${t.serif ? '"Hiragino Mincho ProN","Yu Mincho",serif' : FONT}`;
+        g.fillStyle = t.color || opt.fg || '#111827';
+        g.textAlign = t.align || 'center';
+        g.fillText(t.text, t.x != null ? t.x * w : w / 2, t.y != null ? t.y * h : (h / (n + 1)) * (i + 1), w - 24);
+      });
+    });
+  };
+
+  // ---------- 音（外部音声なし） ----------
+  let actx = null;
+  const ac = () => { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_e) { actx = null; } } if (actx && actx.state === 'suspended') actx.resume(); return actx; };
+  const beep = (freq, dur, type, vol, delay) => {
+    const a = ac(); if (!a) return;
+    const t0 = a.currentTime + (delay || 0);
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.08, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  };
+  const noiseBuf = (sec) => { const a = ac(); const n = Math.floor(a.sampleRate * sec), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; };
+  const noise = (dur, vol, lp, delay) => {
+    const a = ac(); if (!a) return;
+    const s = a.createBufferSource(); s.buffer = noiseBuf(dur);
+    const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp || 800;
+    const g = a.createGain(); const t0 = a.currentTime + (delay || 0);
+    g.gain.setValueAtTime(vol || 0.2, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t0);
+  };
+  const SE = {
+    step: () => noise(0.07, 0.06, 420),
+    punch: () => { noise(0.04, 0.6, 5000); beep(2600, 0.04, 'square', 0.05); },
+    ticket: () => { beep(880, 0.08, 'sine', 0.06); beep(1320, 0.1, 'sine', 0.06, 0.09); noise(0.25, 0.05, 2500, 0.15); },
+    bell: (sec) => { const n = Math.floor((sec || 4) / 0.075); for (let i = 0; i < n; i++) beep(i % 2 ? 1900 : 2150, 0.07, 'square', 0.03, i * 0.075); },
+    chime: () => { [659, 523, 587, 392].forEach((f, i) => beep(f, 0.55, 'sine', 0.06, i * 0.42)); },
+    door: () => { noise(0.9, 0.25, 1800); beep(180, 0.3, 'sine', 0.05, 0.6); },
+    horn: () => { beep(330, 0.6, 'sawtooth', 0.04); beep(392, 0.6, 'sawtooth', 0.03); },
+    rumble: (sec) => noise(sec || 4, 0.3, 220),
+  };
+  const Ambience = {
+    start(kind, night) {
+      const a = ac(); if (!a) return;
+      this.stop();
+      const s = a.createBufferSource(); s.buffer = noiseBuf(4); s.loop = true;
+      const f = a.createBiquadFilter(); f.type = 'bandpass';
+      const g = a.createGain();
+      if (kind === 'large') { f.frequency.value = 650; f.Q.value = 0.6; g.gain.value = 0.06; }
+      else if (kind === 'medium') { f.frequency.value = 500; f.Q.value = 0.5; g.gain.value = 0.03; }
+      else { f.frequency.value = 300; f.Q.value = 0.3; g.gain.value = 0.015; }
+      s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+      this.src = s;
+      if (night || kind === 'small') this.timer = setInterval(() => { if (Math.random() < 0.7) for (let i = 0; i < 3; i++) beep(4100 + Math.random() * 300, 0.03, 'sine', night ? 0.02 : 0.008, i * 0.06); }, 420);
+    },
+    stop() { if (this.src) { try { this.src.stop(); } catch (_e) { /* ignore */ } } this.src = null; clearInterval(this.timer); },
+  };
+  const Speech = {
+    say(text) {
+      try {
+        if (!window.speechSynthesis) return;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP'; u.rate = 0.92; u.pitch = 1.05; u.volume = 0.9;
+        const v = speechSynthesis.getVoices().find((x) => /ja/i.test(x.lang));
+        if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      } catch (_e) { /* ignore */ }
+    },
+    stop() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (_e) { /* ignore */ } },
+  };
+  const speakType = (tr) => {
+    const t = tr.typeLabel || '';
+    if (/L特急/.test(t)) return 'エル特急';
+    if (/寝台/.test(t)) return '寝台特急';
+    if (/特急/.test(t)) return '特急';
+    if (/急行/.test(t)) return '急行';
+    if (/快速/.test(t)) return '快速';
+    return '普通';
+  };
+
+  // ---------- 時刻表（24hダイヤ） ----------
+  const departuresAt = (stIdx) => {
+    const app = window.jnrApp, lr = app && app.liveRail, rf = lr && lr.routeFinder;
+    const row = window.JNR_1981_ALL_STATIONS.all[stIdx];
+    const out = [];
+    if (!rf) return out;
+    if (row[5] === -1 && rf.depIndex[row[4]]) {
+      for (const e of rf.depIndex[row[4]]) {
+        const st = e.tr.stops[e.stopIdx];
+        out.push({ tr: e.tr, arr: ((st.arr % 1440) + 1440) % 1440, dep: ((st.dep % 1440) + 1440) % 1440, minor: false, next: e.tr.stops[e.stopIdx + 1] });
+      }
+    } else {
+      const m = lr.minorMetaByIdx && lr.minorMetaByIdx[stIdx];
+      if (m) {
+        for (const { tr, edgeIdx } of rf.edgeLocalIndex[canon(m.u, m.v)] || []) {
+          const a = tr.stops[edgeIdx], b = tr.stops[edgeIdx + 1];
+          const fr = a.st === m.u ? m.permille / 1000 : 1 - m.permille / 1000;
+          const t = ((a.dep + (b.arr - a.dep) * fr) % 1440 + 1440) % 1440;
+          out.push({ tr, arr: t, dep: (t + 0.5) % 1440, minor: true, next: b });
+        }
+      }
+    }
+    return out.filter((d) => d.tr.type !== 'ferry' && d.tr.type !== 'shinkansen');
+  };
+  const stationLabel = (hub) => { const s = window.JNR_1981_DATA.stations[hub]; return s ? s.label : String(hub || '').replace(/_.*/, ''); };
+
+  // ---------- 駅の型 ----------
+  const classify = (stIdx, deps) => {
+    const s = window.JNR_1981_ALL_STATIONS.all[stIdx];
+    const name = s[0], isHub = s[5] === -1;
+    const dirs = window.jnrApp && window.jnrApp.tour ? window.jnrApp.tour.getStationDirections(stIdx) : [];
+    const nLines = new Set(dirs.map((d) => d.line.id)).size;
+    if (BIG_STATIONS.has(name) || nLines >= 3 || deps.length > 160) return 'large';
+    if (isHub || nLines >= 2 || deps.length > 50) return 'medium';
+    return 'small';
+  };
+  const TYPE_LABEL = {
+    large: '大きな駅（駅ビル・自動券売機・跨線橋で3面5線）',
+    medium: '中くらいの駅（木造駅舎・出札窓口・跨線橋で2面3線）',
+    small: '小さな駅（無人駅・棒線ホーム1面1線）',
+  };
+
+  // ---------- 構内レイアウト ----------
+  // x＝線路方向、z＝駅舎(−)→ホーム(+)、y＝高さ。ホーム面・駅舎床＝0、レール面＝−0.9
+  const buildLayout = (type) => {
+    const L = { regions: [], platforms: [], tracks: [], bridge: null, building: null, gate: null, ticket: null, type };
+    const R = (x0, x1, z0, z1, h, tag) => { const r = { x0, x1, z0, z1, h, tag }; L.regions.push(r); return r; };
+    const nIslands = type === 'large' ? 2 : type === 'medium' ? 1 : 0;
+    const len = type === 'large' ? 130 : type === 'medium' ? 90 : 46;
+    L.len = len;
+    L.platforms.push({ z0: 0, z1: 4.5, len, tracks: [1], island: false, edgeZ: { 1: 4.5 } });
+    R(-len / 2, len / 2, 0, 4.5, 0, 'platform');
+    let z = 4.5, trackNo = 1;
+    L.tracks.push({ no: trackNo, zc: z + 1.6 }); z += 3.2;
+    for (let i = 0; i < nIslands; i++) {
+      trackNo++; L.tracks.push({ no: trackNo, zc: z + 1.6 }); z += 3.2;
+      const p = { z0: z, z1: z + 7, len, tracks: [trackNo, trackNo + 1], island: true, edgeZ: { [trackNo]: z, [trackNo + 1]: z + 7 } };
+      L.platforms.push(p); R(-len / 2, len / 2, z, z + 7, 0, 'platform'); z += 7;
+      trackNo++; L.tracks.push({ no: trackNo, zc: z + 1.6 }); z += 3.2;
+    }
+    L.zMax = z;
+    if (type === 'small') {
+      R(-20, 20, -22, -6, 0, 'plaza');
+      R(-14, -10, -6, 0.2, 0, 'path');
+      L.shelter = { x: 4, z: 1.2 };
+      L.entry = { x: 0, z: -18 };
+      return L;
+    }
+    const bw = type === 'large' ? 30 : 20, bd = type === 'large' ? 16 : 12;
+    R(-bw / 2 - 8, bw / 2 + 8, -bd - 22, -bd - 1, 0, 'plaza');
+    const doorW = type === 'large' ? 8 : 3;
+    R(-doorW / 2, doorW / 2, -bd - 1.2, -bd + 0.3, 0, 'door');
+    R(-bw / 2 + 0.5, bw / 2 - 0.5, -bd, -1.6, 0, 'hall');
+    L.building = { w: bw, d: bd, doorW, wood: type === 'medium' };
+    const lanes = type === 'large' ? [-4, 0, 4] : [0];
+    L.gate = { lanes, z: -0.9 };
+    lanes.forEach((x) => R(x - 0.45, x + 0.45, -1.8, 0.2, 0, 'gate'));
+    L.ticket = { x: -bw / 2 + 2.2, z: -bd / 2 - 1, machines: type === 'large' };
+    L.kiosk = type === 'large' ? { x: bw / 2 - 3, z: -bd / 2 } : null;
+    L.entry = { x: 0, z: -bd - 16 };
+    const lastP = L.platforms[L.platforms.length - 1];
+    L.bridge = { z0: 1.0, z1: (lastP.z0 + lastP.z1) / 2 + 1.3 };
+    L.regions.push({ x0: SX1, x1: BX1, z0: L.bridge.z0, z1: L.bridge.z1, h: DECK_H, tag: 'deck' });
+    L.platforms.forEach((p) => {
+      const zc = p.island ? (p.z0 + p.z1) / 2 : 2.25;
+      p.stair = { z0: zc - 1.25, z1: zc + 1.25 };
+      L.regions.push({ x0: SX0, x1: SX1 + 0.05, z0: zc - 1.25, z1: zc + 1.25, h: (x) => Math.max(0, Math.min(DECK_H, ((x - SX0) / (SX1 - SX0)) * DECK_H)), tag: 'stair' });
+    });
+    return L;
+  };
+
+  // ---------- 史実プロファイル（1981年10月ごろの主要駅） ----------
+  // rows：駅舎側から順に。i＝島式ホーム[a,b]、s＝駅舎側の単式ホーム[a]、e＝線路の向こうの単式ホーム[a]、t＝ホームのない線路。
+  // rule(tr)：番線（数値または候補配列）。null を返す列車はこのウォークで扱わない（地下ホームなど）。
+  // 確度：番線の並びとホーム数は資料に基づく。路線の割当は資料にある範囲＋「推定」。
+  const RX = (re) => (tr) => re.test(tr.name || '');
+  const FASTT = (tr) => tr.type === 'ltd' || tr.type === 'exp' || tr.type === 'bluetrain';
+  const PROFILES = {
+    東京: {
+      conn: 'under', elevated: true,
+      building: { style: 'brick', title: '東京駅', sub: '丸の内駅舎（戦災復旧の2階建て）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { i: [9, 10] }, { t: 11 }, { e: [12] }],
+      names: { 1: '中央線（高尾方面）', 2: '中央線（高尾方面）', 3: '京浜東北線（大宮方面）', 4: '山手線 内回り（上野方面）', 5: '山手線 外回り（品川方面）', 6: '京浜東北線（大船方面）', 7: '湘南電車', 8: '湘南電車', 9: '東海道線（特急・急行列車）', 10: '東海道線（特急・急行列車）', 12: '湘南電車' },
+      rule: (tr) => {
+        if (/横須賀|総武|わかしお|さざなみ|しおさい|あやめ/.test(tr.name)) return null;
+        if (/中央/.test(tr.name)) return [1, 2];
+        if (/山手/.test(tr.name)) return tr.dir === 'up' ? 4 : 5;
+        if (tr.type === 'bluetrain' || FASTT(tr)) return [9, 10];
+        return [7, 8, 12];
+      },
+      notices: ['総武・横須賀線と房総特急は 地下5階「総武地下1〜4番線」', '東海道新幹線は 14〜19番線（八重洲側）', '11番線は回送線（ホームなし）・13番線は1980年に使用停止'],
+      facts: '在来線の地上ホームは丸の内側から 1・2（中央線）／3・4、5・6（京浜東北・山手）／7・8、9・10、12（東海道線）。ホームは高架上で、改札からは高架下の通路を通って各ホームへ上がる。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。同じ種類の列車の中でどの番線を使うかは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.426〜427「主な駅のご案内」（構内図・のりば案内）', ''], ['All About「東京駅に11〜13番線が存在しないワケ」', 'https://news.allabout.co.jp/articles/o/83753/'], ['Wikipedia「東京駅」（地上ホームの変遷・丸の内駅舎）', 'https://ja.wikipedia.org/wiki/東京駅']],
+    },
+    上野: {
+      conn: 'bridge',
+      building: { style: 'stone', title: '上野駅', sub: '2代目駅舎（1932年竣工）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { i: [9, 10] }, { i: [11, 12] }, { i: [13, 14] }, { i: [15, 16] }, { i: [17, 18] }, { e: [19] }],
+      names: { 1: '京浜東北線（大宮方面）', 2: '山手線 内回り（池袋方面）', 3: '山手線 外回り（品川方面）', 4: '京浜東北線（大船方面）', 5: '高崎・上信越線 普通列車', 6: '高崎・上信越線 普通列車', 7: '高崎・上信越線 特急・急行', 8: '高崎・上信越線 特急・急行', 9: '高崎・上信越線 普通列車', 10: '常磐線 特急（ひたち）・急行（もりおか・ときわ）', 11: '常磐線 普通・取手方面快速', 12: '常磐線 普通・取手方面快速', 13: '東北線 普通列車', 14: '東北線 特急・急行', 15: '東北線 特急・急行', 16: '東北線 特急・急行', 17: '東北線 特急・急行', 18: '東北線 普通・常磐線 特急・急行', 19: '東北線 普通・常磐線 特急・急行' },
+      rule: (tr) => {
+        if (/山手/.test(tr.name)) return tr.dir === 'up' ? 2 : 3;
+        if (/京浜東北/.test(tr.name)) return tr.dir === 'up' ? 1 : 4;
+        const fast = FASTT(tr) || tr.type === 'bluetrain';
+        if (/常磐|ひたち|ときわ|もりおか|十和田|ゆうづる|みちのく|奥久慈/.test(tr.name)) return fast ? (/ひたち|ときわ|もりおか/.test(tr.name) ? 10 : [18, 19]) : [11, 12];
+        if (/高崎|上越|信越|両毛|吾妻|とき|はくたか|いなほ|あさま|白山|そよかぜ|佐渡|よねやま|能登|北陸|天の川|鳥海|越前|妙高|信州|志賀|ゆけむり|草津|軽井沢|あかぎ|榛名|新潟/.test(tr.name)) return fast ? [7, 8] : [5, 6, 9];
+        return fast ? [14, 15, 16, 17] : [13, 18, 19];
+      },
+      notices: ['1〜12番線は高架ホーム、13〜19番線は地平の頭端式ホーム（特急・急行・寝台）', '20番線は1980年5月に廃止（19番線は1983年まで）'],
+      facts: '高架ホーム1〜12番線（1〜8番線は島式4面8線、9〜12番線は櫛形）と、地平の頭端式13〜19番線。長距離の特急・急行・寝台は地平ホームから発着した。',
+      guess: '高架と地平の段差は再現せず、1列に並べて跨線橋でつないでいる。番線の割当は時刻表 1980年10月号の「のりば案内」どおり（列車名から線区を判定）',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.426〜427「主な駅のご案内」（構内図・のりば案内）', ''], ['Wikipedia「上野駅」（高架・地平ホーム、番線の廃止年）', 'https://ja.wikipedia.org/wiki/上野駅']],
+    },
+    新宿: {
+      conn: 'under',
+      building: { style: 'modern', title: '新宿駅', sub: '東口・新宿ステーションビル（1964年）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { i: [9, 10] }],
+      names: { 1: '中央線', 2: '中央線', 3: '中央線列車（朝）・東京方面 快速電車', 4: '中央線（昼）・東京方面 快速電車', 5: '中央線', 6: '中央線 高尾方面 快速電車', 7: '中央・総武線 御茶ノ水・千葉方面 各駅停車', 8: '山手線 内回り（渋谷・品川方面）', 9: '山手線 外回り（池袋・上野方面）', 10: '中央・総武線 三鷹方面 各駅停車' },
+      rule: (tr) => {
+        if (/山手/.test(tr.name)) return tr.dir === 'up' ? 8 : 9;
+        if (FASTT(tr) || tr.type === 'bluetrain') return [1, 2, 5];
+        if (/中央|あずさ|アルプス/.test(tr.name)) return tr.dir === 'up' ? [3, 4] : 6;
+        return [1, 2];
+      },
+      notices: ['ホームどうしは地下通路（中央地下道）でつながる', '1986年の埼京線開業で、番線は2つずつずれて現在の番号になった'],
+      facts: '1986年より前は1〜10番線。1・2番線が中央本線の特急・急行、3〜6番線が中央線快速、7・10番線が中央・総武線、8・9番線が山手線。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。駅舎側から1番線とした並びは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.426〜427「主な駅のご案内」（構内図・のりば案内）', ''], ['Yahoo!知恵袋（埼京線開業前の新宿駅の番線）', 'https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q11251768111'], ['Wikipedia「新宿駅」（1986年の番線変更・中央地下道）', 'https://ja.wikipedia.org/wiki/新宿駅']],
+    },
+    名古屋: {
+      conn: 'under', elevated: true,
+      building: { style: 'concrete', title: '名古屋駅', sub: '3代目駅舎（1937年・地上5階）' },
+      rows: [{ s: [0] }, { t: 2 }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { t: 9 }, { i: [10, 11] }, { i: [12, 13] }],
+      names: { 0: '東海道線 上り', 3: '東海道線', 4: '東海道線', 5: '東海道線 下り', 6: '東海道線 下り', 7: '中央線', 8: '中央線', 10: '関西線', 11: '関西線', 12: '関西線', 13: '関西線' },
+      rule: (tr) => {
+        if (/関西|南紀|かすが|いせ|紀伊/.test(tr.name)) return [10, 11, 12, 13];
+        if (/中央|しなの|きそ|ちくま/.test(tr.name)) return [7, 8];
+        return tr.dir === 'up' ? [0, 3, 4] : [3, 4, 5, 6];
+      },
+      notices: ['1937年に高架化。ホームは高架上、改札は高架下のコンコース', '0番線は1966年に1番線の駅舎側へ増設'],
+      facts: '6面12線（0・1／3・4／5・6／7・8／10・11／12・13番線）。高架化時の割当は3・4番線が東海道上り、5・6番線が東海道下り、7・8番線が中央線、10・11番線が関西線。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり（構内図に1・2番線はなく、0番線のつぎが3番線）。2・9番線を通過線としたのは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.426〜427「主な駅のご案内」（構内図・のりば案内）', ''], ['Wikipedia「名古屋駅」（高架化・4面8線・番線の割当）', 'https://ja.wikipedia.org/wiki/名古屋駅'], ['懐かしい駅の風景〜線路配線図とともに「名古屋配線図」', 'https://senrohaisenzu.cocolog-nifty.com/blog/2010/08/post-cbfc.html'], ['Yahoo!知恵袋（0番線の増設）', 'https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q11308209081']],
+    },
+    大阪: {
+      conn: 'under', elevated: true,
+      building: { style: 'concrete', title: '大阪駅', sub: '3代目駅舎（1940年）・駅前は再開発の工事中' },
+      rows: [{ i: ['環状1', '環状2'] }, { i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }, { i: [9, 10] }, { e: [11] }],
+      names: { 1: '山陽線（岡山・宇野・四国方面）', 2: '福知山線', 3: '山陽・九州方面', 4: '山陽・九州方面', 5: '東海道線 下り（神戸方面）', 6: '東海道線 下り（神戸方面）', 7: '東海道線 上り（京都方面）', 8: '東海道線 上り（京都方面）', 9: '東海道線 上り（特急・急行）', 10: '東海道線 上り（特急・急行）', 11: '東海道線 上り（特急・急行）', 環状1: '環状線 内回り（西九条方面）', 環状2: '環状線 外回り（京橋方面）' },
+      rule: (tr) => {
+        if (/環状/.test(tr.name)) return /内回り/.test(tr.name) || (!/外回り/.test(tr.name) && tr.dir === 'down') ? '環状1' : '環状2';
+        if (/福知山|まつかぜ|だいせん|丹波|やくも/.test(tr.name)) return 2;
+        const fast = FASTT(tr) || tr.type === 'bluetrain';
+        const kyoto = /雷鳥|白鳥|日本海|つるぎ|きたぐに|立山|北陸|ちくま|比叡|銀河|しらさぎ|湖西|ゆのくに|越前/.test(tr.name);
+        if (kyoto || (tr.dir === 'up' && !/山陽|鷲羽|瀬戸|あかつき|彗星|明星|なは|安芸|阿蘇|雲仙|西海|日南|はやぶさ|富士|さくら|みずほ|あさかぜ|出雲|いなば/.test(tr.name))) return fast ? [9, 10, 11] : [7, 8];
+        if (fast) return /鷲羽|瀬戸|宇野|四国|いなば/.test(tr.name) ? 1 : [3, 4];
+        return [5, 6];
+      },
+      notices: ['ホームは高架上、改札は高架下（中央口・東口・西口）', '環状線は「環状1・2番のりば」（1982年に内回り・外回りへ改称）', '駅の南側は大阪駅前の再開発で工事中'],
+      facts: '環状1・2番線と1〜11番線。1番線が岡山・宇野・四国方面、2番線が福知山線、3・4番線が山陽・九州方面、5・6番線が東海道線下り、7〜11番線が東海道線上り。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。7・8番線を普通、9〜11番線を特急・急行としたのは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.428〜430「主な駅のご案内」（構内図・のりば案内）', ''], ['Wikipedia「大阪駅」（高架・駅舎の変遷）', 'https://ja.wikipedia.org/wiki/大阪駅']],
+    },
+    博多: {
+      conn: 'under', elevated: true,
+      building: { style: 'modern', title: '博多駅', sub: '1963年の駅ビル（博多ステーションビル）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }],
+      names: { 1: '筑肥線', 2: '筑肥線', 3: '鹿児島線 上り', 4: '鹿児島線 上り', 5: '鹿児島線 上り・下り・篠栗線', 6: '鹿児島線 上り・下り・篠栗線', 7: '鹿児島線 下り', 8: '鹿児島線 下り' },
+      rule: (tr) => {
+        if (/筑肥/.test(tr.name)) return [1, 2];
+        if (/篠栗/.test(tr.name)) return [5, 6];
+        const fast = FASTT(tr) || tr.type === 'bluetrain';
+        if (tr.dir === 'up') return fast ? [3, 4] : [3, 4, 5, 6];
+        return fast ? [7, 8] : [5, 6, 7, 8];
+      },
+      notices: ['1963年に現在地へ移転し高架駅に（4面8線）', '山陽新幹線は11〜14番線（在来線ホームの東側）', '筑肥線は博多始発（1983年の地下鉄直通化まで）'],
+      facts: '高架の4面8線（1〜8番線）。1・2番線が筑肥線、3・4番線が鹿児島線上り、5・6番線が鹿児島線上下と篠栗線、7・8番線が鹿児島線下り。新幹線は11〜14番線。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。特急・急行と普通の使い分けは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.428〜430「主な駅のご案内」（構内図・のりば案内）', ''], ['Wikipedia「博多駅」（1963年移転・4面8線）', 'https://ja.wikipedia.org/wiki/博多駅']],
+    },
+    札幌: {
+      conn: 'bridge',
+      building: { style: 'concrete', title: '札幌駅', sub: '4代目駅舎（1952年・1965年に5階建て）' },
+      rows: [{ s: [1] }, { i: [2, 3] }, { i: [4, 5] }, { i: [6, 7] }, { i: [8, 9] }],
+      names: { 1: '千歳線ほか（0番線は千歳線の折返し）' },
+      rule: (tr) => {
+        if (/千歳/.test(tr.name) && !FASTT(tr)) return 1;
+        if (/札沼/.test(tr.name)) return 9;
+        if (FASTT(tr)) return tr.dir === 'up' ? [4, 5] : [6, 7];
+        return tr.dir === 'up' ? [2, 3] : [8, 9];
+      },
+      notices: ['高架化（1988年）前の地上駅。駅舎側の単式ホーム＋島式4面', '跨線橋と地下連絡道の両方があった（跨線橋は1984年に廃止）', '0番線は千歳線の折返し用'],
+      facts: '駅舎側の単式ホーム1面と島式4面、0番線を含め10線。ホームへは跨線橋と地下連絡道でつながっていた。',
+      guess: '各番線の路線の割当は推定',
+      sources: [['Wikipedia「札幌駅」（地上駅時代の構造・跨線橋廃止年）', 'https://ja.wikipedia.org/wiki/札幌駅']],
+    },
+    京都: {
+      conn: 'bridge',
+      building: { style: 'modern', title: '京都駅', sub: '3代目駅舎（1952年）' },
+      rows: [{ s: [1] }, { i: [2, 3] }, { i: [4, 5] }, { i: [6, 7] }, { e: [8] }],
+      names: { 1: '東海道線 上り（山陰線は西端の山陰1・2番線）', 2: '東海道線 上り・湖西線', 3: '東海道線 各駅停車電車（向日町・高槻方面）', 4: '東海道線 下り', 5: '東海道線 下り', 6: '東海道線 下り', 7: '東海道線 下り', 8: '奈良線' },
+      rule: (tr) => {
+        if (/奈良線/.test(tr.name)) return 8;
+        if (/山陰|嵯峨|あさしお|白兎|丹後|まつかぜ/.test(tr.name)) return 1;
+        if (/湖西/.test(tr.name)) return 2;
+        if (tr.dir === 'up') return [1, 2];
+        return FASTT(tr) || tr.type === 'bluetrain' || /快速/.test(tr.name) ? [4, 5, 6, 7] : 3;
+      },
+      notices: ['1番線は駅舎側。西の端に山陰線の「山陰1・2番線」（切欠きホーム）', '8番線（奈良線）の南が新幹線ホーム（11〜14番線）', 'ホームへは西跨線橋と東通路（地下）'],
+      facts: '1番線（駅舎側の単式）、2・3番線、4・5番線、6・7番線の島式、8番線（奈良線）、山陰1・2番線。1・2番線が東海道線上り（2番線は湖西線も）、3番線が向日町・高槻方面の各駅停車、4〜7番線が東海道線下り。新幹線は11〜14番線。',
+      guess: '山陰1・2番線は再現せず、山陰線の列車は1番線から発車させている。4〜7番線の使い分けは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.426〜427「主な駅のご案内」（構内図・のりば案内）', '']],
+    },
+    青森: {
+      conn: 'bridge',
+      building: { style: 'modern', title: '青森駅', sub: '4代目駅舎（1959年）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }],
+      names: { 1: '東北線', 2: '東北線', 3: '奥羽線', 4: '奥羽線', 5: '奥羽線', 6: '津軽線' },
+      rule: (tr) => {
+        if (/津軽/.test(tr.name)) return 6;
+        if (/奥羽|つがる|白鳥|日本海|あけぼの|いなほ|むつ|つばさ|津軽|五能/.test(tr.name)) return [3, 4, 5];
+        return [1, 2];
+      },
+      notices: ['ホームへは本屋跨線橋。北の桟橋跨線橋は青函連絡船の第1・第2乗船口へ', '連絡船との乗りかえ標準時分は 東北線・奥羽線・津軽線とも20分'],
+      facts: '島式3面6線。1・2番線が東北線、3〜5番線が奥羽線、6番線が津軽線。駅の北に青函連絡船の岸壁と自動車航送の待合室があった。',
+      guess: '番線の割当と跨線橋は時刻表 1980年10月号の構内図どおり。ホームの長さなどは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.428〜430「主な駅のご案内」（構内図・のりば案内）', ''], ['Wikipedia「青森駅」（駅舎・連絡船）', 'https://ja.wikipedia.org/wiki/青森駅']],
+    },
+    岡山: {
+      conn: 'bridge',
+      building: { style: 'modern', title: '岡山駅', sub: '新幹線開業（1972年）のころの駅舎' },
+      rows: [{ i: [5, 6] }, { i: [7, 8] }, { i: [10, 11] }, { i: [12, 13] }, { i: [14, 15] }],
+      names: { 5: '山陽線 下り', 6: '山陽線 下り', 7: '伯備線', 8: '赤穂線', 10: '宇野線', 11: '宇野線', 12: '山陽線 上り', 13: '山陽線 上り', 14: '津山線', 15: '吉備線' },
+      rule: (tr) => {
+        if (/伯備|やくも|伯耆|おき/.test(tr.name)) return 7;
+        if (/赤穂/.test(tr.name)) return 8;
+        if (/宇野|鷲羽|瀬戸/.test(tr.name)) return [10, 11];
+        if (/津山|砂丘|みまさか/.test(tr.name)) return 14;
+        if (/吉備/.test(tr.name)) return 15;
+        return tr.dir === 'up' ? [12, 13] : [5, 6];
+      },
+      notices: ['新幹線ホーム（1〜4番線）は3階', '在来線は連絡跨線橋と連絡地下道でつながる', '9番線（伯備線）は8番線ホームの切欠きで、再現していない'],
+      facts: '在来線は5〜15番線。5・6番線が山陽線下り、7・9番線が伯備線、8番線が赤穂線、10・11番線が宇野線、12・13番線が山陽線上り、14番線が津山線、15番線が吉備線。新幹線は1・2番線が下り、3・4番線が上り。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。ホームの組み合わせは構内図からの読み取りで、9番線は省略',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.428〜430「主な駅のご案内」（構内図・のりば案内）', '']],
+    },
+    広島: {
+      conn: 'under',
+      building: { style: 'modern', title: '広島駅', sub: '1965年の駅ビル（広島ステーションビル）' },
+      rows: [{ s: [1] }, { i: [2, 3] }, { i: [4, 5] }, { i: [6, 7] }, { i: [8, 9] }],
+      names: { 1: '山陽線 下り', 2: '山陽線 下り', 3: '山陽線 上り・下り・呉線', 4: '山陽線 上り・下り・呉線', 5: '山陽線 上り・下り・呉線', 6: '山陽線 上り・呉線', 7: '山陽線 上り・呉線・芸備線', 8: '芸備線', 9: '芸備線' },
+      rule: (tr) => {
+        if (/芸備|ちどり|みよし|たいしゃく/.test(tr.name)) return [8, 9];
+        if (/呉|安芸/.test(tr.name)) return [3, 4, 5, 6, 7];
+        return tr.dir === 'up' ? [3, 4, 5, 6, 7] : [1, 2, 3];
+      },
+      notices: ['新幹線ホーム（11〜14番線）は3階、在来線の北側', 'ホームへは地下自由通路・地下道と連絡跨線橋', '1番線は駅舎（南口）側の単式ホーム'],
+      facts: '在来線は1〜9番線。1・2番線が山陽線下り、3〜5番線が山陽線上下と呉線、6・7番線が山陽線上りと呉線（7番線は芸備線も）、8・9番線が芸備線。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。同じ線の中での使い分けは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.428〜430「主な駅のご案内」（構内図・のりば案内）', '']],
+    },
+    小倉: {
+      conn: 'under',
+      building: { style: 'modern', title: '小倉駅', sub: '3代目駅舎（1958年）' },
+      rows: [{ i: [1, 2] }, { i: [3, 4] }, { i: [5, 6] }, { i: [7, 8] }],
+      names: { 1: '日豊線・日田彦山線 下り', 2: '日豊線・日田彦山線 下り', 3: '日豊線・日田彦山線 上り', 4: '日豊線・日田彦山線 上り', 5: '鹿児島線 下り・日豊線折返し', 6: '鹿児島線 下り・日豊線折返し', 7: '鹿児島線 上り・日豊線折返し', 8: '鹿児島線 上り・日豊線折返し' },
+      rule: (tr) => {
+        if (/日豊|日田彦山|田川|添田|にちりん|彗星|富士|日南|高千穂|ゆのか|べっぷ|くにさき|ひこさん|みどり|ぶんご|ゆふ|やまびこ/.test(tr.name)) return tr.dir === 'up' ? [3, 4] : [1, 2];
+        return tr.dir === 'up' ? [7, 8] : [5, 6];
+      },
+      notices: ['新幹線ホーム（11〜14番線）は3階、在来線の北側', 'ホームどうしは3本の連絡通路でつながる'],
+      facts: '在来線は4面8線。1・2番線が日豊線・日田彦山線下り、3・4番線が同上り、5・6番線が鹿児島線下り、7・8番線が鹿児島線上り（5〜8番線は日豊線の折返しも）。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。ホームの組み合わせは構内図からの読み取り',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.428〜430「主な駅のご案内」（構内図・のりば案内）', '']],
+    },
+    仙台: {
+      conn: 'bridge',
+      building: { style: 'modern', title: '仙台駅', sub: '4代目駅舎（1977年）・2階に橋上コンコース' },
+      rows: [{ s: [1] }, { i: [2, 3] }, { i: [4, 5] }, { i: [6, 7] }],
+      names: { 1: '東北線 下り', 2: '東北線 下り・上り・常磐線 上り', 3: '東北線 下り・上り・常磐線 上り', 4: '東北線 上り', 5: '東北線 下り・上り・常磐線 上り・仙山線 上り', 6: '東北線 下り・上り・仙山線', 7: '東北線 下り・上り・仙山線' },
+      rule: (tr) => {
+        if (/仙石/.test(tr.name)) return null;
+        if (/仙山|あおば|仙山/.test(tr.name)) return [5, 6, 7];
+        if (/常磐|ひたち|ゆうづる|ときわ/.test(tr.name)) return [2, 3, 5];
+        return tr.dir === 'up' ? [2, 3, 4, 5] : [1, 2, 3];
+      },
+      notices: ['ホームへは2階の連絡跨線橋（中央口・コンコース）から', '仙石線は駅の北東の別ホーム（このウォークでは扱わない）', '東北新幹線は1982年開業で、1981年はまだ工事中'],
+      facts: '駅舎側の単式ホーム（1番線）と島式3面（2〜7番線）。1番線が東北線下り、2・3番線が東北線上下と常磐線上り、4番線が東北線上り、5番線は仙山線上りも、6・7番線が東北線上下と仙山線。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。同じ線の中での使い分けは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.428〜430「主な駅のご案内」（構内図・のりば案内）', '']],
+    },
+    函館: {
+      conn: 'bridge',
+      building: { style: 'concrete', title: '函館駅', sub: '3代目駅舎（1942年）' },
+      rows: [{ s: [0] }, { i: [1, 2] }, { i: [3, 4] }],
+      names: { 0: '江差線', 1: '函館線 普通列車', 2: '函館線 普通列車', 3: '函館線 特急・急行列車', 4: '函館線 特急・急行列車' },
+      rule: (tr) => {
+        if (/江差|松前/.test(tr.name)) return 0;
+        return FASTT(tr) || tr.type === 'bluetrain' ? [3, 4] : [1, 2];
+      },
+      notices: ['ホームから乗船通路を通って青函連絡船の第1・第2乗船口へ', '連絡船との乗りかえ標準時分は 函館線・江差線とも20分'],
+      facts: '0番線が江差線、1・2番線が函館線の普通列車、3・4番線が函館線の特急・急行。ホームの先は連絡船の乗船通路につながっていた。',
+      guess: '番線の割当は時刻表 1980年10月号の「のりば案内」どおり。0番線を駅舎側の単式ホームとしたのは推定',
+      sources: [['JTB『時刻表復刻版』1980年10月号 p.428〜430「主な駅のご案内」（構内図・のりば案内）', '']],
+    },
+  };
+  const hashStr = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+  const profileTrack = (P, tr) => {
+    const r = P.rule(tr);
+    if (r == null) return null;
+    return Array.isArray(r) ? r[hashStr(tr.id) % r.length] : r;
+  };
+
+  // 史実プロファイルから構内をつくる（座標系は buildLayout と同じ）
+  const buildLayoutProfile = (P) => {
+    const L = { regions: [], platforms: [], tracks: [], bridge: null, building: null, gate: null, ticket: null, type: 'large', profile: P, conn: P.conn };
+    const R = (x0, x1, z0, z1, h, tag) => { const r = { x0, x1, z0, z1, h, tag }; L.regions.push(r); return r; };
+    const len = 150; L.len = len;
+    let z = 0;
+    const plat = (z0, z1, tracks, edgeZ, island, extra) => { const p = Object.assign({ z0, z1, len, tracks, island, edgeZ }, extra || {}); L.platforms.push(p); R(-len / 2, len / 2, z0, z1, 0, 'platform'); return p; };
+    const track = (no) => { L.tracks.push({ no, zc: z + 1.6 }); z += 3.2; };
+    if (!P.rows[0].s) { plat(0, 4.5, [], {}, false, { concourse: true }); z = 4.5; }
+    for (const r of P.rows) {
+      if (r.s) { plat(z, z + 4.5, r.s, { [r.s[0]]: z + 4.5 }, false); z += 4.5; track(r.s[0]); }
+      else if (r.i) { track(r.i[0]); plat(z, z + 7, r.i, { [r.i[0]]: z, [r.i[1]]: z + 7 }, true); z += 7; track(r.i[1]); }
+      else if (r.t != null) track(r.t);
+      else if (r.e) { track(r.e[0]); plat(z, z + 4.5, r.e, { [r.e[0]]: z }, false, { far: true }); z += 4.5; }
+    }
+    L.zMax = z;
+    const bw = 34, bd = 16;
+    R(-bw / 2 - 8, bw / 2 + 8, -bd - 22, -bd - 1, 0, 'plaza');
+    R(-4, 4, -bd - 1.2, -bd + 0.3, 0, 'door');
+    R(-bw / 2 + 0.5, bw / 2 - 0.5, -bd, -1.6, 0, 'hall');
+    L.building = { w: bw, d: bd, doorW: 8, wood: false, style: P.building.style, title: P.building.title, sub: P.building.sub };
+    const lanes = [-4, 0, 4];
+    L.gate = { lanes, z: -0.9 };
+    lanes.forEach((x) => R(x - 0.45, x + 0.45, -1.8, 0.2, 0, 'gate'));
+    L.ticket = { x: -bw / 2 + 2.2, z: -bd / 2 - 1, machines: true };
+    L.kiosk = { x: bw / 2 - 3, z: -bd / 2 };
+    L.entry = { x: 0, z: -bd - 16 };
+    const lastP = L.platforms[L.platforms.length - 1];
+    const under = P.conn === 'under', DH = under ? -UNDER_H : DECK_H;
+    L.deckH = DH;
+    L.bridge = { z0: 1.0, z1: (lastP.z0 + lastP.z1) / 2 + 1.3, under };
+    R(SX1, BX1, L.bridge.z0, L.bridge.z1, DH, 'deck');
+    L.platforms.forEach((p) => {
+      const zc = (p.z0 + p.z1) / 2;
+      p.stair = { z0: zc - 1.25, z1: zc + 1.25 };
+      L.regions.push({ x0: SX0, x1: SX1 + 0.05, z0: zc - 1.25, z1: zc + 1.25, h: (x) => DH * Math.max(0, Math.min(1, (x - SX0) / (SX1 - SX0))), tag: 'stair' });
+    });
+    return L;
+  };
+  const floorAt = (L, x, z, curH, state) => {
+    let best = null;
+    for (const r of L.regions) {
+      if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue;
+      if (r.tag === 'gate' && !state.hasTicket) continue;
+      const h = typeof r.h === 'function' ? r.h(x, z) : r.h;
+      if (Math.abs(h - curH) > STEP) continue;
+      if (L.conn === 'under' && r.tag === 'stair' && h < curH + 0.01) return h; // 地下通路へは階段を優先して下りる
+      if (best === null || h > best) best = h; // 段差の範囲内なら高い方へ（階段をのぼれる）
+    }
+    return best;
+  };
+  const platformOfTrack = (L, no) => L.platforms.find((p) => p.tracks.includes(no));
+  const trackFor = (L, tr) => {
+    if (L.profile) return profileTrack(L.profile, tr);
+    const fast = tr.type === 'ltd' || tr.type === 'exp' || tr.type === 'bluetrain' || tr.type === 'rapid';
+    if (L.type === 'small') return 1;
+    if (L.type === 'medium') return tr.dir === 'up' ? 1 : (fast ? 3 : 2);
+    if (tr.dir === 'up') return fast ? 2 : 1;
+    return fast ? 4 : (tr.type === 'local' ? 5 : 3);
+  };
+
+  // ---------- 3D 部品 ----------
+  // v15.74 質感：メイド喫茶・純喫茶の店づくり（絵を手で描く素材・光と影・映り込み・まとめ描き）にならう。
+  //  ・素材は色ごとに「描いた絵（木目・コンクリ・砂利・れんが…）＋つや」を決め、箱の面には1m=1の座標を貼る（絵の大きさが箱の大きさに引っぱられない）
+  //  ・ACES の色調・やわらかい影・空から作った映り込み（PMREM）・時刻で動く太陽
+  //  ・止まっている物は同じ材質ごとに1つにまとめて描く回数をへらす（staticMerge）
+  //  ・重い端末むけ「かるく」（画面の細かさ1倍・影と映り込みなし）。window.__SWQ=0 で前の見た目（光らない単色）
+  const Q = () => window.__SWQ !== 0;
+  let srnd = 11; const rnd = () => { srnd = (srnd * 16807) % 2147483647; return (srnd & 0xffffff) / 0xffffff; };
+  const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const shade = (hex, k) => { const c = new T.Color(hex); c.multiplyScalar(k); return `#${c.getHexString()}`; };
+  const specks = (g, w, h, n, cols, a0, a1, s0, s1) => { for (let i = 0; i < n; i++) { g.globalAlpha = a0 + rnd() * (a1 - a0); g.fillStyle = cols[(rnd() * cols.length) | 0]; const s = s0 + rnd() * (s1 - s0); g.fillRect(rnd() * w, rnd() * h, s, s * (0.6 + rnd() * 0.8)); } g.globalAlpha = 1; };
+  const blotch = (g, w, h, n, cols, a0, a1, r0, r1) => { for (let i = 0; i < n; i++) { g.globalAlpha = a0 + rnd() * (a1 - a0); g.fillStyle = cols[(rnd() * cols.length) | 0]; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, r0 + rnd() * (r1 - r0), r0 + rnd() * (r1 - r0) * 0.7, rnd() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; };
+  // 絵：どれも「元の色」を土台に描く（色合いは前の版と変えない）
+  const PAINT = {
+    concrete(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 10, ['#000', '#fff', shade(b, 0.7)], 0.03, 0.12, 1, 3); blotch(g, w, h, 26, [shade(b, 0.75), shade(b, 1.12)], 0.04, 0.1, 20, 90);
+      g.strokeStyle = shade(b, 0.55); g.globalAlpha = 0.6; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); g.globalAlpha = 1; },
+    slab(g, w, h, b) { PAINT.concrete(g, w, h, b); g.strokeStyle = shade(b, 0.5); g.lineWidth = 3; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke(); g.globalAlpha = 1; blotch(g, w, h, 6, ['#3a3226'], 0.05, 0.1, 6, 26); },
+    ballast(g, w, h, b) { g.fillStyle = shade(b, 0.8); g.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 40; i++) { const x = rnd() * w, y = rnd() * h, r = 2 + rnd() * 4; const k = 0.6 + rnd() * 0.8; g.fillStyle = shade(rnd() < 0.3 ? '#8a6a4a' : '#8a8580', k); g.beginPath(); g.moveTo(x - r, y); g.lineTo(x - r * 0.3, y - r * 0.8); g.lineTo(x + r, y - r * 0.2); g.lineTo(x + r * 0.5, y + r * 0.8); g.closePath(); g.fill(); }
+      blotch(g, w, h, 10, ['#3a2a1a'], 0.12, 0.25, 10, 50); },
+    wood(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); const dk = shade(b, 0.45); for (let i = 0; i < 700; i++) { const y = rnd() * h, l = 40 + rnd() * 260, x = rnd() * w; g.strokeStyle = rnd() < 0.55 ? dk : shade(b, 1.4); g.globalAlpha = 0.04 + rnd() * 0.08; g.lineWidth = 0.6 + rnd() * 1.6; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l * 0.3, y + (rnd() - 0.5) * 6, x + l * 0.6, y + (rnd() - 0.5) * 6, x + l, y + (rnd() - 0.5) * 4); g.stroke(); }
+      for (let i = 0; i < 4; i++) { const x = rnd() * w, y = rnd() * h; g.strokeStyle = dk; g.globalAlpha = 0.12; for (let r = 3; r < 22; r += 4) { g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r * 2.2, r * 0.5, 0, 0, 7); g.stroke(); } } g.globalAlpha = 1; },
+    siding(g, w, h, b) { PAINT.wood(g, w, h, shade(b, 0.78)); specks(g, w, h, w * h / 12, ['#000', '#d8c8b0'], 0.03, 0.1, 1, 2); const n = 8, s = h / n; for (let i = 0; i < n; i++) { const y = i * s; const gr = g.createLinearGradient(0, y, 0, y + s); gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(0.18, 'rgba(0,0,0,.06)'); gr.addColorStop(0.85, 'rgba(255,240,210,.08)'); gr.addColorStop(1, 'rgba(255,240,210,.14)'); g.fillStyle = gr; g.fillRect(0, y, w, s); }
+      blotch(g, w, h, 12, ['#1a0e06'], 0.05, 0.12, 20, 70); },
+    brick(g, w, h, b) { g.fillStyle = '#cbbfae'; g.fillRect(0, 0, w, h); const rows = 16, bh = h / rows, bw = w / 4; for (let r = 0; r < rows; r++) for (let c = -1; c < 5; c++) { const x = c * bw + (r % 2 ? bw / 2 : 0); g.fillStyle = shade(b, 0.75 + rnd() * 0.45); g.fillRect(x + 1.5, r * bh + 1.5, bw - 3, bh - 3); }
+      specks(g, w, h, w * h / 14, ['#000', '#fff'], 0.03, 0.08, 1, 2); blotch(g, w, h, 14, ['#2a1408', '#fff4e0'], 0.04, 0.08, 20, 60); },
+    stucco(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 6, ['#000', '#fff'], 0.02, 0.07, 1, 3); blotch(g, w, h, 30, [shade(b, 0.8), shade(b, 1.08)], 0.04, 0.09, 16, 80);
+      for (let i = 0; i < 6; i++) { const x = rnd() * w; const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(40,30,20,.0)'); gr.addColorStop(1, 'rgba(40,30,20,.10)'); g.fillStyle = gr; g.fillRect(x, 0, 6 + rnd() * 18, h); } },
+    asphalt(g, w, h, b) { g.fillStyle = shade(b, 0.78); g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 3, ['#000', '#fff', '#8a8a8a'], 0.05, 0.18, 1, 2.2); blotch(g, w, h, 20, ['#1e1e1e', '#d0d0d0'], 0.04, 0.09, 20, 110);
+      g.strokeStyle = '#222'; g.globalAlpha = 0.25; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); } g.globalAlpha = 1; },
+    grass(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); blotch(g, w, h, 40, ['#7a6a48', shade(b, 0.7), shade(b, 1.2)], 0.12, 0.3, 14, 70); for (let i = 0; i < w * h / 5; i++) { g.globalAlpha = 0.1 + rnd() * 0.25; g.strokeStyle = shade(b, 0.55 + rnd() * 0.9); const x = rnd() * w, y = rnd() * h; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y - 2 - rnd() * 5); g.stroke(); } g.globalAlpha = 1; },
+    corrugated(g, w, h, b) { for (let x = 0; x < w; x++) { const k = 0.78 + 0.28 * Math.sin((x / w) * Math.PI * 2 * 16); g.fillStyle = shade(b, k); g.fillRect(x, 0, 1, h); } blotch(g, w, h, 14, ['#6b3a1a', '#000'], 0.06, 0.16, 8, 40); },
+    kawara(g, w, h, b) { g.fillStyle = shade(b, 0.7); g.fillRect(0, 0, w, h); const n = 8, s = w / n; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const gr = g.createLinearGradient(c * s, 0, c * s + s, 0); gr.addColorStop(0, shade(b, 0.7)); gr.addColorStop(0.5, shade(b, 1.25 + rnd() * 0.1)); gr.addColorStop(1, shade(b, 0.6)); g.fillStyle = gr; g.fillRect(c * s + 1, r * s + 2, s - 2, s - 3); } },
+    tile(g, w, h, b) { g.fillStyle = shade(b, 0.7); g.fillRect(0, 0, w, h); const n = 8, s = w / n; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { g.fillStyle = shade(b, 0.95 + rnd() * 0.1); g.fillRect(c * s + 1.5, r * s + 1.5, s - 3, s - 3); } blotch(g, w, h, 8, ['#5a4a3a'], 0.04, 0.08, 20, 60); },
+    terrazzo(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); specks(g, w, h, w * h / 8, ['#3a3a3a', '#f4f0e8', '#8a6a5a', '#5a6a6a'], 0.25, 0.6, 1.5, 4); g.strokeStyle = '#6a6458'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); },
+    steps(g, w, h, b) { PAINT.concrete(g, w, h, b); g.fillStyle = '#4a4036'; for (let y = 0; y < h; y += h / 8) g.fillRect(0, y, w, 3); },
+    painted(g, w, h, b) { g.fillStyle = b; g.fillRect(0, 0, w, h); blotch(g, w, h, 18, [shade(b, 0.8), '#6b3a1a'], 0.05, 0.12, 6, 30); specks(g, w, h, w * h / 20, ['#000', '#fff'], 0.02, 0.06, 1, 2); },
+  };
+  // 色 → 素材（[絵, 1枚の大きさm, つや(roughness), 金属]）。ここにない色はふつうの塗り
+  const SURF = {
+    '#b8b2a7': ['slab', 3, 0.92], '#6b6255': ['ballast', 1.6, 1], '#5b4636': ['wood', 2, 0.9], '#57534e': [null, 0, 0.55, 0.6],
+    '#6f7f50': ['grass', 5, 1], '#9ca3af': ['asphalt', 4, 0.95], '#a8a29e': ['steps', 1.2, 0.9], '#8b5a2b': ['siding', 1.8, 0.85],
+    '#9a3b2a': ['brick', 1.6, 0.88], '#d6cfc0': ['stucco', 3, 0.85], '#cfc8bb': ['stucco', 3, 0.85], '#e7e5e4': ['stucco', 3, 0.85],
+    '#4b5563': ['corrugated', 2.5, 0.55, 0.4], '#374151': ['kawara', 2, 0.6, 0.1], '#d6d3d1': ['concrete', 2.5, 0.9], '#cbd5e1': ['tile', 1.6, 0.3],
+    '#7c5a3a': ['wood', 1.5, 0.55], '#78716c': ['painted', 2, 0.5, 0.35], '#f1ece2': ['stucco', 2, 0.85], '#3f4a4f': ['corrugated', 2, 0.5, 0.45],
+    '#a16207': ['siding', 2.4, 0.85], '#f5f5f4': [null, 0, 0.75], '#4d6b4a': [null, 0, 1],
+    tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1],
+  };
+  const texCache = {};
+  const surfTex = (kind, base) => { const k = `${kind}|${base}`; if (texCache[k]) return texCache[k]; srnd = 7 + k.length * 131; const c = cv(256, 256); PAINT[kind](c.getContext('2d'), 256, 256, base);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; texCache[k] = t; return t; };
+  const matCache = {};
+  // mat(色, 素材名) … 素材名を省くと SURF の色の表から決まる
+  const mat = (color, kind) => {
+    const key = `${color}|${kind || ''}|${Q() ? 1 : 0}`; if (matCache[key]) return matCache[key];
+    if (!Q()) return (matCache[key] = new T.MeshLambertMaterial({ color }));
+    const s = SURF[kind || color] || (PAINT[kind] ? [kind, 2, 0.55, 0.3] : [null, 0, 0.8, 0]);
+    const o = { color: s[0] ? '#ffffff' : color, roughness: s[2], metalness: s[3] || 0 };
+    if (s[0]) { const t = surfTex(s[0], color).clone(); t.repeat.set(1 / s[1], 1 / s[1]); t.needsUpdate = true; o.map = t; }
+    const m = new T.MeshStandardMaterial(o); if (color === '#4d6b4a' || kind === 'hill') m.flatShading = true;
+    return (matCache[key] = m);
+  };
+  // 箱の面に 1m=1 の uv を貼る（どの大きさの箱でも絵の目の細かさが同じ）
+  const meterUV = (geo) => { const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), ax = Math.abs(N.getX(i)), ay = Math.abs(N.getY(i));
+      if (ax > 0.5) U.setXY(i, z * Math.sign(N.getX(i)), y); else if (ay > 0.5) U.setXY(i, x, z); else U.setXY(i, x * Math.sign(N.getZ(i)), y); }
+    U.needsUpdate = true; return geo; };
+  const geoCache = {};
+  const boxGeo = (w, h, d) => { const k = `${w}|${h}|${d}`; if (!geoCache[k]) geoCache[k] = meterUV(new T.BoxGeometry(w, h, d)); return geoCache[k]; };
+  const rawBoxGeo = (w, h, d) => { const k = `raw|${w}|${h}|${d}`; if (!geoCache[k]) geoCache[k] = new T.BoxGeometry(w, h, d); return geoCache[k]; };
+  // 店の動かない物を、同じ材質ごとに1つの形にまとめる（メイド喫茶 _engine.js staticMerge の考え方。ここでは材質の物そのものを鍵にする）
+  const staticMerge = (root) => {
+    if (window.__SM === 0) return 0;
+    root.updateMatrixWorld(true);
+    const B = new Map();
+    root.children.slice().forEach((o) => {
+      if (!o.isMesh || !o.geometry || Array.isArray(o.material) || o.userData.keep) return;
+      const m = o.material; if (m.transparent || !m.colorWrite) return;
+      const A = o.geometry.attributes; if (!A.position || !A.normal || !A.uv) return;
+      const key = `${m.uuid}|${o.castShadow}|${o.receiveShadow}`; if (!B.has(key)) B.set(key, []); B.get(key).push(o);
+    });
+    let n = 0; const nm = new T.Matrix3(), v = new T.Vector3();
+    for (const L of B.values()) {
+      if (L.length < 2) continue;
+      let nv = 0, ni = 0; for (const o of L) { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+      const Pp = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), Uu = new Float32Array(nv * 2), I = new Uint32Array(ni); let vo = 0, io = 0;
+      for (const o of L) {
+        const g = o.geometry, A = g.attributes, c = A.position.count, M = o.matrixWorld; nm.getNormalMatrix(M); const flip = M.determinant() < 0;
+        for (let i = 0; i < c; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(M); Pp[(vo + i) * 3] = v.x; Pp[(vo + i) * 3 + 1] = v.y; Pp[(vo + i) * 3 + 2] = v.z;
+          v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); Nn[(vo + i) * 3] = v.x; Nn[(vo + i) * 3 + 1] = v.y; Nn[(vo + i) * 3 + 2] = v.z; Uu[(vo + i) * 2] = A.uv.getX(i); Uu[(vo + i) * 2 + 1] = A.uv.getY(i); }
+        const ix = g.index ? g.index.array : null, k = ix ? ix.length : c;
+        for (let j = 0; j < k; j += 3) { const a = ix ? ix[j] : j, b = ix ? ix[j + 1] : j + 1, d = ix ? ix[j + 2] : j + 2; I[io++] = vo + a; I[io++] = vo + (flip ? d : b); I[io++] = vo + (flip ? b : d); }
+        vo += c;
+      }
+      const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.BufferAttribute(Pp, 3)); ng.setAttribute('normal', new T.BufferAttribute(Nn, 3)); ng.setAttribute('uv', new T.BufferAttribute(Uu, 2)); ng.setIndex(new T.BufferAttribute(I, 1));
+      ng.computeBoundingSphere(); ng.computeBoundingBox();
+      const mm = new T.Mesh(ng, L[0].material); mm.castShadow = L[0].castShadow; mm.receiveShadow = L[0].receiveShadow; mm.name = 'merged'; root.add(mm);
+      for (const o of L) root.remove(o); // 形は geoCache で使い回すので捨てない
+      n += L.length;
+    }
+    return n;
+  };
+  // 重い端末むけ「かるく」
+  let LIGHTV = null;
+  const LIGHT = () => { if (LIGHTV == null) { try { LIGHTV = localStorage.getItem('jnr1981_sw_light') === '1'; } catch (_e) { LIGHTV = false; } } return LIGHTV; };
+  // 空：上の色・地平の色・光の色（時刻ごと）
+  const SKY = {
+    昼: { top: '#3f7fd0', hor: '#cfe2f0', sun: '#fff4e0', exp: 1.0 },
+    明け方: { top: '#33426e', hor: '#f0b088', sun: '#ffc08a', exp: 1.1 },
+    夕方: { top: '#3c4a80', hor: '#f2a062', sun: '#ffb070', exp: 1.05 },
+    日暮れ: { top: '#1a1d44', hor: '#a85a78', sun: '#ff9a70', exp: 1.15 },
+    夜: { top: '#03071a', hor: '#1c2846', sun: '#9fb4ff', exp: 1.35 },
+  };
+  const skyTex = (label) => { const S = SKY[label] || SKY.昼; const c = cv(32, 512), g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, S.top); gr.addColorStop(0.62, S.hor); gr.addColorStop(0.72, S.hor); gr.addColorStop(1, shade(S.hor, 0.7)); g.fillStyle = gr; g.fillRect(0, 0, 32, 512);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; return t; };
+  const starTex = () => { const c = cv(2048, 256), g = c.getContext('2d'); srnd = 99; for (let i = 0; i < 520; i++) { g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = rnd() < 0.2 ? '#ffe8c0' : '#ffffff'; const r = rnd() < 0.1 ? 1.6 : 1; g.beginPath(); g.arc(rnd() * 2048, rnd() * 230, r, 0, 7); g.fill(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.set(2, 1); return t; };
+  // 明かりのたまり（床にうつる蛍光灯・街灯の光）。四角を1つの形にまとめて1回で描く
+  const poolTex = (() => { let t = null; return () => { if (t) return t; const c = cv(128, 128), g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 2, 64, 64, 62); r.addColorStop(0, 'rgba(255,240,200,1)'); r.addColorStop(0.45, 'rgba(255,230,180,.45)'); r.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }; })();
+  const quadsGeo = (qs) => { const P = new Float32Array(qs.length * 12), U = new Float32Array(qs.length * 8), I = new Uint32Array(qs.length * 6);
+    qs.forEach((q, i) => { const { x, y, z, w, d } = q; P.set([x - w / 2, y, z - d / 2, x + w / 2, y, z - d / 2, x + w / 2, y, z + d / 2, x - w / 2, y, z + d / 2], i * 12); U.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); I.set([i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2], i * 6); });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; };
+  const box = (parent, w, h, d, x, y, z, m) => { const ms = new T.Mesh(boxGeo(w, h, d), m); ms.position.set(x, y + h / 2, z); parent.add(ms); return ms; };
+  const sign = (parent, tex, w, h, x, y, z, rotY, both) => {
+    const side = both ? T.FrontSide : T.DoubleSide;
+    const m = !Q() || tex.userData.lit ? new T.MeshBasicMaterial({ map: tex, side, toneMapped: !tex.userData.lit || !Q() })
+      : new T.MeshStandardMaterial({ map: tex, side, roughness: 0.6, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.18 });
+    const geo = new T.PlaneGeometry(w, h);
+    const ms = new T.Mesh(geo, m);
+    ms.position.set(x, y, z); ms.rotation.y = rotY || 0; parent.add(ms);
+    if (both) { const b = new T.Mesh(geo, m); b.position.set(x, y, z); b.rotation.y = (rotY || 0) + Math.PI; parent.add(b); }
+    return ms;
+  };
+  const CLOTHES = ['#374151', '#1f2937', '#4b5563', '#1e3a5f', '#6b4f3a', '#7c2d12', '#334155', '#78350f', '#14532d', '#1e293b', '#9f1239', '#a16207'];
+  const headGeo = new T.CylinderGeometry(0.15, 0.15, 0.27, 10), hairGeo = new T.CylinderGeometry(0.16, 0.16, 0.08, 10);
+  const person = (parent, x, z, rotY, opt) => {
+    opt = opt || {};
+    const g = new T.Group();
+    box(g, 0.42, 0.85, 0.26, 0, 0, 0, mat(opt.skirt ? '#1e3a5f' : '#1f2937'));
+    box(g, 0.52, 0.7, 0.32, 0, 0.85, 0, mat(opt.body || CLOTHES[Math.floor(Math.random() * CLOTHES.length)]));
+    const head = new T.Mesh(headGeo, mat('#e8b98a')); head.position.y = 1.7; g.add(head);
+    const hair = new T.Mesh(hairGeo, mat(opt.cap || '#111827')); hair.position.y = 1.86; g.add(hair);
+    if (opt.bag) box(g, 0.12, 0.35, 0.4, 0.32, 0.55, 0, mat('#3f2a1d'));
+    g.position.set(x, 0, z); g.rotation.y = rotY || 0; parent.add(g); return g;
+  };
+
+  const skyFor = (min) => {
+    const h = (min / 60) % 24;
+    if (h < 4.5 || h >= 19.3) return { sky: '#0b1530', fog: '#0b1530', hemi: 0.5, sun: 0.0, night: 1, label: '夜' };
+    if (h < 6.3) return { sky: '#d89a73', fog: '#c9a48a', hemi: 0.9, sun: 0.5, night: 0.5, label: '明け方' };
+    if (h < 16.3) return { sky: '#9cc7e8', fog: '#b7d3ea', hemi: 1.6, sun: 1.6, night: 0, label: '昼' };
+    if (h < 18.0) return { sky: '#f0a46a', fog: '#e8b48c', hemi: 1.1, sun: 1.0, night: 0.2, label: '夕方' };
+    return { sky: '#3b3466', fog: '#3b3466', hemi: 0.7, sun: 0.2, night: 0.8, label: '日暮れ' };
+  };
+
+  // ---------- 構内の組み立て ----------
+  const buildScene = (ctx) => {
+    const { L, type, name, dirs, electrified } = ctx;
+    const scene = new T.Scene();
+    scene.background = new T.Color('#9cc7e8');
+    scene.fog = new T.Fog('#9cc7e8', 50, 190);
+    const hemi = new T.HemisphereLight('#ffffff', '#6b7280', 1.6); scene.add(hemi);
+    const sun = new T.DirectionalLight('#fff6e0', 1.6); sun.position.set(30, 60, -20); scene.add(sun); scene.add(sun.target);
+    const lamp = new T.PointLight('#fff5dd', 0, 26, 1.2); scene.add(lamp);
+    ctx.lights = { hemi, sun, lamp };
+    if (Q()) {
+      sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -38; sc.right = 38; sc.top = 38; sc.bottom = -38; sc.near = 1; sc.far = 220; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+      // 空のつつ（地平線ほど明るい・夜は星）。カメラについて動く
+      const dome = new T.Mesh(new T.CylinderGeometry(240, 240, 260, 32, 1, true), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false, depthWrite: false }));
+      dome.position.y = 40; dome.renderOrder = -2; dome.userData.keep = true; scene.add(dome);
+      const stars = new T.Mesh(new T.CylinderGeometry(235, 235, 120, 32, 1, true), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false, depthWrite: false, transparent: true, map: starTex(), opacity: 0 }));
+      stars.position.y = 110; stars.renderOrder = -1; stars.userData.keep = true; scene.add(stars);
+      ctx.sky = { dome, stars };
+      ctx.pools = [];
+    }
+    ctx.nightMats = []; ctx.glassMats = [];
+    // 窓ガラス：昼は空がうつる黒っぽいガラス、夜は中の明かり
+    const glass = (fallback) => { if (!Q()) { const m = new T.MeshBasicMaterial({ color: fallback }); ctx.nightMats.push(m); return m; } const m = new T.MeshStandardMaterial({ color: '#3a4856', roughness: 0.1, metalness: 0.45 }); ctx.glassMats.push(m); return m; };
+    const tubeM = new T.MeshBasicMaterial({ color: '#e5e7eb' }); ctx.tubeMat = tubeM;
+    const floorAt = (x, y, z) => { if (!ctx.pools) return; let fy = 0.012; if (y > DECK_H + 1) fy = DECK_H + 0.012; else if (L.deckH && y > L.deckH + 1) fy = L.deckH + 0.012; ctx.pools.push({ x, y: fy, z, w: 4.2, d: 4.2 }); };
+    const tube = (x, y, z, len) => { floorAt(x, y, z); return box(scene, len || 1.2, 0.06, 0.1, x, y, z, tubeM); };
+    const poleM = mat('#78716c');
+
+    const ground = new T.Mesh(new T.PlaneGeometry(500, 500), mat('#6f7f50')); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.0; scene.add(ground);
+    box(scene, 260, 0.05, L.zMax - 4.5 + 6, 0, -1.0, (4.5 + L.zMax) / 2, mat('#6b6255'));
+    const plaza = L.regions.find((r) => r.tag === 'plaza');
+    box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat('#9ca3af'));
+    if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, mat('#a8a29e')); }
+
+    // 駅前：街灯・赤電話・タクシー・バス停・ポスター
+    const lampM = new T.MeshBasicMaterial({ color: '#9ca3af' }); ctx.nightMats.push(lampM);
+    for (const x of [-12, 12]) { box(scene, 0.15, 4.5, 0.15, x, 0, plaza.z0 + 4, poleM); box(scene, 0.6, 0.15, 0.3, x, 4.5, plaza.z0 + 4, lampM); if (ctx.pools) ctx.pools.push({ x, y: 0.012, z: plaza.z0 + 4, w: 9, d: 9 }); }
+    box(scene, 0.6, 1.4, 0.5, plaza.x1 - 3, 0, plaza.z0 + 6, mat('#dc2626'));
+    sign(scene, signTex(['公衆電話'], { bg: '#dc2626', fg: '#fff', w: 256, h: 64 }), 0.7, 0.18, plaza.x1 - 3, 1.65, plaza.z0 + 5.74, Math.PI);
+    if (type !== 'small') {
+      const taxi = new T.Group(); box(taxi, 4.4, 1.0, 1.7, 0, -0.6, 0, mat('#f59e0b')); box(taxi, 2.4, 0.6, 1.6, -0.2, 0.4, 0, mat('#fbbf24')); box(taxi, 0.5, 0.25, 0.3, -0.2, 1.0, 0, mat('#ffffff'));
+      taxi.position.set(plaza.x0 + 7, 0.0, plaza.z0 + 8); scene.add(taxi);
+      box(scene, 0.12, 2.2, 0.12, plaza.x0 + 4, 0, plaza.z1 - 3, poleM);
+      sign(scene, signTex(['国鉄バス', { text: 'のりば', size: 30 }], { bg: '#1d4ed8', fg: '#fff', w: 256, h: 160 }), 0.8, 0.5, plaza.x0 + 4, 2.3, plaza.z1 - 3, Math.PI, true);
+    } else {
+      box(scene, 3.0, 1.6, 0.1, -16, 0, -10, mat('#f8fafc'));
+      sign(scene, signTex(['国鉄で行こう', { text: '秋の旅', size: 40 }], { bg: '#b45309', fg: '#fff', w: 256, h: 160 }), 1.2, 0.75, -16, 0.9, -10.06, Math.PI);
+    }
+
+    // レール・枕木・架線
+    const railM = mat('#57534e'), sleeperM = mat('#5b4636');
+    const railTopM = Q() ? (matCache.railTop || (matCache.railTop = new T.MeshStandardMaterial({ color: '#d4d4d8', roughness: 0.22, metalness: 1 }))) : railM;
+    L.tracks.forEach((t) => {
+      box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc - 0.53, railM);
+      box(scene, 260, 0.15, 0.08, 0, -0.95, t.zc + 0.53, railM);
+      if (Q()) { box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc - 0.53, railTopM); box(scene, 260, 0.012, 0.06, 0, -0.80, t.zc + 0.53, railTopM); }
+      for (let x = -120; x <= 120; x += 1.8) box(scene, 0.22, 0.08, 2.1, x, -1.0, t.zc, sleeperM);
+      if (electrified) box(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
+    });
+    if (electrified) {
+      const zs = [L.tracks[0].zc - 2.4, L.zMax + 0.6];
+      for (let x = -120; x <= 120; x += 40) {
+        zs.forEach((zz) => box(scene, 0.25, 6.0, 0.25, x, -1.0, zz, poleM));
+        box(scene, 0.15, 0.2, zs[1] - zs[0], x, 4.9, (zs[0] + zs[1]) / 2, poleM);
+      }
+    }
+
+    // ホーム
+    const platM = mat('#b8b2a7'), edgeM = mat('#f5f5f4'), roofM = mat('#4b5563');
+    const up = dirs.find((d) => d.canUp), dn = dirs.find((d) => d.canDown);
+    const nmTex = canvasTex(768, 256, (g, w, h) => {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1f2937'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+      g.fillStyle = '#111827'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 110px "Hiragino Mincho ProN","Yu Mincho",serif'; g.fillText(name, w / 2, h * 0.38, w - 60);
+      g.fillStyle = '#1d4ed8'; g.fillRect(16, h * 0.68, w - 32, 10);
+      g.fillStyle = '#111827'; g.font = `bold 36px ${FONT}`;
+      g.textAlign = 'left'; g.fillText(up ? `◀ ${up.shortUp}方面` : '', 30, h * 0.85, w / 2 - 40);
+      g.textAlign = 'right'; g.fillText(dn ? `${dn.shortDown}方面 ▶` : '', w - 30, h * 0.85, w / 2 - 40);
+    });
+    const underSt = L.bridge && L.bridge.under;
+    L.platforms.forEach((p) => {
+      const zc = (p.z0 + p.z1) / 2;
+      if (underSt) { // 地下通路への階段口をあけてホームを置く
+        const xa = SX0, xb = SX1 + 0.05, w0 = xa + p.len / 2, w1 = p.len / 2 - xb;
+        box(scene, w0, 1.0, p.z1 - p.z0, -p.len / 2 + w0 / 2, -1.0, zc, platM);
+        box(scene, w1, 1.0, p.z1 - p.z0, xb + w1 / 2, -1.0, zc, platM);
+        if (p.stair.z0 > p.z0) box(scene, xb - xa, 1.0, p.stair.z0 - p.z0, (xa + xb) / 2, -1.0, (p.z0 + p.stair.z0) / 2, platM);
+        if (p.z1 > p.stair.z1) box(scene, xb - xa, 1.0, p.z1 - p.stair.z1, (xa + xb) / 2, -1.0, (p.stair.z1 + p.z1) / 2, platM);
+      } else box(scene, p.len, 1.0, p.z1 - p.z0, 0, -1.0, zc, platM);
+      if (p.concourse) { p.board = null; return; }
+      if (p.island) box(scene, p.len, 0.02, 0.3, 0, 0, p.z0 + 0.45, edgeM);
+      box(scene, p.len, 0.02, 0.3, 0, 0, p.z1 - 0.45, edgeM);
+      const roofLen = type === 'small' ? 8 : p.len * 0.55;
+      const rx = -roofLen * 0.1;
+      box(scene, roofLen, 0.15, (p.z1 - p.z0) - 0.6, rx, 3.3, zc, roofM);
+      for (let x = rx - roofLen / 2 + 3; x <= rx + roofLen / 2 - 2; x += 6) { box(scene, 0.18, 3.3, 0.18, x, 0, zc, poleM); tube(x + 3, 3.2, zc - 0.6, 1.2); if (p.island) tube(x + 3, 3.2, zc + 0.6, 1.2); }
+      const pn = L.profile && L.profile.names;
+      const plabel = pn && p.tracks.some((t) => pn[t]) ? p.tracks.map((t) => ({ text: `${t}番線 ${pn[t] || ''}`, size: 34 })) : [`${p.tracks.join('・')}番線`];
+      sign(scene, signTex(plabel, { bg: '#1e3a8a', fg: '#ffffff', w: pn ? 512 : 256, h: pn ? 128 : 96 }), pn ? 3.2 : 1.6, pn ? 0.8 : 0.6, -6, 2.8, zc, 0, true);
+      for (const x of type === 'small' ? [-8] : [-28, 28]) {
+        sign(scene, nmTex, 3.0, 1.0, x, 1.9, zc, 0, true);
+        box(scene, 0.1, 1.4, 0.1, x - 1.4, 0, zc, poleM); box(scene, 0.1, 1.4, 0.1, x + 1.4, 0, zc, poleM);
+      }
+      for (const x of [-16, 34]) box(scene, 2.2, 0.45, 0.5, x, 0, zc + (p.island ? 0 : -1.2), mat('#2563eb'));
+      box(scene, 0.5, 0.9, 0.5, 40, 0, zc + (p.island ? 0 : -1.4), mat('#16a34a'));
+      const boardTex = canvasTex(1024, 256, () => {}); boardTex.userData.lit = true;
+      sign(scene, boardTex, 4.2, 1.05, type === 'small' ? 0 : -12, 2.75, zc, 0, true);
+      p.board = { tex: boardTex };
+    });
+
+    // 跨線橋
+    if (L.bridge && L.bridge.under) {
+      const B = L.bridge, DH = L.deckH, wallM = mat('#cbd5e1'), stepM = mat('#a8a29e'), tileM = mat('#9ca3af', 'tile');
+      const zc0 = B.z0 - 1.5, zc1 = B.z1 + 1.5;
+      box(scene, BX1 - SX1 + 0.8, 0.3, zc1 - zc0, (SX1 + BX1) / 2, DH - 0.3, (zc0 + zc1) / 2, tileM);
+      box(scene, 0.3, 3.2, zc1 - zc0, BX1 + 0.4, DH, (zc0 + zc1) / 2, wallM);
+      box(scene, BX1 - SX1 + 4, 0.3, zc1 - zc0, (SX1 - 3 + BX1 + 0.6) / 2, DH + 3.0, (zc0 + zc1) / 2, mat('#e5e7eb'));
+      box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc0, wallM);
+      box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc1, wallM);
+      for (let zz = zc0 + 1.5; zz < zc1; zz += 3) tube((SX1 + BX1) / 2, DH + 2.85, zz, 1.4);
+      const nm = L.profile && L.profile.elevated ? '中央通路（高架下）' : '地下通路';
+      for (let zz = zc0 + 8; zz < zc1 - 4; zz += 24) sign(scene, signTex([nm, { text: '各ホームへ', size: 30 }], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 140 }), 1.8, 0.66, BX1 + 0.2, DH + 2.0, zz, -Math.PI / 2);
+      L.platforms.forEach((p) => {
+        const n = 16, dx = (SX1 - SX0) / n, zc = (p.stair.z0 + p.stair.z1) / 2, wz = p.stair.z1 - p.stair.z0;
+        for (let i = 0; i < n; i++) { const top = DH * ((i + 0.5) / n); box(scene, dx + 0.02, top - DH + 0.2, wz, SX0 + dx * (i + 0.5), DH - 0.2, zc, stepM); }
+        box(scene, SX1 - SX0, -DH + 1.0, 0.12, (SX0 + SX1) / 2, DH, p.stair.z0, wallM);
+        box(scene, SX1 - SX0, -DH + 1.0, 0.12, (SX0 + SX1) / 2, DH, p.stair.z1, wallM);
+        box(scene, 0.12, 1.0, wz, SX1 + 0.12, 0, zc, mat('#e7e5e4'));
+        const lbl = p.concourse ? '⇩ 各ホームへ' : `⇩ ${p.tracks.join('・')}番線 → 出口`;
+        sign(scene, signTex([lbl], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2, true);
+        if (!p.concourse) sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線`], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DH + 2.3, zc, Math.PI / 2);
+      });
+    } else if (L.bridge) {
+      const B = L.bridge, wallM = mat('#d6d3d1'), stepM = mat('#a8a29e');
+      box(scene, BX1 - SX1, 0.3, B.z1 - B.z0, (SX1 + BX1) / 2, DECK_H - 0.3, (B.z0 + B.z1) / 2, stepM);
+      box(scene, BX1 - SX1, 1.1, 0.15, (SX1 + BX1) / 2, DECK_H, B.z0, wallM);
+      box(scene, BX1 - SX1, 1.1, 0.15, (SX1 + BX1) / 2, DECK_H, B.z1, wallM);
+      box(scene, 0.15, 1.1, B.z1 - B.z0, BX1, DECK_H, (B.z0 + B.z1) / 2, wallM);
+      for (let zz = B.z0; zz <= B.z1; zz += 3) { box(scene, 0.15, 1.6, 0.15, BX1, DECK_H + 1.1, zz, poleM); }
+      box(scene, BX1 - SX1 + 0.6, 0.2, B.z1 - B.z0 + 0.6, (SX1 + BX1) / 2, DECK_H + 2.7, (B.z0 + B.z1) / 2, roofM);
+      for (let zz = B.z0 + 1; zz < B.z1; zz += 3) tube((SX1 + BX1) / 2, DECK_H + 2.55, zz, 1.4);
+      L.platforms.forEach((p) => {
+        const n = 16, dx = (SX1 - SX0) / n, zc = (p.stair.z0 + p.stair.z1) / 2;
+        for (let i = 0; i < n; i++) box(scene, dx + 0.02, ((i + 1) / n) * DECK_H, p.stair.z1 - p.stair.z0, SX0 + dx * (i + 0.5), 0, zc, stepM);
+        box(scene, SX1 - SX0, 1.0, 0.1, (SX0 + SX1) / 2, DECK_H / 2, p.stair.z0, wallM);
+        box(scene, SX1 - SX0, 1.0, 0.1, (SX0 + SX1) / 2, DECK_H / 2, p.stair.z1, wallM);
+        sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線 のりば`], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2);
+        sign(scene, signTex([`${p.tracks.join('・')}番線 ⇩`], { bg: '#1e3a8a', fg: '#fff', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DECK_H + 2.1, zc, Math.PI / 2);
+      });
+    }
+
+    // 駅舎
+    if (L.building) {
+      const Bd = L.building, wallM = mat(Bd.wood ? '#8b5a2b' : ({ brick: '#9a3b2a', stone: '#d6cfc0', concrete: '#cfc8bb' }[Bd.style] || '#e7e5e4')), floorM = mat(Bd.wood ? '#a8a29e' : '#d6d3d1');
+      const zf = -Bd.d - 0.5, zb = -1.2, hw = Bd.w / 2, H = Bd.wood ? 4.2 : 7;
+      box(scene, Bd.w, 0.05, Bd.d, 0, -0.04, (zf + zb) / 2, floorM);
+      const side = (hw - Bd.doorW / 2);
+      box(scene, side, H, 0.3, -hw + side / 2, 0, zf, wallM);
+      box(scene, side, H, 0.3, hw - side / 2, 0, zf, wallM);
+      box(scene, Bd.doorW, H - 2.8, 0.3, 0, 2.8, zf, wallM);
+      const gx0 = Math.min(...L.gate.lanes) - 1.2, gx1 = Math.max(...L.gate.lanes) + 1.2;
+      box(scene, gx0 + hw, H, 0.3, (-hw + gx0) / 2, 0, zb, wallM);
+      box(scene, hw - gx1, H, 0.3, (gx1 + hw) / 2, 0, zb, wallM);
+      box(scene, gx1 - gx0, H - 2.8, 0.3, (gx0 + gx1) / 2, 2.8, zb, wallM);
+      box(scene, 0.3, H, Bd.d, -hw, 0, (zf + zb) / 2, wallM);
+      box(scene, 0.3, H, Bd.d, hw, 0, (zf + zb) / 2, wallM);
+      box(scene, Bd.w + 1.2, 0.4, Bd.d + 1.2, 0, H, (zf + zb) / 2, mat(Bd.wood ? '#374151' : '#9ca3af'));
+      const winM0 = glass('#94a3b8');
+      if (Bd.style === 'brick') { // 赤れんが＋白い帯、両端に台形のドーム屋根（戦災復旧後の姿）
+        const wM = mat('#f1ece2'), dM = mat('#3f4a4f');
+        [2.6, 5.2].forEach((y) => box(scene, Bd.w + 0.4, 0.35, 0.2, 0, y, zf - 0.2, wM));
+        for (const x of [-hw + 3, hw - 3]) { box(scene, 6, 1.6, 6, x, H + 0.4, zf + 3, dM); box(scene, 3.6, 1.2, 3.6, x, H + 2.0, zf + 3, dM); }
+        box(scene, 7, 1.8, 6, 0, H + 0.4, zf + 3, dM);
+      } else if (Bd.style === 'stone' || Bd.style === 'concrete') {
+        box(scene, Bd.w * 0.5, 4.5, Bd.d * 0.6, 0, H + 0.4, (zf + zb) / 2 - 2, wallM);
+        for (let x = -Bd.w * 0.25 + 1.5; x <= Bd.w * 0.25 - 1.5; x += 2.5) for (const y of [H + 1.2, H + 3.0]) box(scene, 1.4, 1.0, 0.05, x, y, (zf + zb) / 2 - 2 - Bd.d * 0.3 - 0.03, winM0);
+      }
+      const winM = Q() ? glass('#94a3b8') : new T.MeshBasicMaterial({ color: '#94a3b8' }); ctx.winMat = winM;
+      for (let x = -hw + 2; x <= hw - 2; x += 3) if (Math.abs(x) > Bd.doorW / 2 + 1) box(scene, 1.6, 1.3, 0.05, x, 1.2, zf - 0.17, winM);
+      if (!Bd.wood) for (let x = -hw + 2; x <= hw - 2; x += 3) box(scene, 1.6, 1.1, 0.05, x, 4.6, zf - 0.17, winM);
+      sign(scene, signTex([{ text: `${name}駅`, serif: Bd.wood }], { bg: Bd.wood ? '#f5f0e1' : '#ffffff', fg: '#111827', border: '#1f2937', w: 768, h: 192 }), Math.min(Bd.w * 0.6, 9), 1.6, 0, H - 1.0, zf - 0.2, Math.PI);
+      if (!Bd.wood) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
+      const ceilH = Math.min(H, 4.2) - 0.1;
+      box(scene, Bd.w, 0.1, Bd.d, 0, ceilH, (zf + zb) / 2, mat('#f5f5f4'));
+      for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) tube(x, ceilH - 0.08, zz, 1.4);
+      const tk = L.ticket;
+      if (tk.machines) {
+        const scr = new T.MeshBasicMaterial({ color: '#0f766e' });
+        for (let i = 0; i < 4; i++) { box(scene, 0.5, 1.6, 0.9, -hw + 0.4, 0, tk.z - 2 + i * 1.2, mat('#e5e7eb')); box(scene, 0.05, 0.5, 0.6, -hw + 0.66, 1.0, tk.z - 2 + i * 1.2, scr); }
+        sign(scene, signTex(['きっぷうりば', { text: '自動券売機・みどりの窓口', size: 30 }], { bg: '#065f46', fg: '#fff', w: 512, h: 160 }), 3, 0.95, -hw + 0.25, 2.8, tk.z, Math.PI / 2);
+        sign(scene, signTex(['みどりの窓口'], { bg: '#15803d', fg: '#fff', w: 384, h: 96 }), 2.4, 0.6, -hw + 0.25, 2.8, tk.z - 5, Math.PI / 2);
+      } else {
+        box(scene, 0.6, 1.1, 3.2, -hw + 0.6, 0, tk.z, mat('#7c5a3a'));
+        sign(scene, signTex(['出札', { text: 'きっぷうりば', size: 34 }], { bg: '#f5f0e1', fg: '#111827', border: '#7c5a3a', w: 384, h: 160 }), 1.8, 0.75, -hw + 0.25, 2.3, tk.z, Math.PI / 2);
+        person(scene, -hw - 0.2, tk.z, Math.PI / 2, { body: '#1e3a5f', cap: '#1e3a5f' });
+      }
+      const lines = dirs.slice(0, 4).map((d) => `${d.line.name}：${d.shortUp} ⇔ ${d.shortDown}`);
+      sign(scene, signTex([{ text: '路 線 案 内', size: 44 }, ...lines.map((f) => ({ text: f, size: 26 }))], { bg: '#fafaf9', fg: '#111827', border: '#57534e', w: 768, h: 320 }), 4.2, 1.75, -hw + 0.25, 2.6, tk.z + (tk.machines ? 4.2 : 3.2), Math.PI / 2);
+      const latchM = mat('#e7e5e4');
+      const latchXs = new Set(); L.gate.lanes.forEach((x) => { latchXs.add((x - 0.75).toFixed(2)); latchXs.add((x + 0.75).toFixed(2)); });
+      [...latchXs].map(Number).forEach((x) => box(scene, 0.55, 1.0, 1.4, x, 0, -1.3, latchM));
+      L.gate.lanes.forEach((x) => person(scene, x + 0.75, -0.6, Math.PI, { body: '#1e3a5f', cap: '#1e3a5f' }));
+      sign(scene, signTex(['改 札 口'], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 2.2, 0.55, (gx0 + gx1) / 2, 3.15, zb - 0.2, Math.PI);
+      ctx.clockTex = canvasTex(128, 128, () => {}); ctx.clockTex.userData.lit = true;
+      sign(scene, ctx.clockTex, 0.8, 0.8, gx1 + 1.2, 3.1, zb - 0.2, Math.PI);
+      ctx.hallBoardTex = canvasTex(1024, 384, () => {}); ctx.hallBoardTex.userData.lit = true;
+      sign(scene, ctx.hallBoardTex, type === 'large' ? 5.6 : 4.2, type === 'large' ? 2.1 : 1.58, gx0 - (type === 'large' ? 3.2 : 2.4), 2.75, zb - 0.2, Math.PI);
+      box(scene, 3.2, 0.45, 0.6, hw - 3, 0, -Bd.d / 2 - 1, mat('#7c5a3a'));
+      if (!Bd.wood) box(scene, 0.8, 0.8, 0.8, hw - 1.5, 0, -Bd.d / 2 + 2, mat('#78716c'));
+      else { box(scene, 0.7, 1.0, 0.7, hw - 1.8, 0, -Bd.d / 2 + 2, mat('#1f2937')); box(scene, 0.12, 2.2, 0.12, hw - 1.8, 1.0, -Bd.d / 2 + 2, mat('#374151')); }
+      if (L.profile) {
+        const P = L.profile;
+        sign(scene, signTex([{ text: 'の り ば 案 内', size: 42 }, ...P.rows.filter((r) => !r.t).map((r) => { const ts = r.i || r.s || r.e; return { text: ts.map((t) => `${t}番線 ${P.names[t] || ''}`).join('　'), size: 22 }; }).slice(0, 10)], { bg: '#fafaf9', fg: '#111827', border: '#1e3a8a', w: 1024, h: 560 }), 5.6, 3.06, hw - 0.25, 2.4, -Bd.d / 2 - 4.5, -Math.PI / 2);
+        sign(scene, signTex([{ text: 'ご 案 内', size: 40 }, ...P.notices.map((n) => ({ text: n, size: 22 }))], { bg: '#1e3a8a', fg: '#fff', w: 1024, h: 300 }), 5.0, 1.46, hw - 0.25, 3.0, -Bd.d / 2 + 2.6, -Math.PI / 2);
+      }
+      if (L.kiosk) {
+        box(scene, 2.6, 1.1, 1.4, L.kiosk.x, 0, L.kiosk.z, mat('#f97316'));
+        sign(scene, signTex(['KIOSK'], { bg: '#f97316', fg: '#fff', w: 256, h: 96 }), 2.2, 0.6, L.kiosk.x, 2.3, L.kiosk.z - 0.72, Math.PI);
+        sign(scene, signTex(['立ちそば・うどん'], { bg: '#7f1d1d', fg: '#fff', w: 384, h: 96 }), 2.4, 0.6, hw - 0.25, 2.4, -4, -Math.PI / 2);
+      }
+    } else {
+      const s = L.shelter;
+      box(scene, 4, 2.6, 0.15, s.x, 0, s.z - 1, mat('#8b5a2b'));
+      box(scene, 0.15, 2.6, 2.2, s.x - 2, 0, s.z, mat('#8b5a2b'));
+      box(scene, 0.15, 2.6, 2.2, s.x + 2, 0, s.z, mat('#8b5a2b'));
+      box(scene, 4.6, 0.15, 2.8, s.x, 2.6, s.z, mat('#374151'));
+      box(scene, 3.2, 0.45, 0.5, s.x, 0, s.z - 0.6, mat('#7c5a3a'));
+      tube(s.x, 2.5, s.z, 1.2);
+      sign(scene, signTex(['無人駅です', { text: 'きっぷは車内で車掌からお求めください', size: 24 }], { bg: '#fef9c3', fg: '#111827', border: '#a16207', w: 640, h: 180 }), 2.4, 0.7, s.x, 1.7, s.z - 0.85, 0);
+      sign(scene, signTex([`${name}駅`], { bg: '#ffffff', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 2.4, 0.6, -12, 2.2, -5.6, Math.PI, true);
+      box(scene, 0.1, 2.0, 0.1, -13.1, 0, -5.6, poleM); box(scene, 0.1, 2.0, 0.1, -10.9, 0, -5.6, poleM);
+    }
+
+    // 遠景
+    const hillM = Q() ? mat('#2a3d28', 'hill') : mat('#4d6b4a');
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2, r = 170 + (i % 3) * 15;
+      const m = new T.Mesh(Q() ? new T.CylinderGeometry(3 + (i % 3) * 2, 22 + (i % 4) * 7, 14 + (i % 5) * 6, 9) : new T.CylinderGeometry(0, 20 + (i % 4) * 6, 16 + (i % 5) * 7, 6), hillM);
+      m.position.set(Math.cos(a) * r, 5, Math.sin(a) * r); scene.add(m);
+    }
+    const houseM = [mat('#9ca3af'), mat('#a16207'), mat('#e7e5e4'), mat('#78716c')], roofHM = [mat('#1f2937'), mat('#7f1d1d'), mat('#334155')];
+    const hwinM = glass('#475569');
+    for (let i = 0; i < (type === 'large' ? 40 : 18); i++) {
+      const x = -110 + Math.random() * 220, zz = (Math.random() < 0.5 ? -42 - Math.random() * 40 : L.zMax + 12 + Math.random() * 40);
+      const hh = type === 'large' && Math.random() < 0.5 ? 8 + Math.random() * 20 : 3 + Math.random() * 3;
+      const w = 6 + Math.random() * 6;
+      box(scene, w, hh, 6 + Math.random() * 5, x, -1, zz, houseM[i % 4]);
+      if (hh < 8) box(scene, 7, 0.6, 7, x, hh - 1, zz, roofHM[i % 3]);
+      for (let yy = 0.6; yy < hh - 1.5; yy += 3) if (Math.random() < 0.6) box(scene, 1.2, 0.9, 0.05, x - w / 4, yy, zz + (zz < 0 ? 3.6 : -3.6), hwinM);
+    }
+    if (Q()) {
+      // 影：光で色が変わる物（Standard）は影を落とす。地面・床は影を受ける
+      scene.traverse((o) => { if (!o.isMesh || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent) o.castShadow = true; o.receiveShadow = true; });
+      ground.castShadow = false;
+      if (ctx.pools.length) { const pm = new T.MeshBasicMaterial({ map: poolTex(), transparent: true, opacity: 0, depthWrite: false, blending: 2, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }); const pool = new T.Mesh(quadsGeo(ctx.pools), pm); pool.renderOrder = 1; pool.userData.keep = true; scene.add(pool); ctx.poolMat = pm; }
+      ctx.merged = staticMerge(scene);
+    }
+    return scene;
+  };
+
+  const waitLabel = (w, clock) => {
+    if (w < 1) return 'まもなく発車';
+    if (w < 60) return `あと${Math.ceil(w)}分`;
+    const h = Math.floor(w / 60), m = Math.ceil(w % 60);
+    return `あと${h}時間${m ? `${m}分` : ''}`;
+  };
+  // ---------- 列車 ----------
+  const LOOK = {
+    shonan: { body: '#2f7d32', band: '#f08300', roof: '#6b7280', label: '湘南色の近郊形電車' },
+    kiha: { body: '#efe2c4', band: '#c8372d', roof: '#6b7280', label: 'キハ40系', skirt: true },
+    limited: { body: '#f2e6c9', band: '#b91c1c', roof: '#9ca3af', label: '485系 特急形', nose: true },
+    bluetrain: { body: '#1e3a8a', band: '#f8fafc', roof: '#1e3a8a', label: '24系 ブルートレイン', stripes: true },
+    retro: { body: '#1e3a5f', band: '#1e3a5f', roof: '#374151', label: '旧型客車' },
+  };
+  // 1981年当時の通勤・近郊電車の塗色（列車名から判定。判定できなければ車種の既定色）
+  const LIVERY = [
+    [/山手線/, { body: '#86c454', band: '#86c454', roof: '#6b7280', label: '103系（ウグイス色）' }],
+    [/京浜東北|根岸線|阪和線/, { body: '#5aa7de', band: '#5aa7de', roof: '#6b7280', label: '103系（スカイブルー）' }],
+    [/横須賀/, { body: '#1f3a68', band: '#ece3c6', roof: '#6b7280', label: '113系（スカ色）' }],
+    [/武蔵野線/, { body: '#f08a24', band: '#f08a24', roof: '#6b7280', label: '101系（オレンジ）' }],
+    [/新快速/, { body: '#efe6cf', band: '#7a2a2a', roof: '#6b7280', label: '117系（新快速）' }],
+  ];
+  const lookFor = (tr) => {
+    if (tr.car === 'shonan') for (const [re, lk] of LIVERY) if (re.test(tr.name || '')) return lk;
+    return LOOK[tr.car] || LOOK.kiha;
+  };
+  const trainCarTex = (look, tr, night) => canvasTex(Q() ? 1024 : 512, Q() ? 192 : 128, (g, w, h) => {
+    const q = Q(); const u = w / 512;
+    g.fillStyle = look.body; g.fillRect(0, 0, w, h);
+    if (look.stripes) { g.fillStyle = '#f8fafc'; [0.78, 0.84, 0.9].forEach((y) => g.fillRect(0, h * y, w, 3 * u)); }
+    else { g.fillStyle = look.band; g.fillRect(0, h * 0.3, w, h * 0.32); if (look.skirt) g.fillRect(0, h * 0.82, w, h * 0.18); }
+    if (q) { // 外板のつなぎ目・リベットの列・すその汚れ・屋根ぎわの影（同じ色でも「鉄の箱」に見える）
+      g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.2; for (let x = 0; x < w; x += 64 * u) { g.beginPath(); g.moveTo(x, h * 0.05); g.lineTo(x, h * 0.95); g.stroke(); }
+      g.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 6; x < w; x += 9 * u) { g.fillRect(x, h * 0.27, 1.5, 1.5); g.fillRect(x, h * 0.66, 1.5, 1.5); }
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.28)'); gr.addColorStop(0.12, 'rgba(0,0,0,0)'); gr.addColorStop(0.75, 'rgba(60,40,20,0)'); gr.addColorStop(1, 'rgba(60,40,20,.45)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+    for (let x = 30 * u; x < w - 20 * u; x += 44 * u) {
+      const wx = x, wy = h * 0.33, ww = 32 * u, wh = h * 0.26;
+      if (q) { g.fillStyle = '#9aa0a6'; g.fillRect(wx - 2 * u, wy - 2 * u, ww + 4 * u, wh + 4 * u); }
+      if (night) { const gr = g.createLinearGradient(0, wy, 0, wy + wh); gr.addColorStop(0, '#fff6cf'); gr.addColorStop(1, '#f2c96a'); g.fillStyle = gr; }
+      else if (q) { const gr = g.createLinearGradient(wx, wy, wx + ww, wy + wh); gr.addColorStop(0, '#5b6f86'); gr.addColorStop(0.45, '#1f2937'); gr.addColorStop(0.55, '#334155'); gr.addColorStop(1, '#111827'); g.fillStyle = gr; }
+      else g.fillStyle = '#1f2937';
+      g.fillRect(wx, wy, ww, wh);
+      if (q) { g.fillStyle = 'rgba(160,165,170,.9)'; g.fillRect(wx, wy + wh * 0.48, ww, 2 * u); if (night) { g.fillStyle = 'rgba(40,30,20,.55)'; g.beginPath(); g.ellipse(wx + ww * 0.5, wy + wh * 0.95, ww * 0.22, wh * 0.4, 0, 0, 7); g.fill(); } }
+    }
+    for (const dx of [0.18, 0.78]) { g.fillStyle = '#374151'; g.fillRect(w * dx, h * 0.25, 22 * u, h * 0.7); if (q) { g.fillStyle = night ? '#f6dc8a' : '#28323e'; g.fillRect(w * dx + 4 * u, h * 0.3, 14 * u, h * 0.22); g.strokeStyle = 'rgba(0,0,0,.5)'; g.strokeRect(w * dx, h * 0.25, 22 * u, h * 0.7); } }
+    g.fillStyle = '#ffffff'; g.fillRect(w * 0.44, h * 0.68, 84 * u, 24 * u);
+    g.fillStyle = '#111827'; g.font = `bold ${15 * u}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(`${shortName(tr) || (tr.typeLabel || '普通')} ${tr.dest}`, w * 0.44 + 42 * u, h * 0.68 + 12 * u, 80 * u);
+  });
+  const buildTrain = (tr, cars, night) => {
+    const look = lookFor(tr);
+    const g = new T.Group();
+    const tex = trainCarTex(look, tr, night);
+    const sideM = Q() ? new T.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.25 }) : new T.MeshLambertMaterial({ map: tex });
+    if (night) { sideM.emissive = new T.Color('#ffffff'); sideM.emissiveMap = tex; sideM.emissiveIntensity = Q() ? 0.22 : 0.35; }
+    const bodyM = Q() ? (matCache[`car|${look.body}`] || (matCache[`car|${look.body}`] = new T.MeshStandardMaterial({ color: look.body, roughness: 0.38, metalness: 0.25 }))) : mat(look.body);
+    const roofM = Q() ? mat(look.roof, 'corrugated') : mat(look.roof), underM = mat('#262626');
+    const hlM = new T.MeshBasicMaterial({ color: night ? '#fff7c2' : '#e5e7eb' });
+    for (let i = 0; i < cars; i++) {
+      const x = i * CAR_LEN;
+      const car = new T.Mesh(rawBoxGeo(20, 3.1, 2.9), [bodyM, bodyM, roofM, underM, sideM, sideM]); car.castShadow = car.receiveShadow = true;
+      car.position.set(x, 1.0, 0); g.add(car);
+      box(g, 18, 0.5, 2.4, x, -1.05, 0, underM);
+      if (i === 0 || i === cars - 1) {
+        const front = (i === 0 ? -1 : 1);
+        if (look.nose) { box(g, 1.6, 1.5, 2.7, x + front * 10.6, -0.55, 0, bodyM); box(g, 0.1, 0.3, 1.6, x + front * 11.45, 0.3, 0, mat(look.band)); }
+        const fx = x + front * (look.nose ? 11.42 : 10.04);
+        box(g, 0.08, 0.25, 0.4, fx, 0.0, -0.9, hlM); box(g, 0.08, 0.25, 0.4, fx, 0.0, 0.9, hlM);
+      }
+    }
+    if (Q()) g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.userData = { label: look.label };
+    return g;
+  };
+  const carsFor = (tr, L) => {
+    const max = Math.max(1, Math.floor((L.len - 6) / CAR_LEN));
+    const want = { limited: 9, bluetrain: 10, shonan: tr.type === 'local' ? 4 : 6, retro: 5, kiha: tr.type === 'local' ? 2 : 4 }[tr.car] || 3;
+    return Math.max(1, Math.min(max, want));
+  };
+
+  // ---------- 本体 ----------
+  class StationWalk {
+    constructor() { this.open = false; }
+
+    start(stIdx) {
+      const app = window.jnrApp, allSt = window.JNR_1981_ALL_STATIONS;
+      if (!allSt || !allSt.all[stIdx]) return;
+      const name = allSt.all[stIdx][0];
+      const dirs = (app && app.tour) ? app.tour.getStationDirections(stIdx) : [];
+      const prof = PROFILES[name] && allSt.all[stIdx][5] === -1 ? PROFILES[name] : null;
+      let deps = departuresAt(stIdx);
+      if (prof) deps = deps.filter((d) => profileTrack(prof, d.tr) != null);
+      const type = prof ? 'large' : classify(stIdx, deps);
+      const L = prof ? buildLayoutProfile(prof) : buildLayout(type);
+      const electrified = deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited');
+      const now = new Date();
+      this.ctx = { stIdx, name, dirs, deps, type, L, electrified };
+      this.clock = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+      this.timeRate = 1 / 60;
+      this.train = null; this.cine = null; this.auto = false; this.route = null; this.yawTarget = null; this._walkT = 0; this._bob = 0; this._ffTarget = null; this._boardMin = null; this._skyLabel = null;
+      this.state = { hasTicket: type === 'small', punched: type === 'small', pick: null, waiting: false, boarded: false };
+      this._ui();
+      this._three();
+      this.open = true;
+      this._applySky(true); this._liteBtn();
+      this._spawnPeople();
+      this._setGoal();
+      this._refreshBoards(true);
+      Ambience.start(type, skyFor(this.clock).night >= 0.8);
+      if (type !== 'small') setTimeout(() => { if (this.open) Speech.say(`本日も、国鉄をご利用いただきまして、ありがとうございます。${name}駅です。`); }, 900);
+      this._loop();
+    }
+
+    _ui() {
+      const { name, type, L } = this.ctx;
+      const prof = L.profile;
+      const sub = prof ? `📚 1981年の番線とホームで再現（${prof.building.sub.replace(/（.*/, "")}）` : TYPE_LABEL[type];
+      const note = prof ? '※ホームの並びと番線は資料にもとづく再現（推定をふくむ。「📚 史実メモ」で出典）。' : '※構内は駅の規模からつくった再現です（実際の配置とは異なります）。';
+      const root = el('div', { id: 'stWalk' });
+      root.innerHTML = `
+        <canvas class="sw-cv"></canvas>
+        <div class="sw-top">
+          <div class="sw-title">🚶 ${esc(name)}駅 <span class="sw-clock"></span><small>${esc(sub)}</small></div>
+          <button class="sw-x" title="閉じる">✕</button>
+        </div>
+        <div class="sw-goal"></div>
+        <div class="sw-deps"></div>
+        <div class="sw-toast hidden"></div>
+        <div class="sw-ff hidden">▶▶ 時間を進めています</div>
+        <div class="sw-act"></div>
+        <div class="sw-ctl">
+          <div class="sw-stick"><div class="sw-knob"></div></div>
+          <button class="sw-auto">🧭 次へ自動で歩く</button>
+        </div>
+        ${prof ? '<button class="sw-memo">📚 史実メモ</button>' : ''}
+        <div class="sw-note">${note}時刻・列車は本作の24hダイヤ。PC：WASD／矢印・ドラッグで見回し／スマホ：左下スティック・画面ドラッグ</div>
+        <div class="sw-pick hidden"></div>
+        <div class="sw-fade hidden"></div>
+        ${Q() ? '<button class="sw-lite" title="動きが重い時は「かるく」にすると、影と映り込みを省いて軽くなります">絵：ふつう</button>' : ''}`;
+      document.body.appendChild(root);
+      this.root = root;
+      this.cv = root.querySelector('.sw-cv');
+      root.querySelector('.sw-x').addEventListener('click', () => this.close());
+      const lite = root.querySelector('.sw-lite'); if (lite) lite.addEventListener('click', (e) => { e.stopPropagation(); this._setLight(!LIGHT()); });
+      if (prof) root.querySelector('.sw-memo').addEventListener('click', () => this._showMemo());
+      root.querySelector('.sw-auto').addEventListener('click', () => { this.auto = !this.auto; this.route = this._route(); this._syncAuto(); });
+      this._bindInput();
+    }
+    _syncAuto() { this.root.querySelector('.sw-auto').textContent = this.auto ? '⏸ 自動歩行をとめる' : '🧭 次へ自動で歩く'; }
+
+    _three() {
+      const { L } = this.ctx;
+      const r = new T.WebGLRenderer({ canvas: this.cv, antialias: true });
+      r.setPixelRatio(LIGHT() ? 1 : Math.min(2, window.devicePixelRatio || 1));
+      if (Q()) { r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = !LIGHT(); r.shadowMap.type = T.PCFSoftShadowMap; }
+      this.renderer = r;
+      this.scene = buildScene(this.ctx);
+      this.camera = new T.PerspectiveCamera(70, 1, 0.1, 500);
+      if (Q()) { // 列車の描き方も先に作っておく（入線の瞬間に止まらないように。メイド喫茶の compileAsync と同じ考え）
+        const fake = { car: 'shonan', type: 'local', name: '', dest: '', typeLabel: '普通' };
+        const warm = buildTrain(fake, 1, false); warm.position.set(0, -50, 0); this.scene.add(warm);
+        const warmN = buildTrain(fake, 1, true); warmN.position.set(0, -50, 0); this.scene.add(warmN);
+        try { r.compile(this.scene, this.camera); } catch (_e) { /* 古い端末では最初の描画で作る */ }
+        [warm, warmN].forEach((w) => { this.scene.remove(w); w.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { if (m.map && m.map.userData && m.map.userData.canvas) { m.map.dispose(); m.dispose(); } }); }); });
+      }
+      this.pos = { x: L.entry.x, z: L.entry.z, h: 0 };
+      this.yaw = 0; this.pitch = 0.02;
+      this._resize = () => { const w = window.innerWidth, h = window.innerHeight; r.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); };
+      window.addEventListener('resize', this._resize); this._resize();
+    }
+
+    _bindInput() {
+      this.keys = {};
+      this._kd = (e) => { if (!this.open) return; const k = e.key.toLowerCase(); this.keys[k] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); if (e.key === 'Escape') this.close(); };
+      this._ku = (e) => { this.keys[e.key.toLowerCase()] = false; };
+      window.addEventListener('keydown', this._kd); window.addEventListener('keyup', this._ku);
+      let look = null;
+      this.cv.addEventListener('pointerdown', (e) => { look = { x: e.clientX, y: e.clientY, id: e.pointerId }; this.cv.setPointerCapture(e.pointerId); });
+      this.cv.addEventListener('pointermove', (e) => {
+        if (!look || look.id !== e.pointerId) return;
+        this.yaw -= (e.clientX - look.x) * 0.005; this.pitch -= (e.clientY - look.y) * 0.004;
+        this.pitch = Math.max(-1.1, Math.min(1.1, this.pitch)); look.x = e.clientX; look.y = e.clientY; if (!this.cine) this.yawTarget = null;
+      });
+      this.cv.addEventListener('pointerup', () => { look = null; });
+      const stick = this.root.querySelector('.sw-stick'), knob = this.root.querySelector('.sw-knob');
+      this.stick = { x: 0, y: 0 };
+      let sp = null;
+      const upd = (e) => {
+        const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        let dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2);
+        const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+        this.stick = { x: dx, y: dy }; knob.style.transform = `translate(${dx * 30}px,${dy * 30}px)`;
+      };
+      stick.addEventListener('pointerdown', (e) => { sp = e.pointerId; stick.setPointerCapture(e.pointerId); this.auto = false; this._syncAuto(); upd(e); });
+      stick.addEventListener('pointermove', (e) => { if (sp === e.pointerId) upd(e); });
+      const end = () => { sp = null; this.stick = { x: 0, y: 0 }; knob.style.transform = ''; };
+      stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+    }
+
+    // ---- 時刻表まわり ----
+    _upcoming(n) {
+      return this.ctx.deps
+        .map((d) => Object.assign({}, d, { wait: ahead(d.dep, this.clock), track: trackFor(this.ctx.L, d.tr) }))
+        .sort((a, b) => a.wait - b.wait)
+        .slice(0, n);
+    }
+
+    _refreshBoards(force) {
+      const minute = Math.floor(this.clock);
+      if (!force && minute === this._boardMin) return;
+      this._boardMin = minute;
+      const { L } = this.ctx;
+      const list = this._upcoming(40);
+      if (this.ctx.clockTex) {
+        const g = this.ctx.clockTex.userData.canvas.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#111'; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.stroke();
+        const hA = ((this.clock / 60) % 12) / 12 * Math.PI * 2, mA = (this.clock % 60) / 60 * Math.PI * 2;
+        g.lineWidth = 7; g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.sin(hA) * 28, 64 - Math.cos(hA) * 28); g.stroke();
+        g.lineWidth = 4; g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.sin(mA) * 44, 64 - Math.cos(mA) * 44); g.stroke();
+        this.ctx.clockTex.needsUpdate = true;
+      }
+      const drawBoard = (tex, items, title, rowsN) => {
+        const c = tex.userData.canvas, g = c.getContext('2d'), w = c.width, h = c.height;
+        g.fillStyle = '#0b0f19'; g.fillRect(0, 0, w, h); g.strokeStyle = '#334155'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+        g.fillStyle = '#93c5fd'; g.font = `bold 30px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(title, 16, 26, w - 32);
+        const lh = (h - 56) / rowsN;
+        items.forEach((d, i) => {
+          const y = 56 + lh * (i + 0.5);
+          g.font = `bold ${Math.min(46, lh * 0.62)}px ${FONT}`;
+          g.fillStyle = '#fde68a'; g.textAlign = 'left'; g.fillText(hm(d.dep), 16, y, 130);
+          const tl = (d.tr.typeLabel || '普通').replace('寝台特急', '寝台特');
+          g.fillStyle = /特急/.test(tl) ? '#f87171' : /急行/.test(tl) ? '#60a5fa' : /快速/.test(tl) ? '#fb923c' : '#e5e7eb';
+          g.fillText(tl, 150, y, 150);
+          g.fillStyle = '#f8fafc'; g.fillText(shortName(d.tr), 310, y, w - 690);
+          g.textAlign = 'right'; g.fillText(`${d.tr.dest}`, w - 140, y, 240);
+          g.fillStyle = '#86efac'; g.fillText(`${d.track}番線`, w - 14, y, 120);
+        });
+        if (!items.length) { g.fillStyle = '#9ca3af'; g.font = `bold 38px ${FONT}`; g.textAlign = 'center'; g.fillText('しばらく列車はありません', w / 2, h / 2 + 20); }
+        tex.needsUpdate = true;
+      };
+      if (this.ctx.hallBoardTex) drawBoard(this.ctx.hallBoardTex, list.slice(0, 4), `発車案内　${hm(this.clock)} 現在`, 4);
+      L.platforms.forEach((p) => p.board && drawBoard(p.board.tex, list.filter((d) => p.tracks.includes(d.track)).slice(0, 2), `${p.tracks.join('・')}番線　つぎの列車`, 2));
+      const bx = this.root.querySelector('.sw-deps');
+      const mine = this.state.pick;
+      bx.innerHTML = `<b>${esc(this.ctx.name)}駅　つぎの列車</b>` + (list.length ? list.slice(0, 3).map((d) =>
+        `<div class="${mine && mine.tr === d.tr ? 'me' : ''}"><span>${hm(d.dep)}</span> ${esc(d.tr.typeLabel || '普通')} ${esc(shortName(d.tr))} <em>${esc(d.tr.dest)}行</em> <i>${d.track}番線</i>${d.wait < 60 ? ` <small>あと${Math.max(0, Math.ceil(d.wait))}分</small>` : ''}</div>`).join('') : '<div>この駅の列車データがありません</div>');
+      this.root.querySelector('.sw-clock').textContent = `🕘 ${hm(this.clock)}`;
+    }
+
+    _applySky(force) {
+      const s = skyFor(this.clock);
+      if (!force && this._skyLabel === s.label) return;
+      this._skyLabel = s.label;
+      const { lights, tubeMat, nightMats } = this.ctx;
+      if (Q()) this._applySkyQ(s); else {
+      this.scene.background = new T.Color(s.sky); this.scene.fog.color = new T.Color(s.fog);
+      lights.hemi.intensity = s.hemi; lights.sun.intensity = s.sun; lights.lamp.intensity = s.night * 2.4; }
+      tubeMat.color.set(s.night > 0.4 ? '#ffffff' : '#d1d5db');
+      nightMats.forEach((m) => m.color.set(s.night > 0.4 ? '#fde68a' : '#64748b'));
+      if (this.ctx.winMat && !this.ctx.winMat.isMeshStandardMaterial) this.ctx.winMat.color.set(s.night > 0.4 ? '#fcd34d' : '#94a3b8');
+    }
+
+    // 質感版の空と光：太陽は時刻で東→南→西へ回り、低い時は影が長くなる。空から映り込みの絵（PMREM）を作る
+    _applySkyQ(s) {
+      const { lights, sky } = this.ctx, S = SKY[s.label] || SKY.昼, r = this.renderer;
+      if (sky) { if (sky.dome.material.map) sky.dome.material.map.dispose(); sky.dome.material.map = skyTex(s.label); sky.dome.material.needsUpdate = true; sky.stars.material.opacity = s.night >= 0.8 ? 0.9 : s.night >= 0.5 ? 0.35 : 0; }
+      this.scene.background = new T.Color(S.top); this.scene.fog.color = new T.Color(S.hor);
+      const h = (this.clock / 60) % 24, day = Math.max(0, Math.min(1, (h - 5.2) / 13.6)); // 5:12 日の出 → 18:48 日の入り
+      const el = Math.max(0.12, Math.sin(day * Math.PI)) * 1.15, az = (day - 0.5) * Math.PI * 0.95;
+      this._sunDir = new T.Vector3(Math.sin(az) * Math.cos(el) * -1, Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+      const nt = s.night >= 0.8;
+      lights.sun.color.set(S.sun); lights.hemi.color.set(nt ? '#46598a' : new T.Color('#fff4e2').lerp(new T.Color(S.hor), 0.35)); lights.hemi.groundColor.set(nt ? '#2a2620' : '#6a5f50');
+      lights.sun.intensity = nt ? 0.35 : s.sun * 1.9; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8;
+      lights.lamp.intensity = s.night * 16; lights.lamp.distance = 26; lights.lamp.decay = 1.5;
+      r.toneMappingExposure = S.exp;
+      if (this.ctx.poolMat) this.ctx.poolMat.opacity = nt ? 0.95 : s.night >= 0.5 ? 0.5 : 0;
+      (this.ctx.glassMats || []).forEach((m) => { m.emissive.set(s.night > 0.4 ? '#f6c766' : '#000000'); m.emissiveIntensity = s.night > 0.4 ? 1.3 : 0; });
+      if (!LIGHT()) { // 映り込み：空のつつと地面だけの小さな場面から作る
+        const es = new T.Scene(); es.background = new T.Color(S.top);
+        const d = new T.Mesh(new T.CylinderGeometry(40, 40, 60, 24, 1, true), new T.MeshBasicMaterial({ side: T.BackSide, map: sky ? sky.dome.material.map : null, color: sky ? '#ffffff' : S.hor })); d.position.y = 8; es.add(d);
+        const gnd = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshBasicMaterial({ color: s.night >= 0.8 ? '#0c0c10' : '#4f4a40' })); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -2; es.add(gnd);
+        if (!this._pm) this._pm = new T.PMREMGenerator(r);
+        const rt = this._pm.fromScene(es, 0.04, 0.1, 100);
+        if (this._envRT) this._envRT.dispose(); this._envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = nt ? 0.3 : 0.45;
+        d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
+      }
+      this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
+    }
+
+    // ---- 人の気配 ----
+    _spawnPeople() {
+      const { L, type } = this.ctx;
+      this.people = [];
+      const n = type === 'large' ? 26 : type === 'medium' ? 9 : 2;
+      for (let i = 0; i < n; i++) {
+        const pls = L.platforms.filter((q) => q.tracks.length); const p = pls[i % pls.length];
+        const walker = type !== 'small' && Math.random() < 0.45;
+        let x, z, path = null;
+        if (walker && L.building && i % 2 === 0) {
+          const B = L.building;
+          path = [{ x: -B.doorW / 3, z: -B.d - 4 }, { x: (Math.random() - 0.5) * 6, z: -B.d / 2 }, { x: L.gate.lanes[i % L.gate.lanes.length], z: -2.4 }];
+          if (Math.random() < 0.5) path.reverse();
+          x = path[0].x; z = path[0].z;
+        } else if (walker) {
+          const zz = (p.z0 + p.z1) / 2 + (p.island ? (Math.random() - 0.5) * 1.5 : -0.8);
+          path = [{ x: -p.len / 2 + 6, z: zz }, { x: SX0 - 2, z: zz }];
+          if (Math.random() < 0.5) path.reverse();
+          x = path[0].x; z = zz;
+        } else {
+          const tno = p.tracks[Math.floor(Math.random() * p.tracks.length)], e = p.edgeZ[tno];
+          x = -p.len / 2 + 8 + Math.random() * (p.len / 2 - 14);
+          z = e > (p.z0 + p.z1) / 2 ? e - 1.3 : e + 1.3;
+        }
+        const g = person(this.scene, x, z, 0, { bag: Math.random() < 0.4, skirt: Math.random() < 0.3 });
+        if (!path) { const e = z > (p.z0 + p.z1) / 2 ? 0 : Math.PI; g.rotation.y = e; }
+        this.people.push({ g, path, seg: 1, speed: 1.0 + Math.random() * 0.6, phase: Math.random() * 6 });
+      }
+    }
+    _stepPeople(dt) {
+      for (const pp of this.people) {
+        if (!pp.path) continue;
+        const t = pp.path[pp.seg], dx = t.x - pp.g.position.x, dz = t.z - pp.g.position.z, d = Math.hypot(dx, dz);
+        if (d < 0.3) { pp.seg++; if (pp.seg >= pp.path.length) { pp.path.reverse(); pp.seg = 1; } continue; }
+        pp.g.position.x += (dx / d) * pp.speed * dt; pp.g.position.z += (dz / d) * pp.speed * dt;
+        pp.g.rotation.y = Math.atan2(dx, dz);
+        pp.phase += dt * 9; pp.g.position.y = Math.abs(Math.sin(pp.phase)) * 0.05;
+      }
+    }
+
+    // ---- 目的地と自動歩行 ----
+    _myPlatform() { const p = this.state.pick; return p ? platformOfTrack(this.ctx.L, p.track) : null; }
+    _waitPoint() {
+      const P = this._myPlatform(), e = P.edgeZ[this.state.pick.track];
+      return { x: this.ctx.type === 'small' ? -2 : -4, z: e > (P.z0 + P.z1) / 2 ? e - 1.8 : e + 1.8 };
+    }
+    _route() {
+      const { L, type } = this.ctx, s = this.state, pts = [];
+      if (s.waiting || s.boarded) return pts;
+      if (type === 'small') {
+        if (this.pos.z < -0.5) pts.push({ x: -12, z: -8 }, { x: -12, z: 1.5 });
+        pts.push(s.pick ? Object.assign(this._waitPoint(), { goal: 'wait' }) : { x: -2, z: 3.0, goal: 'wait' });
+        return pts;
+      }
+      const Bd = L.building;
+      if (!s.hasTicket) {
+        if (this.pos.z < -Bd.d - 0.5) pts.push({ x: 0, z: -Bd.d - 2 }, { x: 0, z: -Bd.d + 1.5 });
+        pts.push({ x: L.ticket.x + 1.6, z: L.ticket.z, goal: 'ticket', faceYaw: -Math.PI / 2 });
+        return pts;
+      }
+      const lane = L.gate.lanes[Math.floor(L.gate.lanes.length / 2)];
+      if (this.pos.z < -Bd.d - 0.5) pts.push({ x: 0, z: -Bd.d - 2 }, { x: 0, z: -Bd.d + 1.5 });
+      if (this.pos.z < -1.9) pts.push({ x: lane, z: -2.6 });
+      if (this.pos.z < 0.3) pts.push({ x: lane, z: 1.2 });
+      const P = this._myPlatform();
+      if (!P) return pts;
+      const A = L.platforms[0], W = Object.assign(this._waitPoint(), { goal: 'wait' });
+      if (P === A && Math.abs(this.pos.h) < 0.5 && this.pos.z < A.z1) { pts.push(W); return pts; }
+      const zP = (P.stair.z0 + P.stair.z1) / 2;
+      const onP = Math.abs(this.pos.h) < 0.5 && this.pos.z > P.z0 && this.pos.z < P.z1;
+      if (!onP) {
+        if (Math.abs(this.pos.h) < 0.5) {
+          const curP = L.platforms.find((pl) => this.pos.z > pl.z0 && this.pos.z < pl.z1) || A;
+          const zC = (curP.stair.z0 + curP.stair.z1) / 2;
+          pts.push({ x: SX0 - 1.5, z: zC }, { x: SX1 + 1.2, z: zC });
+        }
+        pts.push({ x: SX1 + 1.2, z: zP }, { x: SX0 - 1.5, z: zP });
+      }
+      pts.push(W);
+      return pts;
+    }
+
+    _setGoal() {
+      const s = this.state, { type } = this.ctx;
+      let t;
+      const P = this._myPlatform();
+      if (s.boarded) t = '';
+      else if (!s.hasTicket) t = '🎫 きっぷうりばで、乗る列車を選んできっぷを買おう（左の壁ぎわ）';
+      else if (!s.punched) t = '🚶 改札口へ。駅員さんがきっぷに鋏を入れます';
+      else if (!s.pick) t = type === 'small' ? '🚉 坂道をのぼってホームへ。乗る列車はホームで選び、きっぷは車内で買います' : '🚉 ホームへ';
+      else if (this.train && this.train.state === 'stopped') t = `🚃 ${plainName(s.pick.tr)} が到着！「乗車する」で乗りこもう`;
+      else if (s.waiting) t = `⏱ ${s.pick.track}番線で ${hm(s.pick.dep)}発 ${plainName(s.pick.tr)} を待っています`;
+      else t = `🚉 ${s.pick.track}番線へ（${hm(s.pick.dep)}発 ${plainName(s.pick.tr)} ${s.pick.tr.dest}行）。${P && P !== this.ctx.L.platforms[0] ? '跨線橋の階段をのぼって渡ろう。' : ''}`;
+      this.root.querySelector('.sw-goal').textContent = t;
+      if (!this.auto) this.route = this._route();
+    }
+
+    _toast(msg, ms) {
+      const t = this.root.querySelector('.sw-toast');
+      t.innerHTML = msg; t.classList.remove('hidden');
+      clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.add('hidden'), ms || 3200);
+    }
+    _onPlatform(pl) { const p = this.pos; return pl && Math.abs(p.h) < 0.3 && p.z > pl.z0 && p.z < pl.z1 && Math.abs(p.x) < pl.len / 2; }
+
+    _actions() {
+      const { L, type } = this.ctx, s = this.state, p = this.pos;
+      const bx = this.root.querySelector('.sw-act');
+      let html = '';
+      if (!s.hasTicket && L.ticket && Math.hypot(p.x - L.ticket.x, p.z - L.ticket.z) < 3.4 && Math.abs(p.h) < 0.5) html = '<button data-a="ticket">🎫 きっぷを買う</button>';
+      if (type === 'small' && !s.pick && this._onPlatform(L.platforms[0])) html = '<button data-a="ticket">🚃 乗る列車を選ぶ</button>';
+      const P = this._myPlatform();
+      if (s.pick && P && this._onPlatform(P) && !s.waiting && !s.boarded) {
+        const w = ahead(s.pick.dep, this.clock);
+        html = `<button data-a="wait">⏱ ${w < 2.5 ? 'ここで列車を待つ' : `ここで待つ（あと${Math.ceil(w)}分・早送り）`}</button>`;
+      }
+      if (this.train && this.train.state === 'stopped' && !s.boarded && P && this._onPlatform(P)) html = '<button data-a="board" class="hot">🚃 乗車する</button>';
+      if (bx.dataset.html !== html) {
+        bx.dataset.html = html; bx.innerHTML = html;
+        bx.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => this._do(b.dataset.a)));
+      }
+    }
+    _do(a) { if (a === 'ticket') this._showPicker(); else if (a === 'wait') this._wait(); else if (a === 'board') this._board(); }
+
+    _showMemo() {
+      const P = this.ctx.L.profile, pk = this.root.querySelector('.sw-pick');
+      const rows = P.rows.map((r) => r.i ? `島式 ${r.i.join('・')}番線` : r.s ? `単式 ${r.s[0]}番線（駅舎側）` : r.e ? `単式 ${r.e[0]}番線` : `${r.t}番線（ホームなし）`).join(' ／ ');
+      pk.innerHTML = `<div class="sw-tk-box sw-memo-box"><b>📚 ${esc(this.ctx.name)}駅　1981年ごろの構内</b>
+        <p>${esc(P.facts)}</p>
+        <p class="sub2">駅舎側から：${esc(rows)}<br>ホームどうしの連絡：${P.conn === 'under' ? (P.elevated ? '高架下の通路' : '地下通路') : '跨線橋'}</p>
+        <ul>${P.notices.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+        <p class="sub2">⚠ 推定の部分：${esc(P.guess)}。駅舎・ホームの形や長さ、売店などの小物は再現用のつくりです。</p>
+        <p class="sub2">出典：${P.sources.map(([t, u]) => (u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t))).join('、')}</p>
+        <button data-c="1" class="sub">とじる</button></div>`;
+      pk.classList.remove('hidden');
+      pk.querySelector('[data-c]').addEventListener('click', () => pk.classList.add('hidden'));
+    }
+
+    _showPicker() {
+      const { name, L, type } = this.ctx;
+      const pk = this.root.querySelector('.sw-pick');
+      const opts = this._upcoming(8);
+      const title = type === 'small' ? 'つぎの列車' : L.ticket.machines ? 'きっぷうりば「どの列車に乗りますか？」' : '出札窓口「どちらまで？」';
+      pk.innerHTML = `<div class="sw-tk-box"><b>${title}</b><small class="sub2">いま ${hm(this.clock)}。本作の24hダイヤで、この駅を発車する列車です（📖＝本物の時刻表どおり）</small>
+        ${opts.length ? opts.map((o, i) => `<button data-i="${i}"><span class="t">${this.clock + o.wait >= 1440 ? '<small>あす</small>' : ''}${hm(o.dep)}</span> ${o.tr.real ? '📖' : ''}${esc(o.tr.typeLabel || '普通')} ${esc(shortName(o.tr))}<small>${esc(o.tr.dest)}行・${o.track}番線　${waitLabel(o.wait, this.clock)}${o.next ? `　つぎは ${esc(stationLabel(o.next.st))}` : ''}</small></button>`).join('') : '<p>この駅を発車する列車のデータがありません。</p>'}
+        <button data-c="1" class="sub">やめる</button></div>`;
+      pk.classList.remove('hidden');
+      pk.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
+        pk.classList.add('hidden');
+        this._choose(opts[+b.dataset.i]);
+      }));
+      pk.querySelector('[data-c]').addEventListener('click', () => pk.classList.add('hidden'));
+    }
+
+    // 列車をえらぶ（きっぷうりば・「わたしの駅」から共通）
+    _choose(o) {
+        const { name, type } = this.ctx;
+        this.state.pick = o; this.state.hasTicket = true;
+        if (type === 'small') this._toast(`🚉 ${hm(o.dep)}発 ${esc(plainName(o.tr))} ${esc(o.tr.dest)}行。きっぷは車内で車掌さんから`, 3200);
+        else {
+          SE.ticket();
+          const fast = /特急|急行/.test(o.tr.typeLabel || '');
+          this._toast(`<div class="sw-kouken"><div>${esc(name)} から</div><div class="big">${esc(o.tr.dest)} ゆき</div><div>${fast ? `${esc(o.tr.typeLabel)}券　${esc(shortName(o.tr))}　` : '普通乗車券　'}${hm(o.dep)}発</div>${(() => { const V = window.JNR_V4_FEATURES; const seat = fast && V && V.seatAssign1980 ? V.seatAssign1980(o.tr) : null; if (!seat) return ''; const ft = V.formationText1980 ? V.formationText1980(o.tr, seat.car) : ''; return `<div>${esc(seat.text)}</div>${ft ? `<div style="font-size:10px;opacity:.8">編成 ${esc(ft)}</div>` : ''}`; })()}<div>昭和56年10月　当日限り有効</div><div class="jnr">日本国有鉄道</div></div>`, 4500);
+        }
+        this._setGoal(); this._refreshBoards(true);
+    }
+
+    // 「わたしの駅」の発車標から：駅に入って、えらんだ列車のきっぷを買った状態で始める
+    startWithTrain(stIdx, trId) {
+      this.start(stIdx);
+      if (!this.open) return false;
+      const o = this._upcoming(400).find((x) => x.tr.id === trId);
+      if (!o) return false;
+      setTimeout(() => { if (this.open && !this.state.pick) this._choose(o); }, 1400);
+      return true;
+    }
+
+    _wait() {
+      const s = this.state; s.waiting = true;
+      const w = ahead(s.pick.dep, this.clock);
+      const lead = 2.2;
+      this._ffTarget = w > lead + 0.2 ? this.clock + (w - lead) : null;
+      if (this._ffTarget != null) this.root.querySelector('.sw-ff').classList.remove('hidden');
+      this.auto = false; this._syncAuto();
+      const P = this._myPlatform(), e = P.edgeZ[s.pick.track];
+      this.yawTarget = e > this.pos.z ? 0 : Math.PI; this.pitch = 0;
+      this._setGoal();
+    }
+
+    _trainTick(dt) {
+      const s = this.state, { L } = this.ctx;
+      if (!s.pick || !s.waiting) return;
+      const d = s.pick;
+      if (!this.train && this._ffTarget == null) {
+        const tr = L.tracks.find((t) => t.no === d.track) || L.tracks[0];
+        const cars = carsFor(d.tr, L);
+        const night = skyFor(this.clock).night >= 0.5;
+        const g = buildTrain(d.tr, cars, night);
+        const dirSign = d.tr.dir === 'up' ? -1 : 1;
+        const stopX = -((cars - 1) * CAR_LEN) / 2 + (L.type === 'small' ? -2 : 0);
+        g.position.set(stopX - dirSign * 240, 0, tr.zc);
+        this.scene.add(g);
+        this.train = { g, stopX, dirSign, x: stopX - dirSign * 240, state: 'approach', t: 0, cars };
+        SE.chime();
+        const nm = shortName(d.tr);
+        setTimeout(() => { if (this.open) Speech.say(`まもなく、${d.track}番線に、${speakType(d.tr)}${nm ? `、${nm}` : ''}、${d.tr.dest}行きが、まいります。危ないですから、白線の内側まで、お下がりください。`); }, 1700);
+        this._toast(`📢 まもなく ${d.track}番線に ${esc(d.tr.typeLabel || '')} ${esc(shortName(d.tr))} ${esc(d.tr.dest)}行が まいります`, 4200);
+        setTimeout(() => { if (this.open) SE.rumble(9); }, 5000);
+      }
+      const t = this.train; if (!t) return;
+      if (t.state === 'approach') {
+        t.t += dt;
+        const u = Math.min(1, t.t / 15), e = 1 - Math.pow(1 - u, 3);
+        t.x = t.stopX - t.dirSign * 240 * (1 - e);
+        if (u >= 1) {
+          t.state = 'stopped'; t.x = t.stopX; SE.door();
+          this._toast(`🚃 ${esc(t.g.userData.label)}「${esc(plainName(d.tr))}」${esc(d.tr.dest)}行が到着。ドアが開きました`, 3600);
+          setTimeout(() => { if (this.open && !this.state.boarded) Speech.say(`${this.ctx.name}、${this.ctx.name}です。`); }, 1500);
+          this._setGoal();
+        }
+      } else if (t.state === 'depart') {
+        t.t += dt; t.v = Math.min(14, (t.v || 0) + dt * 1.8); t.x += t.dirSign * t.v * dt;
+      }
+      t.g.position.x = t.x;
+    }
+
+    _board() {
+      const s = this.state, t = this.train, d = s.pick;
+      s.boarded = true; this.auto = false; this._syncAuto();
+      const bx = this.root.querySelector('.sw-act'); bx.innerHTML = ''; bx.dataset.html = '';
+      this._setGoal();
+      const P = this._myPlatform(), edge = P.edgeZ[d.track], trk = this.ctx.L.tracks.find((x) => x.no === d.track);
+      const side = edge < trk.zc ? 1 : -1; // ホームから見て線路のある向き（+z/−z）
+      const firstX = t.stopX - 9, lastX = t.stopX + (t.cars - 1) * CAR_LEN + 9;
+      let doorX = Math.max(firstX, Math.min(lastX, this.pos.x));
+      const k = Math.round((doorX - t.stopX + 6) / CAR_LEN); doorX = t.stopX + k * CAR_LEN - 6; // 最寄りの扉
+      this.cine = { phase: 0, t: 0, from: { x: this.pos.x, z: this.pos.z }, door: { x: doorX, z: edge - side * 0.4 }, inside: { x: doorX, z: trk.zc - side * 0.2 }, offX: doorX - t.x, faceYaw: side > 0 ? Math.PI : 0 };
+      this.yawTarget = Math.atan2(doorX - this.pos.x, (edge - side * 0.4) - this.pos.z);
+      SE.bell(3.4);
+      setTimeout(() => { if (this.open) Speech.say(`${d.track}番線、ドアが閉まります。ご注意ください。`); }, 700);
+    }
+
+    _cineTick(dt) {
+      const c = this.cine, t = this.train, p = this.pos, d = this.state.pick;
+      c.t += dt;
+      const lerp = (a, b, u) => a + (b - a) * u;
+      if (c.phase === 0) {
+        const u = Math.min(1, c.t / 1.4); p.x = lerp(c.from.x, c.door.x, u); p.z = lerp(c.from.z, c.door.z, u);
+        this._bob += dt * 9.5;
+        if (u >= 1) { c.phase = 1; c.t = 0; }
+      } else if (c.phase === 1) {
+        const u = Math.min(1, c.t / 1.0); p.x = lerp(c.door.x, c.inside.x, u); p.z = lerp(c.door.z, c.inside.z, u); p.h = lerp(0, 0.15, u);
+        this.yawTarget = c.faceYaw; this.pitch *= 0.92;
+        if (u >= 1) { c.phase = 2; c.t = 0; SE.door(); }
+      } else if (c.phase === 2) {
+        if (c.t > 1.6 && t.state !== 'depart') { t.state = 'depart'; t.t = 0; t.v = 0; SE.horn(); SE.rumble(7); }
+        p.x = t.x + c.offX; p.z = c.inside.z;
+        if (c.t > 8) {
+          c.phase = 3; c.t = 0;
+          const f = this.root.querySelector('.sw-fade');
+          f.innerHTML = `<div>🚃 ${hm(d.dep)} ${esc(this.ctx.name)}発<br><b>${esc(d.tr.typeLabel || '')} ${esc(shortName(d.tr))}　${esc(d.tr.dest)}行</b><br><small>このまま24時間リアルダイヤで旅を続けます</small></div>`;
+          f.classList.remove('hidden');
+        }
+      } else if (c.phase === 3) {
+        p.x = t.x + c.offX;
+        if (c.t > 2.6) { c.phase = 4; this._handoff(); }
+      }
+    }
+
+    // 24hダイヤで同じ列車に乗ったまま旅を続ける（できなければ車窓の旅へ）
+    _handoff() {
+      const d = this.state.pick, stIdx = this.ctx.stIdx;
+      window.__swLastPick = d ? { id: d.tr.id, name: d.tr.name, dest: d.tr.dest } : null;
+      this.close();
+      const app = window.jnrApp, lr = app && app.liveRail;
+      try {
+        const btn = document.getElementById('btnModeLive');
+        if (lr && btn) {
+          if (app.appMode !== 'live') btn.click();
+          lr.warpPlayerToMinorStation(stIdx, d.minor ? d.arr : d.dep - 0.1);
+          lr.boardRealTrain(d.tr.id);
+          if (lr.ridingTrainId === d.tr.id) return;
+        }
+      } catch (_e) { /* 予備ルートへ */ }
+      if (app && typeof app.selectAnyStation === 'function') app.selectAnyStation(stIdx, false);
+      const b = document.getElementById(d.tr.dir === 'up' ? 'btnDepartUp' : 'btnDepartDown');
+      if (b && !b.classList.contains('hidden')) b.click();
+    }
+
+    _step(dt) {
+      const p = this.pos, s = this.state, { L } = this.ctx;
+      if (this._ffTarget != null) {
+        const remain = this._ffTarget - this.clock;
+        this.clock += Math.min(remain, Math.max(1.5, remain / 2.5) * dt);
+        if (remain <= 0.01) { this._ffTarget = null; this.root.querySelector('.sw-ff').classList.add('hidden'); }
+      } else this.clock += this.timeRate * dt;
+      if (this.clock >= 1440) { this.clock -= 1440; if (this._ffTarget != null) this._ffTarget -= 1440; }
+      if (this.yawTarget != null) {
+        let dd = this.yawTarget - this.yaw; while (dd > Math.PI) dd -= Math.PI * 2; while (dd < -Math.PI) dd += Math.PI * 2;
+        this.yaw += dd * Math.min(1, dt * 4); if (Math.abs(dd) < 0.02) this.yawTarget = null;
+      }
+      if (this.cine) { this._cineTick(dt); return; }
+      let f = 0, st = 0, turn = 0;
+      const k = this.keys;
+      if (k.w || k.arrowup) f += 1; if (k.s || k.arrowdown) f -= 1;
+      if (k.a) st -= 1; if (k.d) st += 1;
+      if (k.arrowleft) turn += 1; if (k.arrowright) turn -= 1;
+      f += -this.stick.y; st += this.stick.x;
+      this.yaw += turn * dt * 1.8;
+      let mx = 0, mz = 0;
+      const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+      if (this.auto && this.route && this.route.length) {
+        const tgt = this.route[0];
+        const dx = tgt.x - p.x, dz = tgt.z - p.z, dist = Math.hypot(dx, dz);
+        if (dist < 0.35) {
+          this.route.shift();
+          if (!this.route.length) {
+            this.auto = false; this._syncAuto();
+            if (tgt.faceYaw != null) this.yawTarget = tgt.faceYaw;
+            else if (tgt.goal === 'wait' && s.pick) { const e = this._myPlatform().edgeZ[s.pick.track]; this.yawTarget = e > p.z ? 0 : Math.PI; }
+          }
+        } else {
+          mx = dx / dist; mz = dz / dist;
+          const want = Math.atan2(mx, mz);
+          let dd = want - this.yaw; while (dd > Math.PI) dd -= Math.PI * 2; while (dd < -Math.PI) dd += Math.PI * 2;
+          this.yaw += dd * Math.min(1, dt * 4); this.pitch *= 0.95; this.yawTarget = null;
+        }
+      } else if (f || st) {
+        const m = Math.hypot(f, st); f /= Math.max(1, m); st /= Math.max(1, m);
+        mx = sy * f - cy * st; mz = cy * f + sy * st;
+      }
+      if (mx || mz) {
+        const speed = 3.4;
+        const nx = p.x + mx * speed * dt, nz = p.z + mz * speed * dt;
+        let h = floorAt(L, nx, nz, p.h, s);
+        if (h != null) { p.x = nx; p.z = nz; p.h = h; }
+        else if ((h = floorAt(L, nx, p.z, p.h, s)) != null) { p.x = nx; p.h = h; }
+        else if ((h = floorAt(L, p.x, nz, p.h, s)) != null) { p.z = nz; p.h = h; }
+        else if (!s.hasTicket && L.gate && Math.abs(nz - L.gate.z) < 1.4) {
+          if (!this._gateWarned || performance.now() - this._gateWarned > 3000) { this._gateWarned = performance.now(); this._toast('✋ 駅員さん「きっぷを拝見します」　先にきっぷを買いましょう'); }
+        }
+        this._walkT += dt; this._bob += dt * 9.5;
+        if (this._walkT > 0.42) { this._walkT = 0; SE.step(); }
+      }
+      if (L.gate && s.hasTicket && !s.punched && p.z > L.gate.z) {
+        s.punched = true; SE.punch();
+        { const si = window.JNR_STAMP_1980 && window.JNR_STAMP_1980.info(this.ctx.name); this._toast(`✂️ パチン！ 駅員さんがきっぷに鋏を入れました${si ? `<br>💮 改札脇に記念スタンプ台があります（${esc(si.lines[0])}の設置駅${si.note ? `・${esc(si.note)}` : ''}）` : ''}`, si ? 4200 : 2600); }
+        this._setGoal();
+      }
+    }
+
+    _loop() {
+      let last = performance.now();
+      const dir = new T.Vector3();
+      const frame = (now) => {
+        if (!this.open) return;
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        this._step(dt);
+        if (!this.open) return;
+        this._trainTick(dt);
+        this._stepPeople(dt);
+        const p = this.pos;
+        const bob = Math.sin(this._bob) * 0.035;
+        this.camera.position.set(p.x, p.h + EYE + bob, p.z);
+        dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
+        this.camera.lookAt(p.x + dir.x, p.h + EYE + bob + dir.y, p.z + dir.z);
+        this.ctx.lights.lamp.position.set(p.x, p.h + 3.0, p.z);
+        if (this.ctx.sky) { this.ctx.sky.dome.position.x = p.x; this.ctx.sky.dome.position.z = p.z; this.ctx.sky.stars.position.x = p.x; this.ctx.sky.stars.position.z = p.z; }
+        if (this._sunDir) { const sn = this.ctx.lights.sun, sx = Math.round(p.x / 4) * 4, sz = Math.round(p.z / 4) * 4; sn.target.position.set(sx, 0, sz); sn.position.set(sx + this._sunDir.x * 100, this._sunDir.y * 100, sz + this._sunDir.z * 100); }
+        const t0 = performance.now();
+        this.renderer.render(this.scene, this.camera);
+        this._perf(performance.now() - t0, dt);
+        this._acc = (this._acc || 0) + dt;
+        if (this._acc > 0.25) { this._acc = 0; if (!this.cine) this._actions(); this._refreshBoards(false); this._applySky(false); if (!this.auto && !this.cine) this.route = this._route(); }
+        this.raf = requestAnimationFrame(frame);
+      };
+      this.raf = requestAnimationFrame(frame);
+    }
+
+    // 重い時だけ「かるく」ボタンを光らせて知らせる（はじめから画質は下げない）
+    _perf(ms, dt) {
+      if (this._lhShown || LIGHT() || !Q()) return;
+      this._ft = this._ft || []; this._ft.push(dt * 1000); if (this._ft.length < 90) return; this._ft.shift();
+      const a = this._ft.reduce((x, y) => x + y, 0) / this._ft.length;
+      if (a > (window.__SWMS || 45)) { this._lhShown = true; const b = this.root.querySelector('.sw-lite'); if (b) { b.classList.add('warn'); b.textContent = '🐢 重い時は ここで「かるく」'; setTimeout(() => this._liteBtn(), 9000); } }
+    }
+    _liteBtn() { const b = this.root && this.root.querySelector('.sw-lite'); if (!b) return; b.classList.remove('warn'); b.textContent = LIGHT() ? '絵：かるく' : '絵：ふつう'; }
+    _setLight(on) {
+      LIGHTV = !!on; try { localStorage.setItem('jnr1981_sw_light', on ? '1' : '0'); } catch (_e) { /* なし */ }
+      const r = this.renderer; r.setPixelRatio(on ? 1 : Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = !on; this._resize();
+      if (on) { this.scene.environment = null; } this._skyLabel = null; this._applySky(true);
+      this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+      this._liteBtn();
+    }
+
+    close() {
+      if (!this.open) return;
+      this.open = false;
+      cancelAnimationFrame(this.raf);
+      Ambience.stop(); Speech.stop();
+      window.removeEventListener('resize', this._resize);
+      window.removeEventListener('keydown', this._kd); window.removeEventListener('keyup', this._ku);
+      const keepGeo = new Set(Object.values(geoCache).concat([headGeo, hairGeo])), keepMat = new Set(Object.values(matCache));
+      const done = new Set();
+      this.scene.traverse((o) => {
+        if (o.geometry && !keepGeo.has(o.geometry) && !done.has(o.geometry)) { done.add(o.geometry); o.geometry.dispose(); }
+        const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        ms.forEach((m) => { if (keepMat.has(m) || done.has(m)) return; done.add(m); if (m.map) m.map.dispose(); m.dispose(); });
+      });
+      if (this._envRT) { this._envRT.dispose(); this._envRT = null; } if (this._pm) { this._pm.dispose(); this._pm = null; }
+      this.renderer.dispose();
+      this.root.remove();
+      this.cine = null; this.train = null;
+    }
+  }
+
+  // ---------- スタイル ----------
+  const css = `
+  #stWalk{position:fixed;inset:0;z-index:9500;background:#000;font-family:${FONT};color:#f8fafc;touch-action:none;user-select:none;-webkit-user-select:none}
+  #stWalk .sw-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #stWalk .sw-top{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+  #stWalk .sw-title{background:rgba(15,23,42,.82);border:1px solid #facc15;border-radius:10px;padding:6px 10px;font-weight:800;font-size:15px}
+  #stWalk .sw-clock{font-size:13px;color:#fde68a;margin-left:4px}
+  #stWalk .sw-title small{display:block;font-weight:500;font-size:11px;color:#cbd5e1}
+  #stWalk .sw-lite{position:absolute;right:10px;bottom:100px;pointer-events:auto;background:rgba(15,23,42,.6);color:#e2e8f0;border:1px solid #64748b;border-radius:14px;font-size:12px;padding:4px 10px;cursor:pointer}
+  #stWalk .sw-lite.warn{background:#fde68a;color:#1f2937;border-color:#f59e0b}
+  #stWalk .sw-x{pointer-events:auto;background:rgba(15,23,42,.85);color:#fff;border:1px solid #64748b;border-radius:10px;font-size:18px;padding:6px 12px;cursor:pointer}
+  #stWalk .sw-goal{position:absolute;left:8px;right:8px;top:66px;background:rgba(30,58,138,.88);border-radius:9px;padding:7px 10px;font-size:13.5px;font-weight:700;pointer-events:none;line-height:1.4}
+  #stWalk .sw-goal:empty{display:none}
+  #stWalk .sw-deps{position:absolute;right:8px;top:124px;width:min(330px,70vw);background:rgba(2,6,23,.74);border:1px solid #334155;border-radius:9px;padding:5px 8px;font-size:11.5px;line-height:1.55;pointer-events:none}
+  #stWalk .sw-deps b{display:block;color:#93c5fd;font-size:11px}
+  #stWalk .sw-deps span{color:#fde68a;font-weight:800}
+  #stWalk .sw-deps em{font-style:normal;color:#f8fafc;font-weight:700}
+  #stWalk .sw-deps i{font-style:normal;color:#86efac}
+  #stWalk .sw-deps small{color:#94a3b8}
+  #stWalk .sw-deps .me{background:rgba(250,204,21,.22);border-radius:5px;padding:0 3px}
+  #stWalk .sw-toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:88vw;background:rgba(15,23,42,.92);border:2px solid #facc15;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;text-align:center;pointer-events:none;line-height:1.5}
+  #stWalk .sw-ff{position:absolute;left:50%;top:55%;transform:translateX(-50%);background:rgba(2,6,23,.75);color:#fde68a;border-radius:20px;padding:6px 14px;font-weight:800;font-size:14px;pointer-events:none;animation:swb 1s infinite}
+  @keyframes swb{50%{opacity:.5}}
+  #stWalk .hidden{display:none!important}
+  #stWalk .sw-act{position:absolute;left:50%;bottom:168px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw;align-items:center}
+  #stWalk .sw-act button,#stWalk .sw-auto{background:#facc15;color:#111827;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  #stWalk .sw-act button.hot{background:#22c55e;color:#052e16;animation:swp 1s infinite}
+  @keyframes swp{50%{transform:scale(1.07)}}
+  #stWalk .sw-ctl{position:absolute;left:14px;right:14px;bottom:48px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  #stWalk .sw-stick{pointer-events:auto;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;touch-action:none}
+  #stWalk .sw-knob{width:46px;height:46px;border-radius:50%;background:rgba(250,204,21,.9)}
+  #stWalk .sw-auto{pointer-events:auto;font-size:14px;background:#38bdf8}
+  #stWalk .sw-memo{position:absolute;right:58px;top:12px;background:#7c2d12;color:#fff;border:1px solid #fdba74;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;z-index:3}
+  #stWalk .sw-memo-box p{font-size:13px;line-height:1.55;margin:8px 0}
+  #stWalk .sw-memo-box ul{font-size:12.5px;line-height:1.5;margin:6px 0;padding-left:18px}
+  #stWalk .sw-memo-box a{color:#1d4ed8}
+  #stWalk .sw-note{position:absolute;left:8px;right:8px;bottom:6px;font-size:10px;color:#cbd5e1;text-shadow:0 1px 2px #000;pointer-events:none;line-height:1.35}
+  #stWalk .sw-pick{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  #stWalk .sw-tk-box{background:#f5f0e1;color:#111827;border-radius:12px;padding:14px;width:min(440px,94vw);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:7px}
+  #stWalk .sw-tk-box .sub2{color:#57534e;font-size:11.5px}
+  #stWalk .sw-tk-box button{border:1px solid #a8a29e;background:#fff;border-radius:9px;padding:9px 10px;font-size:15px;font-weight:700;text-align:left;cursor:pointer;color:#111827}
+  #stWalk .sw-tk-box button .t{color:#b45309;font-weight:900}
+  #stWalk .sw-tk-box button small{display:block;font-weight:500;color:#57534e;font-size:12px}
+  #stWalk .sw-tk-box button.sub{background:#e7e5e4;text-align:center}
+  #stWalk .sw-kouken{background:#f3d9a4;color:#3b2f1e;border-radius:6px;padding:10px 16px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;min-width:240px;border:2px dashed #8b6b3e;line-height:1.5}
+  #stWalk .sw-kouken .big{font-size:24px;font-weight:900;margin:2px 0}
+  #stWalk .sw-kouken .jnr{font-size:11px;margin-top:4px}
+  #stWalk .sw-fade{position:absolute;inset:0;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;text-align:center;font-size:17px;line-height:1.8;animation:swf 1.2s}
+  #stWalk .sw-fade b{font-size:21px;color:#fde68a}
+  @keyframes swf{from{opacity:0}to{opacity:1}}
+  #btnWalkStation{background:#7c3aed!important;color:#fff!important}
+  `;
+  const stl = document.createElement('style'); stl.textContent = css; document.head.appendChild(stl);
+
+  const walk = new StationWalk();
+  window.JNR_STATION_WALK = walk;
+  walk._depsFor = departuresAt;
+  walk._profiles = PROFILES; walk._profileTrack = profileTrack;
+
+  // ---------- 駅カルテに入口ボタン ----------
+  const hook = () => {
+    const app = window.jnrApp;
+    const actions = document.querySelector('#inspectorCard .insp-actions');
+    if (!app || !actions || typeof app.selectAnyStation !== 'function') { setTimeout(hook, 300); return; }
+    const btn = el('button', { id: 'btnWalkStation', className: 'action-btn hidden', textContent: '🚶 駅に入って列車に乗る（3D）' });
+    actions.insertBefore(btn, actions.firstChild);
+    let cur = null;
+    btn.addEventListener('click', () => { if (cur != null) walk.start(cur); });
+    const origAny = app.selectAnyStation.bind(app);
+    app.selectAnyStation = (idx, zoom) => { origAny(idx, zoom); cur = idx; btn.classList.remove('hidden'); };
+    ['selectLine', 'selectTrain', 'selectStation'].forEach((m) => {
+      if (typeof app[m] !== 'function') return;
+      const o = app[m].bind(app);
+      app[m] = (...a) => { const r = o(...a); if (app.selectedStationIdx == null) { btn.classList.add('hidden'); cur = null; } return r; };
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(hook, 0)); else setTimeout(hook, 0);
+})();
