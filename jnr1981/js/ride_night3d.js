@@ -71,5 +71,11 @@ window.__SW_NIGHT = (K) => {
   };
   // 人：立っている所の明るさで3段階
   const dressPerson = (grp, P) => { if (grp.userData.nl) return; grp.userData.nl = 1; const p = grp.position, e = Math.max(glow(P, p.x, p.y + 1.2, p.z, 0, 0.6, 0.8), glow(P, p.x, p.y + 1.2, p.z, 0, 0.6, -0.8)), lv = e > 0.36 ? 0.5 : e > 0.16 ? 0.34 : e > 0.05 ? 0.16 : 0; if (lv) grp.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !o.material.transparent) o.material = patched(o.material, lv); }); };
-  return { light, winMat, halo, dress, dressPerson, uNL };
+  // 1つにまとめた人だかり：頂点ごとに、半歩ごとの場所と体の向き（前後左右・上）で明るさを決める
+  const dressCrowd = (grp, P) => { if (grp.userData.nl) return; grp.userData.nl = 1; grp.updateMatrixWorld(true); const v = new T.Vector3(), n = new T.Vector3(), M3 = new T.Matrix3(), C = new Map();
+    grp.traverse((o) => { if (!o.isMesh || !o.material.isMeshStandardMaterial || o.material.transparent) return; const A = o.geometry.attributes, c = A.position.count, nl = new Float32Array(c); M3.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < c; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(A.normal, i).applyMatrix3(M3).normalize(); const a = Math.round(v.x * 2), b = Math.round(v.y * 2), d = Math.round(v.z * 2), s = Math.abs(n.y) > 0.7 ? (n.y > 0 ? 4 : 5) : Math.abs(n.x) > Math.abs(n.z) ? (n.x > 0 ? 0 : 1) : n.z > 0 ? 2 : 3, k = ((a + 2048) * 4096 + d + 2048) * 128 + (b + 8) * 8 + s; let e = C.get(k);
+        if (e === undefined) { const D = [[0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75], [0, 0], [0, 0]][s]; e = Math.min(0.62, s === 5 ? 0.35 * glow(P, a / 2, b / 2, d / 2, 0, 1, 0) : glow(P, a / 2, b / 2, d / 2, D[0], s === 4 ? 1 : 0.66, D[1])); C.set(k, e); } nl[i] = e; }
+      o.geometry.setAttribute('nl', new T.BufferAttribute(nl, 1)); o.material = patched(o.material); }); };
+  return { light, winMat, halo, dress, dressPerson, dressCrowd, uNL };
 };

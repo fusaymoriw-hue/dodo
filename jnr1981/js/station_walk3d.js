@@ -495,6 +495,7 @@
   const ROLES = [ // [役, 出る割合]
     ['salary', 34], ['ol', 16], ['gakuran', 10], ['sailor', 8], ['worker', 8], ['elder', 10], ['elderW', 8], ['casual', 6],
   ];
+  const EKIBEN = new Set('森 長万部 遠軽 大館 一ノ関 米沢 横川 高崎 小淵沢 松本 長岡 新津 直江津 富山 敦賀 米原 松阪 亀山 沼津 静岡 浜松 米子 折尾 出水 人吉'.split(' ')); // v15.78f187 大きな駅のほかに駅弁の売り場を置く駅（駅弁で知られた駅。一般の知識）
   const pickRole = () => { let r = Math.random() * 100; for (const [k, w] of ROLES) { if ((r -= w) < 0) return k; } return 'salary'; };
   const LOOKP = {
     salary: () => ({ top: ['#3a4250', '#2b2f36', '#4a4a48', '#2f3a4a', '#5a5246'][(Math.random() * 5) | 0], leg: null, shirt: '#f2f0ea', tie: ['#7a1f24', '#1f3a6a', '#4a3a20'][(Math.random() * 3) | 0], shoe: '#1a1714', bag: Math.random() < 0.6 ? 'brief' : Math.random() < 0.5 ? 'paper' : null, paper: Math.random() < 0.25 }),
@@ -506,13 +507,14 @@
     elderW: () => ({ top: ['#6a4a5a', '#5a5a6a', '#7a5a40'][(Math.random() * 3) | 0], skirt: '#3a3a40', shoe: '#2a2420', gray: true, bend: 0.14, bag: 'furoshiki' }),
     casual: () => ({ top: ['#b0602a', '#2a6a8a', '#d0c080', '#8a2a3a'][(Math.random() * 4) | 0], leg: '#2a3a5a', shoe: '#e8e4d8', bag: Math.random() < 0.5 ? 'shoulder' : null }),
     staff: () => ({ top: '#1b2a44', leg: '#1b2a44', shirt: '#f2f0ea', tie: '#1b2a44', shoe: '#111', cap: 'staff' }),
+    seller: () => ({ top: '#e6e8e4', skirt: '#3a4a66', shoe: '#2a2420', cap: null, bag: null, longHair: Math.random() < 0.4 }),
     cook: () => ({ top: '#f5f3ee', leg: '#2b3440', shoe: '#1f2937', cap: null, bag: null }),
   };
   const cloth = (c) => mat(c, 'cloth');
   // v15.78f169 季節の服。冬は外套・えりまき・厚い靴下（学生と駅員も）、夏は半そで（背広を脱いだ白いシャツ・夏の制服・白い覆いの制帽）。これまでは雪の中でも一年じゅう同じ服だった
   const dress = (P, role) => {
     const any = (a) => a[(Math.random() * a.length) | 0], r = Math.random();
-    if (role === 'cook') return P;
+    if (role === 'cook' || role === 'seller') return P;
     if (SEASON === 'winter') {
       const legs = P.leg || P.top; P.leg = P.skirt ? null : legs; P.tights = role === 'sailor' ? null : any(['#4a3a34', '#8a6450', '#2a2624']);
       if (role === 'gakuran' || role === 'sailor') { P.coat = r < 0.55 ? any(['#1b2233', '#23252b', '#3a3226']) : null; P.muff = r < 0.75 ? any(['#8a2a2c', '#c9c2ae', '#2f4a6a', '#3f5a3c']) : null; }
@@ -1185,6 +1187,7 @@
     })();
     const nmL = prevSt ? `◀ ${prevSt}` : (up ? `◀ ${up.shortUp}${/回り/.test(up.shortUp) ? '' : '方面'}` : '');
     const nmR = nextSt ? `${nextSt} ▶` : (dn ? `${dn.shortDown}${/回り/.test(dn.shortDown) ? '' : '方面'} ▶` : '');
+    const KS = Q() && window.__SW_KIOSK ? window.__SW_KIOSK({ T, box, mat, canvasTex, sign, signTex, person, cyl, cache: matCache, tube: ntube, crew: ctx.crew = [] }) : null; // v15.78f187 ホームの売店と駅弁の売り場
     const EKM = Q() && window.__SW_EKIMEI ? window.__SW_EKIMEI({ T, box, mat, canvasTex, sign, cache: matCache }) : null; // v15.78f183 当時の国鉄の駅名標
     const nmTex = EKM ? (() => { const A = window.JNR_1981_ALL_STATIONS.all, me = A[ctx.stIdx], be = lineBearing(ctx.stIdx, ctx.deps), on = (n) => { const i = n ? EKM.find(n, ctx.stIdx) : -1; return i < 0 ? 0 : Math.cos((brgOf({ lat: me[1], lon: me[2] }, { lat: A[i][1], lon: A[i][2] }) - be) * Math.PI / 180); }; const a = on(prevSt), b = on(nextSt), sw = (prevSt ? a : -b) > (nextSt ? b : -a), [mi, pl] = sw ? [nextSt, prevSt] : [prevSt, nextSt]; // 札の右と左は、その駅が本当にある方へ（表と裏で入れかわる）
       return [EKM.tex(name, ctx.stIdx, mi, pl), EKM.tex(name, ctx.stIdx, pl, mi)]; })() : canvasTex(768, 256, (g, w, h) => {
@@ -1241,7 +1244,7 @@
       const pn = L.profile && L.profile.names;
       const plabel = pn && p.tracks.some((t) => pn[t]) ? p.tracks.map((t) => ({ text: `${t}番線 ${pn[t] || ''}`, size: 34 })) : [`${p.tracks.join('・')}番線`];
       if (!SHL) sign(scene, signTex(plabel, { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: pn ? 512 : 256, h: pn ? 128 : 96 }), pn ? 3.2 : 1.6, pn ? 0.8 : 0.6, -6, 2.8, zc, 0, true);
-      for (const x of type === 'small' ? [9] : [-28, 28]) { // v15.74z5 小さな駅は坂道の上り口（x=-12）をさけて
+      for (let x of type === 'small' ? [9] : [-28, 28]) { if (KS && type !== 'small') { const m0 = rx - roofLen / 2 + 6; x = m0 + 6 * Math.round((x - m0) / 6); } // 柱のまん前をよけて、柱と柱のまん中に // v15.74z5 小さな駅は坂道の上り口（x=-12）をさけて
         if (EKM) { const sm = type === 'small'; EKM.stand(scene, nmTex, x, sm ? 0.95 : zc, { s: sm ? 1 : 1.25, top: sm ? 2.2 : 2.35, wood: sm && pSeed % 4 === 1 }); continue; }
         sign(scene, nmTex, 3.0, 1.0, x, 1.9, zc, 0, true);
         box(scene, 0.1, 1.4, 0.1, x - 1.4, 0, zc, poleM); box(scene, 0.1, 1.4, 0.1, x + 1.4, 0, zc, poleM);
@@ -1250,8 +1253,9 @@
         for (const x of [-16, 34]) box(scene, 2.2, 0.45, 0.5, x, 0, zc + (p.island ? 0 : -1.2), mat('#4a6b96'));
         box(scene, 0.5, 0.9, 0.5, 40, 0, zc + (p.island ? 0 : -1.4), mat('#16a34a'));
       } else { // ベンチ（板の座面・背もたれ・鉄の脚）、くず入れ、灰皿、時刻表、広告
+        const kioskX = () => { const pm0 = rx - roofLen / 2 + 6, mid = (t) => { let m = pm0; while (m + 6 <= t + 3) m += 6; return Math.abs(m - t) <= Math.abs(m + 6 - t) || m + 6 + 1.4 > 4 ? m : m + 6; }; return mid(-20); }; // 柱と柱のまん中（柱をよける）
         const bz = zc + (p.island ? 0 : -1.2);
-        for (const x of [-16, 34, -44]) { if (Math.abs(x) > p.len / 2 - 3) continue;
+        for (let x of [-16, 34, -44]) { if (x === -16 && KS && (type === 'large' || p.island)) x = kioskX() + 4.5; if (Math.abs(x) > p.len / 2 - 3) continue;
           for (const lx of [-0.9, 0.9]) box(scene, 0.06, 0.42, 0.42, x + lx, 0, bz, mat('#2a2a2a'));
           for (let k = 0; k < 3; k++) box(scene, 2.2, 0.035, 0.12, x, 0.42, bz - 0.15 + k * 0.15, mat('#4a6b96'));
           if (!p.island) for (let k = 0; k < 2; k++) box(scene, 2.2, 0.1, 0.03, x, 0.62 + k * 0.16, bz - 0.24, mat('#4a6b96'));
@@ -1261,17 +1265,17 @@
         const ash = new T.Mesh(cyl(0.04, 0.04, 0.8, 8), mat('#78716c')); ash.position.set(-24, 0.4, zc + (p.island ? 0.6 : -1.5)); scene.add(ash);
         const ashT = new T.Mesh(cyl(0.16, 0.12, 0.12, 14), mat('#c0c4c8')); ashT.position.set(-24, 0.86, ash.position.z); scene.add(ashT);
         if (type !== 'small') { // v15.74s 自動販売機・キヨスク・消火器・水飲み（階段 x=4〜19.5 をよける）
-          const pm0 = rx - roofLen / 2 + 6, mid = (t) => { let m = pm0; while (m + 6 <= t + 3) m += 6; return Math.abs(m - t) <= Math.abs(m + 6 - t) || m + 6 + 1.4 > 4 ? m : m + 6; }; // 柱と柱のまん中（柱をよける）
-          const kx = mid(-20), vx = kx - 1.95; // v15.74z4 キヨスク・自販機は階段の口（x=4〜）の前をふさがないよう、階段から離して柱のあいだに
+          const kx = kioskX(), vx = kx - 1.95; // v15.74z4 キヨスク・自販機は階段の口（x=4〜）の前をふさがないよう、階段から離して柱のあいだに
           const vz = p.island ? zc : zc - 1.3;
-          box(scene, 1.0, 1.8, 0.7, vx, 0, vz, mat('#b91c1c')); box(scene, 1.04, 0.08, 0.74, vx, 1.8, vz, mat('#78716c'));
+          if (KS) KS.vending(scene, vx, vz, 1); else { box(scene, 1.0, 1.8, 0.7, vx, 0, vz, mat('#b91c1c')); box(scene, 1.04, 0.08, 0.74, vx, 1.8, vz, mat('#78716c')); }
           if (!ctx.vmTex) { ctx.vmTex = canvasTex(256, 460, (g, w, h) => { g.fillStyle = '#7f1d1d'; g.fillRect(0, 0, w, h); g.fillStyle = '#e5e7eb'; g.fillRect(14, 14, w - 28, 200);
             const cans = ['#dc2626', '#f59e0b', '#16a34a', '#1d4ed8', '#7c2d12', '#e5e7eb', '#0f766e', '#ca8a04'];
             for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { g.fillStyle = cans[(r * 6 + c * 5) % cans.length]; g.fillRect(24 + c * 36, 26 + r * 64, 24, 44); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(27 + c * 36, 30 + r * 64, 4, 36); g.fillStyle = '#ef4444'; g.fillRect(28 + c * 36, 72 + r * 64, 16, 6); }
-            g.fillStyle = '#1d4ed8'; g.fillRect(14, 222, w - 28, 40); g.fillStyle = '#fff'; g.font = `bold 26px ${FONT}`; g.textAlign = 'center'; g.fillText('つめた〜い', w / 2, 252);
+            g.fillStyle = '#1d4ed8'; g.fillRect(14, 222, w - 28, 40); g.fillStyle = '#fff'; g.font = `bold 26px ${FONT}`; g.textAlign = 'center'; g.fillText('冷たい飲みもの', w / 2, 252, w - 40);
             g.fillStyle = '#111'; g.fillRect(150, 290, 70, 26); g.fillRect(40, 380, w - 80, 46); g.fillStyle = '#d4d4d8'; g.fillRect(48, 388, w - 96, 30); }); ctx.vmTex.userData.lit = true; }
           sign(scene, ctx.vmTex, 0.9, 1.62, vx, 0.95, vz + 0.36, 0);
-          if (type === 'large' || p.island) { // キヨスク（ホームの売店）
+          if (KS && (type === 'large' || p.island)) { const kz = p.island ? zc : zc - 0.95; KS.kiosk(scene, kx + 0.25, kz, 1, { back: true }); ctx.kioskAt = [kx + 0.25, kz]; if (type === 'large' || EKIBEN.has(String(name).replace(/[（(].*/, ''))) { KS.bento(scene, kx - 6, kz, 1); ctx.bentoAt = [kx - 6, kz]; } }
+          else if (type === 'large' || p.island) { // キヨスク（ホームの売店）
             const kz = p.island ? zc : zc - 1.1, kM = mat('#e9e4d8');
             box(scene, 2.6, 1.0, 1.3, kx, 0, kz, kM); box(scene, 2.8, 0.06, 1.5, kx, 1.0, kz, mat('#78716c')); box(scene, 2.6, 0.9, 0.9, kx, 1.06, kz - 0.2, kM); box(scene, 2.9, 0.12, 1.6, kx, 2.2, kz, mat('#b91c1c'));
             if (!ctx.kioskTex) { ctx.kioskTex = signTex(['キヨスク', { text: '新聞・雑誌・たばこ・おみやげ', size: 20 }], { bg: '#b91c1c', fg: '#fff', w: 512, h: 112 }); }
@@ -1405,7 +1409,7 @@
       if (!Bd.wood && !(LMk && LMk.modern)) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
       const ceilH = Math.min(H, 4.2) - 0.1;
       box(scene, Bd.w, 0.1, zb - zf, 0, ceilH, (zf + zb) / 2, EKB ? EKB.lit(EKB.tenjo(), 0.42) : Q() ? (matCache.ceil || (matCache.ceil = new T.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.85, emissive: '#4a4740', emissiveIntensity: 0.6 }))) : mat('#f5f5f4'));
-      for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) tube(x, ceilH - (EKB ? 0.12 : 0.08), zz, 1.4);
+      for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) { if (NLL && type === 'large' && !EKB) { ntube(x, ceilH - 0.03, zz, 1.4, 3.2); ctx.nlZ = zf - 0.1; } else tube(x, ceilH - (EKB ? 0.12 : 0.08), zz, 1.4); } // v15.78f187 大きな駅の待合室も、夜は蛍光灯で明るく
       const tk = L.ticket;
       if (tk.machines) {
         const scr = new T.MeshBasicMaterial({ color: '#0f766e' });
@@ -1477,6 +1481,7 @@
       if (L.kiosk) {
         if (!Q()) { box(scene, 2.6, 1.1, 1.4, L.kiosk.x, 0, L.kiosk.z, mat('#f97316'));
         sign(scene, signTex(['KIOSK'], { bg: '#f97316', fg: '#fff', w: 256, h: 96 }), 2.2, 0.6, L.kiosk.x, 2.3, L.kiosk.z - 0.72, Math.PI); }
+        else if (KS) KS.kiosk(scene, L.kiosk.x, L.kiosk.z, -1, {});
         else { const kx = L.kiosk.x, kz = L.kiosk.z, kM = mat('#e9e4d8'); // ホームのキヨスクと同じ作り（入口の方を向く）
           box(scene, 2.6, 1.0, 1.3, kx, 0, kz, kM); box(scene, 2.8, 0.06, 1.5, kx, 1.0, kz, mat('#78716c')); box(scene, 2.6, 0.9, 0.9, kx, 1.06, kz + 0.2, kM); box(scene, 2.9, 0.12, 1.6, kx, 2.2, kz, mat('#b91c1c'));
           if (!ctx.kioskTex) ctx.kioskTex = signTex(['キヨスク', { text: '新聞・雑誌・たばこ・おみやげ', size: 20 }], { bg: '#b91c1c', fg: '#fff', w: 512, h: 112 });
@@ -3519,8 +3524,8 @@
     // v15.78f186 夜のホームの明かり。はじめて暗くなった時に1度だけ計算する
     _nightLamps(s) {
       const c = this.ctx; if (!c.nlLines || !c.nlLines.length) return; const NK = c.nlKit || (c.nlKit = window.__SW_NIGHT({ T, cache: matCache, canvasTex })); NK.uNL.value = s ? s.night : NK.uNL.value;
-      if (NK.uNL.value > 0.1 && !c.nl) { const L = c.L, len = Math.max(...L.platforms.map((p) => p.len || 0)), z1 = Math.max(...L.platforms.map((p) => p.z1)); c.nl = NK.dress(this.scene, c.nlLines, { x0: -len / 2 - 3, x1: len / 2 + 3, y0: -1.3, y1: 9, z0: -0.6, z1: z1 + 5 }, new Set([...(c.glassMats || []), ...(c.litMats || [])])); }
-      if (c.nl && this.people) for (const q of this.people) NK.dressPerson(q.g, c.nl.P);
+      if (NK.uNL.value > 0.1 && !c.nl) { const L = c.L, len = Math.max(...L.platforms.map((p) => p.len || 0)), z1 = Math.max(...L.platforms.map((p) => p.z1)); c.nl = NK.dress(this.scene, c.nlLines, { x0: -len / 2 - 3, x1: len / 2 + 3, y0: -1.3, y1: 9, z0: c.nlZ != null ? c.nlZ : -0.6, z1: z1 + 5 }, new Set([...(c.glassMats || []), ...(c.litMats || [])])); }
+      if (c.nl && this.people) for (const q of this.people) NK.dressPerson(q.g, c.nl.P); if (c.nl && c.crew) for (const g of c.crew) NK.dressPerson(g, c.nl.P); if (c.nl && this.crowd && this.crowd.parent === this.scene) NK.dressCrowd(this.crowd, c.nl.P);
     }
 
     // ---- 人の気配 ----
@@ -3585,7 +3590,7 @@
       if (Q()) { // 立っている人は動かないので、全員を1つの形にまとめて1回で描く
         const crowd = new T.Group(); this.scene.add(crowd); this.scene.updateMatrixWorld(true);
         for (const pp of this.people) { if (pp.path) continue; pp.g.children.slice().forEach((c) => { if (c.isMesh) { c.applyMatrix4(pp.g.matrixWorld); crowd.add(c); } }); }
-        staticMerge(crowd); crowd.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+        staticMerge(crowd); this.crowd = crowd; crowd.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
       }
     }
     _stepPeople(dt) {
