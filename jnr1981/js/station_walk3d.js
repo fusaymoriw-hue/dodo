@@ -323,7 +323,7 @@
     '#7c5a3a': ['wood', 1.5, 0.55], '#78716c': ['painted', 2, 0.5, 0.35], '#f1ece2': ['stucco', 2, 0.85], '#3f4a4f': ['corrugated', 2, 0.5, 0.45],
     '#a16207': ['siding', 2.4, 0.85], '#f5f5f4': [null, 0, 0.75], '#4d6b4a': [null, 0, 1],
     siding: ['siding', 1.8, 0.85], stucco: ['stucco', 3, 0.85], kawara: ['kawara', 2, 0.6, 0.1], corrugated: ['corrugated', 2.5, 0.55, 0.4],
-    postwood: ['wood', 1.5, 0.85], asphalt2: ['asphalt', 3, 0.95], platsoil: ['concrete', 2.5, 1], tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1], cloth: ['cloth', 0.5, 0.95, 0], oilbed: ['oilbed', 1.6, 1],
+    postwood: ['wood', 1.5, 0.85], asphalt2: ['asphalt', 3, 0.95], platsoil: ['concrete', 2.5, 1], tile: ['terrazzo', 2, 0.35], hill: [null, 0, 1], cloth: ['cloth', 0.5, 0.95, 0], oilbed: ['oilbed', 1.6, 1], stbal: ['ballast', 1.6, 1],
   };
   const texCache = {};
   // v15.74z16 写真のような絵（js/jnr1981_tex_*.js、scripts/tex/make_tex.py で作る）があれば、手描きの絵の代わりに使う。PHOTO_M は絵1枚が何m四方か
@@ -1049,7 +1049,7 @@
       if (LF && LF.hasH) ge.computeVertexNormals();
       const M = rideMats(), sG = !stSnow && ARP && M.terrG; if (sG) { const nV = P.length / 3, cy = new Float32Array(nV); for (let i = 0; i < nV; i++) cy[i] = ARD.soil(ARP, L, urbS, P[i * 3], P[i * 3 + 2], LF); ge.setAttribute('cty', new T.BufferAttribute(cy, 1)); ge.setAttribute('rvd', new T.BufferAttribute(new Float32Array(nV).fill(60), 1)); ge.setAttribute('wsh', new T.BufferAttribute(new Float32Array(nV), 1)); } /* v15.78f166 土と砂利の構内 */
       const g = new T.Mesh(ge, stSnow ? M.snow || M.terr : sG ? M.terrG : M.terr); g.userData.gnd = true; if (sG) g.userData.keep = true; scene.add(g); }); // keep＝まとめると土の割合(cty)が消える（地下通路の駅だけ緑に戻っていた）
-    { const bedM = mat(stSnow ? '#c3c8ce' : '#6b6255'), bz0 = (4.5 + L.zMax) / 2 - (L.zMax - 4.5 + 6) / 2, bz1 = bz0 + (L.zMax - 4.5 + 6); holed(-130, 130, bz0, bz1, (a, b, c, d) => box(scene, b - a, 0.05, d - c, (a + b) / 2, -1.0, (c + d) / 2, bedM)); }
+    { const bedM = stSnow || !Q() ? mat(stSnow ? '#c3c8ce' : '#6b6255') : mat('#857c6d', 'stbal'), bz0 = (4.5 + L.zMax) / 2 - (L.zMax - 4.5 + 6) / 2, bz1 = bz0 + (L.zMax - 4.5 + 6); holed(-130, 130, bz0, bz1, (a, b, c, d) => box(scene, b - a, 0.05, d - c, (a + b) / 2, -1.0, (c + d) / 2, bedM)); }
     const plaza = L.regions.find((r) => r.tag === 'plaza');
     box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat(stSnow ? '#bfc6cf' : '#9ca3af'));
     if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, mat(stSnow ? '#cfd5dd' : '#a8a29e'));
@@ -1072,24 +1072,24 @@
 
     // レール・枕木・架線
     const railM = mat('#57534e'), sleeperM = Q() && type !== 'small' ? mat('#7a756b', 'concrete') : mat('#5b4636'); // 大きな駅の本線はPC（コンクリート）まくら木
-    const railTopM = Q() ? (matCache.railTop || (matCache.railTop = new T.MeshStandardMaterial({ color: '#b9b6b0', roughness: 0.32, metalness: 0.75 }))) : railM;
+    const railW = mat('#5f4a3d'), railTopM = Q() ? (matCache.railTop || (matCache.railTop = new T.MeshStandardMaterial({ color: '#b9b6b0', roughness: 0.32, metalness: 0.75 }))) : railM;
+    const MST = Q() && window.__SW_MAST ? window.__SW_MAST({ T, cache: matCache, canvasTex }) : null;
     L.tracks.forEach((t) => {
-      boxL(scene, 260, 0.15, 0.08, 0, -0.95, t.zc - 0.53, railM);
-      boxL(scene, 260, 0.15, 0.08, 0, -0.95, t.zc + 0.53, railM);
+      for (const s of [-0.53, 0.53]) if (!Q()) boxL(scene, 260, 0.15, 0.08, 0, -0.95, t.zc + s, railM);
+        else { boxL(scene, 260, 0.03, 0.13, 0, -0.935, t.zc + s, railW); boxL(scene, 260, 0.08, 0.024, 0, -0.91, t.zc + s, railW); boxL(scene, 260, 0.045, 0.068, 0, -0.845, t.zc + s, railW); } // v15.78f174 底・腹・頭のあるレール
       if (Q()) { boxL(scene, 260, 0.012, 0.06, 0, -0.80, t.zc - 0.53, railTopM); boxL(scene, 260, 0.012, 0.06, 0, -0.80, t.zc + 0.53, railTopM); }
-      for (let x = -120; x <= 120; x += Q() ? 0.9 : 1.8) box(scene, 0.22, 0.08, 2.1, x, -1.0, t.zc, sleeperM);
-      if (Q()) boxL(scene, 260, 0.004, 1.5, 0, -0.951, t.zc, mat('#4a4038', 'oilbed'));
+      for (let x = -120; x <= 120; x += Q() ? 0.68 : 1.8) box(scene, 0.22, 0.08, 2.1, x, Q() ? -0.988 : -1.0, t.zc, sleeperM);
       if (Q()) { // v15.74s 道床：線路ごとに砂利を台形に盛る（肩が斜めに落ちて、線路の列が見分けられる）
-        const P = [], U = [], sec = [[-1.95, -1.0], [-1.4, -0.958], [1.4, -0.958], [1.95, -1.0]];
+        const sec = [[-1.95, -0.96], [-0.72, -0.932], [0.72, -0.932], [1.95, -0.96]]; // v15.78f174 これまでは下の板にかくれて見えていなかった。レールの間は鉄粉のさび色
         for (let k = 0; k < 3; k++) { const [z0, y0] = sec[k], [z1, y1] = sec[k + 1], X0 = -130, X1 = 130, a = [X0, y0, t.zc + z0], b = [X1, y0, t.zc + z0], c = [X1, y1, t.zc + z1], d = [X0, y1, t.zc + z1];
-          P.push(...a, ...c, ...b, ...a, ...d, ...c); U.push(X0, z0, X1, z1, X1, z0, X0, z0, X0, z1, X1, z1); }
-        const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); bg.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); bg.computeVertexNormals();
-        scene.add(new T.Mesh(bg, mat(stSnow ? '#a3a19e' : '#6b6255')));
+          const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(new Float32Array([...a, ...c, ...b, ...a, ...d, ...c]), 3)); bg.setAttribute('uv', new T.BufferAttribute(new Float32Array([X0, z0, X1, z1, X1, z0, X0, z0, X0, z1, X1, z1]), 2)); bg.computeVertexNormals();
+          const m = new T.Mesh(bg, mat(stSnow ? '#a9a5a0' : k === 1 ? '#87725f' : '#978a79', 'stbal')); m.receiveShadow = true; scene.add(m); }
       }
-      if (electrified) boxL(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
-      if (electrified && Q()) { boxL(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
+      if (electrified && !MST) boxL(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
+      if (electrified && Q() && !MST) { boxL(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
     });
-    if (electrified) {
+    if (electrified && MST) MST.build(scene, { tracks: L.tracks.map((t) => t.zc), zs: [L.platforms.length && L.platforms[0].z0 < 0.1 ? -0.42 : L.tracks[0].zc - 2.4, L.zMax + 0.6], xs: [-100, -60, -20, BX1 + 2.4, 60, 100], base: () => -1.0, big: type === 'large', no0: 101 + hashName(name) % 380 }); // v15.78f174
+    else if (electrified) {
       const zs = [L.tracks[0].zc - 2.4, L.zMax + 0.6];
       for (let x = -120; x <= 120; x += 40) {
         zs.forEach((zz) => box(scene, 0.25, 6.0, 0.25, x, -1.0, zz, poleM));
