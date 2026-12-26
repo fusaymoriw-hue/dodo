@@ -43,7 +43,7 @@ window.__SW_SNOW = (K) => {
       // 屋根のない所のベンチ・くず入れ・駅名板の上
       const zc = (p.z0 + p.z1) / 2, W = mat('#e6ebf2'), bz = zc + (p.island ? 0 : -1.2), cap = (x, y, z, w, d, h) => { if (out(x) > 1 && Math.abs(x) < p.len / 2) box(scene, w, h, d, x, y, z, W); };
       for (const x of [-16, 34, -44]) if (Math.abs(x) <= p.len / 2 - 3) cap(x, 0.455, bz, 2.1, 0.4, 0.05 * heavy + 0.02);
-      cap(40, 0.85, zc + (p.island ? 0 : -1.4), 0.42, 0.42, 0.1 * heavy + 0.03); for (const x of small ? [9] : [-28, 28]) cap(x, 2.4, zc, 3.0, 0.14, 0.08 * heavy + 0.03);
+      cap(40, 0.85, zc + (p.island ? 0 : -1.4), 0.42, 0.42, 0.1 * heavy + 0.03);
     }
   };
   return { tracks, platforms };

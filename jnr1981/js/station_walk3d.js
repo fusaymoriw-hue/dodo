@@ -1180,7 +1180,9 @@
     })();
     const nmL = prevSt ? `◀ ${prevSt}` : (up ? `◀ ${up.shortUp}${/回り/.test(up.shortUp) ? '' : '方面'}` : '');
     const nmR = nextSt ? `${nextSt} ▶` : (dn ? `${dn.shortDown}${/回り/.test(dn.shortDown) ? '' : '方面'} ▶` : '');
-    const nmTex = canvasTex(768, 256, (g, w, h) => {
+    const EKM = Q() && window.__SW_EKIMEI ? window.__SW_EKIMEI({ T, box, mat, canvasTex, sign, cache: matCache }) : null; // v15.78f183 当時の国鉄の駅名標
+    const nmTex = EKM ? (() => { const A = window.JNR_1981_ALL_STATIONS.all, me = A[ctx.stIdx], be = lineBearing(ctx.stIdx, ctx.deps), on = (n) => { const i = n ? EKM.find(n, ctx.stIdx) : -1; return i < 0 ? 0 : Math.cos((brgOf({ lat: me[1], lon: me[2] }, { lat: A[i][1], lon: A[i][2] }) - be) * Math.PI / 180); }; const a = on(prevSt), b = on(nextSt), sw = (prevSt ? a : -b) > (nextSt ? b : -a), [mi, pl] = sw ? [nextSt, prevSt] : [prevSt, nextSt]; // 札の右と左は、その駅が本当にある方へ（表と裏で入れかわる）
+      return [EKM.tex(name, ctx.stIdx, mi, pl), EKM.tex(name, ctx.stIdx, pl, mi)]; })() : canvasTex(768, 256, (g, w, h) => {
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1f2937'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
       g.fillStyle = '#111827'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = 'bold 110px "Hiragino Mincho ProN","Yu Mincho",serif'; g.fillText(name, w / 2, h * 0.38, w - 60);
@@ -1226,12 +1228,13 @@
       }
       for (let x = rxa + 3; x <= rxb - 2; x += 6) {
         if (inStair(x, 1.6)) { for (const sg of p.island ? [-1, 1] : [-1]) box(scene, 0.18, 3.3, 0.18, x, 0, zc + sg * 1.65, postM); continue; } // 階段の両わきに
-        box(scene, 0.18, 3.3, 0.18, x, 0, zc, postM); if (PLT) PLT.struts(scene, x, zc, postM, p.island, [[type === 'small' ? 4 : -12, 2.12], [-6, L.profile && L.profile.names ? 1.62 : 0.82]]);
+        box(scene, 0.18, 3.3, 0.18, x, 0, zc, postM); if (EKM && type !== 'small' && Math.round((x - rxa - 3) / 6) % 2 === 0) for (const e of [-1, 1]) sign(scene, EKM.tate(name, ctx.stIdx), 0.155, 0.775, x, 1.78, zc + e * 0.096, e > 0 ? 0 : Math.PI); if (PLT) PLT.struts(scene, x, zc, postM, p.island, [[type === 'small' ? 4 : -12, 2.12], [-6, L.profile && L.profile.names ? 1.62 : 0.82]]);
         if (inStair(x + 3, 0.3)) continue; tube(x + 3, 3.2, zc - 0.6, 1.2); if (p.island) tube(x + 3, 3.2, zc + 0.6, 1.2); }
       const pn = L.profile && L.profile.names;
       const plabel = pn && p.tracks.some((t) => pn[t]) ? p.tracks.map((t) => ({ text: `${t}番線 ${pn[t] || ''}`, size: 34 })) : [`${p.tracks.join('・')}番線`];
       sign(scene, signTex(plabel, { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: pn ? 512 : 256, h: pn ? 128 : 96 }), pn ? 3.2 : 1.6, pn ? 0.8 : 0.6, -6, 2.8, zc, 0, true);
       for (const x of type === 'small' ? [9] : [-28, 28]) { // v15.74z5 小さな駅は坂道の上り口（x=-12）をさけて
+        if (EKM) { const sm = type === 'small'; EKM.stand(scene, nmTex, x, sm ? 0.95 : zc, { s: sm ? 1 : 1.25, top: sm ? 2.2 : 2.35, wood: sm && pSeed % 4 === 1 }); continue; }
         sign(scene, nmTex, 3.0, 1.0, x, 1.9, zc, 0, true);
         box(scene, 0.1, 1.4, 0.1, x - 1.4, 0, zc, poleM); box(scene, 0.1, 1.4, 0.1, x + 1.4, 0, zc, poleM);
       }
@@ -3905,7 +3908,7 @@
       if (prev && R.full) { const i0 = R.full.indexOf(prev), i1 = R.full.indexOf(stop), span = stop.arr - prev.dep;
         if (i0 >= 0 && i1 > i0 + 1 && span > 0) for (let k = i0 + 1; k < i1; k++) { const q = R.full[k]; if (!q.pass) continue; const f = (q.arr - prev.dep) / span;
           if (!(f > 0 && f < 1) || f * Dtot < 250 || (1 - f) * Dtot < 300) continue; const x = R.uDep + this.train.dirSign * (s0 + f * Dtot);
-          (R.passes = R.passes || []).push({ x, name: stationLabel(q.st), prev: stationLabel(R.full[k - 1].st), next: stationLabel(R.full[k + 1].st), done: false }); (R.platX = R.platX || []).push(x); } }
+          (R.passes = R.passes || []).push({ x, name: stationLabel(q.st), prev: stationLabel(R.full[k - 1].st), next: stationLabel(R.full[k + 1].st), idx: hubIndex(q.st), done: false }); (R.platX = R.platX || []).push(x); } }
     }
 
     _rideTick(dt) {
@@ -3945,7 +3948,7 @@
           R.arriveX = t.x + c.carX + t.dirSign * dist;
           for (const [k, ch] of R.chunks) if (k[0] !== 'W' && k[0] !== 'T' && Math.abs(ch.x - R.arriveX) < 170) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); }
           const prevName = this._rideLastName || this.ctx.name, nx = R.seq[R.j + 1];
-          const ap = arrivalPlatform(R, R.arriveX, stationLabel(R.stop.st), prevName, nx ? stationLabel(nx.st) : ''); this.rw.add(ap); R.chunks.set(`A${R.j}`, { g: ap, x: R.arriveX });
+          const ap = arrivalPlatform(R, R.arriveX, stationLabel(R.stop.st), prevName, nx ? stationLabel(nx.st) : '', hubIndex(R.stop.st)); this.rw.add(ap); R.chunks.set(`A${R.j}`, { g: ap, x: R.arriveX });
           Speech.say(`まもなく、${stationLabel(R.stop.st)}です。${R.stop === R.seq[R.seq.length - 1] ? '終点です。' : ''}お出口は、${R.view === t.dirSign ? '右' : '左'}側です。`);
           this._toast(`🔔 まもなく ${esc(stationLabel(R.stop.st))}　${hm(arrMin)}着`, 4200);
         }
@@ -3967,7 +3970,7 @@
       const i0 = Math.floor((camX - 200) / RIDE_CH), i1 = Math.floor((camX + 280) / RIDE_CH);
       for (let i = t.dirSign > 0 ? i0 : i1; t.dirSign > 0 ? i <= i1 : i >= i0; i += t.dirSign) { const key = `c${i}`; if (R.chunks.has(key)) continue; if (made++ >= 1) break; const g = rideChunk(i, R); this.rw.add(g); while (R.addG && R.addG.length) this.rw.add(R.addG.pop()); R.chunks.set(key, { g, x: i * RIDE_CH + RIDE_CH / 2 }); }
       if (R.passes) for (const q of R.passes) if (!q.done && Math.abs(q.x - camX) < 300) { q.done = true; // 通過駅のホーム
-        if (R.arriveX == null || Math.abs(q.x - R.arriveX) > 200) { const ap = arrivalPlatform(R, q.x, q.name, q.prev, q.next); this.rw.add(ap); R.chunks.set(`P${q.x.toFixed(1)}`, { g: ap, x: q.x }); this._toast(`💨 ${esc(q.name)} 通過`, 2200); } }
+        if (R.arriveX == null || Math.abs(q.x - R.arriveX) > 200) { const ap = arrivalPlatform(R, q.x, q.name, q.prev, q.next, q.idx); this.rw.add(ap); R.chunks.set(`P${q.x.toFixed(1)}`, { g: ap, x: q.x }); this._toast(`💨 ${esc(q.name)} 通過`, 2200); } }
       for (const [k, ch] of R.chunks) if (k[0] === 'A' ? (ch.x - camX) * this.train.dirSign < -330 : Math.abs(ch.x - camX) > (k[0] === 'W' ? 480 : k[0] === 'T' ? 660 : 330)) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); } // v15.78f17 着く駅のホームはブレーキをかけた所（600m先にもなる）で置くので、前にあるうちは片づけない（新大阪などでホームが消えて草原に止まっていた）
       if (R.dq && R.dq.length) disposeTree(R.dq.shift());
       if (this._rideFun) this._rideFun(dt); // v15.78f1 すれ違う列車・踏切の灯
@@ -4421,7 +4424,7 @@
   // ---------- スタイル ----------
   // 見た目（CSS）は js/station_walk3d_css.js
 
-  window.__swKit = { ac, T, stSteep, rideMats, putRoof, sign, signTex, person, ctxTube, seaNat, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH, lookFor, grassHex, house, tree, weed, carQ, season: () => SEASON }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
+  window.__swKit = { ac, T, mat, canvasTex, stSteep, rideMats, putRoof, sign, signTex, person, ctxTube, seaNat, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH, lookFor, grassHex, house, tree, weed, carQ, season: () => SEASON }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
   const walk = new StationWalk();
   window.JNR_STATION_WALK = walk;
   walk._depsFor = departuresAt;

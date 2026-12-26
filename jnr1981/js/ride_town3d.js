@@ -103,8 +103,8 @@
       if (k === Math.floor(nS / 2) - 1) x += Math.max(bw, 16) + 6; else x += w + 0.4 + Math.random() * 1.2; } // 駅の正面は通りが奥へのびる
     for (let x = -60; x <= 60; x += 30) { vb(0.24, 8.5, 0.24, bx + x, -1.0, zS - V * 1.2, '#6b5a48', true); vb(1.4, 0.1, 0.1, bx + x, 6.6, zS - V * 1.2, '#6b5a48'); } // 電柱
   };
-  const arrivalPlatform = (R, ax, name, prev, next) => {
-    const { T, rideMats, box, putRoof, sign, signTex, person, ctxTube, seaNat, staticMerge, matCache, grassHex, house, tree, weed, sph, Q } = K(), fine = !!(Q && Q());
+  const arrivalPlatform = (R, ax, name, prev, next, idx) => {
+    const { T, rideMats, box, putRoof, sign, signTex, person, ctxTube, seaNat, staticMerge, matCache, grassHex, house, tree, weed, sph, Q, mat, canvasTex } = K(), fine = !!(Q && Q());
     const M = rideMats(), g = new T.Group(), V = R.view, zc = R.zc, ze = zc + V * 1.6, zm = zc + V * 4.6, len = 150;
     const vb = (w, h, d, x, y, z, col, cast) => { const m = box(g, w, h, d, x, y, z, M.vc); m.userData.col = col; m.receiveShadow = true; m.castShadow = !!cast; return m; };
     const st0 = window.JNR_1981_DATA && window.JNR_1981_DATA.stations && window.JNR_1981_DATA.stations[name], uA = fine ? urbAt(R, ax) : 0, rural = (!st0 || (fine && !st0.major && uA < 0.2)) && (R.urban || 0) < 0.3 && uA <= 0.5 && uA + (R.urban || 0) <= 0.55, deck = (z, W) => { if (!fine) return; // v15.78f140 ホームの上：ふちの石、舗装（小さい駅は砂利）、つぎはぎの跡
@@ -129,9 +129,11 @@
     if (!fine) vb(66, 0.12, 4.6, ax, 3.0, zm + V * 0.4, '#a5a39a', true); if (!fine) vb(66, 0.4, 0.08, ax, 2.7, zm - V * 1.9, '#3f4652');
     if (R.night && cl) for (let x = -cl / 2 + 4; x < cl / 2 - 2; x += 6) { const t = box(g, 1.2, 0.06, 0.1, ax + x, fine ? 2.86 : 2.9, fine ? zm - V * 0.6 : zm, ctxTube()); void t; }
     for (const bx of [-12, 10]) { vb(1.8, 0.08, 0.45, ax + bx, 0.42, zm + V * 1.8, '#8a5a3a'); vb(0.1, 0.42, 0.4, ax + bx - 0.8, 0, zm + V * 1.8, '#3a3a3a'); vb(0.1, 0.42, 0.4, ax + bx + 0.8, 0, zm + V * 1.8, '#3a3a3a'); }
+    const EKM = fine && window.__SW_EKIMEI ? window.__SW_EKIMEI({ T, box, mat, canvasTex, sign, cache: matCache }) : null; // v15.78f183 当時の国鉄の駅名標（ひらがな・ローマ字・郡市）
+    if (EKM) { const t = EKM.tex(name, idx >= 0 ? idx : EKM.find(name), V * (R.dir || 1) > 0 ? next : prev, V * (R.dir || 1) > 0 ? prev : next, R.night); for (const sx of cl ? [-42, -19, -5, 19, 42] : [-42, -9, 19, 42]) EKM.stand(g, t, ax + sx, zm + V * (cl && Math.abs(sx) < 40 ? 0.55 : 1.2), { s: 1.25, top: 2.35 }); }
     const tex = signTex([name, { text: `${prev ? `← ${prev}` : ''}　　${next ? `${next} →` : ''}`, size: 30, y: 0.8 }], { bg: '#ffffff', fg: '#111827', w: 512, h: 200, border: '#1f2937' }); if (R.night) tex.userData.lit = true;
     const zSign = zm - V * 0.25; // v15.78f96 吊り下げ看板を柱（zm+V*1.3）より線路側1.55m前に配置して柱にかぶらないように
-    for (const sx of cl ? [-20, -4, 10, 23] : []) {
+    for (const sx of cl && !EKM ? [-20, -4, 10, 23] : []) {
       sign(g, tex, 2.3, 0.72, ax + sx, 2.07, zSign, V > 0 ? Math.PI : 0, false);
       for (const hx of [-0.9, 0.9]) vb(0.04, 0.59, 0.04, ax + sx + hx, 2.41, zSign, '#374151');
     }
@@ -140,7 +142,7 @@
       sign(g, texEx, 1.85, 0.46, ax + sx, 2.11, zSign, V > 0 ? Math.PI : 0, false);
       for (const hx of [-0.72, 0.72]) vb(0.04, 0.67, 0.04, ax + sx + hx, 2.34, zSign, '#374151');
     }
-    for (const sx of cl ? [-42, 42] : [-42, 3, 42]) { const sg = sign(g, tex, 2.6, 1.0, ax + sx, 1.9, ze + V * 1.4, V > 0 ? Math.PI : 0, false); void sg; vb(0.08, 1.4, 0.08, ax + sx - 1.1, 0, ze + V * 1.42, '#374151'); vb(0.08, 1.4, 0.08, ax + sx + 1.1, 0, ze + V * 1.42, '#374151'); }
+    for (const sx of EKM ? [] : cl ? [-42, 42] : [-42, 3, 42]) { const sg = sign(g, tex, 2.6, 1.0, ax + sx, 1.9, ze + V * 1.4, V > 0 ? Math.PI : 0, false); void sg; vb(0.08, 1.4, 0.08, ax + sx - 1.1, 0, ze + V * 1.42, '#374151'); vb(0.08, 1.4, 0.08, ax + sx + 1.1, 0, ze + V * 1.42, '#374151'); }
     const seaQ = R.show && R.show.at((ax - R.uDep) * (R.dir || 1)), seaN = !R.show && seaNat(R, (ax - R.uDep) * (R.dir || 1), V), seaV = R.show ? !!(seaQ && R.show.loc(seaQ.p, seaQ.p.d.sea) === V && R.show.hsAt((ax - R.uDep) * (R.dir || 1), V) > 5) : !!(seaN && seaN.hs > 4 && seaN.shore < 120); // v15.78f18 全国：海が近くて線路が高い駅は海の見えるホームに
     if (seaV) { // v15.78f1 見本の区間：海の側のホーム（根府川）は駅舎を置かず、柵の向こうは崖と相模湾
       R.arrSeaX = ax; const fz = zm + V * 2.95; vb(len - 4, 0.06, 0.06, ax, 1.0, fz, '#e8e6e0'); vb(len - 4, 0.06, 0.06, ax, 0.55, fz, '#e8e6e0');
