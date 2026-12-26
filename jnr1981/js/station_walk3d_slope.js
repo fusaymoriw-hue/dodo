@@ -324,7 +324,13 @@ window.__SW_SLOPE = (K) => {
       else if (S === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']);
     }
     let W2 = W, H2 = H; // v15.78f148 平地の町や村の庭に、とがった杉ばかり立っていた→多くを、一年中緑の丸い木（かし・くす・つばき）に。乱数の順は変えない
-    if (kind === 'cedar' && !force && !snowy && R.region !== 'hokkaido' && ((R.hilly || 0) < 0.5 || (R.urban || 0) > 0.12)) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < ((R.urban || 0) > 0.12 ? 0.97 : 0.88)) { m.material = M.trees.broad; W2 = 7.5 - q * 2; H2 = 8 - q * 3; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; } }
+    const twn = (R.urban || 0) > 0.12 || (R.twnC || 0) >= 0.33;
+    if (kind === 'cedar' && !force && !snowy && R.region !== 'hokkaido' && ((R.hilly || 0) < 0.5 || twn)) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < (twn || la < 35 ? 0.97 : 0.88)) { m.material = M.trees.broad; W2 = 7.5 - q * 2; H2 = 8 - q * 3; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; } }
+    // v15.78f162 北海道の町や農家のまわりが、家の2〜3倍の高さのえぞ松ばかりだった（苫小牧・室蘭）→町ではほとんどを、いたや・ななかまど・白樺のような落葉の木に、残るえぞ松は庭木の高さに。山や林(force)はそのまま
+    if (kind === 'cedar' && !force && R.region === 'hokkaido') { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1, c = Math.floor(q * 41) % 3;
+      if (q < (twn ? 0.8 : 0.45)) { W2 = 7.6 - q * 2; H2 = 8.6 - q * 2.4; if (S === 'winter') { m.material = M.trees.bare; m.userData.col = ['#f2eae0', '#e4dcd2', '#d8d0c8'][c]; } else { m.material = S === 'autumn' && M.trees.leafA ? M.trees.leafA : M.trees.broad; m.userData.col = (S === 'autumn' ? ['#cfae4c', '#c4903f', '#b0683c'] : S === 'spring' ? ['#d2e6ac', '#c4daa0', '#dcecb8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[c]; } }
+      else { W2 = twn ? 4.6 : 5.4; H2 = twn ? 9 : 12.5; } }
+    if (kind === 'cedar' && !force && snowy && twn && R.region !== 'hokkaido' && Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1 < 0.75) { m.material = M.trees.bare; W2 = 7; H2 = 8; m.userData.col = '#e4dcd2'; } // 雪国の町も、冬は葉の落ちた庭木を多く
     const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0);
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
