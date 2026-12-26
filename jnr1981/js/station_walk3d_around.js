@@ -37,7 +37,7 @@ window.__SW_ARD = (K) => {
       y[zs] = { m, zc: zs > 0 ? L.zMax - 5.4 : 5.4, w: (x) => Math.max(a - Math.max(0, -x) / 4.5, b - Math.max(0, x) / 4.5) }; }
     const back = y[1] ? y[1].zc + y[1].m + 4.5 : L.zMax + (small ? 7 : 8.5), front = plaza.z0; // back＝線路の向こうの柵
     const side = y[-1] ? Math.min(front, y[-1].zc - y[-1].m - 4.5) : front;
-    return { y, xB, small, plaza, back, roadB: back + 4.2, houseB: back + (small ? 9 : 14), front, roadF: small ? null : Math.min(front - 4.4, side - 4.4), houseF: small ? -44 : Math.min(front - 15, side - 15), type };
+    return { y, xB, small, plaza, back, roadB: back + 4.2, houseB: back + (small ? 9 : 14), front, roadF: small ? null : Math.min(front - 9.2, side - 4.4) /* v15.78f189 広場から通りまで坂の分あける */, houseF: small ? -44 : Math.min(front - 19.8, side - 15), type };
   };
   // v15.78f167 その土地を、場所 (x,z) から引く。境目は少しうねらせる（100mの四角に見えないように）。sh＝なぎさまでの距離、dy＝海へ下る地面の低さ
   const field = (LN, P, L, code) => {
