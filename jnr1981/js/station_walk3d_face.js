@@ -98,11 +98,11 @@ window.__SW_FACE = (K) => {
     const mode = f === 'emu' ? look.front || 'split' : '', k = { sh: f, base: rgb(mode === 'split' ? look.band : look.body), band: rgb(look.band), low: rgb(look.body), cream: rgb('#e6d6b2'), roof: rgb('#6b7072'), mode, lower: look.lower, blue: /583/.test(look.label || '') };
     const mk = `face|${f}|${look.body}|${look.band}|${mode}|${Q() ? 1 : 0}`, mm = `faceM|${mk}`; if (!sh[mm]) sh[mm] = Q() ? new T.MeshStandardMaterial({ map: faceTex(f, PF[f], k, mk), roughness: 0.36, metalness: 0.15 }) : new T.MeshLambertMaterial({ map: faceTex(f, PF[f], k, mk) });
     const m = new T.Mesh(G.g, sh[mm]); m.castShadow = m.receiveShadow = true; o.add(m);
-    const at = (y, z) => frontX(f, y, z), L = (y, z, r, mt, ring) => lamp(o, at(y, z) - 0.02, y, z, r, 1, mt, ring || M.metal);
+    const at = (y, z) => frontX(f, y, z), L = (y, z, r, mt, ring) => lamp(o, at(y, z) - 0.055, y, z, r, 1, mt, ring || M.metal);
     const plate = (t, w, h, y, key, out = 0.015, tilt = 0) => { const p = new T.Mesh(planeGeo(w, h), lit(t, night, sh, key)); p.rotation.set(0, Math.PI / 2, 0); if (tilt) p.rotation.x = 0, p.rotation.z = 0; p.position.set(at(y, w / 2 * 0.9) + out, y, 0); o.add(p); box(o, 0.05, h + 0.06, w + 0.06, p.position.x - 0.032, y - h / 2 - 0.03, 0, key === 'mark' ? M.metal : M.hous); };
     const nm = String(shortName(tr) || '').replace(/[0-9０-９]+号$/, ''), dest = tr.dest || '';
     if (f === 'bonnet') {
-      for (const z of [-0.92, 0.92]) { const x = at(0.55, z); lamp(o, x, 0.7, z, 0.105, 1, M.hl, M.metal); lamp(o, x, 0.42, z, 0.08, 1, M.tail, M.metal); }
+      for (const z of [-0.92, 0.92]) { const x = at(0.55, z); lamp(o, x - 0.04, 0.7, z, 0.105, 1, M.hl, M.metal); lamp(o, x - 0.04, 0.42, z, 0.08, 1, M.tail, M.metal); }
       if (nm) plate(nameTex(nm, true), 1.02, 0.44, 0.56, 'mark', 0.1);
       const cv = new T.Mesh(cyl(0.15, 0.24, 0.32, 24), sh.bandM || (sh.bandM = mat(look.band))); cv.rotation.z = -Math.PI / 2; cv.scale.set(1, 1, 1.6); cv.position.set(at(-0.08, 0) + 0.08, -0.08, 0); o.add(cv); // 連結器のカバー
       const fh = new T.Mesh(cyl(0.115, 0.15, 0.3, 14), M.body); fh.rotation.z = -Math.PI / 2; fh.position.set(0.2, 2.58, 0); o.add(fh); box(o, 0.4, 0.14, 0.2, 0.14, 2.42, 0, M.body); lamp(o, 0.34, 2.58, 0, 0.095, 1, M.hl, M.metal);
@@ -128,11 +128,11 @@ window.__SW_FACE = (K) => {
       for (const z of [-0.8, 0.8]) box(o, 0.14, 0.04, 0.34, X0 + 0.03, -0.14, z, M.under); // 足かけ
     }
     if (Q()) { // 乗務員の戸（細い片開き）と手すり、連結器の先・空気のホース
-      if (PF[f] === 'ltd' || f === 'k181' || look.kind === 'k113') for (const sz of [-1, 1]) { const z = sz * 1.452, x0 = -0.66, x1 = -0.12;
+      if (!look.wdoor) for (const sz of [-1, 1]) { const z = sz * 1.452, x0 = -0.66, x1 = -0.12;
         for (const x of [x0, x1]) box(o, 0.016, 1.95, 0.02, x, 0.1, z, M.hous);
         box(o, x1 - x0, 0.016, 0.02, (x0 + x1) / 2, 2.05, z, M.hous); box(o, x1 - x0, 0.03, 0.05, (x0 + x1) / 2, 0.08, z, M.metal);
         box(o, 0.36, 0.56, 0.02, (x0 + x1) / 2, 1.28, z, M.metal); box(o, 0.31, 0.5, 0.026, (x0 + x1) / 2, 1.31, z, M.glass);
-        for (const x of look.kind === 'k113' ? [x1 + 0.05] : [x0 - 0.07, x1 + 0.07]) box(o, 0.025, 0.85, 0.025, x, 0.35, sz * 1.485, M.metal); }
+        for (const x of [x1 + 0.06]) box(o, 0.025, 0.85, 0.025, x, 0.35, sz * 1.485, M.metal); }
       if (f !== 'bonnet') { const X1 = at(0, 0) + 0.42; box(o, 0.16, 0.34, 0.26, X1, -0.43, 0, M.bogie); for (const z of [-0.42, 0.42]) { const x = at(0, 0.4) + 0.07; for (const d of [-0.11, 0.11]) box(o, 0.035, 0.24, 0.035, x, -0.42, z + d, M.under); box(o, 0.035, 0.035, 0.25, x, -0.45, z, M.under); } }
     }
     return true;

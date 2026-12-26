@@ -4278,7 +4278,7 @@
           if (pk && (!this._px || this._px.m.parent !== this.scene)) { this._px = precip(); this.scene.add(this._px.m); } if (this._px) { this._px.set(pk); if (pk) { const e = c2.I && c2.I.g && c2.I.g.matrixWorld.elements, zl = e ? Math.hypot(e[8], e[10]) || 1 : 1; this._px.update(dt, this.camera, this.yaw, e ? [e[8] / zl, e[10] / zl, e[12], e[14]] : null); } } }
         dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob2 + dir.y, p.z + dir.z);
-        if (this.cine && this.cine.I) { const lm = this.ctx.lights.lamp; lm.position.set(p.x, 2.05, p.z); lm.intensity = Q() ? 2.6 : 1.0; } // 車内の明かり
+        if (this.cine && this.cine.I) { const lm = this.ctx.lights.lamp; lm.position.set(p.x, 2.05, p.z); lm.intensity = (Q() ? 2.6 : 1.0) * (1 + 1.8 * (skyFor(this.clock).night || 0)); } // 車内の明かり（v15.78f173 夜は蛍光灯の車内らしく明るく）
         else this.ctx.lights.lamp.position.set(p.x, p.h + 3.0, p.z);
         if (this.cine && this.cine.R && this.ctx.ridges) { this.ctx.ridges.forEach(({ m }) => { m.position.x = p.x; m.position.z = p.z; }); const fl = this.ctx.floor, Rr = this.cine.R; if (fl) { fl.position.x = p.x; fl.position.z = p.z; fl.visible = !Rr.show; } } // 遠い山なみはいっしょに動く
         { const rideV = !!(this.cine && this.cine.R && this.cine.R.hidden), F = this.scene.fog; // v15.74z14 走っている間は遠くまで見通す（空気のかすみはゆるやかに）
