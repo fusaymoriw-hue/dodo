@@ -124,7 +124,8 @@
       { const X = ax - cl / 2 + 9, Z = zm + V * 1.75; vb(3.4, 0.95, 1.5, X, 0, Z, '#e4dfcf', true); vb(3.5, 0.06, 1.6, X, 0.95, Z, '#8d8a80'); vb(3.4, 1.2, 0.1, X, 0.95, Z + V * 0.7, '#cfc9b8'); vb(3.6, 0.36, 1.7, X, 2.15, Z, '#35608c', true); for (const e of [-1.65, 1.65]) vb(0.08, 1.2, 1.4, X + e, 0.98, Z, '#d8d3c4'); // 売店：新聞・菓子・弁当の台
         const tk = signTex(['キヨスク'], { bg: '#35608c', fg: '#ffffff', w: 384, h: 64 }); if (R.night) tk.userData.lit = true; sign(g, tk, 2.4, 0.34, X, 2.33, Z - V * 0.87, V > 0 ? Math.PI : 0, false);
         for (let r = 0; r < 3; r++) for (let k = 0; k < 15; k++) vb(0.17, 0.12 + (k * 0.618 % 1) * 0.12, 0.16, X - 1.5 + k * 0.215, 1.02 + r * 0.33, Z + V * (r ? 0.55 : -0.45), pick2(['#c8483c', '#e0b64a', '#e8e4d8', '#4d7a54', '#3d5f86', '#d88a4a', '#b8b2a4'])); for (const r of [1, 2]) vb(3.2, 0.03, 0.26, X, 0.98 + r * 0.33, Z + V * 0.55, '#a39a86'); } }
-    if (fine && !cl) { const X = ax - 16, Z = zm + V * 1.95, wd = '#7a624a'; for (const [w, d, x, z, h] of [[5, 0.1, 0, V * 0.85, 2.1], [0.1, 1.7, -2.5, 0, 2.1], [0.1, 1.7, 2.5, 0, 2.1]]) tx(vb(w, h, d, X + x, 0, Z + z, wd, true), M.wallS); for (const e of [-2.5, 0, 2.5]) vb(0.12, 2.3, 0.12, X + e, 0, Z - V * 0.85, '#5a4634'); tx(vb(5.8, 0.08, 2.5, X, 2.3, Z, '#6f6a62', true), M.roofC); vb(4.6, 0.07, 0.42, X, 0.42, Z + V * 0.5, '#8f7150'); for (const e of [-2, 0, 2]) vb(0.08, 0.42, 0.36, X + e, 0, Z + V * 0.5, '#5a4634'); for (const [e, c] of [[-1.5, '#e8e2d0'], [0.6, '#d9dfe2'], [1.6, '#ead9b0']]) vb(0.75, 0.5, 0.03, X + e, 1.2, Z + V * 0.78, c); } // 小さい駅の待合所
+    const shG = fine && !cl && K().rideShelter ? K().rideShelter(name, idx, !!(grassHex && grassHex(R, '#6f7f50') === '#e8eef4'), R.night) : null; if (shG) { shG.position.set(ax - 16, 0, zm + V * 2.72); if (V > 0) shG.rotation.y = Math.PI; g.add(shG); } // v15.78f184 駅を歩く時と同じ形の待合所
+    if (fine && !cl && !shG) { const X = ax - 16, Z = zm + V * 1.95, wd = '#7a624a'; for (const [w, d, x, z, h] of [[5, 0.1, 0, V * 0.85, 2.1], [0.1, 1.7, -2.5, 0, 2.1], [0.1, 1.7, 2.5, 0, 2.1]]) tx(vb(w, h, d, X + x, 0, Z + z, wd, true), M.wallS); for (const e of [-2.5, 0, 2.5]) vb(0.12, 2.3, 0.12, X + e, 0, Z - V * 0.85, '#5a4634'); tx(vb(5.8, 0.08, 2.5, X, 2.3, Z, '#6f6a62', true), M.roofC); vb(4.6, 0.07, 0.42, X, 0.42, Z + V * 0.5, '#8f7150'); for (const e of [-2, 0, 2]) vb(0.08, 0.42, 0.36, X + e, 0, Z + V * 0.5, '#5a4634'); for (const [e, c] of [[-1.5, '#e8e2d0'], [0.6, '#d9dfe2'], [1.6, '#ead9b0']]) vb(0.75, 0.5, 0.03, X + e, 1.2, Z + V * 0.78, c); } // 小さい駅の待合所
     if (!fine) for (let x = -32; x <= 32; x += 8) vb(0.18, 3.0, 0.18, ax + x, 0, zm + V * 1.3, '#6b7280', true);
     if (!fine) vb(66, 0.12, 4.6, ax, 3.0, zm + V * 0.4, '#a5a39a', true); if (!fine) vb(66, 0.4, 0.08, ax, 2.7, zm - V * 1.9, '#3f4652');
     if (R.night && cl) for (let x = -cl / 2 + 4; x < cl / 2 - 2; x += 6) { const t = box(g, 1.2, 0.06, 0.1, ax + x, fine ? 2.86 : 2.9, fine ? zm - V * 0.6 : zm, ctxTube()); void t; }
@@ -181,7 +182,7 @@
     }
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => g.attach(o));
     const f = R.F(ax), G = new T.Group(), pg = new T.Group(); pg.position.set(f.x, 0, f.z); pg.rotation.y = f.phi; g.position.set(-ax, 0, -zc); pg.add(g); G.add(pg); // 線路の曲がりにそって置く
-    G.updateMatrixWorld(true); const ms2 = []; G.traverse((o) => { if (o.isMesh) ms2.push(o); }); ms2.forEach((o) => G.attach(o)); G.remove(pg);
+    G.updateMatrixWorld(true); if (shG) G.userData.shel = shG.matrixWorld.clone(); const ms2 = []; G.traverse((o) => { if (o.isMesh) ms2.push(o); }); ms2.forEach((o) => G.attach(o)); G.remove(pg);
     staticMerge(G); return G;
   };
   window.__swRide = { arrivalPlatform };
