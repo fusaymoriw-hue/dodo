@@ -48,7 +48,7 @@ window.__SW_SIDE = (K) => {
     MST.mesh(scene, rl, M('sideRail', { color: '#5f4a3d', roughness: 0.9, side: T.DoubleSide })); MST.mesh(scene, rt, M('sideRailT', { color: '#b0aba2', roughness: 0.35, metalness: 0.6, side: T.DoubleSide }), false);
     MST.mesh(scene, dk, M('sideDk', { color: '#34302c', roughness: 0.8, side: T.DoubleSide })); MST.mesh(scene, bb, M('sideBk', { color: '#1d1c1b', roughness: 0.85, side: T.DoubleSide })); MST.mesh(scene, gy, M('sideGy', { color: '#a3a59d', roughness: 0.7 })); MST.mesh(scene, wh, M('sideWh', { color: '#ece9de', roughness: 0.7 }));
     MST.mesh(scene, sl, M('sideSl' + (snowy ? 1 : 0), { color: snowy ? '#8d857c' : '#5a4a3c', roughness: 0.95 })); MST.mesh(scene, cc, M('sideCc' + (snowy ? 1 : 0), { color: snowy ? '#dfe4ea' : '#878276', roughness: 0.95 })); MST.mesh(scene, ye, M('sideYe', { color: '#c79a2c', roughness: 0.75, side: T.DoubleSide }));
-    MST.mesh(scene, rp, o.ramp); MST.mesh(scene, cd, M('sideCd' + (snowy ? 1 : 0), { color: snowy ? '#cfd5dc' : '#757065', roughness: 0.95 })); MST.mesh(scene, wr, M('mastWire', { color: '#2b2826', roughness: 0.8 }), false);
+    MST.mesh(scene, rp, o.ramp); MST.mesh(scene, cd, M('sideCd' + (snowy ? 1 : 0), { color: snowy ? '#cfd5dc' : '#968f81', roughness: 0.95 })); MST.mesh(scene, wr, M('mastWire', { color: '#2b2826', roughness: 0.8 }), false);
     return sigs;
   };
   return { build };

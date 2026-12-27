@@ -1248,9 +1248,10 @@
     const underSt = L.bridge && L.bridge.under;
     const PLT = Q() && window.__SW_PLAT ? window.__SW_PLAT({ T, box, mat, canvasTex, cache: matCache }) : null, pSeed = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 5), postM = type === 'large' ? poleM : mat('#75664f', 'postwood'); // v15.78f171 ホームの床・側面・柱
     const HK = PLT && window.__SW_HOMEKO ? window.__SW_HOMEKO({ T, box, mat, canvasTex, sign, cyl, cache: matCache, FONT }) : null; // f205 番線の札・洗面台・木箱
+    if (PLT) PLT.skirt(scene, plaza, type, pSeed, String(name).replace(/[（(_].*/, '')); // f212 駅前広場の台の側面
     L.platforms.forEach((p) => {
       const zc = (p.z0 + p.z1) / 2;
-      if (PLT) { const h = p.len / 2, xa = SX0, xb = SX1 + 0.05; PLT.deck(scene, p, type, underSt ? [[-h, xa, p.z0, p.z1], [xb, h, p.z0, p.z1], [xa, xb, p.z0, p.stair.z0], [xa, xb, p.stair.z1, p.z1]] : [[-h, h, p.z0, p.z1]], pSeed, String(name).replace(/[（(_].*/, '')); }
+      if (PLT) { const h = p.len / 2, xa = SX0, xb = SX1 + 0.05; PLT.deck(scene, p, type, underSt ? [[-h, xa, p.z0, p.z1], [xb, h, p.z0, p.z1], [xa, xb, p.z0, p.stair.z0], [xa, xb, p.stair.z1, p.z1]] : [[-h, h, p.z0, p.z1]], pSeed, String(name).replace(/[（(_].*/, ''), stSnow); }
       else if (underSt) { // 地下通路への階段口をあけてホームを置く
         const xa = SX0, xb = SX1 + 0.05, w0 = xa + p.len / 2, w1 = p.len / 2 - xb;
         box(scene, w0, 1.0, p.z1 - p.z0, -p.len / 2 + w0 / 2, -1.0, zc, platM);
