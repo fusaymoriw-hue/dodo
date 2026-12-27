@@ -705,15 +705,16 @@
   // v15.78f176 小さな駅・中くらいの駅の駅前：1983年の道場駅の写真を手本に、アスファルト（いなかの小駅は砂利まじりの土）・白線・電柱・植えこみ・便所・立て札
   const NOROAD = new Set(['坪尻', '田本', '小和田', '中井侍', '為栗', '金野', '千代']); // 車の入れる道が駅前まで来ていない駅
   const plazaEK = (scene, P, L, EK, o) => {
-    const lk = L.look, sm = L.type === 'small', h = lk.seed >>> 4, s = h & 1 ? 1 : -1, zF = P.z1, dW = sm ? 0 : L.building.doorW, wild = NOROAD.has(L.stName), soil = sm && (wild || (o.urb < 0.45 && h % 5 < 3)), noSn = !o.stSnow;
+    const lk = L.look, sm = L.type === 'small', h = lk.seed >>> 4, s = h & 1 ? 1 : -1, zF = P.z1, dW = sm ? 0 : L.building.doorW, wild = NOROAD.has(L.stName), soil = sm && L.stName !== '道場' && (wild || (o.urb < 0.45 && h % 5 < 3)), noSn = !o.stSnow;
+    const DJ = L.stName === '道場', KY = sm && lk.small && !wild && EK.EKO ? { x0: -3.2 - (6 + lk.seed % 3) / 2, dx: -3.2 + (6 + lk.seed % 3) / 2 - 1.6, koya: DJ || (h >>> 2) % 5 < 2, maru: DJ || (h >>> 5) % 5 < 2, fuda: L.staff && (DJ || (h >>> 8) % 2 > 0), ami: DJ || (h >>> 9) % 3 < 1, odan: !soil && (DJ || (h >>> 11) % 3 < 1) } : null; // v15.78f232 1983年の道場駅の駅前
     const bush = (x, z, y0) => { const hg = new T.Group(); tree(hg, null, x, z, { region: lk.region, zc: 0, urban: 0.5, hilly: 0 }, (a) => a[Math.floor(rnd() * a.length) % a.length], 'bush'); for (const q of hg.children.slice()) { q.scale.multiplyScalar((0.62 + (Math.abs(x * 7.3) % 1) * 0.2) / q.scale.y); q.position.y = y0; q.userData.leaf = true; scene.add(q); } };
     if (noSn) { const ln = []; if (!soil && !sm) { for (const x of [-1.7, 1.7]) ln.push([x - 0.075, x + 0.075, P.z0 + 0.6, zF - 3.2]); for (let z = P.z0 + 0.9; z < zF - 3.6; z += 0.95) ln.push([-1.63, 1.63, z, z + 0.46]); // 入口へまっすぐのびる横断歩道
-        for (let i = 0; i < 4; i++) ln.push([P.x0 + 1.7 + i * 2.7, P.x0 + 1.82 + i * 2.7, P.z0 + 1.4, P.z0 + 6.2]); ln.push([P.x0 + 1.7, P.x0 + 9.92, P.z0 + 1.28, P.z0 + 1.4]); } else if (!soil) for (let i = 0; i < 4; i++) ln.push([P.x0 + 3 + i * 2.7, P.x0 + 3.12 + i * 2.7, P.z0 + 1.6, P.z0 + 6.4]);
+        for (let i = 0; i < 4; i++) ln.push([P.x0 + 1.7 + i * 2.7, P.x0 + 1.82 + i * 2.7, P.z0 + 1.4, P.z0 + 6.2]); ln.push([P.x0 + 1.7, P.x0 + 9.92, P.z0 + 1.28, P.z0 + 1.4]); } else if (!soil) { if (KY && KY.odan) { for (const x of [-1.7, 1.55]) ln.push([KY.dx + x, KY.dx + x + 0.15, P.z0 + 3.2, -9.6]); for (let z = P.z0 + 3.4; z < -10; z += 0.95) ln.push([KY.dx - 1.5, KY.dx + 1.5, z, z + 0.45]); } for (let i = 0; i < 4; i++) ln.push([P.x0 + 3 + i * 2.7, P.x0 + 3.12 + i * 2.7, P.z0 + 1.6, P.z0 + 6.4]); }
       EK.pave(scene, [P.x0, P.x1, P.z0, P.z1], soil, ln); }
     if (!sm) { box(scene, P.x1 - P.x0, 0.03, 2.6, 0, 0, zF - 1.3, mat(o.stSnow ? '#cfd5dd' : '#a39d90', 'platsoil')); box(scene, P.x1 - P.x0, 0.05, 0.16, 0, 0, zF - 2.68, mat('#b9b3a6', 'platsoil')); }
     const gl = matCache.boothGlass || (matCache.boothGlass = new T.MeshStandardMaterial({ color: '#cfe3ea', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.22 }));
     // 電柱の列（駅舎の前を横切る）。明かりはまん中の柱
-    const zp = sm ? -10.6 : zF - 4.6, xs = sm ? [-29, s * 6.6, 31] : [-31, s * (L.building.w / 2 + 0.7), 30]; const mid = xs[1]; if (sm) for (const e of [1, -1]) for (let k = 1; k <= 5; k++) { const x = (e > 0 ? 31 : -29) + e * 34 * k, F = o.ctx.LF; if (F && (Math.abs(F.el(x, zp)) > 1.5 || F.any && F.past(x, zp) > -4 || /^(11|15)$/.test(F.cls(x, zp)))) break; if (e > 0) xs.push(x); else xs.unshift(x); } /* v15.78f197 電線が空中で切れていたので、駅の外へも電柱を立ててつなぐ */ EK.poles(scene, xs, zp, h % 4 === 0, o.lampM, sm ? mid : null); if (o.ctx.pools) o.ctx.pools.push({ x: mid, y: 0.02, z: zp - 1, w: 8, d: 8 });
+    const zp = sm ? -10.6 : zF - 4.6, xs = sm ? [-29, KY && DJ ? KY.x0 + 1.9 : KY && KY.maru && L.staff && s > 0 ? 7.8 : s * 6.6, 31] : [-31, s * (L.building.w / 2 + 0.7), 30]; const mid = xs[1]; if (sm) for (const e of [1, -1]) for (let k = 1; k <= 5; k++) { const x = (e > 0 ? 31 : -29) + e * 34 * k, F = o.ctx.LF; if (F && (Math.abs(F.el(x, zp)) > 1.5 || F.any && F.past(x, zp) > -4 || /^(11|15)$/.test(F.cls(x, zp)))) break; if (e > 0) xs.push(x); else xs.unshift(x); } /* v15.78f197 電線が空中で切れていたので、駅の外へも電柱を立ててつなぐ */ EK.poles(scene, xs, zp, h % 4 === 0, o.lampM, sm ? mid : null); if (o.ctx.pools) o.ctx.pools.push({ x: mid, y: 0.02, z: zp - 1, w: 8, d: 8 });
     const rM = o.stSnow ? mat('#dfe5ec') : mat(lk.roof[0], lk.roof[1]);
     if (!sm) { // 中くらいの駅
       const bz = zF - 3.6; if (noSn) { EK.stoneBed(scene, -s * (dW / 2 + 4.6), bz, 4.6, 1.5, 0.55, bush); if (h % 3) EK.stoneBed(scene, s * (L.building.w / 2 + 3.3), bz, 3.4, 1.4, 0.4, bush); }
@@ -725,7 +726,10 @@
       for (let i = 0; i < 2; i++) carQ(scene, P.x0 + 3.1 + i * 2.7, P.z0 + 3.9, Math.PI / 2, ['#f59e0b', '#e7e0cc'][i], i ? 'car' : 'taxi');
       const busX = P.x1 - 4.6, busZ = P.z0 + 4.4; carQ(scene, busX, busZ, Math.PI, '#efe7d2', 'bus'); box(scene, 0.07, 2.2, 0.07, busX - 1.6, 0, busZ + 2.2, mat('#78716c')); sign(scene, signTex(['国鉄バス', { text: 'のりば', size: 30 }], { bg: '#f1ede2', fg: '#1d3f8a', border: '#1d3f8a', w: 256, h: 160 }), 0.62, 0.39, busX - 1.6, 2.2, busZ + 2.15, Math.PI, true);
     } else { // 小さな駅
-      if (!wild && h % 3 !== 1) EK.shed(scene, 15.6, -7.4, rM); if (noSn && (lk.small || h % 4)) EK.stoneBed(scene, L.staff ? 4.9 : lk.small ? 3.6 : -4.4, -7.2, 4, 1.3, 0.42, bush);
+      if (KY) { const KO = EK.EKO, cx = DJ ? KY.x0 - 0.45 : -16.9, /* 道場駅のほかは、駅舎と「のりば」の札をかくさないように、坂道の向こうへ */ rc = DJ ? 0 : (h >>> 4) % 3; if (!soil && noSn) KO.tataki(scene, KY.x0, -6.4 - KY.x0 + (L.staff ? lk.office : 0), -6.95, -5.69, o.stSnow);
+        if (KY.koya) { KO.koya(scene, cx, DJ ? -8.7 : -7.9, { snow: o.stSnow, flip: !DJ, v: h % 3, roofM: EK.plas(['#8a5743', '#6d6f6c', '#56675f'][rc]), saM: mat(['#6b4031', '#565856', '#44534c'][rc]) }); KO.drum(scene, cx - (DJ ? 2.25 : -2.2), DJ ? -8.5 : -8.0, o.stSnow); }
+        if (KY.fuda) KO.fuda(scene, (KY.dx - 4.2) / 2, -6.5, DJ ? 0 : h >>> 3, L.stName); if (KY.ami) KO.kanaami(scene, KY.x0 - 0.1, -9.9, -5.75, o.stSnow); }
+      if (!wild && h % 3 !== 1) EK.shed(scene, 15.6, -7.4, rM); if (KY && KY.maru) EK.EKO.maru(scene, L.staff ? 4.9 : -3.2 - KY.x0, L.staff ? -8.55 : -7.8, L.staff ? 2.0 : 1.55, { snow: o.stSnow, bush, tree: !L.staff }); else if (noSn && (lk.small || h % 4)) EK.stoneBed(scene, L.staff ? 4.9 : lk.small ? 3.6 : -4.4, -7.2, 4, 1.3, 0.42, bush);
       if (!wild) EK.wallPost(scene, L.staff ? 0.6 : lk.small ? 1.2 : -7.6, -6.7, o.stSnow); if (!wild && h % 2) EK.booth(scene, 8.6, -8.2, o.stSnow, o.ctx.pools);
       if (!wild && h % 3) carQ(scene, P.x0 + 4.35, P.z0 + 4.2, Math.PI / 2, ['#d8d4c8', '#7d8f9c', '#8c3b30', '#5f7a5c'][h % 4], 'car');
     }
@@ -1191,7 +1195,7 @@
     const plaza = L.regions.find((r) => r.tag === 'plaza');
     box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat(stSnow ? '#bfc6cf' : '#9ca3af'));
     if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, stSnow ? mat('#cfd5dd') : mat('#a39d90', 'platsoil')); // f213 前は、うす紫の波板のような絵になっていた
-      box(scene, 0.1, 2.06, 0.1, p.x1 + 0.85, 0, p.z0 - 0.4, poleM); sign(scene, signTex(['⇧ のりば'], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 80 }), 1.0, 0.32, p.x1 + 0.85, 2.12, p.z0 - 0.46, Math.PI, true); } // v15.74z/f96 ホームへの坂道の入口（ミニ地図と離す）
+      const nx = name === '道場' ? p.x0 - 0.7 : p.x1 + 0.85; box(scene, 0.1, 2.06, 0.1, nx, 0, p.z0 - 0.4, poleM); sign(scene, signTex(['⇧ のりば'], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 80 }), 1.0, 0.32, nx, 2.12, p.z0 - 0.46, Math.PI, true); } // v15.74z/f96 ホームへの坂道の入口（ミニ地図と離す）
 
     const MST = Q() && window.__SW_MAST ? window.__SW_MAST({ T, cache: matCache, canvasTex }) : null;
     const EK = MST && window.__SW_EKI && type !== 'large' && !L.profile ? window.__SW_EKI({ T, cache: matCache, canvasTex, box, boxGeo, mat, cyl, sign, signTex, H: MST.H, mesh: MST.mesh, glassMats: ctx.glassMats, deps: ctx.deps, stLabel: stationLabel }) : null; // v15.78f176 木造の駅舎と駅前
