@@ -302,7 +302,7 @@
   };
   const platformOfTrack = (L, no) => L.platforms.find((p) => p.tracks.includes(no));
   // v15.78f180 駅舎のある向き（空中写真と1976年の土地の記録から：jnr1981_front.js）にあわせて、場面の +x を上りの向きにする駅がある。gdir/gtr＝場面の中での進む向き
-  let FLIP = false, FDIR = new Map(); const gdir = (tr) => FDIR.get(tr) || (FLIP ? (tr.dir === 'up' ? 'down' : 'up') : tr.dir), gtr = (tr) => (FLIP ? Object.assign(Object.create(tr), { dir: gdir(tr) }) : tr);
+  let FLIP = false, FDIR = new Map(); const gdir = (tr) => FDIR.get(tr) || (FLIP ? (tr.dir === 'up' ? 'down' : 'up') : tr.dir), gtr = (tr) => (gdir(tr) !== tr.dir ? Object.assign(Object.create(tr), { dir: gdir(tr) }) : tr); // v15.78f234 向きだけ変わる列車（直江津の白山など）の先頭に尾灯がついていた
   const trackFor = (L, tr) => {
     if (L.profile) return profileTrack(L.profile, tr);
     const fast = tr.type === 'ltd' || tr.type === 'exp' || tr.type === 'bluetrain' || tr.type === 'rapid';

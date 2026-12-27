@@ -321,6 +321,7 @@ window.__SW_TRAIN = (K) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.1)'); gr.addColorStop(1, 'rgba(30,24,18,.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(20,16,12,.16)'; g.fillRect(((i * 0.618) % 1) * w, 0, 4 + (i % 4) * 3, h * (0.4 + ((i * 0.37) % 1) * 0.6)); }
     g.fillStyle = '#1c1b1a'; g.fillRect(w * 0.27, Y(2.12), w * 0.46, Y(-0.1) - Y(2.12)); for (const s of [0.08, 0.9]) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(w * s + 3, Y(2.4), 5, Y(-0.4) - Y(2.4)); g.fillStyle = 'rgba(200,196,186,.45)'; g.fillRect(w * s, Y(2.4), 4, Y(-0.4) - Y(2.4)); } for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(200,196,186,.5)'; g.fillRect(w * 0.15, Y(1.9 - i * 0.36), 20, 4); } })); return new T.MeshStandardMaterial({ map: t, roughness: 0.75, metalness: 0.05 }); })());
+  const HKR = window.__SW_HIKARI ? window.__SW_HIKARI(K) : null;
   const buildTrain = (tr, cars, night, only, shared) => {
     const look = lookFor(tr), kind = look.kind;
     const g = new T.Group();
@@ -454,7 +455,8 @@ window.__SW_TRAIN = (K) => {
         } else box(g, 0.08, 0.25, 0.4, fx, 0.0, -0.9, hlM), box(g, 0.08, 0.25, 0.4, fx, 0.0, 0.9, hlM);
       }
     }
-    if (Q()) { g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); staticMerge(g); } // 車輪や台車を材質ごとに1つにまとめる（10両で描画回数が百数十→十数回）
+    if (night && Q() && HKR) HKR.add(g, hlM, tr.dir === 'up' ? -1 : 1); // v15.78f234 前照灯の光
+    if (Q()) { g.traverse((o) => { if (o.isMesh && !o.userData.noSh) { o.castShadow = true; o.receiveShadow = true; } }); staticMerge(g); } // 車輪や台車を材質ごとに1つにまとめる（10両で描画回数が百数十→十数回）
     return g;
   };
   // ---------- v15.74x / v15.78f94 車内（乗った1両だけ作る）：小テーブル・灰皿・ひじ掛け・デッキ仕切り・背面テーブル・路線図・袖仕切り ----------
