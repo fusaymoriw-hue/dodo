@@ -484,7 +484,7 @@ window.__SW_BLDG = (K) => {
       // 焚き口から覗く赤い熾火（おきび）
       box(scene, 0.04, 0.14, 0.18, sx + 0.23, 0.38, sz, matCache.ember || (matCache.ember = new T.MeshBasicMaterial({ color: '#ff6a2b' })));
       // 煙突管（天井まで）
-      const pipe = new T.Mesh(cyl(0.055, 0.055, h - 0.92, 10), mat('#2b2f33')); pipe.position.set(sx, 0.92 + (h - 0.92) / 2, sz); scene.add(pipe); if (H.EK) { box(scene, 0.5, 0.025, 0.5, sx, h - 0.1, sz, mat('#a9a69c')); const fl = new T.Mesh(cyl(0.09, 0.09, 0.05, 12), ironM); fl.position.set(sx, h - 0.12, sz); scene.add(fl); } // 天井をぬける所のブリキ板
+      const pipe = new T.Mesh(cyl(0.055, 0.055, h - 0.92, 10), mat('#77797a')); pipe.position.set(sx, 0.92 + (h - 0.92) / 2, sz); scene.add(pipe); if (H.EK) { box(scene, 0.5, 0.025, 0.5, sx, h - 0.1, sz, mat('#a9a69c')); const fl = new T.Mesh(cyl(0.09, 0.09, 0.05, 12), ironM); fl.position.set(sx, h - 0.12, sz); scene.add(fl); } // 天井をぬける所のブリキ板
       // 安全ガード枠（4本柱＋2段の輪。THREE_JNR に TorusGeometry が無いので細棒12本で輪を作る）
       for (const a of [0.4, 2.0, 3.6, 5.2]) box(scene, 0.03, 0.82, 0.03, sx + Math.cos(a) * 0.44, 0.04, sz + Math.sin(a) * 0.44, ironM);
       for (const gy of [0.48, 0.84]) for (let k = 0; k < 12; k++) {

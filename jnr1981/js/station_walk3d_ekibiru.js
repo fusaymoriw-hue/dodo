@@ -126,8 +126,8 @@ window.__SW_BIRU = (K) => {
     // 街灯：角ばったかさの水銀灯（新潟の写真の形）
     for (const [x, z] of [[-3.0, zN + 2.2], [3.4, zN + 2.2], [W - 1.0, wz + 1.0], [-W + 1.0, wz + 1.0]]) { put(P, cyl(0.06, 0.1, 5.4, 10), stl, x, 2.7, z); box(P, 0.05, 0.05, 1.1, x, 5.3, z + 0.45, stl); put(P, cyl(0.07, 0.36, 0.34, 4), stl, x, 5.24, z + 0.95).rotation.y = PI / 4; put(P, cyl(0.2, 0.15, 0.1, 4), lampM, x, 5.03, z + 0.95).rotation.y = PI / 4; if (pools) pools.push({ x, y: 0.02, z: z + 0.95, w: 9, d: 9 }); }
     // 電話ボックスと丸ポスト（歩道のはし）
-    const px = W - 3.2, pz = zF - 1.6, fM = mat('#e9e4d8'); for (const a of [-0.45, 0.45]) for (const b of [-0.45, 0.45]) box(P, 0.07, 2.2, 0.07, px + a, 0, pz + b, fM); box(P, 1.0, 0.14, 1.0, px, 2.2, pz, mat('#a5241c')); box(P, 0.92, 0.25, 0.92, px, 0.02, pz, fM); const gl = cache.boothGlass || (cache.boothGlass = new T.MeshStandardMaterial({ color: '#cfe3ea', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.22 })), gp = put(P, new T.BoxGeometry(0.86, 1.9, 0.86), gl, px, 1.2, pz); gp.userData.keep = true; box(P, 0.28, 0.32, 0.22, px, 1.1, pz + 0.3, mat('#d9b02c'));
-    sign(P, signTex(['電 話'], { bg: '#f1eee2', fg: '#a5241c', w: 256, h: 64 }), 0.8, 0.13, px, 2.27, pz - 0.51, PI, true); const pm = mat('#b3261f'); put(P, cyl(0.2, 0.2, 1.12, 16), pm, px - 2.0, 0.6, pz); put(P, sph(0.23, 14, 6, PI / 2), pm, px - 2.0, 1.15, pz); put(P, cyl(0.24, 0.24, 0.06, 16), mat('#2a2522'), px - 2.0, 0.05, pz); box(P, 0.2, 0.03, 0.02, px - 2.0, 0.95, pz - 0.205, mat('#1c1917'));
+    const px = W - 3.2, pz = zF - 1.6; o.denwa.booth(P, px, pz, { y: 0.02, snow: o.snowy, pools });
+    const pm = mat('#b3261f'); put(P, cyl(0.2, 0.2, 1.12, 16), pm, px - 2.0, 0.6, pz); put(P, sph(0.23, 14, 6, PI / 2), pm, px - 2.0, 1.15, pz); put(P, cyl(0.24, 0.24, 0.06, 16), mat('#2a2522'), px - 2.0, 0.05, pz); box(P, 0.2, 0.03, 0.02, px - 2.0, 0.95, pz - 0.205, mat('#1c1917'));
   };
   return { spec, height, front, plaza };
 };
