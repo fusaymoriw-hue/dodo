@@ -312,7 +312,9 @@
     if (f.oni) f.oni.land();
     if (idx < 0) return;
     w.start(idx, { clock: w.clock });
-    if (!w.open) return; const st = w.state; st.hasTicket = true; st.punched = true; st.arrived = true; w._setGoal();
+    if (!w.open) return; const st = w.state; st.hasTicket = true; st.punched = true; st.arrived = true;
+    { const L = w.ctx.L, P = L.platforms && L.platforms[0]; if (P) { Object.assign(w.pos, { x: L.type === 'small' ? -2 : -6, z: (P.z0 + P.z1) / 2, h: 0 }); w.yaw = -Math.PI / 2; w.pitch = 0; } } // 連絡船から降りた客は連絡通路でホームへ（駅前からではない）
+    w._setGoal();
     setTimeout(() => { if (w.open) w._toast(`⛴ ${k.esc(k.stationLabel(s.to))}に着きました。連絡船から${k.esc(k.stationLabel(s.to))}駅へ。また乗るなら「乗る列車を選ぶ」`, 4200); }, 600); };
 
   // やめる（出航前）：乗った港の駅にもどる。鬼ごっこでないなら航海中でも地図へ

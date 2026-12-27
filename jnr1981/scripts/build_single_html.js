@@ -13,6 +13,9 @@ const cssText = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
 const gridJson = fs.readFileSync(path.join(ROOT, 'assets', 'japan_grid.json'), 'utf8');
 const dataJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_data.js'), 'utf8');
 const allStJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_all_stations.js'), 'utf8');
+const mapLinesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_maplines.js'), 'utf8'); // 地図の線路の形（N05）
+const coastJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_coast.js'), 'utf8'); // 日本の陸地の形（L03-b-76）
+const mapElevJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_map_elev.js'), 'utf8'); // 地図の山の色（G04-a）
 const stampJs = fs.readFileSync(path.join(ROOT, 'js', 'stamp_stations_1980.js'), 'utf8');
 const topoJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_topo.js'), 'utf8');
 const tourJs = fs.readFileSync(path.join(ROOT, 'js', 'tour_mode.js'), 'utf8');
@@ -36,18 +39,22 @@ const appJs = fs.readFileSync(path.join(ROOT, 'js', 'viewer_app.js'), 'utf8');
 const quizJs = fs.readFileSync(path.join(ROOT, 'js', 'quiz_mode.js'), 'utf8');
 const threeJs = fs.readFileSync(path.join(ROOT, 'js', 'vendor_three_r170_min.js'), 'utf8');
 const walkJs = fs.readFileSync(path.join(ROOT, 'js', 'station_walk3d.js'), 'utf8');
-const oniJs = fs.readFileSync(path.join(ROOT, 'js', 'oni_walk3d.js'), 'utf8');
-const ferryJs = fs.readFileSync(path.join(ROOT, 'js', 'ferry_walk3d.js'), 'utf8');
 const curvesJs = fs.readFileSync(path.join(ROOT, 'js', 'jnr1981_curves.js'), 'utf8');
 const myStJs = fs.readFileSync(path.join(ROOT, 'js', 'my_station_now.js'), 'utf8');
+const main3dJs = fs.readFileSync(path.join(ROOT, 'js', 'main3d.js'), 'utf8');
+// v15.74z11 車窓の土地（いくつかのファイルに分かれている）
+const landFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => /^jnr1981_(land|dem|roads|marks|rails|hwy|bldg|tnames|water|sea)_\d+\.js$/.test(f)); // v15.74z19 沿線の目印、v15.74k9 ほかの線路も
 
-// PLiCy個別ファイルサイズ上限チェック (< 500 KB)
+// ファイルサイズの一覧（v15.78f116 PLiCy 版は作らないので 500KB の上限は見ない）
 const checkFiles = [
   'index.html',
   'css/style.css',
   'assets/japan_grid.json',
   'js/jnr1981_data.js',
   'js/jnr1981_all_stations.js',
+  'js/jnr1981_maplines.js',
+  'js/jnr1981_coast.js',
+  'js/jnr1981_map_elev.js',
   'js/jnr1981_topo.js',
   'js/tour_mode.js',
   'js/window_view.js',
@@ -57,14 +64,11 @@ const checkFiles = [
   'js/jnr1981_curves.js',
 ];
 
-console.log('=== PLiCy 個別ファイルサイズ検証 (< 500 KB) ===');
+console.log('=== ファイルサイズ ===');
 for (const rel of checkFiles) {
   const sz = fs.statSync(path.join(ROOT, rel)).size;
   const kb = (sz / 1024).toFixed(1);
   console.log(`  ${rel}: ${kb} KB`);
-  if (sz >= 500 * 1024) {
-    throw new Error(`File exceeds 500KB PLiCy limit: ${rel} (${kb} KB)`);
-  }
 }
 
 let single = indexHtml;
@@ -79,6 +83,18 @@ single = single.replace(
 single = single.replace(
   '<script src="./js/jnr1981_all_stations.js"></script>',
   () => `<script>\n${allStJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/jnr1981_maplines.js"></script>',
+  () => `<script>\n${mapLinesJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/jnr1981_coast.js"></script>',
+  () => `<script>\n${coastJs}\n</script>`
+);
+single = single.replace(
+  '<script src="./js/jnr1981_map_elev.js"></script>',
+  () => `<script>\n${mapElevJs}\n</script>`
 );
 single = single.replace(
   '<script src="./js/jnr1981_topo.js"></script>',
@@ -143,11 +159,15 @@ single = single.replace(
   '<script src="./js/station_walk3d.js"></script>',
   () => `<script>\n${walkJs}\n</script>`
 );
-single = single.replace('<script src="./js/oni_walk3d.js"></script>', () => `<script>\n${oniJs}\n</script>`);
-single = single.replace('<script src="./js/ferry_walk3d.js"></script>', () => `<script>\n${ferryJs}\n</script>`);
 single = single.replace(
   '<script src="./js/my_station_now.js"></script>',
   () => `<script>\n${myStJs}\n</script>`
+);
+for (const f of ['jnr1981_showcase.js', 'showcase3d.js', 'post3d.js', 'ride_play.js', 'ride_fun3d.js', 'ride_night3d.js', 'ride_town3d.js', 'station_walk3d_data.js', 'station_walk3d_css.js', 'station_walk3d_paint.js', 'station_walk3d_bldg.js', 'station_walk3d_train.js', 'station_walk3d_slope.js', 'station_walk3d_yard.js', 'station_walk3d_port.js', 'jnr1981_works.js', 'station_walk3d_works.js', 'station_walk3d_fuji.js', 'jnr1981_yards.js', 'jnr1981_front.js', 'jnr1981_logs.js', 'jnr1981_stm.js', 'station_walk3d_log.js', 'station_walk3d_freight.js', 'station_walk3d_around.js', 'station_walk3d_snow.js', 'station_walk3d_plat.js', 'station_walk3d_face.js', 'station_walk3d_mast.js', 'station_walk3d_side.js', 'station_walk3d_ekisha.js', 'jnr1981_yomi.js', 'station_walk3d_ekimei.js', 'station_walk3d_kiosk.js', 'station_walk3d_hall.js', 'station_walk3d_ekibiru.js', 'station_walk3d_ekimae.js', 'jnr1981_route.js', 'oni_walk3d.js', 'ferry_walk3d.js'].concat(fs.readdirSync(path.join(ROOT, 'js')).filter((n) => /^jnr1981_tex_\w+\.js$/.test(n)))) { const js = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); single = single.replace(`<script src="./js/${f}"></script>`, () => `<script>\n${js}\n</script>`); } // v15.74z15 見本の区間 // v15.78f90 車両・斜面を分割
+for (const f of landFiles) { const js = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); single = single.replace(`<script src="./js/${f}"></script>`, () => `<script>\n${js}\n</script>`); }
+single = single.replace(
+  '<script src="./js/main3d.js"></script>',
+  () => `<script>\n${main3dJs}\n</script>`
 );
 
 const outFile = path.join(DIST, '1981年国鉄在来線_24時間完全ダイヤ再現マップ_v14.html');

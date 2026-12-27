@@ -1,0 +1,52 @@
+// v15.78f183 国鉄の駅名標。1981年の宮原線 麻生釣駅の写真を手本に、白い鉄管の枠に吊った白い板へ、ひらがな・漢字・ローマ字・両どなりの駅・府県と郡市を書く
+//   これまでは漢字だけで、青い帯の入った、JRになってからに近い札だった。木の枠の形は1979年の虫掛駅（筑波鉄道）、読みは scripts/yomi を見る
+window.__SW_EKIMEI = (K) => {
+  const { T, box, mat, canvasTex, sign, cache } = K, GO = '"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDGothic","Yu Gothic","Noto Sans JP",sans-serif';
+  const Y = window.JNR_1981_YOMI, all = window.JNR_1981_ALL_STATIONS.all, base = (s) => String(s || '').replace(/[（(].*?[）)]/g, '').replace(/駅$/, '');
+  const D = cache.ekD || (cache.ekD = (() => { const by = new Map(); all.forEach((r, i) => { const b = base(r[0]); (by.get(b) || by.set(b, []).get(b)).push(i); }); return { k: Y ? Y.k.split('|') : [], g: Y ? Y.g.split('|') : [], by }; })());
+  const find = (name, near) => { const c = D.by.get(base(name)); if (!c) return -1; if (!(near >= 0)) return c[0]; const p = all[near], d = (i) => Math.hypot((all[i][1] - p[1]) * 1.23, all[i][2] - p[2]); return c.reduce((a, b) => (d(b) < d(a) ? b : a)); };
+  const yomi = (i) => (i >= 0 && D.k[i]) || '', gun = (i) => { if (!Y || !(i >= 0)) return null; const s = D.g[parseInt(Y.i.substr(i * 2, 2), 36)] || '', m = s.match(/^(北海道|東京都|京都府|大阪府|.{2,3}?県)(.*)$/); return m ? [m[1], m[2]] : null; };
+  // かな → ヘボン式（b・m・p の前は M、のばす音は上に棒）。漢字の切れ目（〜上・〜浦・〜内など）では、のばさない
+  const RM = (() => { const m = {}; 'あaいiうuえeおoかkaきkiくkuけkeこkoさsaしshiすsuせseそsoたtaちchiつtsuてteとtoなnaにniぬnuねneのnoはhaひhiふfuへheほhoまmaみmiむmuめmeもmoやyaゆyuよyoらraりriるruれreろroわwaをoがgaぎgiぐguげgeごgoざzaじjiずzuぜzeぞzoだdaぢjiづzuでdeどdoばbaびbiぶbuべbeぼboぱpaぴpiぷpuぺpeぽpo'.replace(/([ぁ-ん])([a-z]+)/g, (_, a, b) => { m[a] = b; return ''; }); return m; })();
+  const CUT = [['うえ', '上'], ['うら', '浦'], ['うち', '内'], ['うみ', '海'], ['うし', '牛'], ['うま', '馬'], ['うめ', '梅'], ['うた', '歌'], ['うお', '魚'], ['うわ', '上'], ['うず', '渦'], ['うつ', '宇'], ['うき', '浮'], ['うだ', '宇'], ['うど', '宇']];
+  const roma = (k, kanji) => { let o = '';
+    for (let i = 0; i < k.length; i++) { const c = k[i], n = k[i + 1] || '', p = o.slice(-1);
+      if (c === 'っ') { const r = roma(k.slice(i + 1), kanji); return o + (r[0] === 'C' ? 'T' : r[0] || '') + r; }
+      if (c === 'ん') { o += /[ばびぶべぼぱぴぷぺぽまみむめも]/.test(n) ? 'M' : 'N'; continue; }
+      if (c === 'ー') { continue; }
+      if (c === 'う' && (p === 'O' || p === 'U') && (/青梅|青海|相馬|神海|河内/.test(kanji) || !CUT.some(([a, b]) => k.startsWith(a, i) && kanji.includes(b))) && !(c === 'う' && /宇[部和]/.test(kanji) && /^う[べわ]/.test(k.slice(i)))) { o = o.slice(0, -1) + (p === 'O' ? 'Ō' : 'Ū'); continue; }
+      if (c === 'お' && p === 'O' && (k[i - 1] === 'お' ? (k[i - 2] !== 'お' || k[i - 3] === 'し') && !(k.slice(i - 2, i + 2) === 'しおおお') : (/[とこほよそも]/.test(k[i - 1]) && !/[尾緒男雄夫岡小奥]/.test(kanji) && k[i + 1] !== 'お') || (/^[ごど]おり/.test(k.slice(i - 1)) && /[郡通]/.test(kanji)) || kanji === '直方')) { o = `${o.slice(0, -1)}Ō`; continue; }
+      let r = (RM[c] || '').toUpperCase(); if (/[ゃゅょ]/.test(n)) { r = r.slice(0, -1) + (/^(SH|CH|J)I$/.test(r) ? '' : 'Y') + { ゃ: 'A', ゅ: 'U', ょ: 'O' }[n]; i++; } o += r; }
+    return o; };
+  const ftx = (g, s, x, y, size) => { g.lineWidth = size * 0.05; g.strokeText(s, x, y); g.fillText(s, x, y); }; // 太い丸みのある字：ふちを丸くなぞる
+  const fit = (g, s, x, y, size, w, tall) => { g.font = `bold ${size}px ${GO}`; const m = g.measureText(s).width, k = Math.min(tall ? 0.8 : 1, w / m); g.save(); g.translate(x, y); g.scale(k, 1); ftx(g, s, 0, 0, size); g.restore(); };
+  const need = (g, s, size, w) => { g.font = `bold ${size}px ${GO}`; return w / Math.max(1, g.measureText(s).width); };
+  // かなは字の間をあけて、板の幅いっぱいに
+  const wide = (g, s, x, y, size, w) => { g.font = `bold ${size}px ${GO}`; const n = s.length, m = g.measureText(s).width; if (n < 2 || m >= w * 0.94) return fit(g, s, x, y, size, w), 0; const gap = Math.min(size * (n <= 3 ? 0.62 : 0.3), (w - m) / (n - 1)), tot = m + gap * (n - 1); let cx = x - tot / 2; g.textAlign = 'left'; for (const c of s) { ftx(g, c, cx, y, size); cx += g.measureText(c).width + gap; } g.textAlign = 'center'; };
+  const tex = (name, idx, prev, next, lit) => { const nm = base(name), i = idx >= 0 ? idx : find(name), key = `ekm|${i}|${nm}|${prev}|${next}|${lit ? 1 : 0}`; if (cache[key]) return cache[key];
+    const t = canvasTex(1024, 820, (g, w, h) => { const ink = '#17181a', k = yomi(i); g.fillStyle = '#ece7d4'; g.fillRect(0, 0, w, h);
+      let sd = 7; for (const c of nm) sd = (sd * 31 + c.charCodeAt(0)) % 9973; const rn = () => (sd = (sd * 7919 + 13) % 9973) / 9973;
+      for (let q = 0; q < 26; q++) { const x = rn() * w, y = rn() * h, r = 60 + rn() * 170, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(120,108,80,${0.03 + rn() * 0.05})`); gr.addColorStop(1, 'rgba(120,108,80,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      for (const [bx, by] of [[w * 0.27, 22], [w * 0.73, 22], [20, h * 0.6], [w - 20, h * 0.6], [w * 0.3, h - 18], [w * 0.7, h - 18]]) { if (rn() < 0.45) { const L = 18 + rn() * 70, gr = g.createLinearGradient(0, by, 0, by + L); gr.addColorStop(0, 'rgba(126,72,34,.6)'); gr.addColorStop(1, 'rgba(126,72,34,0)'); g.fillStyle = gr; g.fillRect(bx - 5, by, 10, L); } g.fillStyle = '#8d8a80'; g.beginPath(); g.arc(bx, by, 7, 0, 7); g.fill(); }
+      g.strokeStyle = 'rgba(90,86,76,.55)'; g.lineWidth = 5; g.strokeRect(3, 3, w - 6, h - 6);
+      g.fillStyle = ink; g.strokeStyle = ink; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (k) { wide(g, k, w / 2, 142, 168, w - 110); if (nm !== k) wide(g, nm, w / 2, 274, 60, w * 0.6); fit(g, roma(k, nm), w / 2, 384, 142, w - 100, 1); } else { wide(g, nm, w / 2, 220, 190, w - 130); }
+      const y0 = 474; g.fillRect(66, y0 - 5, w - 132, 10); for (const [x, s] of [[44, 1], [w - 44, -1]]) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x + s * 44, y0 - 19); g.lineTo(x + s * 44, y0 + 19); g.fill(); }
+      const nbs = [[prev, 214], [next, w - 214]].filter((q) => q[0]).map(([n, x]) => { const b = base(n), a = yomi(find(n, i)); return { x, a, b, r: a && roma(a, b) }; }), W = 352, sz = 112 * Math.max(0.72, Math.min(1, ...nbs.map((q) => need(g, q.a || q.b, 112, W) * 1.12))), sr = 100 * Math.max(0.74, Math.min(1, ...nbs.map((q) => (q.r ? need(g, q.r, 100, W) * 1.35 : 1)))); // 両どなりは同じ大きさの字に
+      for (const q of nbs) { if (q.a) { fit(g, q.a, q.x, 580, sz, W); fit(g, q.r, q.x, 714, sr, W, 1); } else fit(g, q.b, q.x, 640, sz, W); }
+      const G = gun(i); if (G) { const col = (s, x) => { const n = s.length, st = Math.min(62, 260 / n); g.font = `bold ${Math.min(54, st * 0.94)}px ${GO}`; [...s].forEach((c, q) => g.fillText(c, x, 640 + (q - (n - 1) / 2) * st)); }; col(G[0], w / 2 + 34); col(G[1], w / 2 - 34); } });
+    t.anisotropy = 8; t.generateMipmaps = true; if (lit) t.userData.lit = true; return (cache[key] = t); };
+  // 柱に付ける、紺色に白い字のたての札（ほうろう）
+  const tate = (name, idx) => { const nm = base(name), i = idx >= 0 ? idx : find(name), key = `ekt|${i}|${nm}`; if (cache[key]) return cache[key]; const s = yomi(i) || nm;
+    return (cache[key] = canvasTex(128, 640, (g, w, h) => { g.fillStyle = '#e9e7de'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d2f5e'; g.fillRect(5, 5, w - 10, h - 10); g.fillStyle = '#f2f1ea'; g.textAlign = 'center'; g.textBaseline = 'middle'; const n = s.length, st = Math.min(118, (h - 50) / n), z = Math.min(92, st * 0.98); g.font = `bold ${z}px ${GO}`; [...s].forEach((c, q) => { const y = h / 2 + (q - (n - 1) / 2) * st, sm = /[ゃゅょっ]/.test(c); if (c === 'ー') { g.save(); g.translate(w / 2, y); g.rotate(Math.PI / 2); g.fillText(c, 0, 0); g.restore(); } else g.fillText(c, w / 2 + (sm ? z * 0.1 : 0), y - (sm ? z * 0.1 : 0)); }); g.fillStyle = 'rgba(110,62,30,.7)'; for (const y of [14, h - 14]) { g.beginPath(); g.arc(w / 2, y, 6, 0, 7); g.fill(); } })); };
+  // 角の丸い鉄管の門の形（x は幅、z は一定）
+  const gate = (hw, top, r, rad) => { const key = `ekg|${hw}|${top}|${r}|${rad}`; if (cache[key]) return cache[key]; const P = [[-hw, -0.02], [-hw, top - r]]; for (let i = 1; i <= 5; i++) { const a = Math.PI - i * Math.PI / 10; P.push([-hw + r + Math.cos(a) * r, top - r + Math.sin(a) * r]); } for (let i = 0; i <= 5; i++) { const a = Math.PI / 2 - i * Math.PI / 10; P.push([hw - r + Math.cos(a) * r, top - r + Math.sin(a) * r]); } P.push([hw, -0.02]);
+    const N = 8, pos = [], nor = [], uv = [], ix = []; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l; for (let k = 0; k <= N; k++) { const t = k / N * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); pos.push(p[0] + nx * c * rad, p[1] + ny * c * rad, s * rad); nor.push(nx * c, ny * c, s); uv.push(k / N, i); } if (i) for (let k = 0; k < N; k++) { const u = (i - 1) * (N + 1) + k, v = u + N + 1; ix.push(u, u + 1, v, v, u + 1, v + 1); } });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(ix); (g.userData = g.userData || {}).cached = true; return (cache[key] = g); };
+  // 立てる。wood = 木の枠に小さな屋根、そうでなければ白い鉄管
+  const stand = (parent, t0, x, z, o) => { const tx = Array.isArray(t0) ? t0 : [t0, t0], s = o.s || 1, W = 1.2 * s, H = 0.96 * s, y1 = o.top || 2.2; const wm = mat('#e2dfd0'), gy = mat('#d3d0c4');
+    if (o.wood) { const wd = mat('#8d8778'), yb = 0.72; for (const e of [-1, 1]) box(parent, 0.1, yb + H + 0.1, 0.1, x + e * (W / 2 + 0.05), 0, z, wd); box(parent, W, H, 0.04, x, yb, z, wm); for (const e of [-1, 1]) sign(parent, tx[e > 0 ? 0 : 1], W, H, x, yb + H / 2, z + e * 0.024, e > 0 ? 0 : Math.PI); box(parent, W + 0.42, 0.045, 0.34, x, yb + H + 0.1, z, wd); return yb + H + 0.145; }
+    const hw = W / 2 + 0.11, ms = new T.Mesh(gate(+hw.toFixed(3), y1, 0.16, 0.032), wm); ms.position.set(x, 0, z); parent.add(ms); const yb = y1 - 0.2 - H; box(parent, W, H, 0.024, x, yb, z, wm);
+    for (const e of [-1, 1]) { sign(parent, tx[e > 0 ? 0 : 1], W, H, x, yb + H / 2, z + e * 0.0145, e > 0 ? 0 : Math.PI); box(parent, 0.016, 0.2, 0.016, x + e * W * 0.24, yb + H, z, gy); box(parent, 0.13, 0.03, 0.02, x + e * (W / 2 + 0.055), yb + H * 0.42, z, gy); box(parent, 0.078, 0.04, 0.078, x + e * hw, yb + H * 0.42 - 0.005, z, gy); box(parent, 0.17, 0.1, 0.17, x + e * hw, -0.005, z, mat('#8f8c83')); } return y1; };
+  return { tex, tate, stand, find, roma: (n) => { const i = find(n); return [yomi(i), roma(yomi(i), base(n)), gun(i)]; } };
+};

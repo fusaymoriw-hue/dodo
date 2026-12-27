@@ -174,10 +174,13 @@
   const hm2 = (m) => K().hm(mod(m));
 
   // ---------- 鬼の動き（線路の上・時刻どおり） ----------
-  const onTrainStops = () => { const w = W(), c = w.cine, R = c && c.R, d = w.state && w.state.pick; if (!R || !d) return null; return { tr: d.tr, j: R.j, R }; };
+  const onTrainStops = () => { const w = W(), c = w.cine, R = c && c.R, d = w.state && w.state.pick; if (!R || !d) return null; return { tr: d.tr, j: R.j, R, S: R.seq || d.tr.stops }; }; // R.seq は途中の小駅（'#m'+番号）にも止まる並び
+  const isMinor = (st) => typeof st === 'string' && st.startsWith('#m');
+  const llOf = (st) => { if (isMinor(st)) { const r = A().all[+st.slice(2)]; return r ? [r[1], r[2]] : null; } return hubLL(st); };
+  const hubOfSt = (st) => (isMinor(st) ? hubOfIdx(+st.slice(2)) : st); // 小駅はいちばん近い主な駅に読みかえる（追跡班は主な駅の間を動く）
   const spotted = () => G.player.mode === 'train' && G.player.tr && !stealthy(G.player.tr);
   const ferryF = () => { const P = G.player, since = K().ahead(W().clock, P.dep); if (since > 720) return 0; return Math.max(0, Math.min(1, since / Math.max(1, K().ahead(P.arr, P.dep)))); };
-  const hereHub = () => { if (G.player.mode === 'ferry') return ferryF() < 0.5 ? G.player.from : G.player.to; const T = onTrainStops(); return T && T.R.stop ? T.R.stop.st : G.player.hub; };
+  const hereHub = () => { if (G.player.mode === 'ferry') return ferryF() < 0.5 ? G.player.from : G.player.to; const T = onTrainStops(); return T && T.R.stop ? hubOfSt(T.R.stop.st) : G.player.hub; };
   const reveal = (msg) => { G.lastKnown = hereHub() || G.lastKnown; replanAll(); if (msg) { W()._toast(msg, 3800); if (K()) K().beep(880, 0.12, 'square', 0.05); } };
   const roam = (o, base) => { const adj = (graph()[base] || []); if (!adj.length) return []; const nb = adj.filter((e) => e.to !== o.prev); const pool = nb.length ? nb : adj; return [pool[Math.floor(Math.random() * pool.length)]]; };
   // 追跡班の行き先：地図の鬼ごっこ（_chooseNextHunterLeg）と同じ考え方
@@ -188,11 +191,12 @@
     const w = W(), base = o.leg ? o.leg.to : o.hub, baseT = o.leg ? o.leg.t1 : G.t, P = G.player;
     let target = null; o.wait = null;
     if (spotted()) {
-      const S = P.tr.stops; let last = null;
-      for (let j = Math.max(0, P.j); j < Math.min(S.length, P.j + 7); j++) {
-        const st = S[j], ah = K().ahead(mod(st.arr), w.clock); if (ah > 1000) continue; if (ah > 300) break; const arrT = G.t + ah; last = st.st;
+      const T = onTrainStops(), S = T ? T.S : P.tr.stops, j0 = T ? T.j : P.j; let last = null;
+      for (let j = Math.max(0, j0), n = 0; j < S.length && n < 7; j++) {
+        const st = S[j]; if (isMinor(st.st)) continue; n++; // 待ちぶせは主な駅で（小駅は通りすぎる）
+        let ah = K().ahead(mod(st.arr), w.clock); if (ah > 1000) { if (T && st === T.R.stop && T.R.mode !== 'stopped') ah = 0; else continue; } if (ah > 300) break; const arrT = G.t + ah; last = st.st; // 早送りで時刻をすぎても、列車がまだ着いていなければ、いま着く駅として待つ
         const p = pathOf(base, st.st); if (!p) continue;
-        const eta = baseT + p.len / G.L.v; if (eta <= arrT - 0.4) { target = st.st; o.wait = { hub: st.st, until: G.t + arrT + 3 }; break; } }
+        const eta = baseT + p.len / G.L.v; if (eta <= arrT - 0.4 || base === st.st) { target = st.st; o.wait = { hub: st.st, until: G.t + arrT + 3 }; break; } }
       if (!target) target = last;
     } else {
       target = G.lastKnown;
@@ -214,8 +218,8 @@
     }
   };
   const oniLL = (o) => { if (!o.leg) return hubLL(o.hub); const a = hubLL(o.leg.from), b = hubLL(o.leg.to); if (!a || !b) return a || b; const f = Math.max(0, Math.min(1, (G.t - o.leg.t0) / Math.max(0.01, o.leg.t1 - o.leg.t0))); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
-  const playerLL = () => { const w = W(), T = onTrainStops(); if (G.player.mode === 'ferry') { const a = hubLL(G.player.from), b = hubLL(G.player.to), f = ferryF(); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; } if (T && T.R.stop) { const S = T.tr.stops, prev = S[T.j - 1], nx = S[T.j]; if (T.R.mode === 'stopped' || !prev) return hubLL(nx.st);
-      const a = hubLL(prev.st), b = hubLL(nx.st), t0 = mod(prev.dep), t1 = mod(nx.arr), tot = K().ahead(t1, t0) || 1, f = Math.max(0, Math.min(1, K().ahead(w.clock, t0) / tot)); if (f > 0.999 && K().ahead(w.clock, t0) > 600) return a; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+  const playerLL = () => { const w = W(), T = onTrainStops(); if (G.player.mode === 'ferry') { const a = hubLL(G.player.from), b = hubLL(G.player.to), f = ferryF(); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; } if (T && T.R.stop) { const S = T.S, prev = S[T.j - 1], nx = S[T.j]; if (T.R.mode === 'stopped' || !prev) return llOf(nx.st);
+      const a = llOf(prev.st), b = llOf(nx.st); if (!a || !b) return a || b || hubLL(G.player.hub); const t0 = mod(prev.dep), t1 = mod(nx.arr), tot = K().ahead(t1, t0) || 1, f = Math.max(0, Math.min(1, K().ahead(w.clock, t0) / tot)); if (f > 0.999 && K().ahead(w.clock, t0) > 600) return a; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
     return hubLL(G.player.hub); };
 
   // ---------- 駅で追ってくる鬼（あなたの歩いた道をたどる） ----------
@@ -277,7 +281,7 @@
   };
   const carTrack = () => { const c = W().cine; return c ? c.carX + c.lx : 0; };
   const endCar = (msg) => { const C = G.car; if (!C) return; C.g.parent && C.g.parent.remove(C.g); const w = W(), T = onTrainStops();
-    C.o.state = 'ride'; C.o.leg = T && T.R.stop ? { from: C.o.hub, to: T.R.stop.st, t0: G.t, t1: G.t + K().ahead(mod(T.R.stop.arr), w.clock) + 0.1 } : null; C.o.queue = [];
+    C.o.state = 'ride'; C.o.leg = T && T.R.stop ? { from: C.o.hub, to: hubOfSt(T.R.stop.st), t0: G.t, t1: G.t + K().ahead(mod(T.R.stop.arr), w.clock) + 0.1 } : null; C.o.queue = [];
     if (!C.o.leg) C.o.state = 'idle';
     G.car = null; G.hide = false; if (msg) w._toast(msg, 3600); };
   const stepCar = (dt) => {
@@ -417,7 +421,7 @@
   const rules = (w, d) => {
     const k = K();
     // 位置バレ中は、追跡班が列車の行き先を知っている
-    if (spotted()) { const T = onTrainStops(); if (T && T.R.stop) G.lastKnown = T.R.stop.st; }
+    if (spotted()) { const T = onTrainStops(); if (T && T.R.stop) G.lastKnown = hubOfSt(T.R.stop.st); }
     // 90分ごとの定時エリア通報（秘境シールドがあれば1回無効）
     if (G.t >= G.nextPing) { G.nextPing += 90;
       if (G.shield > 0) { G.shield = 0; w._toast(`🏔️ ${hm2(w.clock)} 秘境シールド発動！ 定時エリア通報を無効化しました`, 3600); k.beep(660, 0.4, 'sine', 0.06); }
@@ -451,7 +455,7 @@
       orig('start').call(this, stIdx, opt);
       if (!G || G.ended || !this.open) return;
       G.transit = false; const s = this.state; s.hasTicket = true; s.punched = true; s.arrived = true; // きっぷは持っている：ホームか改札で「乗る列車を選ぶ」
-      const hub = hubOfIdx(stIdx); G.player = { mode: 'station', hub }; G.trail = []; G.foot = null; G.car = null; G.plat = null; G.lastClock = this.clock;
+      const hub = hubOfIdx(stIdx); G.player = { mode: 'station', hub }; G.paidHub = hub; G.trail = []; G.foot = null; G.car = null; G.plat = null; G.lastClock = this.clock;
       if (G.stats.stations[G.stats.stations.length - 1] !== K().stationLabel(hub)) G.stats.stations.push(K().stationLabel(hub));
       if (G.startClock == null) G.startClock = this.clock;
       { const adj = graph()[hub] || []; if (adj.length === 1 && !adj[0].ferry && hub !== G.cfg.startHub && !G.hideouts.has(hub)) { G.hideouts.add(hub); G.shield = 1; G.bonus += 400; G.money += 400;
@@ -475,19 +479,19 @@
       const R = this.cine && this.cine.R, depart = R && R.next && (auto || !(K().ahead(mod(R.stop.dep), this.clock) > 0.05 && K().ahead(mod(R.stop.dep), this.clock) < 1000));
       if (G && !G.ended && depart && G.plat) { const P = G.plat; P.g.parent && P.g.parent.remove(P.g); G.plat = null;
         if (!G.car && Math.random() < G.L.board) { const c = this.cine; startCar(P.o, c.carX + c.lx + Math.sign(P.off || 1) * (Math.abs(P.off) + 9), true); }
-        else { P.o.state = 'idle'; P.o.hub = R.stop.st; G.cool = 0; setTimeout(() => { if (G && W().open) W()._toast(`😮‍💨 ${P.o.name}はホームに残った。ドアが閉まる…`, 3000); }, 300); G.stats.escapes++; } }
+        else { P.o.state = 'idle'; P.o.hub = hubOfSt(R.stop.st); G.cool = 0; setTimeout(() => { if (G && W().open) W()._toast(`😮‍💨 ${P.o.name}はホームに残った。ドアが閉まる…`, 3000); }, 300); G.stats.escapes++; } }
       orig('_rideContinue').call(this, auto);
       if (G && !G.ended && this.cine && this.cine.R) { G.player = { mode: 'train', tr: this.state.pick.tr, j: this.cine.R.j }; replanAll(); }
     };
-    w._rideArrive = function () { orig('_rideArrive').call(this); if (!G || G.ended) return; const R = this.cine.R, tr = this.state.pick.tr, prev = tr.stops[R.j - 1];
-      G.stats.stations.push(K().stationLabel(R.stop.st)); payRide(prev ? prev.st : G.player.hub, R.stop.st, tr); };
+    w._rideArrive = function () { orig('_rideArrive').call(this); if (!G || G.ended) return; const R = this.cine.R, tr = this.state.pick.tr, h = hubOfSt(R.stop.st);
+      G.stats.stations.push(K().stationLabel(R.stop.st)); if (h && G.paidHub && h !== G.paidHub) { payRide(G.paidHub, h, tr); G.paidHub = h; } }; // 運賃は主な駅どうしの距離で
     // 乗り換えの列車えらび：地図の鬼ごっこと同じく『★推奨』『⚠️鬼注意』と、隠密/位置バレ・料金を書きそえる
     w._showPicker = function () {
       orig('_showPicker').call(this); if (!G || G.ended || !this.root) return;
       const k = K(), opts = this._upcoming(8), pk = this.root.querySelector('.sw-pick'), here = G.player.hub;
       const target = G.rule === 'survival' ? null : (G.cps.find((c) => !G.got.has(c)) || G.goal);
       const d0 = target && pathOf(here, target) ? pathOf(here, target).len : null;
-      const info = opts.map((o) => { const S = o.tr.stops || [], j0 = S.indexOf(o.next); const nx = j0 >= 0 ? S.slice(j0, j0 + 6).map((x) => x.st) : o.next ? [o.next.st] : [];
+      const info = opts.map((o) => { const S = o.tr.stops || [], j0 = S.indexOf(o.next); const nx = (j0 >= 0 ? S.slice(j0, j0 + 6).map((x) => x.st) : o.next ? [o.next.st] : []).map(hubOfSt).filter(Boolean);
         let gain = -Infinity; if (d0 != null) for (const h of nx) { const p = pathOf(h, target); if (p) gain = Math.max(gain, d0 - p.len); }
         if (G.rule === 'survival') { gain = 0; for (const h of nx) { let m = Infinity; for (const q of G.onis) { const p = pathOf(h, q.leg ? q.leg.to : q.hub); if (p) m = Math.min(m, p.len); } if (m < Infinity) gain = Math.max(gain, m); } }
         const danger = G.t >= G.release - 5 && G.onis.some((q) => { if (q.state === 'foot' || q.state === 'car') return false; const at = q.leg ? q.leg.to : q.hub; if (at === here) return false; return nx.slice(0, 3).includes(at) || (nx[0] && (pathOf(nx[0], at) || { len: 1e9 }).len < 12000); });
@@ -510,12 +514,12 @@
       orig('_rideAlight').call(this);
     };
     w._rideDo = function (a) {
-      if (G && !G.ended && a === 'ff' && (G.car || G.plat)) { this._toast('👹 鬼が近くて、早送りできない！', 2000); return; }
+      if (G && !G.ended && (a === 'ff' || a === 'spot') && (G.car || G.plat)) { this._toast('👹 鬼が近くて、早送りできない！', 2000); return; }
       if (G && !G.ended && a === 'map') return;
       if (G && !G.ended && a === 'stand') G.hide = false;
       orig('_rideDo').call(this, a);
     };
-    w._rideUI = function (force) { orig('_rideUI').call(this, force); if (!G || G.ended || !this.root) return; const bx = this.root.querySelector('.sw-act'); bx.querySelectorAll('[data-r="map"]').forEach((b) => b.remove()); if (G.car || G.plat) bx.querySelectorAll('[data-r="ff"]').forEach((b) => b.remove()); };
+    w._rideUI = function (force) { orig('_rideUI').call(this, force); if (!G || G.ended || !this.root) return; const bx = this.root.querySelector('.sw-act'); bx.querySelectorAll('[data-r="map"]').forEach((b) => b.remove()); if (G.car || G.plat) bx.querySelectorAll('[data-r="ff"],[data-r="spot"]').forEach((b) => b.remove()); };
     w._handoffAt = function (stIdx, minute, tr) { if (G && !G.ended) { G = null; } return orig('_handoffAt').call(this, stIdx, minute, tr); };
     w._setGoal = function () { orig('_setGoal').call(this); if (!G || G.ended || !this.root) return; const s = this.state, gl = this.root.querySelector('.sw-goal'); if (!gl || s.boarded) return;
       if (G.goal && G.player.hub === G.goal) gl.textContent = G.foot ? '🏁 ゴールの駅！ 追跡班をかわして改札を出て、駅前へ！' : '🏁 ゴールの駅！';
@@ -563,7 +567,7 @@
       return boarded; },
     figure: (id) => buildOni(id), anim: (g, ph, mv) => animOni(g, ph, mv),
     html: () => (G && !G.ended ? hudHTML() : ''),
-    land() { if (!G || G.ended || G.player.mode !== 'ferry') return; const P = G.player; G.stats.stations.push(K().stationLabel(P.to)); payRide(P.from, P.to, P.tr); G.player = { mode: 'station', hub: P.to };
+    land() { if (!G || G.ended || G.player.mode !== 'ferry') return; const P = G.player; G.stats.stations.push(K().stationLabel(P.to)); payRide(P.from, P.to, P.tr); G.paidHub = P.to; G.player = { mode: 'station', hub: P.to };
       const o = G.onis.find((q) => q.state === 'ferry'); if (o) { o.state = 'idle'; o.hub = P.to; o.leg = null; o.queue = []; G.pendingFoot = { o, behind: true }; } },
   };
 

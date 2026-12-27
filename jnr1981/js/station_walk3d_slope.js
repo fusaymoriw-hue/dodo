@@ -1,0 +1,760 @@
+// v15.78f90 車窓の木の絵・季節の茂みと広葉樹の色・切り通し斜面（法枠・竹やぶ・くず）。station_walk3d.js から分割（PLiCy の 480KB 上限対策）
+window.__SW_SLOPE = (K) => {
+  const { T, G, box, cyl, sph, rideMats, rnd, shade, season, snowLat, snowAmt, RIDE_COL, RIDE_CH } = K;
+
+  const leafBlob = (g, x, y, r, base, n, light) => {
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.85, up = (y - py) / r;
+      g.fillStyle = shade(base, 0.62 + 0.35 * rnd() + (light ? 0.28 * up - 0.12 * (px - x) / r : 0));
+      g.beginPath(); g.ellipse(px, py, 2.2 + rnd() * 3.5, 1.6 + rnd() * 2.6, rnd() * 3, 0, 7); g.fill();
+    }
+  };
+
+  // v15.78f119 葉の房ひとつ（rx・ry＝横と縦の広がり、br＝明るさ、sz＝葉の大きさ、ax＝葉を横にのばす割合）
+  const tuft = (g, x, y, rx, ry, base, n, br, sz, ax) => {
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * 6.283, q = Math.pow(rnd(), 0.62), px = x + Math.cos(a) * q * rx, py = y + Math.sin(a) * q * ry, up = (y - py) / ry;
+      g.fillStyle = shade(base, Math.max(0.3, br + 0.42 * up - 0.1 * (px - x) / rx + (rnd() - 0.5) * 0.28));
+      g.beginPath(); g.ellipse(px, py, (0.7 + rnd()) * sz * (ax || 1), (0.6 + rnd() * 0.7) * sz, ax ? (rnd() - 0.5) * 0.5 : rnd() * 3.14, 0, 7); g.fill();
+    }
+  };
+  // 幹から房へのびる枝
+  const limbs = (g, x, h, ends, fork, wd, col) => {
+    g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + 3, (h + fork) / 2, x, fork); g.stroke();
+    for (const [ex, ey] of ends) { const y0 = fork + (h - fork) * 0.25 * rnd(); g.lineWidth = wd * (0.25 + rnd() * 0.2); g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + (ex - x) * 0.35, (y0 + ey) / 2 - 6, ex, ey); g.stroke(); }
+  };
+  // 杉・えぞ松：板は縦に2.5倍のびるので、絵では枝を横に広く縦に薄く描く。枝は段ごとに長さをばらし、先を下げる
+  const conifer = (g, w, h, snow) => {
+    g.clearRect(0, 0, w, h); const cx = w / 2, y1 = h * (0.86 + rnd() * 0.05);
+    g.fillStyle = '#4d3b2e'; g.beginPath(); g.moveTo(cx - 1, 6); g.lineTo(cx + 1, 6); g.lineTo(cx + 7, h); g.lineTo(cx - 7, h); g.fill();
+    for (let y = y1 - 6; y > 14; y -= 3.4) { const r = w * 0.27 * Math.pow(y / y1, 0.8); for (let k = 0; k < 2 + r / 11; k++) tuft(g, cx + (rnd() - 0.5) * 2 * r, y, 10, 4, '#2c4629', 5, 0.42, 1.5, 2.2); } // 奥の暗い葉
+    for (let y = 8, k = 0; y < y1; y += 2.6 + 3.4 * (y / y1), k++) { // 上の段ほど後ろ、下の段ほど手前
+      const t = y / y1, reach = w * 0.45 * Math.pow(t, 0.8) * (t > 0.9 ? 1 - (t - 0.9) * 4 : 1);
+      for (const d of k % 2 ? [-1, 1] : [1, -1]) { const len = Math.max(4, reach * (0.5 + Math.pow(rnd(), 0.8) * 0.58)), n = Math.max(1, Math.round(len / 12)), yy = y + (rnd() - 0.5) * 5, br = 0.5 + rnd() * 0.34 - d * 0.07;
+        for (let j = 0; j <= n; j++) { const f = j / n, px = cx + d * len * f, py = yy + f * f * (4 + 5 * t); tuft(g, px, py, 10 - f * 3, 4.4 - f * 1.6, '#3c5c36', 11, br + 0.2 * f, 1.15, 2.4);
+          if (snow && rnd() < 0.62) tuft(g, px, py - 2.4, 9 - f * 3, 1.5, '#e8eef5', 6, 0.94, 1.1, 2.5); } }
+    }
+  };
+  // 松：少しかしいだ赤みの幹、上半分に横へ広がる平たい葉の棚
+  const pineTree = (g, w, h, snow) => {
+    g.clearRect(0, 0, w, h); g.lineCap = 'round'; const P = [], lean = (rnd() - 0.5) * 60; let x = w / 2;
+    for (let k = 0; k <= 10; k++) { const t = k / 10; x = w / 2 + lean * t * t + Math.sin(t * 5 + lean) * 7 * t; P.push([x, h - t * h * 0.86]); }
+    for (let k = 0; k < 10; k++) { g.strokeStyle = k < 4 ? '#55443a' : '#7d5640'; g.lineWidth = 9 - k * 0.65; g.beginPath(); g.moveTo(...P[k]); g.lineTo(...P[k + 1]); g.stroke(); }
+    const pads = []; let d = rnd() < 0.5 ? 1 : -1;
+    for (let k = 0; k < 11; k++) { const t = Math.pow(k / 11, 0.85), q = 4.2 + t * 5.4, i = Math.floor(q), fr = q - i, bx = P[i][0] + (P[i + 1][0] - P[i][0]) * fr, by = P[i][1] + (P[i + 1][1] - P[i][1]) * fr; d = rnd() < 0.8 ? -d : d;
+      const l = w * (0.37 - t * 0.24) * (0.45 + rnd() * 0.6), ex = Math.min(w - 34, Math.max(34, bx + d * l)), ey = by - 10 - rnd() * 16;
+      g.strokeStyle = '#6a4a38'; g.lineWidth = 3.2 - t * 1.6; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + (ex - bx) * 0.6, by - 1, ex, ey); g.stroke(); pads.push([ex, ey, 27 - t * 5 + rnd() * 8]); if (l > 36) pads.push([bx + (ex - bx) * 0.5, ey - 3 - rnd() * 8, 20 + rnd() * 7]); }
+    pads.push([P[10][0], P[10][1] - 5, 26]); pads.sort((a, b) => b[1] - a[1]);
+    for (const [px, py, r] of pads) { tuft(g, px, py, r, 9 + rnd() * 4, '#41613a', 130, 0.72, 1.2, 1.5); if (snow) tuft(g, px, py - 5.5, r * 0.9, 4, '#eef3f9', 46, 0.94, 1.7, 1.5); }
+  };
+
+  // v15.78f127 果樹：低い幹から枝が広がる丸い木（茂みの絵のままで幹がなく、緑の玉が並んで見えた）
+  const fruitTree = (g, w, h, fr) => { g.clearRect(0, 0, w, h); g.lineCap = 'round'; const cx = w / 2, ct = h * 0.42, L = [];
+    for (let k = 0; k < 40; k++) { const a = k * 2.39996, q = Math.sqrt((k + 0.5) / 40), wv = 1 + 0.1 * Math.sin(a * 3 + w); L.push([cx + Math.cos(a) * q * w * 0.39 * wv + (rnd() - 0.5) * 12, ct + Math.sin(a) * q * h * 0.31 * wv + (rnd() - 0.5) * 12, 15 + rnd() * 9]); }
+    for (const [x, y, r] of L) if (rnd() < 0.7) tuft(g, cx + (x - cx) * 0.85, ct + (y - ct) * 0.8 + 7, r * 1.25, r, '#36552a', 40, 0.45, 2.4);
+    limbs(g, cx, h, L.filter((_o, k) => k % 4 === 0), h * 0.83, 13, '#57483a');
+    L.sort((p, q) => p[1] - q[1] + (rnd() - 0.5) * 60); for (const [x, y, r] of L) { tuft(g, x, y, r * 1.3, r * 0.8, '#53793c', 74, 0.62 + 0.4 * (1 - y / (h * 0.76)), 1.9); if (fr) for (let k = 0; k < 3; k++) if (rnd() < 0.62) { const fx = x + (rnd() - 0.5) * r * 1.8, fy = y + (rnd() - 0.4) * r * 1.2; g.fillStyle = shade(fr, 0.62); g.beginPath(); g.arc(fx, fy + 0.6, 3.1, 0, 7); g.fill(); g.fillStyle = shade(fr, 1.0 + rnd() * 0.2); g.beginPath(); g.arc(fx - 0.4, fy, 2.5, 0, 7); g.fill(); } } };
+
+  const TREE_PAINT = {
+    fruit(g, w, h) { fruitTree(g, w, h, null); }, apple(g, w, h) { fruitTree(g, w, h, '#c23a2c'); }, mikan(g, w, h) { fruitTree(g, w, h, '#ef8f1f'); },
+    // v15.78f119 広葉樹・杉・松を、枝ぶりと葉の房から描きなおす（広葉樹は丸い玉、杉は円すいに見えていた）。房は下から上へ重ね、上を明るく下を暗く、房のあいだに空をのぞかせる
+    broad(g, w, h) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round';
+      const L = [], cx = w * (0.47 + rnd() * 0.06), ct = h * 0.42, lob = [rnd() * 6, rnd() * 6];
+      for (let k = 0; k < 54; k++) { const a = k * 2.39996, q = Math.sqrt((k + 0.5) / 54), wv = 1 + 0.13 * Math.sin(a * 3 + lob[0]) + 0.08 * Math.sin(a * 5 + lob[1]), x = cx + Math.cos(a) * q * w * 0.37 * wv, y = ct + Math.sin(a) * q * h * 0.32 * wv; L.push([x + (rnd() - 0.5) * 12, y + (rnd() - 0.5) * 12, w * (0.05 + rnd() * 0.04)]); for (const o of L) o[0] = Math.max(o[2] * 1.4 + 3, Math.min(w - o[2] * 1.4 - 3, o[0])); }
+      for (const [x, y, r] of L) if (rnd() < 0.72) tuft(g, cx + (x - cx) * 0.82, ct + (y - ct) * 0.82 + 6, r * 1.3, r, '#3c5f2e', 46, 0.42, 2); // 奥の暗い葉
+      limbs(g, cx, h, L.filter((_o, k) => k % 4 === 0), h * 0.74, 8, '#4a3c30');
+      L.sort((p, q) => p[1] - q[1] + (rnd() - 0.5) * 60); for (const [x, y, r] of L) tuft(g, x, y, r * 1.35, r * 0.78, '#4f7a3a', 84, 0.6 + 0.42 * (1 - y / (h * 0.76)) - 0.12 * (x - cx) / (w * 0.4), 1.35);
+    },
+    // v15.78f126 やし（フェニックス・しゅろ）：棒の上に平たい円盤で、黒い傘に見えていた。海の近くだけに
+    palm(g, w, h) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round'; const cx = w / 2, cy = h * 0.36;
+      for (let y = h; y > cy; y -= 5) { const q = (h - y) / (h - cy), r = 9 - q * 2.5; g.fillStyle = shade('#7a6a52', 0.7 + 0.35 * rnd()); g.beginPath(); g.moveTo(cx - r - 1.5, y - 5); g.lineTo(cx + r + 1.5, y - 5); g.lineTo(cx + r - 1, y); g.lineTo(cx - r + 1, y); g.fill(); }
+      const F = []; for (let k = 0; k < 26; k++) F.push(-Math.PI / 2 + (k / 25 - 0.5) * 4.3 + (rnd() - 0.5) * 0.12); F.sort((a, b) => Math.abs(b + 1.57) - Math.abs(a + 1.57));
+      for (const a of F) { const L = w * (0.38 + rnd() * 0.07), dr = 0.4 + 0.5 * Math.abs(Math.cos(a)), br = 0.62 + 0.45 * Math.max(0, -Math.sin(a)); let px = cx, py = cy; for (let i = 1; i <= 30; i++) { const q = i / 30, x = Math.max(5, Math.min(w - 5, cx + Math.cos(a) * L * q)), y = Math.max(5, cy + Math.sin(a) * L * q * 0.85 + dr * L * q * q * 0.8), an = Math.atan2(y - py, x - px); g.strokeStyle = shade('#6d7a3c', br); g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); g.lineWidth = 1.7; for (const sd of [-1, 1]) { const l = 19 * Math.sin(Math.min(1, q * 1.15 + 0.12) * 2.9) + 3; g.strokeStyle = shade('#4f7a38', br * (0.8 + rnd() * 0.35)); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an + sd * 0.95) * l, y + Math.sin(an + sd * 0.95) * l + 2); g.stroke(); } px = x; py = y; } }
+    },
+    cedar(g, w, h) { conifer(g, w, h, false); },
+    cedarS(g, w, h) { conifer(g, w, h, true); },
+    pine(g, w, h) { pineTree(g, w, h, false); },
+    pineS(g, w, h) { pineTree(g, w, h, true); },
+    // v15.78f90 茂みの絵は無彩色寄りの明暗で描き、季節ごとの頂点色（秋の枯れ草色・紅葉・夏草・若葉）がそのまま出るように（前は夏の緑で描いていたので秋の枯れ色の中で緑が浮き、急斜面で裾が欠けて見えた）
+    bush(g, w, h) {
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = '#756b5d'; g.lineCap = 'round';
+      for (let k = 0; k < 18; k++) {
+        const x0 = 38 + rnd() * (w - 76), a = -Math.PI / 2 + (x0 - w / 2) / w * 0.75 + (rnd() - 0.5) * 0.4, l = 68 + rnd() * 92;
+        g.lineWidth = 1.6 + rnd() * 1.4; g.beginPath(); g.moveTo(x0, h); g.quadraticCurveTo(x0 + Math.cos(a) * l * 0.5, h + Math.sin(a) * l * 0.5, x0 + Math.cos(a) * l, h + Math.sin(a) * l); g.stroke();
+      }
+      // v15.78f119 きれいな半円の干し草の山に見えていたので、こぶの高さと位置をばらし、上へ飛び出す枝先を足す
+      const L = [], top = [0, 1, 2].map(() => 0.62 + rnd() * 0.42); // 3つの株の高さ
+      for (let k = 0; k < 46; k++) { const u = 0.08 + 0.84 * ((k * 0.618) % 1), hi = 0.86 * Math.pow(Math.sin(u * 3.14), 1.15) * (0.75 * top[Math.min(2, Math.floor(u * 3))] + 0.25), up = hi * (k < 12 ? 0 : (k - 11) / 34) * (0.88 + rnd() * 0.24), r = 22 + rnd() * 15; L.push([Math.max(r * 1.15 + 4, Math.min(w - r * 1.15 - 4, (0.5 + (u - 0.5) * (k < 12 ? 0.74 : 1)) * w + (rnd() - 0.5) * 20)), Math.max(r + 6, h - (k < 12 ? 18 : 30) - up * h), r]); }
+      L.sort((p, q) => p[1] - q[1]);
+      for (const [x, y, r] of L) { tuft(g, x, y + 5, r * 1.1, r, '#949a8a', 90, 0.66, 3); tuft(g, x, y, r * 1.15, r * 0.82, '#acb2a4', 130, 0.68 + 0.26 * (1 - y / h), 1.8); }
+      for (let k = 0; k < 16; k++) { const x = 34 + rnd() * (w - 68), y = h * (0.62 - 0.4 * Math.sin(x / w * 3.14) * rnd()), a = -1.57 + (x - w / 2) / w + (rnd() - 0.5) * 0.7; for (let j = 0; j < 9; j++) { g.fillStyle = shade('#acb2a4', 0.7 + rnd() * 0.35); g.beginPath(); g.ellipse(x + Math.cos(a) * j * 4.2 + (rnd() - 0.5) * 5, y + Math.sin(a) * j * 4.2, 3.6, 1.7, a + (j % 2 ? 0.7 : -0.7), 0, 7); g.fill(); } }
+      g.save(); g.globalCompositeOperation = 'destination-out'; const lp = rnd() * 6; for (let k = 0; k <= 60; k++) { const a = Math.PI * (k / 60), rr = 1 + 0.07 * Math.sin(a * 7 + lp) + 0.05 * Math.sin(a * 13 + lp * 2) + (rnd() - 0.5) * 0.05, r = 15 + rnd() * 5; for (let q = 0; q < 7; q++) { g.beginPath(); g.arc(w / 2 + Math.cos(a) * (w * 0.485 * rr + r + q * r), h * 1.02 - Math.sin(a) * (h * 0.9 * rr + r + q * r), r + (q ? 4 : 0), 0, 7); g.fill(); } } g.restore(); // v15.78f126 角を落として丸い株に（遠くで四角いかたまりに見えた）
+    },
+    // v15.78f138 背の高い草の株（よし・おぎ）と、穂の出たすすき。1枚の葉を根もとから弓なりに描く。色は置く時に季節で付ける
+    reed(g, w, h, plume) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round';
+      const blade = (x0, a, l, wd, br) => { const bx = Math.cos(a), by = Math.sin(a), sg = bx < 0 ? -1 : 1, dr = l * (0.04 + rnd() * 0.2), mx = x0 + bx * l * 0.55, my = h + by * l * 0.62, ex = Math.max(5, Math.min(w - 5, x0 + bx * l + sg * dr * 0.6)), ey = Math.max(6, h + by * l + dr * 0.55); g.fillStyle = shade('#b4b69c', br); g.beginPath(); g.moveTo(x0 - wd, h); g.quadraticCurveTo(mx - wd * 0.8, my, ex, ey); g.quadraticCurveTo(mx + wd * 0.8, my + wd, x0 + wd, h); g.fill(); return [ex, ey]; };
+      // 根もとはまん中に集まり、上へ扇のように開く（根もとまで四角く葉がつまると、箱に見えた）
+      const N = plume ? 300 : 330, gs = () => (rnd() + rnd() + rnd()) / 1.5 - 1, st = [0.36, 0.5, 0.64].map((x) => [x + (rnd() - 0.5) * 0.06, 0.82 + rnd() * 0.2]);
+      for (let k = 0; k < N; k++) { const f = k / N, [sx, sh] = st[Math.floor(rnd() * 3)], o = gs(), x0 = w * (sx + (0.5 - sx) * 0.35 + o * 0.09), sp = (x0 / w - 0.5) * 1.5 + gs() * 0.62, a = -1.571 + sp, l = h * sh * (0.98 - 0.5 * f) * (0.72 + rnd() * 0.28) * (1 - 0.34 * Math.min(1, Math.abs(sp))); blade(x0, a, l, 1.7 + rnd() * 1.9, 0.5 + 0.46 * f + rnd() * 0.26); }
+      // すすきの穂：茎の先の3割に、上へ細くなる綿毛を付け、先だけ少したれる（横に寝た棒の束に見え、わらの山のようだった）
+      if (plume) for (let k = 0; k < 17; k++) { const [sx, sh] = st[k % 3], x0 = w * (sx + (rnd() - 0.5) * 0.12), a = -1.571 + (x0 / w - 0.5) * 0.9 + gs() * 0.3, l = h * Math.min(0.9, sh * (0.78 + rnd() * 0.16)), sg = Math.cos(a) < 0 ? -1 : 1, P = (q) => [x0 + Math.cos(a) * l * q + sg * 9 * Math.pow(q, 5), h + Math.sin(a) * l * q + 3 * Math.pow(q, 6)];
+        g.strokeStyle = shade('#a69c78', 0.8); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, h); for (let q = 0.1; q <= 1; q += 0.1) g.lineTo(...P(q)); g.stroke();
+        for (let c = 0; c < 46; c++) { const q = 0.72 + 0.28 * rnd(), [px, py] = P(q), ww = 5.2 * Math.sin(Math.min(1, (1.03 - q) / 0.2) * 1.571) * Math.min(1, (q - 0.7) / 0.05); g.strokeStyle = shade('#cfc6b0', 0.72 + rnd() * 0.36); g.lineWidth = 1.6; g.beginPath(); g.moveTo(px, py); g.lineTo(px + (rnd() - 0.5) * 2 * ww + Math.cos(a) * 5, py - 5 - rnd() * 5); g.stroke(); } }
+      g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h * 0.45, 0, h); gr.addColorStop(0, 'rgba(40,42,24,0)'); gr.addColorStop(1, 'rgba(40,42,24,.5)'); g.fillStyle = gr; g.fillRect(0, h * 0.45, w, h * 0.55); g.restore();
+    },
+    // v15.78f139 手前の草地にまく低い草。まばらに立つ細い葉だけ（つめて描くと、遠くで四角い箱に見える）
+    turf(g, w, h) {
+      g.clearRect(0, 0, w, h); const gs = () => (rnd() + rnd() + rnd()) / 1.5 - 1;
+      for (let k = 0; k < 74; k++) { const o = gs(), x0 = w * (0.5 + o * 0.3), a = -1.571 + o * 0.55 + gs() * 0.45, l = h * (0.3 + 0.66 * rnd()) * (1 - 0.55 * Math.abs(o)), wd = 2.6 + rnd() * 2.2, sg = Math.cos(a) < 0 ? -1 : 1, ex = Math.max(4, Math.min(w - 4, x0 + Math.cos(a) * l + sg * l * 0.12)), ey = Math.max(5, h + Math.sin(a) * l + l * 0.06), mx = x0 + Math.cos(a) * l * 0.5, my = h + Math.sin(a) * l * 0.62;
+        g.fillStyle = shade('#c8c8b8', 0.72 + rnd() * 0.5); g.beginPath(); g.moveTo(x0 - wd, h); g.quadraticCurveTo(mx - wd, my, ex, ey); g.quadraticCurveTo(mx + wd, my, x0 + wd, h); g.fill(); }
+    },
+    susuki(g, w, h) { TREE_PAINT.reed(g, w, h, true); },
+    // v15.78f152 線路ぎわの、花の咲く背の高い草。色もここで付ける。wildA＝セイタカアワダチソウ・菜の花、wildB＝ヒメジョオン・冬の立ち枯れ
+    wildA(g, w, h, v) { TREE_PAINT.wild(g, w, h, v ? 1 : 0); },
+    wildB(g, w, h, v) { TREE_PAINT.wild(g, w, h, v ? 3 : 2); },
+    wild(g, w, h, k) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round'; const gs = () => (rnd() + rnd() + rnd()) / 1.5 - 1, dry = k === 3;
+      const st = ['#53662f', '#62823c', '#5b7838', '#6f5b3c'][k], lf = ['#62793c', '#7a9c50', '#6c8e45', '#94805a'][k];
+      const leaf = (x, y, a, l, wd, c) => { const ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l + l * 0.22, mx = x + Math.cos(a) * l * 0.5, my = y + Math.sin(a) * l * 0.62; g.fillStyle = c; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my - wd, ex, ey); g.quadraticCurveTo(mx, my + wd, x, y); g.fill(); };
+      for (let q = 0; q < 34; q++) { const o = gs(), x0 = w * (0.5 + o * 0.3), a = -1.571 + o * 0.6 + gs() * 0.5; leaf(x0, h, a, h * (0.16 + rnd() * 0.22), 3.2, shade(lf, 0.6 + rnd() * 0.35)); } // 根もとの葉
+      const n = [15, 17, 20, 13][k];
+      for (let q = 0; q < n; q++) { const o = (q + 0.5) / n * 2 - 1, x0 = w * (0.5 + o * 0.25 + gs() * 0.03), a = -1.571 + o * 0.26 + gs() * 0.1, l = h * (0.62 + rnd() * 0.32) * (1 - 0.2 * o * o), br = 0.72 + rnd() * 0.4, P = (f) => [x0 + Math.cos(a) * l * f, h + Math.sin(a) * l * f];
+        g.strokeStyle = shade(st, br); g.lineWidth = dry ? 2.6 : 3.2; g.beginPath(); g.moveTo(...P(0)); g.lineTo(...P(0.97)); g.stroke();
+        const nl = k === 0 ? 26 : k === 1 ? 9 : 11; for (let c = 0; c < (dry ? 7 : nl); c++) { const f = 0.12 + (k === 0 ? 0.6 : 0.5) * (c + rnd()) / nl, sd = c % 2 ? 1 : -1; leaf(...P(f), (sd > 0 ? 0 : Math.PI) - sd * (0.5 + rnd() * 0.4), (k === 1 ? 24 : k === 0 ? 19 : 16) * (1.1 - f * 0.6), k === 1 ? 4.6 : 3.4, shade(lf, br * (0.75 + rnd() * 0.4))); }
+        if (k === 0 || dry) { for (let c = 0; c < 12; c++) { const f = 0.8 + 0.19 * c / 12, sd = c % 2 ? 1 : -1, [px, py] = P(f), len = (1.03 - f) * 82 * (0.75 + rnd() * 0.4); for (let e = 0; e < (dry ? 5 : 9); e++) { const t = e / 10 + rnd() * 0.1, x = px + sd * len * t, y = py - len * 0.34 * t + len * 0.3 * t * t; g.fillStyle = dry ? shade('#8f7a55', 0.72 + rnd() * 0.4) : shade(rnd() < 0.55 ? '#c49f28' : '#8e8330', 0.66 + rnd() * 0.34); g.beginPath(); g.arc(x, y - rnd() * 3, 1.7 + rnd() * 1.5, 0, 7); g.fill(); } } } // 円すい形の黄色い穂
+        else { const m = k === 1 ? 22 : 7, [tx, ty] = P(0.95); for (let c = 0; c < m; c++) { const x = tx + gs() * (k === 1 ? 11 : 21), y = ty + (k === 1 ? (rnd() - 0.25) * 34 : gs() * 13); g.strokeStyle = shade(st, br); g.lineWidth = 1; g.beginPath(); g.moveTo(...P(0.84)); g.lineTo(x, y); g.stroke(); if (k === 1) { g.fillStyle = shade('#e8cc2c', 0.8 + rnd() * 0.3); g.beginPath(); g.arc(x, y, 2.3 + rnd() * 1.5, 0, 7); g.fill(); } else { g.fillStyle = shade('#e6e5da', 0.78 + rnd() * 0.2); g.beginPath(); g.ellipse(x, y, 4.1, 2.7, 0, 0, 7); g.fill(); g.fillStyle = '#d8b437'; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); } } } }
+      g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h * 0.45, 0, h); gr.addColorStop(0, 'rgba(36,40,22,0)'); gr.addColorStop(1, 'rgba(36,40,22,.5)'); g.fillStyle = gr; g.fillRect(0, h * 0.45, w, h * 0.55); g.restore();
+    },
+    bare(g, w, h) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
+      g.clearRect(0, 0, w, h); g.lineCap = 'round';
+      const br = (x, y, a, l, wd, dep) => {
+        if (l < 3.5 || dep > 7) return;
+        let a2 = a;
+        if (dep > 0) {
+          if (x < 54 && Math.cos(a2) < 0) a2 += (-Math.PI / 2 + 0.35 - a2) * 0.38;
+          else if (x > w - 54 && Math.cos(a2) > 0) a2 += (-Math.PI / 2 - 0.35 - a2) * 0.38;
+          if (y < 46 && Math.sin(a2) < 0) a2 += (x < w / 2 ? 0.32 : -0.32);
+        }
+        let dx = Math.cos(a2) * l, dy = Math.sin(a2) * l, x2 = x + dx, y2 = y + dy, hit = false;
+        const pad = 10, maxY = h - 2;
+        let tLim = 1;
+        if (x2 < pad && dx < 0) tLim = Math.min(tLim, (pad - x) / dx);
+        if (x2 > w - pad && dx > 0) tLim = Math.min(tLim, (w - pad - x) / dx);
+        if (y2 < pad && dy < 0) tLim = Math.min(tLim, (pad - y) / dy);
+        if (y2 > maxY && dy > 0) tLim = Math.min(tLim, (maxY - y) / dy);
+        if (tLim < 1) { tLim = Math.max(0, tLim); dx *= tLim; dy *= tLim; x2 = x + dx; y2 = y + dy; hit = true; }
+        if (Math.hypot(dx, dy) < 1.2) return;
+        g.strokeStyle = shade('#5a4c40', 0.75 + rnd() * 0.35 + dep * 0.04); g.lineWidth = Math.max(0.65, wd); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + (rnd() - 0.5) * l * 0.18, (y + y2) / 2, x2, y2); g.stroke();
+        if (hit) return;
+        const n = dep < 2 ? 3 : 2; for (let k = 0; k < n; k++) br(x2, y2, a2 + (k - (n - 1) / 2) * (0.52 + rnd() * 0.28) + (rnd() - 0.5) * 0.22, l * (0.66 + rnd() * 0.09), wd * 0.63, dep + 1);
+      };
+      br(w / 2, h - 2, -Math.PI / 2 + (rnd() - 0.5) * 0.08, 55, 10.5, 0);
+    },
+    // v15.78f90 竹やぶ：節のある細い青竹の稈と、しだれる笹葉の房
+    bamboo(g, w, h) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round';
+      const culms = [];
+      for (let k = 0; k < 8; k++) {
+        const x0 = w * (0.2 + k * 0.085 + (rnd() - 0.5) * 0.04), bend = (k - 3.5) * 9 + (rnd() - 0.5) * 30, yt = 12 + Math.abs(k - 3.5) * 9 + rnd() * 46;
+        const col = k % 3 === 0 ? '#7b9448' : k % 2 ? '#6c863f' : '#859d52';
+        for (let s = 0; s < 12; s++) {
+          const t0 = s / 12, t1 = (s + 1) / 12, ya = h - (h - yt) * t0, yb = h - (h - yt) * t1;
+          const xa = x0 + bend * t0 * t0, xb = x0 + bend * t1 * t1;
+          g.strokeStyle = shade(col, 0.85 + t0 * 0.2); g.lineWidth = Math.max(1.6, 4.6 * (1 - t0 * 0.58));
+          g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke();
+          if (s > 0) { g.fillStyle = '#485c2b'; g.fillRect(xa - 2.4, ya - 0.9, 4.8, 1.5); g.fillStyle = '#a4b86c'; g.fillRect(xa - 2.2, ya - 2.0, 4.4, 1.0); }
+        }
+        culms.push([x0, bend, yt, 4 + Math.floor(rnd() * 3.6), 0.78 + rnd() * 0.44]);
+      }
+      for (const [x0, bend, yt, s0, lum] of culms) { // v15.78f127 1本ごとに葉の始まる高さと明るさを変え、上をすぼめる（四角い生け垣に見えた）
+        for (let s = s0; s <= 12; s++) {
+          const t = s / 12, cy = h - (h - yt) * t, cx = x0 + bend * t * t, r = (17 + (1 - Math.abs(t - 0.66) * 1.9) * 21) * (0.8 + rnd() * 0.4);
+          for (let j = 0; j < 110; j++) { // v15.78f127 笹の葉を小さく多く（1枚が80cmもあった）
+            const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = cx + Math.cos(a) * rr * 1.25, py = cy + Math.sin(a) * rr * 0.82;
+            const up = (cy - py) / Math.max(12, r), side = px >= cx ? 1 : -1;
+            g.fillStyle = shade('#5f8638', lum * (0.6 + 0.4 * rnd() + 0.42 * up));
+            g.beginPath(); g.ellipse(px, py, 2.8 + rnd() * 2.8, 0.75 + rnd() * 0.65, side * (0.45 + rnd() * 0.65), 0, 7); g.fill();
+          }
+        }
+      }
+      // v15.78f128 根元：稈の下を暗くし、落ち葉と細い笹の株で地面につなぐ（稈が宙で切れて見えた）
+      g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h - 46, 0, h); gr.addColorStop(0, 'rgba(38,40,20,0)'); gr.addColorStop(1, 'rgba(38,40,20,.72)'); g.fillStyle = gr; g.fillRect(0, h - 46, w, 46); g.restore();
+      for (const [x0] of culms) for (let c = 0; c < 2; c++) { const bx = x0 + (rnd() - 0.5) * 20, n = 16 + Math.floor(rnd() * 12), hh = 6 + rnd() * 13; for (let k = 0; k < n; k++) { const a = -1.57 + (rnd() - 0.5) * 2.3, l = hh * (0.55 + rnd() * 0.6), ex = bx + Math.cos(a) * l * 1.3, ey = h + Math.sin(a) * l; g.strokeStyle = shade(rnd() < 0.22 ? '#6a6440' : '#4f6838', 0.42 + rnd() * 0.4); const rx = bx + (rnd() - 0.5) * 12, wd = 0.7 + rnd() * 0.7; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(rx - wd, h); g.lineTo(ex, ey); g.lineTo(rx + wd, h); g.fill(); } }
+    },
+    // v15.78f90 斜面をはう葛（くず）：外周をちぎれた三出複葉とつる先で透過させ、四角い板の縁が出ないようにする
+    kudzu(g, w, h) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round';
+      const lobes = [[128, 128, 56], [92, 114, 42], [166, 118, 42], [104, 158, 40], [156, 154, 40], [126, 88, 38], [76, 144, 30], [180, 142, 30]];
+      const vines = [];
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * 6.283 + (rnd() - 0.5) * 0.35, r1 = 84 + rnd() * 24;
+        const x1 = 128 + Math.cos(a) * r1, y1 = 128 + Math.sin(a) * r1 * 0.94;
+        const xm = 128 + Math.cos(a + (rnd() - 0.5) * 0.5) * r1 * 0.52, ym = 128 + Math.sin(a + (rnd() - 0.5) * 0.5) * r1 * 0.52;
+        g.strokeStyle = shade('#736a58', 0.78 + rnd() * 0.3); g.lineWidth = 1.6 + rnd() * 1.2;
+        g.beginPath(); g.moveTo(128 + (rnd() - 0.5) * 28, 128 + (rnd() - 0.5) * 28); g.quadraticCurveTo(xm, ym, x1, y1); g.stroke();
+        vines.push([xm, ym, x1, y1, a]);
+      }
+      for (const [cx, cy, r] of lobes) {
+        for (let i = 0; i < 42; i++) {
+          const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r * 0.88;
+          g.fillStyle = shade('#898f82', 0.46 + 0.24 * rnd());
+          g.beginPath(); g.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 6 + rnd() * 4.5, 4.5 + rnd() * 3.5, rnd() * 3.14, 0, 7); g.fill();
+        }
+      }
+      const triLeaf = (px, py, sc, brt) => {
+        const a0 = rnd() * 6.283, flip = rnd() < 0.14;
+        for (let j = 0; j < 3; j++) {
+          const a = a0 + j * 2.09 + (rnd() - 0.5) * 0.35, d = (3.6 + rnd() * 2.2) * sc;
+          g.fillStyle = shade(flip ? '#c4cabd' : '#afb5a7', brt * (0.86 + 0.26 * rnd()));
+          g.beginPath(); g.ellipse(px + Math.cos(a) * d, py + Math.sin(a) * d, (4.8 + rnd() * 3.2) * sc, (3.6 + rnd() * 2.4) * sc, a, 0, 7); g.fill();
+        }
+      };
+      for (const [cx, cy, r] of lobes) {
+        const n = Math.round(r * 1.15);
+        for (let i = 0; i < n; i++) {
+          const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+          triLeaf(px, py, 0.78 + rnd() * 0.38, 0.72 + 0.26 * rnd() + (128 - py) / 360);
+        }
+      }
+      for (const [xm, ym, x1, y1] of vines) {
+        for (let t = 0.35; t <= 1.01; t += 0.16) {
+          const px = xm * (1 - t) + x1 * t + (rnd() - 0.5) * 7, py = ym * (1 - t) + y1 * t + (rnd() - 0.5) * 7;
+          if (px > 16 && px < w - 16 && py > 16 && py < h - 16) triLeaf(px, py, 0.56 + (1 - t) * 0.32, 0.78 + 0.22 * rnd());
+        }
+      }
+    },
+  };
+
+  // v15.78f119 絵は左右に2本ぶん（v＝0・1）、3・2 はその裏返し。2枚の板の法線を、まん中では同じ真上・外ほど外向きにして、交わる所の縦の継ぎ目（明るさの段）をなくす
+  const cardGeo = (v = 0) => G('treecard' + v, () => {
+    const P = [], N = [], U = [], I = [];
+    for (const [ax, az] of [[1, 0], [0, 1]]) for (const f of [1, -1]) {
+      const b = P.length / 3;
+      for (const [u, h] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const d = (u - 0.5) * 0.9; P.push((u - 0.5) * ax, h, (u - 0.5) * az); N.push(d * ax, 0.89, d * az); U.push(((v & 1) + (v > 1 ? 1 - u : u)) / 2, h); }
+      if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g;
+  });
+  // v15.78f125 茂み：板3枚（60度ずつ）と、すき間をうめる低い葉の丸み（板2枚だと十字に見え、板と板のあいだから地面が三角に見えた）
+  const bushGeo = (v = 0) => G('bushcard' + v, () => {
+    const P = [], N = [], U = [], I = [], uOf = (u) => ((v & 1) + (v > 1 ? 1 - u : u)) / 2;
+    for (let c = 0; c < 3; c++) { const ax = Math.cos(c * 1.0472), az = Math.sin(c * 1.0472), sc = 1 - c * 0.07;
+      for (const f of [1, -1]) { const b = P.length / 3; for (const [u0, h] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const u = c === 1 ? 1 - u0 : u0, d = (u0 - 0.5) * 0.9; P.push((u0 - 0.5) * ax * sc, h * sc, (u0 - 0.5) * az * sc); N.push(d * ax, 0.89, d * az); U.push(uOf(u), h); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); } }
+    const b = P.length / 3, SG = 10; for (const [rr, h] of [[0.43, -0.06], [0.38, 0.12], [0.24, 0.25], [0.02, 0.3]]) for (let k = 0; k <= SG; k++) { const a = k / SG * 6.2832, j = 1 + 0.12 * Math.sin(k * 2.7 + v * 1.9) * (k % SG ? 1 : 0), x = Math.cos(a) * rr * j, z = Math.sin(a) * rr * j; P.push(x, h, z); N.push(x * 1.1, 0.8, z * 1.1); U.push(uOf(0.5 + x * 0.85), 0.32 + z * 0.55); }
+    for (let q = 0; q < 3; q++) for (let k = 0; k < SG; k++) { const a = b + q * (SG + 1) + k, c = a + SG + 1; I.push(a, c, a + 1, a + 1, c, c + 1); }
+    const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); return g;
+  });
+  const cardAt = (x, z, bush) => (bush ? bushGeo : cardGeo)(Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4)); // 位置で選ぶ（乱数の順を変えない）
+
+  // v15.78f121 遠い山の肌：尾根と谷の起伏を作って横から光をあてた陰と、森のこずえのざらつき。90度ぶんで1枚（左右はつながる）。con＝濃淡の強さ（遠い山ほど弱く）
+  const RW = 1024, RH = 512; let ridgeV = null;
+  const ridgeTex = (band) => {
+    if (!ridgeV) {
+      const hs = (x, y, o) => { let n = Math.imul(x + 57 * o, 374761393) ^ Math.imul(y + 131 * o, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+      const vn = (x, y, per, o) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = ((ix % per) + per) % per, b = (a + 1) % per; return (hs(a, iy, o) * (1 - u) + hs(b, iy, o) * u) * (1 - v) + (hs(a, iy + 1, o) * (1 - u) + hs(b, iy + 1, o) * u) * v; };
+      const ro = window.JNR_RIDGE ? atob(window.JNR_RIDGE) : null; // v15.78f133 雨水がけずった地形の陰（前の計算の模様は大理石のように見えた）
+      const roAt = (x, y) => { const fx = x / 2, fy = Math.min(254.99, y / 2), x0 = Math.floor(fx) % 512, y0 = Math.floor(fy), u = fx - Math.floor(fx), v = fy - y0, x1 = (x0 + 1) % 512, c = (a, b) => ro.charCodeAt(b * 512 + a); return ((c(x0, y0) * (1 - u) + c(x1, y0) * u) * (1 - v) + (c(x0, y0 + 1) * (1 - u) + c(x1, y0 + 1) * u) * v - 128) / 135; };
+      const H = new Float32Array(RW * RH);
+      if (!ro) for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const X = x / RW, Y = y / RW, w = (vn(X * 24, Y * 24, 24, 9) - 0.5) * 0.02; let h = 0, a = 1; for (let o = 0, f = 16; o < 3; o++, f *= 2, a *= 0.55) { const n1 = vn((X + w + Y * 0.625) * f, Y * f * 0.35, f, o + 1), n2 = vn((X + w - Y * 0.625) * f, Y * f * 0.35 + 40, f, o + 11); h += a * (1 - Math.abs(2 * Math.max(n1, n2) - 1.15)); } H[y * RW + x] = h; }
+      ridgeV = new Float32Array(RW * RH);
+      for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const k = y * RW + x, dx = H[y * RW + (x + 2) % RW] - H[y * RW + (x + RW - 2) % RW], y1 = Math.min(RH - 1, y + 2), y0 = Math.max(0, y - 2), dy = H[y1 * RW + x] - H[y0 * RW + x];
+        const cr = vn(x / RW * 256, y / RW * 300, 256, 31), c2 = vn(x / RW * 512, y / RW * 560, 512, 32), rel = ro ? roAt(x, y) : Math.max(-0.8, Math.min(0.8, dx * 1.5 + dy * 0.5 + (H[k] - 0.9) * 0.35)); ridgeV[k] = Math.max(-1, Math.min(1, rel * 1.15 + (cr - 0.5) * 0.7 + (c2 - 0.5) * 0.6 + (hs(x, y, 22) - 0.5) * 0.2)); /* こずえの丸み＋起伏の陰 */ }
+    }
+    return G('ridgeTex' + band, () => { const con = [0.47, 0.28, 0.13][band] || 0.2, c = document.createElement('canvas'); c.width = RW; c.height = RH; const g = c.getContext('2d'), im = g.createImageData(RW, RH);
+      for (let k = 0; k < RW * RH; k++) { const v = Math.round(255 * Math.max(0.3, Math.min(1, 0.7 * (1 + ridgeV[k] * con)))); im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = v; im.data[k * 4 + 3] = 255; }
+      for (let q = 0; q < 8; q++) for (let r = 0; r < 8; r++) { const k = ((RH - 1 - r) * RW + q) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 178; }
+      g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = 1000; t.anisotropy = 4; return t; });
+  };
+
+  // v15.78f90 斜面に沿う葛（くず）の波打つ曲面シート（表裏とも上向き法線にして逆光や稜線で黒つぶれしないようにする）
+  const kudzuGeo = () => G('kudzu', () => {
+    const P = [], N = [], U = [], I = [], YH = [[-0.14, -0.12, -0.11, -0.12, -0.14], [-0.12, 0.09, 0.13, 0.08, -0.12], [-0.11, 0.12, 0.16, 0.11, -0.11], [-0.12, 0.08, 0.12, 0.09, -0.12], [-0.14, -0.12, -0.11, -0.12, -0.14]];
+    for (const f of [1, -1]) {
+      const b = P.length / 3;
+      for (let iz = 0; iz <= 4; iz++) for (let ix = 0; ix <= 4; ix++) {
+        const u = ix / 4, v = iz / 4, x = u - 0.5, z = v - 0.5;
+        P.push(x, YH[iz][ix], z);
+        N.push(-x * 0.22 * f, 0.95, -z * 0.22 * f);
+        U.push(u, 1 - v);
+      }
+      for (let iz = 0; iz < 4; iz++) for (let ix = 0; ix < 4; ix++) {
+        const a = b + iz * 5 + ix, c = a + 5;
+        if (f > 0) I.push(a, c, a + 1, a + 1, c, c + 1); else I.push(a, a + 1, c, a + 1, c + 1, c);
+      }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g;
+  });
+
+  const tree = (g, vb, x, z, R, pick, force, slopeDrop) => {
+    const M = rideMats(), S = season(), la = snowLat() || 36, snowy = S === 'winter' && snowAmt(R, 0) > 0.45;
+    const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && R.sea && (R.sea[1] || R.sea[-1]) && rnd() < 0.2 ? 'palm' : rnd() < (snowy ? 0.06 : 0.22) ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
+    const s = kind === 'cedar' ? (rnd() < 0.22 ? 0.45 + rnd() * 0.25 : 0.82 + rnd() * 0.45) : kind === 'bamboo' ? 0.78 + rnd() * 0.42 : 0.75 + rnd() * 0.55;
+    const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'palm' ? [5.6, 6.4] : kind === 'fruit' || kind === 'apple' || kind === 'mikan' ? [4.3, 3.9] : kind === 'bare' ? [4.6, 4.4] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
+    const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && (kind === 'bush' || kind === 'broad') && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
+    const m = new T.Mesh(cardAt(x, z, kind === 'bush' && tMat === M.trees.bush), tMat);
+    const k = 0.86 + rnd() * 0.22;
+    m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
+    if ((kind === 'cedar' || kind === 'pine') && snowy) m.userData.col = pick(['#e8eff2', '#dfe8ec', '#eef4f6']);
+    if (kind === 'bamboo') { // v15.78f90 竹は年中青緑〜黄緑（春は竹の秋で少し黄み、秋冬も常緑）
+      m.userData.col = S === 'spring' ? pick(['#f0f2c4', '#e6ecc0', '#f4eebe']) : S === 'autumn' ? pick(['#e2e8c0', '#d8e0b6', '#eaeec8']) : S === 'winter' ? pick(['#d4dcc0', '#cad2b4', '#dce2c6']) : pick(['#e4f0d2', '#daebc8', '#ecf6dc']);
+    } else if (kind === 'bush') { // v15.78f90 茂みの色を季節と緯度に合わせる（秋の枯れ草の中で夏の緑が浮いていた）
+      const sv = rnd();
+      if (S === 'autumn') {
+        m.userData.col = (R.region === 'hokkaido' || la >= 41) ? pick(['#ab9354', '#9c8349', '#b59d5d', '#907443', '#a66c3a'])
+          : (la >= 38 || R.region === 'snow') ? (sv < 0.14 ? pick(['#8f6a48', '#94734a', '#8a6444']) : pick(['#8d844a', '#998b4e', '#7e7b43', '#a29152', '#827645']))
+          : (sv < 0.08 && R.region !== 'south' ? pick(['#8c6b46', '#907648', '#857446']) : sv < (R.region === 'south' ? 0.4 : 0.7) ? pick(['#7b7f45', '#878349', '#707740', '#91874d', '#7c7445']) : pick(['#64723f', '#6c7944']));
+      } else if (S === 'winter') {
+        m.userData.col = (R.region === 'south' && sv < 0.35) ? pick(['#5c6e43', '#657549']) : (R.region === 'mild' && sv < 0.2) ? pick(['#677149', '#71774f']) : pick(['#8f8167', '#83765d', '#998b70', '#796d57']); if (snowy) m.userData.col = ['#e8e2da', '#ddd6cc', '#f0eae2'][Math.floor(sv * 3) % 3];
+      } else if (S === 'spring') {
+        m.userData.col = sv < 0.55 ? pick(['#7ca44a', '#8ab054', '#94b85e']) : pick(['#678f3d', '#719743']);
+      } else {
+        m.userData.col = pick(['#4b7733', '#558139', '#416d2d', '#5e893f', '#4e7b35']);
+      }
+    } else if (kind === 'broad') {
+      const sv = rnd();
+      if (S === 'winter' && rnd() < (snowAmt(R, 0) > 0.35 ? 0.96 : R.region === 'south' ? 0.1 : R.region === 'mild' ? 0.45 : 0.82)) { // v15.78f92 雪国の冬の落葉広葉樹に緑の葉が残って雪山で浮いていたのを枯れ木に
+        const q = new T.Mesh(cardAt(x, z), M.trees.bare), kb = 0.9 + rnd() * 0.25;
+        q.userData.col = `#${new T.Color(kb, kb * 0.97, kb * 0.93).getHexString()}`; q.userData.lx = x; q.userData.lz = z; q.position.set(x, -1.15 - (slopeDrop || 0), z); q.rotation.y = rnd() * 3.14; q.scale.set(10 * s, 10.5 * s, 10 * s); g.add(q); return;
+      } else if (S === 'winter') m.userData.col = pick(['#a8957e', '#9c8a74', '#b09c84', '#8f8270']);
+      else if (S === 'autumn') m.userData.col = sv < 0.52 ? (M.trees.leafA && (m.material = M.trees.leafA), pick(['#c4903f', '#b87c3c', '#a8623a', '#cfae4c'])) : pick(['#c6ba76', '#b6b270', '#a8aa6c', '#d0bc74']); // v15.78f90 紅葉していない秋の広葉樹も落ち着いた深緑〜黄緑寄りに（夏色の明るい緑が浮いていた）
+      else if (S === 'spring' && sv < 0.5) m.userData.col = pick(['#d8f0b0', '#e0f4c0']);
+    }
+    let W2 = W, H2 = H; // v15.78f148 平地の町や村の庭に、とがった杉ばかり立っていた→多くを、一年中緑の丸い木（かし・くす・つばき）に。乱数の順は変えない
+    const twn = (R.urban || 0) > 0.12 || (R.twnC || 0) >= 0.33;
+    if (kind === 'cedar' && !force && !snowy && R.region !== 'hokkaido' && ((R.hilly || 0) < 0.5 || twn)) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < (twn || la < 35 ? 0.97 : 0.88)) { m.material = M.trees.broad; W2 = 7.5 - q * 2; H2 = 8 - q * 3; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; } }
+    // v15.78f162 北海道の町や農家のまわりが、家の2〜3倍の高さのえぞ松ばかりだった（苫小牧・室蘭）→町ではほとんどを、いたや・ななかまど・白樺のような落葉の木に、残るえぞ松は庭木の高さに。山や林(force)はそのまま
+    if (kind === 'cedar' && !force && R.region === 'hokkaido') { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1, c = Math.floor(q * 41) % 3;
+      if (q < (twn ? 0.8 : 0.45)) { W2 = 7.6 - q * 2; H2 = 8.6 - q * 2.4; if (S === 'winter') { m.material = M.trees.bare; m.userData.col = ['#f2eae0', '#e4dcd2', '#d8d0c8'][c]; } else { m.material = S === 'autumn' && M.trees.leafA ? M.trees.leafA : M.trees.broad; m.userData.col = (S === 'autumn' ? ['#cfae4c', '#c4903f', '#b0683c'] : S === 'spring' ? ['#d2e6ac', '#c4daa0', '#dcecb8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[c]; } }
+      else { W2 = twn ? 4.6 : 5.4; H2 = twn ? 9 : 12.5; } }
+    if (kind === 'cedar' && !force && snowy && twn && R.region !== 'hokkaido' && Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1 < 0.75) { m.material = M.trees.bare; W2 = 7; H2 = 8; m.userData.col = '#e4dcd2'; } // 雪国の町も、冬は葉の落ちた庭木を多く
+    const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0);
+    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
+  };
+
+  // v15.78f138 草の株を1つ置く（乱数は使わない。q＝その場所だけの 0〜1）。よしは水ぎわ、すすきは土手と草地
+  const weed = (g, x, z, R, q, near, shr, hK) => {
+    const M = rideMats(), S = season(), old = R.region === 'hokkaido' || (snowLat() || 36) >= 41, sus = !near && S !== 'summer' && S !== 'spring', m = new T.Mesh(cardAt(x, z), sus ? M.trees.susuki : M.trees.reed), P = S === 'summer' ? ['#7c9a4c', '#6c8c42', '#86a052', '#74924a'] : S === 'spring' ? ['#86a04e', '#92a458', '#7c9848', '#98a25e'] : S === 'autumn' ? (old ? ['#c2a868', '#b49a5c', '#ccb478'] : ['#a09a6c', '#92935e', '#a69e78', '#878c54']) : ['#a8976e', '#9c8c66', '#b2a27c'], f = (k) => (q * k) % 1;
+    const w = 2.5 + f(17) * 1.6, h = ((near ? 2.3 : 1.8) + f(31) * 0.9) * hK; m.userData.col = P[Math.floor(f(53) * P.length)]; m.userData.lx = x; m.userData.lz = z; if (shr) m.userData.shr = 1; /* 斜面にそわせるのは近い株だけ（計算が重い） */ m.position.set(x, -1.42, z); m.rotation.y = f(97) * 3.14; m.scale.set(w, h, w); m.castShadow = false; m.receiveShadow = false; g.add(m);
+  };
+  // v15.78f138 川原の大きな石：角のとれた、でこぼこの岩（4通り）
+  const rockGeo = (v) => G('rock' + v, () => { const P = [], N = [], U = [], I = [], NS = 9, NR = 5; for (let j = 0; j <= NR; j++) for (let k = 0; k <= NS; k++) { const a = (k % NS) / NS * 6.2832, b = j / NR * 1.75, r = 1 + 0.2 * Math.sin(a * 2 + v * 1.7 + b * 1.3) + 0.12 * Math.sin(a * 3 + v * 2.9 - b * 2) * Math.sin(b), y = Math.cos(b) * 0.62 * (1 + 0.14 * Math.sin(a + v)); P.push(Math.cos(a) * Math.sin(b) * r * 0.5, y * 0.8, Math.sin(a) * Math.sin(b) * r * (0.36 + 0.05 * v)); U.push(k / NS * 2, j / NR); }
+    for (let j = 0; j < NR; j++) for (let k = 0; k < NS; k++) { const a = j * (NS + 1) + k, c = a + NS + 1; I.push(a, a + 1, c, a + 1, c + 1, c); }
+    const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['uv', U, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); g.computeVertexNormals(); return g; });
+
+  // v15.78f119 浜の舟：とがった舳先・平たい船尾・赤い船底・板の甲板・ふなべりのある形（前は白い箱を3つ重ねていて、近くで見ると大きな白い箱だった）
+  const boatGeo = (hc) => G('boat' + hc, () => {
+    const P = [], N = [], U = [], C = [], c = new T.Color();
+    const S = [[-2.6, 0.62, 0.12, 0.74], [-1.6, 0.82, 0.02, 0.7], [0, 0.9, 0, 0.72], [1.3, 0.68, 0.06, 0.86], [2.2, 0.3, 0.24, 1.04], [2.75, 0.03, 0.62, 1.2]]; // x, 半分の幅, 船底, ふなべり
+    const tri = (a, b, d, col) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; c.set(col); for (const q of [a, b, d]) { P.push(...q); N.push(n[0] / l, n[1] / l, n[2] / l); U.push(q[0], q[1]); C.push(c.r, c.g, c.b); } };
+    const quad = (a, b, d, e, col, f) => { if (f > 0) { tri(a, b, d, col); tri(a, d, e, col); } else { tri(a, d, b, col); tri(a, e, d, col); } };
+    const pt = (s, k, z) => k === 0 ? [s[0], s[2], z * s[1] * 0.45] : k === 1 ? [s[0], s[2] + (s[3] - s[2]) * 0.38, z * s[1] * 0.86] : k === 2 ? [s[0], s[3], z * s[1]] : k === 3 ? [s[0], s[3], z * Math.max(0, s[1] - 0.09)] : [s[0], s[3] - 0.24, z * Math.max(0, s[1] - 0.11)];
+    for (let i = 0; i < S.length - 1; i++) for (const z of [1, -1]) for (let k = 0; k < 4; k++) quad(pt(S[i], k, z), pt(S[i + 1], k, z), pt(S[i + 1], k + 1, z), pt(S[i], k + 1, z), k === 0 ? '#8a3f34' : k === 1 ? hc : k === 2 ? '#6d5a44' : '#7d6d57', z);
+    for (let i = 0; i < S.length - 1; i++) quad(pt(S[i], 4, 1), pt(S[i + 1], 4, 1), pt(S[i + 1], 4, -1), pt(S[i], 4, -1), '#8f7f66', 1);
+    const s = S[0]; quad(pt(s, 0, -1), pt(s, 0, 1), pt(s, 1, 1), pt(s, 1, -1), '#8a3f34', 1); quad(pt(s, 1, -1), pt(s, 1, 1), pt(s, 2, 1), pt(s, 2, -1), hc, 1);
+    const g = new T.BufferGeometry(); for (const [k, A, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(A), n)); return g;
+  });
+
+  // v15.78f90 線路わきの切り通し斜面（upS > 3）：コンクリートの法枠・竹やぶ・斜面をはう葛（くず）・季節の茂みと雑木
+  const cutSlope = (ctx) => {
+    const { g, vb, R, x0, cx, zA, dz, s, i, kind, upS, GH, sOf, onRoad, pick, fldB } = ctx;
+    const M = rideMats(), S = season(), la = snowLat() || 36, sn = snowAmt(R, 0), gy = g.position.y;
+    const yS = (x, z) => -1.07 + GH(x, z) - gy;
+    const z0 = zA - s * 0.9; // 切り通しの法尻（道床のすぐわき d≒4.6m）
+    const onRise = (x, z) => GH(x, z) - GH(x, z0) > 0.28 || GH(x, z + s * 2.5) - GH(x, z - s * 0.8) > 0.35;
+    // v15.78f75 で横に急な斜面（>0.12rad）には道を描かないため、そこでは onRoad で植生や法枠を消さない
+    const hitRoad = (x, z, pad) => onRoad(z, pad) && Math.abs(GH(x, z + 2) - GH(x, z - 2)) <= 0.52;
+    const sec = Math.floor(sOf(cx) / 60);
+    const h1 = Math.abs(Math.sin(sec * 127.1 + s * 31.7 + (R.seed % 97) * 7.3) * 43758.5453) % 1;
+    const h2 = Math.abs(Math.sin(i * 73.1 + s * 19.3 + (R.seed % 53) * 3.1) * 15731.73) % 1;
+
+    // 葛（くず）の群落：ちぎれた葉縁の透過シートを斜面の傾きに沿わせて重ねる（丸い岩や十字の板に見えず、のっぺりした草地を覆う）
+    const kCols = S === 'summer' ? ['#4a7a30', '#568638', '#406f2a', '#60903e']
+      : S === 'spring' ? ['#6e9942', '#7ca54c', '#628d3a', '#87ae55']
+      : S === 'autumn' ? (la >= 40 ? ['#94824b', '#887745', '#9e8c52', '#7d6e40'] : ['#66773f', '#737d43', '#808147', '#5c6f3b', '#8b844b'])
+      : ['#867960', '#7b6f57', '#908368', '#726751'];
+    const onCrib = (x, z) => { if (!isCrib) return false; const c = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s; for (let k = c - 1; k <= c + 1; k++) if (k >= 0 && k < 16 && cribMaxD[k] > 0 && d >= -2.2 && d <= cribMaxD[k] + 2) return true; return false; };
+    const putKudzu = (kx, kz, nL, cols, spZ) => {
+      if (sn > 0.45) return;
+      const pal = cols || kCols, geo = kudzuGeo(), matK = M.trees.kudzu || M.trees.bush, szR = spZ || 3.2;
+      for (let q = 0; q < nL; q++) {
+        const px = Math.max(x0 + 1.4, Math.min(x0 + RIDE_CH - 1.4, kx + (rnd() - 0.5) * 6.5));
+        const pz = kz + s * (rnd() - 0.45) * szR;
+        if ((pz - z0) * s < 0.4 || hitRoad(px, pz, 2.4) || !onRise(px, pz)) continue;
+        const rx = -Math.atan2(GH(px, pz + 1.5) - GH(px, pz - 1.5), 3.0);
+        const rz = Math.atan2(GH(px + 1.5, pz) - GH(px - 1.5, pz), 3.0);
+        if (Math.hypot(rx, rz) < 0.08) continue;
+        const m = new T.Mesh(geo, matK);
+        m.userData.col = pick(pal);
+        m.userData.noLift = true;
+        m.scale.set(2.8 + rnd() * 1.9, 0.9 + rnd() * 0.4, 2.4 + rnd() * 1.6);
+        m.position.set(px, yS(px, pz) + 0.07, pz);
+        m.rotation.set(rx, rnd() * 6.283, rz, 'ZXY');
+        m.castShadow = false; m.receiveShadow = false;
+        if (!onCrib(px, pz)) g.add(m); // v15.78f130 法枠とコンクリートの面には葛を重ねない（平たい葉の切れ端が枠の上に浮いて見えた）
+      }
+    };
+
+    const urb = (R.urban || 0) >= 0.55 || kind === 'town';
+    const cribRise = Math.max(GH(cx, zA + s * 10) - GH(cx, z0), GH(x0 + 8, zA + s * 10) - GH(x0 + 8, z0), GH(x0 + RIDE_CH - 8, zA + s * 10) - GH(x0 + RIDE_CH - 8, z0));
+    const cribP = urb ? 0.52 : cribRise > 5.5 ? 0.36 : (kind === 'open' || kind === 'village') ? 0.32 : 0.26;
+    let isCrib = cribRise > 3.0 && sn < 0.75 && h1 < cribP;
+    const cribMaxD = new Float32Array(16);
+
+    // 1) コンクリート法枠工（急な切り通しの格子枠＋交点アンカー＋排水溝：法尻 zA-0.4m から車窓正面を覆う）
+    if (isCrib) {
+      const full = h2 < 0.62, nb = full ? 16 : 11, dx = RIDE_CH / 16, dzS = 2.1;
+      const kStart = full ? 0 : (h2 < 0.81 ? 0 : 5);
+      const cX0 = x0 + kStart * dx, mortar = h2 < 0.3;
+      const act = Array.from({ length: nb }, () => [false, false, false, false, false]);
+      let nCells = 0;
+      // v15.78f147 先に使うますを決める：となりにつながらない切れ端は除き、端のますは上と横の辺も閉じる（開いたはしごのように折れて浮いて見えた：成瀬・東福間）
+      const use = Array.from({ length: nb }, (_, bi) => Array.from({ length: 5 }, (_, ti) => { const xa = cX0 + bi * dx, xb = xa + dx, za = zA + s * (-0.4 + ti * dzS), zb = za + s * dzS; if (hitRoad((xa + xb) * 0.5, (za + zb) * 0.5, 2.2)) return false; const rise = (yS(xa, zb) + yS(xb, zb) - yS(xa, za) - yS(xb, za)) * 0.5; return rise >= 0.32 && rise <= 5.8; }));
+      const on = (b, k) => b >= 0 && b < nb && k >= 0 && k < 5 && use[b][k]; for (let pass = 0; pass < 2; pass++) for (let bi = 0; bi < nb; bi++) for (let ti = 0; ti < 5; ti++) if (use[bi][ti] && !on(bi - 1, ti) && !on(bi + 1, ti)) use[bi][ti] = false;
+      for (let bi = 0; bi < nb; bi++) {
+        const xa = cX0 + bi * dx, xb = xa + dx, xm = (xa + xb) * 0.5;
+        for (let ti = 0; ti < 5; ti++) {
+          const za = zA + s * (-0.4 + ti * dzS), zb = za + s * dzS, zm = (za + zb) * 0.5;
+          if (!use[bi][ti]) continue;
+          const y00 = yS(xa, za), y10 = yS(xb, za), y01 = yS(xa, zb), y11 = yS(xb, zb);
+          const rise = ((y01 + y11) - (y00 + y10)) * 0.5;
+          act[bi][ti] = true; nCells++;
+          cribMaxD[kStart + bi] = -0.4 + (ti + 1) * dzS;
+          const rx = -s * Math.atan2(rise, dzS), rz = Math.atan2((y10 + y11 - y00 - y01) * 0.5, dx);
+          const mkV = (xx, ya, yb, chute, eg) => { const Hb = eg ? 0.85 : 0.6;
+            const L = Math.hypot(dzS, yb - ya) + 0.1, m = box(g, chute ? 0.5 : 0.24, Hb, L, xx, 0, zm, M.conc);
+            m.position.set(xx, (ya + yb) * 0.5 + 0.11 - Hb / 2, zm); // 地面へ深く埋める（くぼんだ所で下が透けた）
+            m.rotation.x = -s * Math.atan2(yb - ya, dzS);
+            m.userData.col = chute ? '#7a766c' : '#a6a194'; m.userData.noLift = true; m_noCast(m);
+          };
+          mkV(xa, y00, y01, bi === Math.floor(nb / 2), !on(bi - 1, ti));
+          if (!on(bi + 1, ti)) mkV(xb, y10, y11, false, true);
+          const mkH = (zz, ya, yb, eg) => { const Hb = eg ? 0.8 : 0.5;
+            const Lx = Math.hypot(dx, yb - ya) + 0.1, m = box(g, Lx, Hb, 0.24, xm, 0, zz, M.conc);
+            m.position.set(xm, (ya + yb) * 0.5 + 0.10 - Hb / 2, zz);
+            m.rotation.set(rx, 0, Math.atan2(yb - ya, dx));
+            m.userData.col = '#9c978b'; m.userData.noLift = true; m_noCast(m);
+          };
+          mkH(za, y00, y10); if (!on(bi, ti + 1)) mkH(zb, y01, y11);
+          if (!on(bi, ti - 1)) { const Lx = Math.hypot(dx, y10 - y00) + 0.1, ft = box(g, Lx, 2.0, 0.36, xm, 0, za - s * 0.06, M.conc); ft.position.set(xm, (y00 + y10) * 0.5 - 0.94, za - s * 0.06); ft.rotation.z = Math.atan2(y10 - y00, dx); ft.userData.col = '#97928a'; ft.userData.noLift = true; m_noCast(ft); } // いちばん下の土留め（枠の下が透けた）
+          const cap = box(g, 0.38, 0.22, 0.38, xa, 0, za, M.conc);
+          cap.position.set(xa, y00 + 0.02, za); cap.rotation.x = rx; cap.userData.col = '#807c71'; cap.userData.noLift = true; m_noCast(cap);
+          if (mortar) {
+            const mp = box(g, dx - 0.18, 0.9, Math.hypot(dzS, rise) - 0.12, xm, 0, zm, M.conc);
+            mp.position.set(xm, (y00 + y10 + y01 + y11) * 0.25 - 0.48, zm);
+            mp.rotation.set(rx, 0, rz); mp.userData.col = (bi + ti) % 2 ? '#918d83' : '#8b877d'; mp.userData.noLift = true; m_noCast(mp);
+          } else if (rnd() < 0.28 && sn < 0.4) {
+            putKudzu(xm, zm, 1, null, 1.4);
+          }
+        }
+        for (let ti = 0; ti < 5; ti++) if (act[bi][ti] && (ti === 4 || !act[bi][ti + 1])) {
+          const zb = zA + s * (-0.4 + (ti + 1) * dzS), y01 = yS(xa, zb), y11 = yS(xb, zb), za = zb - s * dzS;
+          const rise = ((y01 + y11) - (yS(xa, za) + yS(xb, za))) * 0.5;
+          const Lx = Math.hypot(dx, y11 - y01) + 0.1, m = box(g, Lx, 0.34, 0.24, xm, 0, zb, M.conc);
+          m.position.set(xm, (y01 + y11) * 0.5 - 0.07, zb);
+          m.rotation.set(-s * Math.atan2(rise, dzS), 0, Math.atan2(y11 - y01, dx));
+          m.userData.col = '#989387'; m.userData.noLift = true; m_noCast(m);
+        }
+      }
+      if (!nCells) isCrib = false; else if (fldB) { const w = zA - s * 0.4, e = zA + s * (Math.max(...cribMaxD) + 1.5); fldB.push([cX0 - 1, cX0 + nb * dx + 1, Math.min(w, e), Math.max(w, e)]); } // 法枠の中には、あとから植える木も置かない
+    }
+
+    const canBam = !isCrib && !urb && R.region !== 'hokkaido' && la < 39.8;
+    const isBam = canBam && ((h1 >= cribP && h1 < cribP + 0.32) || (h1 < cribP && cribRise <= 3.0 && h2 < 0.45));
+    let bamA = -1e9, bamB = -1e9;
+
+    // 2) 竹やぶ（車窓正面 zA+0.3..8.5m に青竹の稈・笹と孟宗竹の群落を密に配置）
+    if (isBam) {
+      const bw = 26 + h2 * 18, bx0 = x0 + 2 + (1 - h2) * Math.max(0, RIDE_CH - bw - 4), bx1 = Math.min(x0 + RIDE_CH - 2, bx0 + bw);
+      bamA = bx0; bamB = bx1;
+      const nCard = Math.round(bw * 0.52);
+      for (let k = 0; k < nCard; k++) {
+        const xt = bx0 + (k + 0.15 + rnd() * 0.7) / nCard * (bx1 - bx0);
+        const zt = zA + s * (k % 3 === 0 ? 5.5 + rnd() * Math.min(13, dz - 7) : 0.6 + rnd() * 6.5);
+        if (!hitRoad(xt, zt, 2.6) && onRise(xt, zt)) tree(g, vb, xt, zt, R, pick, 'bamboo', 0.38);
+      }
+      const nCulm = Math.round(bw * 0.36);
+      for (let k = 0; k < nCulm; k++) {
+        const xt = bx0 + 1 + rnd() * Math.max(1, bx1 - bx0 - 2), zt = zA + s * (0.2 + rnd() * 4.8);
+        if (hitRoad(xt, zt, 2.2) || !onRise(xt, zt)) continue;
+        const ch = 5.5 + rnd() * 3.5, cm = new T.Mesh(cyl(0.045, 0.068, ch, 5), M.vc);
+        cm.userData.col = pick(['#728c44', '#647e3c', '#80984c', '#5b7536']);
+        cm.userData.noLift = true;
+        cm.position.set(xt, yS(xt, zt) - 0.5 + ch * 0.5, zt);
+        cm.rotation.set(s * (0.03 + rnd() * 0.1), 0, (rnd() - 0.5) * 0.16);
+        cm.castShadow = false; cm.receiveShadow = true; g.add(cm);
+      }
+      for (let k = 0; k < 3; k++) putKudzu(bx0 + (k + 0.5) / 3 * (bx1 - bx0), zA + s * (1.2 + rnd() * 3.5), 4, S === 'winter' ? ['#586f37', '#4e6531', '#62783d'] : ['#507530', '#5d8138', '#476b2b'], 2.4);
+    }
+
+    // 3) 斜面全体（法枠・竹やぶ以外）：車窓に大きく映る手前（zA-0.2..6.8m）へ重点的にくず群落と季節の茂みを置き、その上（6..22m）に雑木と茂みを重ねる
+    const inCrib = (x, z) => {
+      if (!isCrib) return false;
+      const col = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s;
+      return col >= 0 && col < 16 && cribMaxD[col] > 0 && d >= -0.8 && d <= cribMaxD[col] + 0.6;
+    };
+    const inBam = (x) => isBam && x >= bamA && x <= bamB;
+
+    const nKudzuNear = S === 'summer' ? 13 : (S === 'autumn' || S === 'spring') ? 11 : 6;
+    for (let k = 0; k < nKudzuNear; k++) {
+      const kx = x0 + ((k + 0.15 + rnd() * 0.7) / nKudzuNear) * RIDE_CH;
+      const kz = zA + s * (0.4 + ((k * 0.618 + rnd() * 0.25) % 1) * 6.2);
+      if (inBam(kx) || inCrib(kx, kz)) continue;
+      putKudzu(kx, kz, 4 + Math.floor(rnd() * 3), null, 2.6);
+    }
+    for (let k = 0; k < 5; k++) {
+      const kx = x0 + ((k + 0.2 + rnd() * 0.6) / 5) * RIDE_CH, kz = zA + s * (7.2 + rnd() * Math.max(4, dz - 10));
+      if (!inBam(kx) && !inCrib(kx, kz)) putKudzu(kx, kz, 3 + Math.floor(rnd() * 2), null, 3.6);
+    }
+
+    // 線路のすぐわき（およそ9m以内）の茂みは小さく（窓いっぱいに葉の板が広がって見えた。v15.78f118）
+    const treeN = (x, z, ...a) => { const n0 = g.children.length; tree(g, vb, x, z, ...a); const dn = Math.abs(z - z0), f = dn < 2.5 ? 0.4 : dn < 5 ? 0.6 : 1; if (f < 1) for (const o of g.children.slice(n0)) { o.scale.multiplyScalar(f); o.position.y = -1.15 + (o.position.y + 1.15) * f; o.position.x = x + (o.position.x - x) * f; o.position.z = z + (o.position.z - z) * f; } }; // v15.78f125 斜面へのそわせ方は、置いた後にまとめて（station_walk3d.js の shr）
+    const nearCrib = (x, z) => { if (!isCrib) return false; const c = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s; for (let k = c - 1; k <= c + 1; k++) if (k >= 0 && k < 16 && cribMaxD[k] > 0 && d >= -3.5 && d <= cribMaxD[k] + 3.5) return true; return false; };
+    const nBushNear = 16;
+    for (let k = 0; k < nBushNear; k++) {
+      const xt = x0 + 1.5 + ((k + 0.15 + rnd() * 0.7) / nBushNear) * (RIDE_CH - 3);
+      const zt = zA + s * (1.5 + ((k * 0.382 + rnd() * 0.35) % 1) * 4.6); // v15.78f128 石垣の天端から離す（壁の前へたれて切れていた）
+      if (inBam(xt) || nearCrib(xt, zt)) continue;
+      if (!hitRoad(xt, zt, 2.4) && onRise(xt, zt)) treeN(xt, zt, R, pick, 'bush', 0.18);
+    }
+    const nUpper = kind === 'grove' ? 14 : urb ? 6 : 10;
+    for (let k = 0; k < nUpper; k++) {
+      const xt = x0 + 2 + ((k + 0.15 + rnd() * 0.7) / nUpper) * (RIDE_CH - 4);
+      const zt = zA + s * (5.2 + rnd() * Math.max(4, dz - 6.5));
+      if (nearCrib(xt, zt)) continue;
+      if (!hitRoad(xt, zt, 2.8) && onRise(xt, zt)) treeN(xt, zt, R, pick, inBam(xt) ? 'bamboo' : (k % 2 === 0 ? 'bush' : undefined), k % 2 === 0 ? 0.2 : 0.42);
+    }
+  };
+
+  // v15.78f129 1981年ごろの自動車（角ばったセダン・ライトバン・軽トラック・2トン積みトラック）。前は -x、床は y=0。材質ごとの形 {body, glass, dark, chrome, lamp, red, cargo} を返す（箱を重ねた形に見えていた）
+  const carParts = (kind) => {
+    const K = matCar[kind]; if (K) return K;
+    const B = {}, quad = (m, a, b, c, d) => { const P = B[m] || (B[m] = []); P.push(...a, ...b, ...c, ...a, ...c, ...d); }; // 外から見て反時計まわり
+    const bx = (m, x0, x1, y0, y1, z0, z1) => { quad(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); quad(m, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]); quad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]); quad(m, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); quad(m, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]); quad(m, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); };
+    // 断面 [x, 下, 肩, 上, 幅の割合] を前から後ろへつなぐ。左右の面は肩で少し張り出す
+    const loft = (m, S, hw) => { const at = ([x, y0, y1, y2, f], q) => { const w = hw * f; return [[x, y0, w * 0.95], [x, y1, w], [x, y2, w * 0.9]].map(([a, b, c]) => [a, b, c * q]); };
+      for (let k = 1; k < S.length; k++) { const a = at(S[k - 1], 1), b = at(S[k], 1), c = at(S[k - 1], -1), d = at(S[k], -1); for (const j of [0, 1]) { quad(m, a[j], b[j], b[j + 1], a[j + 1]); quad(m, d[j], c[j], c[j + 1], d[j + 1]); } quad(m, a[2], b[2], d[2], c[2]); }
+      for (const [s, o] of [[S[0], 1], [S[S.length - 1], 0]]) { const a = at(s, 1), c = at(s, -1); for (const j of [0, 1]) o ? quad(m, c[j], a[j], a[j + 1], c[j + 1]) : quad(m, a[j], c[j], c[j + 1], a[j + 1]); } };
+    const arch = (cx, r, yb, top) => { const L = []; for (let k = 0; k <= 6; k++) { const a = Math.PI * (1 - k / 6); L.push([cx + Math.cos(a) * r, k % 6 ? 0.3 + Math.sin(a) * r : yb, ...top(cx + Math.cos(a) * r)]); } return L; };
+    const wheels = (X, r, hw) => { for (const x of X) for (const s of [-1, 1]) for (const [m, rr, z0, z1] of [['dark', r, hw - 0.19, hw], ['chrome', r * 0.56, hw, hw + 0.012]]) { const N = 14; for (let k = 0; k < N; k++) { const a = k / N * 6.2832, b = (k + 1) / N * 6.2832, p = [x + Math.cos(a) * rr, r + Math.sin(a) * rr], q = [x + Math.cos(b) * rr, r + Math.sin(b) * rr]; const o = [x, r, s * z1], A = [p[0], p[1], s * z1], C = [q[0], q[1], s * z1]; s > 0 ? quad(m, o, A, C, C) : quad(m, o, C, A, A); const E = [p[0], p[1], s * z0], F = [q[0], q[1], s * z0]; s > 0 ? quad(m, E, F, C, A) : quad(m, F, E, A, C); } } };
+    const bar3 = (m, p, q, r) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d), u = Math.abs(d[1]) > 0.9 * l ? [1, 0, 0] : [0, 1, 0], c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], n = (v) => { const k = Math.hypot(...v); return v.map((t) => t / k); }, e = n(c(d, u)), f = n(c(d, e)), at = (o, k) => { const t = k * Math.PI / 2, x = Math.cos(t) * r, y = Math.sin(t) * r; return [0, 1, 2].map((i) => o[i] + e[i] * x + f[i] * y); }; for (let k = 0; k < 4; k++) quad(m, at(p, k + 1), at(p, k), at(q, k), at(q, k + 1)); };
+    const disc = (m, o, r, sx) => { for (let k = 0; k < 12; k++) { const a = k / 12 * 6.2832, b = (k + 1) / 12 * 6.2832, A = [o[0], o[1] + Math.sin(a) * r, o[2] + Math.cos(a) * r], C = [o[0], o[1] + Math.sin(b) * r, o[2] + Math.cos(b) * r]; sx > 0 ? quad(m, o, C, A, A) : quad(m, o, A, C, C); } };
+    // 屋根つきの室：窓の台形（下のすそ x0..x1、屋根 r0..r1）、柱と屋根は車体の色
+    const cabin = (x0, x1, r0, r1, y0, y1, w0, w1, pil) => { const f = (u, v, s, out) => { const xb = x0 + (x1 - x0) * u, xt = r0 + (r1 - r0) * u; return [xb + (xt - xb) * v, y0 + (y1 - y0) * v, s * (w0 + (w1 - w0) * v + out)]; };
+      for (const s of [1, -1]) { const q = (m, u0, u1, v0, v1, o) => { const a = f(u0, v0, s, o), b = f(u1, v0, s, o), c = f(u1, v1, s, o), d = f(u0, v1, s, o); s > 0 ? quad(m, a, b, c, d) : quad(m, b, a, d, c); }; q('glass', 0, 1, 0, 1, 0); for (const [a, b] of pil) q('body', a, b, 0, 1, 0.012); q('body', 0, 1, 0.9, 1, 0.012); q('dark', 0, 1, 0, 0.05, 0.014); }
+      const A = f(0, 0, 1, 0), C = f(0, 1, 1, 0), D = f(0, 0, -1, 0), E = f(0, 1, -1, 0); quad('glass', D, A, C, E); const A2 = f(1, 0, 1, 0), C2 = f(1, 1, 1, 0), D2 = f(1, 0, -1, 0), E2 = f(1, 1, -1, 0); quad('glass', A2, D2, E2, C2);
+      for (const [u, sg] of [[0, 1], [1, -1]]) for (const s of [1, -1]) { const a = f(u, 0, s, 0.012), d = f(u, 1, s, 0.012), b = [a[0], a[1], a[2] - s * 0.07], c = [d[0], d[1], d[2] - s * 0.07], o = -sg * 0.012; for (const v of [a, b, c, d]) v[0] += o; (s * sg > 0) ? quad('body', b, a, d, c) : quad('body', a, b, c, d); }
+      const o = 0.03; loft('body', [[r0 - 0.05, y1 - 0.01, y1 + 0.02, y1 + 0.03, 0.96], [r0 + 0.18, y1 - 0.01, y1 + 0.03, y1 + 0.065, 1], [r1 - 0.18, y1 - 0.01, y1 + 0.03, y1 + 0.065, 1], [r1 + 0.05, y1 - 0.01, y1 + 0.02, y1 + 0.03, 0.96]], w1 + o); };
+    if (kind === 'car' || kind === 'van') { const v = kind === 'van', L = 2.1, hw = 0.81, top = (x) => (x < -0.72 ? [0.66 + (x + L) * 0.02, 0.79 + (x + L) * 0.055, x < -1.9 ? 0.97 : 1] : v ? [0.69, 0.87, 1] : x > 1.12 ? [0.68, 0.86 - (x - 1.12) * 0.03, x > 1.95 ? 0.97 : 1] : [0.69, 0.87, 1]);
+      loft('body', [[-L, 0.34, ...top(-L)], [-1.9, 0.27, ...top(-1.9)], ...arch(-1.3, 0.36, 0.24, top), [-0.72, 0.22, ...top(-0.72)], [0.3, 0.22, ...top(0.3)], ...arch(1.22, 0.36, 0.24, top), [1.95, 0.29, ...top(1.95)], [L, 0.36, ...top(L)]], hw);
+      if (v) cabin(-0.86, 2.06, -0.28, 1.86, 0.865, 1.36, 0.73, 0.63, [[0, 0.03], [0.3, 0.33], [0.6, 0.64], [0.96, 1]]); else cabin(-0.86, 1.42, -0.25, 0.86, 0.865, 1.33, 0.73, 0.61, [[0, 0.04], [0.44, 0.49], [0.88, 1]]);
+      bx('dark', -L + 0.12, L - 0.12, 0.19, 0.4, -0.56, 0.56); bx('dark', -L - 0.015, -L + 0.02, 0.52, 0.68, -0.44, 0.44); for (const s of [-1, 1]) { bx('lamp', -L - 0.025, -L + 0.02, 0.52, 0.67, s * 0.6 - 0.13, s * 0.6 + 0.13); bx('red', L - 0.02, L + 0.02, 0.54, 0.7, s * 0.6 - 0.15, s * 0.6 + 0.15); bx('dark', -1.0, 0.98, 0.485, 0.525, s > 0 ? hw - 0.02 : -hw - 0.012, s > 0 ? hw + 0.012 : -hw + 0.02); for (const x of v ? [-0.72, 0.18] : [-0.72, 0.2, 1.0]) bx('dark', x, x + 0.014, 0.3, 0.84, s > 0 ? hw - 0.06 : -hw - 0.003, s > 0 ? hw + 0.003 : -hw + 0.06); bx('chrome', -1.5, -1.38, 0.93, 1.02, s * 0.7 - 0.07, s * 0.7 + 0.07); bx('chrome', -1.45, -1.425, 0.8, 0.94, s * 0.7 - 0.012, s * 0.7 + 0.012); } // v15.78f189 当時の車はフェンダーの上に足つきのミラー
+      bx('chrome', -L - 0.09, -L + 0.06, 0.36, 0.47, -0.8, 0.8); bx('chrome', L - 0.06, L + 0.09, 0.36, 0.47, -0.8, 0.8); bx('cargo', -L - 0.1, -L - 0.08, 0.37, 0.52, -0.16, 0.16); bx('cargo', L + 0.08, L + 0.1, 0.42, 0.57, -0.16, 0.16); wheels([-1.3, 1.22], 0.29, 0.77);
+    } else if (kind === 'bus') { // v15.78f182 1980〜82年に写したバス（日光・吉野・高松）にならう：丸い屋根のかど、横へまわりこむ前窓、上下2段の横窓、丸い二つ目のライトと枠、太いバンパー、屋根の方向灯
+      const L = 5.1, hw = 1.2, PR = [[1.35, 1], [2.34, 0.985], [2.56, 0.965], [2.72, 0.91], [2.84, 0.8], [2.91, 0.62], [2.95, 0.34], [2.96, 0]], NX = [[-L, 0.42, 0.9, 0.86], [-L + 0.07, 0.38, 0.955, 0.93], [-L + 0.2, 0.36, 0.985, 0.975], [-L + 0.42, 0.36, 1, 1], ...arch(-3.0, 0.56, 0.36, () => [1, 1]), [-1.5, 0.36, 1, 1], [1.0, 0.36, 1, 1], ...arch(2.5, 0.56, 0.36, () => [1, 1]), [L - 0.42, 0.36, 1, 1], [L - 0.2, 0.36, 0.99, 0.985], [L - 0.06, 0.38, 0.965, 0.95], [L, 0.42, 0.93, 0.9]];
+      const pt = (n, k, q) => { const [x, y0, w, t] = n; if (k < 0) return [x, y0, q * hw * w * 0.97]; const [y, f] = PR[k]; return [x, y <= 2.34 ? y : 2.34 + (y - 2.34) * (0.35 + 0.65 * (t - 0.86) / 0.14), q * hw * w * f]; };
+      for (let a = 1; a < NX.length; a++) for (let k = -1; k < PR.length - 1; k++) { const A = pt(NX[a - 1], k, 1), C = pt(NX[a], k, 1), D = pt(NX[a], k + 1, 1), E = pt(NX[a - 1], k + 1, 1), m = k >= 3 ? 'roof' : 'body', z = (v) => [v[0], v[1], -v[2]]; quad(m, A, C, D, E); quad(m, z(C), z(A), z(E), z(D)); }
+      for (const [n, fr] of [[NX[0], 1], [NX[NX.length - 1], 0]]) for (let k = -1; k < PR.length - 1; k++) { const a = pt(n, k, 1), b = pt(n, k + 1, 1), c = pt(n, k + 1, -1), d = pt(n, k, -1); fr ? quad('body', d, a, b, c) : quad('body', a, d, c, b); }
+      // 前とうしろの窓：横へまわりこむ。k＝0 は前、1 はうしろ
+      const wrap = (m, y0, y1, ns, o, cut) => { const P = ns.map((n) => [n[0], hw * n[2]]), fr = ns[0][0] < 0 ? -1 : 1, x0 = P[0][0] + fr * o; for (const s of [-1, 1]) { const zi = cut, zo = P[0][1] + 0.005, F = [[x0, y0, s * zi], [x0, y0, s * zo], [x0, y1, s * zo * 0.985], [x0, y1, s * zi]]; (s > 0) === (fr < 0) ? quad(m, F[0], F[1], F[2], F[3]) : quad(m, F[1], F[0], F[3], F[2]); for (let i = 1; i < P.length; i++) { const u = P[i - 1], v = P[i], g = (p, y, f) => [p[0] + fr * o * (i > 1 ? 0.3 : 1), y, s * (p[1] * f + o)], A = [g(u, y0, 1), g(v, y0, 1), g(v, y1, 0.988), g(u, y1, 0.988)]; (s > 0) === (fr < 0) ? quad(m, A[0], A[1], A[2], A[3]) : quad(m, A[1], A[0], A[3], A[2]); } } };
+      const Fn = NX.slice(0, 4), Rn = NX.slice(-4).reverse(); wrap('dark', 1.27, 2.33, Fn, 0.008, 0); wrap('glass', 1.32, 2.28, Fn, 0.016, 0.025); wrap('dark', 1.42, 2.24, Rn.slice(0, 2), 0.008, 0); wrap('glass', 1.47, 2.19, Rn.slice(0, 2), 0.016, 0.03);
+      const side = (m, a, b, y0, y1, s, o) => bx(m, a, b, y0, y1, s > 0 ? hw - 0.05 : -hw - o, s > 0 ? hw + o : -hw + 0.05);
+      for (const s of [1, -1]) { side('cargo', -L + 0.44, L - 0.44, 0.94, 1.26, s, 0.01); side('cargo', -L + 0.44, L - 0.44, 1.31, 1.35, s, 0.01);
+        const W = s > 0 ? [[-3.6, -2.75], [-2.68, -1.83], [-1.76, -0.95], [0.32, 1.17], [1.24, 2.09], [2.16, 3.01], [3.08, 3.93], [4.0, 4.62]] : [[-4.55, -3.67], [-3.6, -2.75], [-2.68, -1.83], [-1.76, -0.91], [-0.84, 0.01], [0.08, 0.93], [1.0, 1.85], [1.92, 2.77], [2.84, 3.69], [3.76, 4.62]]; // 左に前とまん中の戸
+        for (const [a, b] of W) { side('chrome', a, b, 1.42, 2.29, s, 0.012); side('glass', a + 0.04, b - 0.04, 1.46, 1.9, s, 0.02); side('glass', a + 0.04, b - 0.04, 1.95, 2.25, s, 0.02); }
+        if (s > 0) for (const [a, b] of [[-4.62, -3.7], [-0.86, 0.24]]) { side('dark', a, b, 0.42, 2.3, s, 0.012); for (const q of [0, 1]) { const w = (b - a) / 2, c = a + q * w; side('body', c + 0.02, c + w - 0.02, 0.44, 2.28, s, 0.018); side('glass', c + 0.08, c + w - 0.08, 1.24, 2.2, s, 0.026); side('glass', c + 0.08, c + w - 0.08, 0.56, 1.14, s, 0.026); } }
+        for (const x of [-4.86, -1.2, 3.4]) side('amber', x, x + 0.12, 1.06, 1.16, s, 0.03);
+        bx('dark', -L - 0.24, -L - 0.16, 1.72, 2.12, s * 1.27 - 0.1, s * 1.27 + 0.1); bar3('dark', [-L + 0.1, 2.3, s * 1.1], [-L - 0.2, 2.16, s * 1.27], 0.018); bar3('dark', [-L + 0.05, 1.3, s * 1.12], [-L - 0.2, 1.7, s * 1.27], 0.016);
+        bx('amber', -L + 0.24, -L + 0.42, 2.75, 2.84, s * 0.86 - 0.06, s * 0.86 + 0.06); bx('red', L - 0.4, L - 0.24, 2.75, 2.83, s * 0.86 - 0.06, s * 0.86 + 0.06);
+        bx('chrome', -L - 0.03, -L + 0.02, 0.68, 0.98, s * 0.76 - 0.27, s * 0.76 + 0.27); for (const d of [-0.13, 0.13]) disc('lamp', [-L - 0.036, 0.83, s * 0.76 + d], 0.105, -1); bx('amber', -L - 0.035, -L + 0.02, 0.76, 0.9, s * 1.065 - 0.025, s * 1.065 + 0.025);
+        bx('red', L - 0.02, L + 0.03, 0.76, 0.91, s * 0.9 - 0.13, s * 0.9 + 0.13); bx('amber', L - 0.02, L + 0.03, 0.65, 0.75, s * 0.9 - 0.13, s * 0.9 + 0.13); }
+      bx('cargo', -L - 0.012, -L + 0.02, 0.98, 1.24, -1.06, 1.06); bx('dark', -L - 0.02, -L + 0.02, 0.66, 0.92, -0.42, 0.42); for (let k = 0; k < 4; k++) bx('chrome', -L - 0.032, -L, 0.69 + k * 0.06, 0.71 + k * 0.06, -0.4, 0.4); wrap('cargo', 0.94, 1.26, Rn, 0.01, 0); // 前の通風口
+      for (const [x, e] of [[-L, -1], [L, 1]]) { const a = x + e * 0.03, w = e < 0 ? 0.66 : 0.5; bx('dark', Math.min(a, x - e * 0.2), Math.max(a, x - e * 0.2), 2.36, 2.62, -w, w); bx('lamp', Math.min(a + e * 0.01, x), Math.max(a + e * 0.01, x), 2.39, 2.59, -w + 0.05, w - 0.05); bx('chrome', Math.min(x + e * 0.13, x - e * 0.1), Math.max(x + e * 0.13, x - e * 0.1), 0.38, 0.58, -1.14, 1.14); bx('green', Math.min(x + e * 0.145, x), Math.max(x + e * 0.145, x), 0.4, 0.57, -0.2, 0.2); }
+      for (const z of [-0.45, 0.42]) bar3('dark', [-L - 0.03, 1.33, z], [-L - 0.035, 1.86, z + 0.32], 0.012); for (const x of [-2.4, 1.6]) bx('chrome', x - 0.34, x + 0.34, 2.93, 3.05, -0.32, 0.32); bx('roof', 3.0, 3.9, 2.93, 3.08, -0.5, 0.5);
+      bx('dark', -L + 0.25, L - 0.12, 0.27, 0.6, -1.02, 1.02); wheels([-3.0, 2.5], 0.48, 1.17);
+    } else { const k = kind === 'kei', L = k ? 1.6 : 2.35, hw = k ? 0.69 : 0.85, ce = k ? -0.5 : -0.85, cy = k ? 0.95 : 1.1, ct = k ? 1.6 : 1.93, r = k ? 0.25 : 0.34, by = k ? 0.62 : 0.86, wx = k ? [-1.02, 0.95] : [-1.6, 1.35];
+      loft('body', [[-L, 0.36, cy - 0.3, cy, 0.97], [-L + 0.12, 0.3, cy - 0.3, cy, 1], [wx[0] - r * 1.15, 0.34, cy - 0.3, cy, 1], [wx[0], r * 2.15, cy - 0.3, cy, 1], [wx[0] + r * 1.15, 0.34, cy - 0.3, cy, 1], [ce, 0.34, cy - 0.3, cy, 1]], hw); cabin(-L + 0.02, ce, -L + 0.3, ce - 0.02, cy - 0.005, ct, hw * 0.92, hw * 0.84, [[0, 0.06], [0.86, 1]]);
+      bx('dark', -L + 0.1, L - 0.25, r * 0.8, r * 1.5, -hw * 0.6, hw * 0.6); bx('dark', ce, L - 0.05, by - 0.24, by - 0.08, -hw * 0.6, hw * 0.6); bx('cargo', ce + 0.08, L, by - 0.08, by, -hw, hw); const h = k ? 0.27 : 0.36; for (const s of [-1, 1]) { bx('cargo', ce + 0.08, L, by, by + h, s > 0 ? hw - 0.04 : -hw, s > 0 ? hw : -hw + 0.04); bx('lamp', -L - 0.025, -L + 0.02, cy - 0.42, cy - 0.26, s * hw * 0.7 - 0.11, s * hw * 0.7 + 0.11); bx('red', L - 0.02, L + 0.02, by - 0.24, by - 0.12, s * hw * 0.75 - 0.1, s * hw * 0.75 + 0.1); bx('dark', -L + 0.14, -L + 0.22, cy + 0.12, cy + 0.36, s * (hw + 0.1) - 0.05, s * (hw + 0.1) + 0.05); }
+      bx('cargo', L - 0.04, L, by, by + h, -hw, hw); bx('cargo', ce + 0.08, ce + 0.12, by, by + (k ? 0.75 : 0.95), -hw, hw); bx('dark', -L - 0.06, -L + 0.05, 0.34, 0.45, -hw * 0.95, hw * 0.95); if (!k) { bx('load', ce + 0.2, L - 0.12, by, by + 0.62, -hw + 0.08, hw - 0.08); } wheels(wx, r, hw - 0.04); }
+    const out = {}; for (const m of Object.keys(B)) { const P = new Float32Array(B[m]), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); g.userData.cached = true; out[m] = g; }
+    return (matCar[kind] = out);
+  }, matCar = {};
+
+  // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
+  const roadRibbon = (ctx) => {
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0 } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
+    const n = pts.length; if (n < 2) return { drawn: 0, ok: [], up: [] };
+    const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
+    const nrm = [], cum = [0];
+    for (let k = 0; k < n; k++) {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+      nrm.push([-dz / L, dx / L]);
+      if (k) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+    }
+    const yAt = (x, z, dy) => -1.07 + dy + GH(x, z) - gy;
+    const stOk = [], lvY = []; // v15.78f129 横に傾いた所は、道だけ平らにならして土手で受ける（道が草でぷつぷつ途切れていた）
+    for (let k = 0; k < n; k++) {
+      const [x, z] = pts[k], [nx, nz] = nrm[k];
+      const h2 = lvW ? lvW / 2 : hw, hL = GH(x - nx * h2, z - nz * h2), hR = GH(x + nx * h2, z + nz * h2);
+      const tl = Math.abs(hR - hL) / Math.max(1, h2 * 2); stOk.push(tl <= Math.max(maxLat, level)); lvY.push(level && tl > 0.06 ? Math.max(hL, hR, GH(x, z)) : null);
+    }
+    const yR = (k) => (lvY[k] != null ? lvY[k] : GH(pts[k][0], pts[k][1]));
+    if (fall) for (let k = 0, pv = gy; k < n; k++) { const lo = pv - fall * (k ? cum[k] - cum[k - 1] : 1.2); if (yR(k) < lo - 0.02) lvY[k] = lo; pv = yR(k); } // 踏切から下る道は、盛り土でゆるやかに下ろす（線路の土手で道が切れていた）
+    const ex = new Array(n).fill(0); // 駅と駅のあいだで地面がふくらむ所は、その分だけ路面を上げる（草が路面をおおって道が切れて見えた）
+    if (level) for (let k = 0; k < n - 1; k++) for (const t of [-1, -0.5, 0, 0.5, 1]) { const at = (j) => { const [x, z] = pts[j], [nx, nz] = nrm[j]; return [x + nx * hw * t, z + nz * hw * t]; }, a = at(k), b = at(k + 1), hv = (j, q) => (lvY[j] != null ? lvY[j] : t % 1 ? (GH(pts[j][0], pts[j][1]) + GH(pts[j][0] + nrm[j][0] * hw * Math.sign(t), pts[j][1] + nrm[j][1] * hw * Math.sign(t))) / 2 : GH(q[0], q[1])), ha = hv(k, a), hb = hv(k + 1, b); for (let f = 0; f <= 1; f += 0.125) { const d = Math.min(0.5, GH(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f) - ha - (hb - ha) * f); if (d > 0.01) { ex[k] = Math.max(ex[k], d); ex[k + 1] = Math.max(ex[k + 1], d); } } }
+    let drawn = 0;
+    for (let k = 0; k < n - 1; k++) {
+      if (!stOk[k] || !stOk[k + 1]) continue;
+      const segL = Math.max(1, cum[k + 1] - cum[k]);
+      if (Math.abs(yR(k + 1) - yR(k)) / segL > maxLon) continue;
+      ok[k] = true; drawn++;
+      const b0 = P.length / 3;
+      for (const j of [k, k + 1]) {
+        const [x, z] = pts[j], [nx, nz] = nrm[j], u = cum[j];
+        for (const t of [-1, 0, 1]) {
+          const px = x + nx * hw * t, pz = z + nz * hw * t;
+          P.push(px, ex[j] + (lvY[j] != null ? -1.07 + lvY[j] - gy + yOff : yAt(px, pz, yOff + (t === 0 ? 0.012 : 0))), pz);
+          N.push(0, 1, 0); U.push(u, (t + 1) * hw);
+        }
+      }
+      I.push(b0, b0 + 1, b0 + 3, b0 + 1, b0 + 4, b0 + 3, b0 + 1, b0 + 2, b0 + 4, b0 + 2, b0 + 5, b0 + 4);
+      if (sw > 0.05 && shCol) {
+        for (const sd of [-1, 1]) {
+          const sb = SP.length / 3;
+          for (const j of [k, k + 1]) {
+            const [x, z] = pts[j], [nx, nz] = nrm[j], u = cum[j];
+            const xi = x + nx * hw * sd, zi = z + nz * hw * sd, wo = hw + sw + (lvY[j] != null ? Math.min(fall ? 6 : 3, Math.max(0, lvY[j] - GH(x + nx * (hw + sw) * sd, z + nz * (hw + sw) * sd)) * 1.1) : 0), xo = x + nx * wo * sd, zo = z + nz * wo * sd; // 平らにならした所は草の土手
+            SP.push(xi, ex[j] + (lvY[j] != null ? -1.07 + lvY[j] - gy + yOff - 0.004 : yAt(xi, zi, yOff - 0.004)), zi, xo, yAt(xo, zo, -0.13), zo);
+            SN.push(nx * sd * 0.22, 0.97, nz * sd * 0.22, nx * sd * 0.22, 0.97, nz * sd * 0.22);
+            SU.push(u, 0, u, Math.hypot(wo - hw, SP[SP.length - 5] - SP[SP.length - 2]));
+          }
+          if (sd > 0) SI.push(sb, sb + 1, sb + 2, sb + 1, sb + 3, sb + 2);
+          else SI.push(sb, sb + 2, sb + 1, sb + 1, sb + 2, sb + 3);
+        }
+      }
+    }
+    const mk = (pos, nor, uv, idx, mt, cHex) => {
+      if (!idx.length) return null;
+      if (cv) for (let i = 0; i < pos.length; i += 3) { const q = cv(pos[i], pos[i + 2]); pos[i] = q[0]; pos[i + 2] = q[1]; }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+      geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3));
+      geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2));
+      geo.setIndex(idx);
+      const m = new T.Mesh(geo, mt); m.userData.col = cHex; m.userData.noLift = true; m.receiveShadow = true; m.castShadow = false; g.add(m); return m;
+    };
+    mk(P, N, U, I, matR || M.vc, col);
+    mk(SP, SN, SU, SI, matS || M.vc, shCol);
+    return { drawn, ok, up: lvY.map((y, k) => ex[k] + (y == null ? 0 : y - GH(pts[k][0], pts[k][1]))) };
+  };
+
+  // v15.78f92 電柱と電線を必ず対にして柱から柱へたるませて張る（区画の境や急斜面・川の中で電線だけが宙に浮いて見えていたのを解消）
+  const poleWires = (ctx) => {
+    const { g, vb, poles, GH, gy = 0, poleCol = '#8a857a', armCol = '#4a4036', wireCol = '#2b2b2b', xfm = false, hPole = 7.9, alongZ = false } = ctx;
+    if (!poles || !poles.length) return;
+    const placed = [];
+    for (let k = 0; k < poles.length; k++) {
+      const [px, pz, noPole] = poles[k], yg = GH(px, pz) - gy;
+      if (!noPole) {
+        const p1 = vb(0.24, hPole + 0.9, 0.24, px, yg - 1.0, pz, poleCol, true); p1.userData.noLift = true;
+        const p2 = vb(alongZ ? 1.5 : 0.1, 0.1, alongZ ? 0.1 : 1.5, px, yg + hPole - 1.0, pz, armCol); p2.userData.noLift = true;
+        if (xfm && k === 0) { const xf = vb(0.46, 0.66, 0.46, px + (alongZ ? 0 : 0.32), yg + hPole - 2.25, pz + (alongZ ? 0.32 : 0), '#7a7a76'); xf.userData.noLift = true; }
+      }
+      placed.push([px, yg, pz]);
+    }
+    const offs = [[-0.62, hPole - 0.95], [0.62, hPole - 0.95], [0, hPole - 1.85]];
+    for (let k = 0; k < placed.length - 1; k++) {
+      const [xA, yA, zA] = placed[k], [xB, yB, zB] = placed[k + 1], span = Math.hypot(xB - xA, zB - zA);
+      if (span < 1.5 || span > 38 || Math.abs(yB - yA) > 5.0) continue;
+      const yaw = Math.atan2(xB - xA, zB - zA);
+      for (const [doff, yh] of offs) {
+        const ox = alongZ ? doff : 0, oz = alongZ ? 0 : doff;
+        const pA = [xA + ox, yA + yh, zA + oz], pB = [xB + ox, yB + yh, zB + oz];
+        const sag = Math.min(0.28, 0.0055 * span), pM = [(pA[0] + pB[0]) * 0.5, (pA[1] + pB[1]) * 0.5 - sag, (pA[2] + pB[2]) * 0.5];
+        for (const [u, v] of [[pA, pM], [pM, pB]]) {
+          const dx = v[0] - u[0], dy = v[1] - u[1], dz = v[2] - u[2], L = Math.hypot(dx, dy, dz), hL = Math.hypot(dx, dz) || 1e-4;
+          const w = vb(0.03, 0.03, L + 0.04, (u[0] + v[0]) * 0.5, (u[1] + v[1]) * 0.5 - 0.015, (u[2] + v[2]) * 0.5, wireCol);
+          w.rotation.set(-Math.atan2(dy, hL), yaw, 0, 'YXZ');
+          w.userData.noLift = true;
+        }
+      }
+    }
+  };
+
+  // v15.78f92 池・湖沼（土地11）：水面をくぼみの底に沈めて厚みを持たせ、岸にはなだらかな土手と葦・水辺の茂みを添える（平たい水色の板が草や川の上に浮いて見えていたのを解消）
+  const pondWater = (ctx) => {
+    const { g, vb, box, M, R, x0, cx, zA, dz, s, GH, gy = 0, onRoad, pick, grassHex, inL, otL, adjBrg } = ctx;
+    if (adjBrg) return; // 鉄橋のすぐ隣でEL=0に戻る区画に高い池の板を置くと川の上に空中の棚が浮いて見えるため描かない
+    let mMin = 1e9, mMax = -1e9;
+    for (const xx of [x0 + 1, x0 + 13, cx, x0 + 37, x0 + RIDE_CH - 1]) {
+      for (const f of [0.04, 0.25, 0.5, 0.75, 0.96]) {
+        const h = GH(xx, zA + s * dz * f);
+        if (h < mMin) mMin = h;
+        if (h > mMax) mMax = h;
+      }
+    }
+    const wRng = mMax - mMin;
+    if (wRng > 4.2) return; // v15.78f93 急すぎる斜面だけ除外（2.2以下に絞ると池底の乾いた地面が三角にむき出しになった）
+    const ySurf = Math.min(-1.32 - gy, mMin - 0.05 - gy);
+    const padIn = inL ? 3.2 : 0.2, padOt = otL ? 3.2 : 0.2, wDepth = Math.max(6, dz - padIn - padOt);
+    const wZm = zA + s * (padIn + wDepth * 0.5);
+    const wm = box(g, RIDE_CH + 0.25, 0.75, wDepth, cx, ySurf - 0.75, wZm, M.pond || M.water);
+    wm.userData.noLift = true; wm.receiveShadow = true;
+    const bankCol = grassHex(R, '#677447'), mudCol = '#6e6a56';
+    const mkBank = (zEdge, dirS) => {
+      if (onRoad(zEdge, 3.2)) return;
+      const pts = [];
+      for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) pts.push([u, zEdge]);
+      roadRibbon({ g, M, pts, w: 2.2, col: bankCol, matR: M.terr || M.vc, shCol: mudCol, sw: 2.0, GH, gy, maxLat: 0.35, maxLon: 0.35, yOff: 0.22 });
+      const sn = snowAmt(R, 0), S = season();
+      if (sn < 0.55) {
+        const rCols = S === 'summer' ? ['#58763a', '#658042', '#4e6c34'] : S === 'spring' ? ['#6b8c45', '#78984f'] : ['#8b8352', '#7e784a', '#968c5a'];
+        for (let k = 0; k < 7; k++) {
+          const rx = x0 + 2 + ((k + 0.15 + rnd() * 0.7) / 7) * (RIDE_CH - 4), rz = zEdge + dirS * (0.8 + rnd() * 1.8);
+          if (onRoad(rz, 2.5)) continue;
+          const n0 = g.children.length;
+          tree(g, vb, rx, rz, R, pick, 'bush', 0.28);
+          for (let q = n0; q < g.children.length; q++) {
+            const o = g.children[q]; o.userData.col = pick(rCols); o.scale.multiplyScalar(0.62 + rnd() * 0.25);
+          }
+        }
+      }
+    };
+    if (inL) mkBank(zA + s * 2.2, s);
+    if (otL) mkBank(zA + s * (dz - 2.2), -s);
+  };
+
+  const m_noCast = (m) => { m.castShadow = false; m.receiveShadow = true; };
+  // v15.78f108 雨と雪の降るさま（カメラのまわり30m四方に細い板。動く向きに斜めに流れる）
+  const precip = () => {
+    const N = 2100, P = new Float32Array(N * 3), pos = new Float32Array(N * 12), idx = [];
+    for (let i = 0; i < N; i++) { P[i * 3] = (Math.random() - 0.5) * 30; P[i * 3 + 1] = Math.random() * 16 - 4; P[i * 3 + 2] = (Math.random() - 0.5) * 30; const b = i * 4; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
+    const uv = new Float32Array(N * 8); for (let i = 0; i < N; i++) uv.set([0, 1, 1, 1, 0, 0, 1, 0], i * 8);
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; { const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); } // v15.78f109 つぶはふちのぼけた丸（雪が角ばった紙切れに見えた）
+    const mat = new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), color: '#c3ccd6', transparent: true, opacity: 0.35, depthWrite: false, side: 2, fog: true });
+    const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; m.renderOrder = 5;
+    let kind = null, lx = null, lz = 0, ly = 0, vx = 0, vz = 0, init = false;
+    return { m, kind: () => kind,
+      set(k) { if (k === kind) return; kind = k; m.visible = !!k; init = false; if (k) { mat.color.set(k === 'snow' ? '#eef1f5' : '#c2ccd4'); mat.opacity = k === 'snow' ? 1 : 0.78; geo.setDrawRange(0, (k === 'snow' ? 1500 : N) * 6); /* 雪の粒の数は前のまま */ } },
+      update(dt, cam, yaw, ax) { if (!kind || !dt) return; const c = cam.position;
+        if (lx != null) { const kx = (c.x - lx) / dt, kz = (c.z - lz) / dt; if (Math.abs(kx) < 80 && Math.abs(kz) < 80) { vx += (kx - vx) * Math.min(1, dt * 4); vz += (kz - vz) * Math.min(1, dt * 4); } }
+        lx = c.x; lz = c.z; ly = c.y;
+        if (!init) { for (let i = 0; i < N; i++) { P[i * 3] += c.x; P[i * 3 + 1] += c.y; P[i * 3 + 2] += c.z; } init = true; }
+        const snow = kind === 'snow', fall = snow ? 1.3 : 8.5, len = snow ? 0.2 : 0.62, w0 = snow ? 0.1 : 0.022, t0 = performance.now() / 1000;
+        const fx = Math.cos(yaw), fz = -Math.sin(yaw); // カメラの右向き（板は右向きに幅を持つ）
+        for (let i = 0; i < N; i++) { const j = i * 3; P[j + 1] -= fall * dt; if (snow) { P[j] += Math.sin(t0 * 0.9 + i) * 0.4 * dt; P[j + 2] += Math.cos(t0 * 0.7 + i * 1.3) * 0.4 * dt; }
+          if (P[j + 1] < c.y - 4) P[j + 1] += 16; if (P[j + 1] > c.y + 12) P[j + 1] -= 16;
+          if (P[j] - c.x > 15) P[j] -= 30; else if (P[j] - c.x < -15) P[j] += 30; if (P[j + 2] - c.z > 15) P[j + 2] -= 30; else if (P[j + 2] - c.z < -15) P[j + 2] += 30;
+          if (ax && Math.abs((P[j] - ax[2]) * ax[0] + (P[j + 2] - ax[3]) * ax[1]) < 2.3) { const q = i * 12; for (let e = 0; e < 12; e++) pos[q + e] = 0; pos[q + 1] = pos[q + 4] = pos[q + 7] = pos[q + 10] = -999; continue; } // 自分の車両の中には降らせない
+          const x = P[j], y = P[j + 1], z = P[j + 2], bx = x - vx * 0.05 * (snow ? 0.5 : 1), bz = z - vz * 0.05 * (snow ? 0.5 : 1), by = y - len, q = i * 12; // 動いていると後ろへ流れる
+          let w = w0; if (!snow) { const dd = Math.hypot(x - c.x, y - c.y, z - c.z); w = dd < 3.2 ? 0 : 0.0016 + dd * 0.00078; } // v15.78f153 雨の線の太さは、どの距離でも画面で1〜2画素（近い線が太い白い棒に見えた）。目の前の粒は描かない
+          pos[q] = x - fx * w; pos[q + 1] = y; pos[q + 2] = z - fz * w; pos[q + 3] = x + fx * w; pos[q + 4] = y; pos[q + 5] = z + fz * w;
+          pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
+        geo.attributes.position.needsUpdate = true; } };
+  };
+  return { TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, tree, cutSlope, carParts, roadRibbon, poleWires, pondWater, precip };
+};
