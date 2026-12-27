@@ -323,5 +323,5 @@ window.__SW_EKI = (K) => {
       for (const e of [-1, 1]) { const x = e < 0 ? R.x0 : R.x1; q(S, [x, h(t0), z0 - d * t0], [x + e * sw, y1 - 0.06, z0 - d * t0], [x + e * sw, y1 - 0.06, z0 - d * t1], [x, h(t1), z0 - d * t1]); } }
     for (const e of [-1, 1]) { const x = e < 0 ? R.x0 : R.x1; for (let z = z0; z < R.z1 - 0.1; z += 3) { const b = Math.min(R.z1, z + 3); q(S, [x, 0.004, z], [x + e * sw, y1 - 0.06, z], [x + e * sw, y1 - 0.06, b], [x, 0.004, b]); } }
     put(scene, A, snowM || ground(false)); put(scene, S, snowM || ground(true)); };
-  return { apron, shelter, solid, room, frameM, shell, hall, doma, tenjo, lit, style, medium, annex, small, office, vent, smallSign, blockTrim, gable, yoko, stoneBed, poles, shed, notice, wallPost, booth, pave, ishi, tate, plas };
+  return { apron, shelter, solid, room, frameM, shell, hall, doma, tenjo, lit, style, medium, annex, small, office, vent, smallSign, blockTrim, gable, yoko, stoneBed, poles, shed, notice, wallPost, booth, pave, ishi, tate, plas, timeTex };
 };

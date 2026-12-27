@@ -1346,19 +1346,24 @@
           const ext = new T.Mesh(cyl(0.075, 0.075, 0.44, 10), mat('#dc2626')); ext.position.set(fx, 0.22, fz); scene.add(ext);
           box(scene, 0.03, 0.08, 0.03, fx, 0.44, fz, mat('#1c1917'));
           const wx = -34, wz = p.island ? zc - 0.3 : zc - 1.6; // 水飲み
+          if (HK && type === 'large' && p.stair) { const word = { 神戸: '西出口', 大阪: '中央出口' }[String(name).replace(/[（(].*/, '')] || '出口', tk = (sg) => { const t = p.tracks.find((q) => p.edgeZ && p.edgeZ[q] != null && Math.sign(p.edgeZ[q] - zc) === sg); return t == null ? null : t; }, bay = (t) => { const b0 = rxa + 6; return b0 + 6 * Math.round((t - b0) / 6); };
+            for (const [t, dir] of [[-9, 1], [-27, 1], [27, -1]]) { const x = bay(t); if (x < rxa + 1 || x > rxb - 1 || (x > SX0 - 2 && x < SX1 + 2)) continue; HK.guide(scene, x, zc + (p.island ? 1.5 : 0.9), dir, word, tk(-1), tk(1), 3.2, t === -9); /* すぐ横に番線の札があるので、うらは無地 */ } } // v15.78f216 黄色い出口の札
           if (HK) { const p0 = rx - roofLen / 2 + 3, near = (t) => p0 + 6 * Math.round((t - p0 - 3) / 6) + 3; HK.wash(scene, near(wx) + 1.1, p.island ? zc : zc - 1.1);
             const posts = []; for (let x = p0; x <= rx + roofLen / 2 - 2; x += 6) if (!inStair(x, 1.6)) posts.push(x);
             for (const k of new Set([1, posts.length - 2 - (posts.length % 2 ? 0 : 1)])) if (posts[k] != null && Math.abs(posts[k] + 12) > 2.5) for (const t of p.tracks) { const e = p.edgeZ && p.edgeZ[t]; if (e == null) continue; HK.num(scene, t, posts[k], zc + Math.sign(e - zc) * 0.36); }
             if (posts.length > 2) HK.tiger(scene, posts[posts.length - 1], zc);
             if (type === 'large' && p.island && p.len / 2 > 54 && (pSeed + (p.tracks[0] >> 1)) % 3 === 0) HK.crates(scene, near(46) + 0.4, zc, 6, (i) => ((pSeed * 7 + i * 37) % 97) / 97, stSnow); }
           if (!HK) box(scene, 0.35, 0.8, 0.35, wx, 0, wz, mat('#d6d3d1')); if (!HK) box(scene, 0.6, 0.12, 0.45, wx, 0.8, wz, mat('#c0c4c8'));
-          sign(scene, signTex([{ text: '時 刻 表', size: 34 }, { text: '上り・下り　平日', size: 22 }, ...Array.from({ length: 5 }, (_, r) => ({ text: '５ ２０ ４０ ５５　６ ０８ ２５ ４４', size: 18, color: '#334155' }))], { bg: '#f8fafc', fg: '#111827', border: '#1e3a8a', w: 384, h: 420 }), 0.9, 1.0, 22, 1.6, zc + (p.island ? 0.0 : -1.75), 0, true);
+          const EKT = EK || (window.__SW_EKI && MST && window.__SW_EKI({ T, cache: matCache, canvasTex, box, boxGeo, mat, cyl, sign, signTex, H: MST.H, mesh: MST.mesh, glassMats: ctx.glassMats, deps: ctx.deps, stLabel: stationLabel })), jik = EKT ? ctx.jikT || (ctx.jikT = EKT.timeTex()) : null; // v15.78f216 ホームの時刻表も、この駅の本当の発車時刻に
+          if (jik) { box(scene, 1.42, 1.08, 0.05, 22, 1.06, zc + (p.island ? 0.0 : -1.75), mat('#4a5560')); for (const e of [-1, 1]) sign(scene, jik, 1.34, 1.0, 22, 1.6, zc + (p.island ? 0.0 : -1.75) + e * 0.027, e > 0 ? 0 : Math.PI); }
+          else sign(scene, signTex([{ text: '時 刻 表', size: 34 }, { text: '上り・下り　平日', size: 22 }, ...Array.from({ length: 5 }, (_, r) => ({ text: '５ ２０ ４０ ５５　６ ０８ ２５ ４４', size: 18, color: '#334155' }))], { bg: '#f8fafc', fg: '#111827', border: '#1e3a8a', w: 384, h: 420 }), 0.9, 1.0, 22, 1.6, zc + (p.island ? 0.0 : -1.75), 0, true);
           box(scene, 0.08, 1.1, 0.08, 22, 0, zc + (p.island ? 0 : -1.75), mat('#78716c'));
         }
       }
       const boardTex = canvasTex(1024, 256, () => {}); boardTex.userData.lit = type === 'large';
       if (SHL) { const bx = 13.2, bz = 0.9, pw = EK.tate('#6f6152'); for (const e of [-1, 1]) box(scene, 0.09, 2.2, 0.09, bx + e * 1.36, 0, bz, pw); box(scene, 2.63, 0.67, 0.04, bx, 1.42, bz, pw); for (const e of [-1, 1]) sign(scene, boardTex, 2.56, 0.64, bx, 1.755, bz + e * 0.023, e > 0 ? 0 : Math.PI); for (const e of [-1, 1]) { const q = box(scene, 3.1, 0.035, 0.32, bx, 2.24, bz + e * 0.14, pw); q.rotation.x = e * 0.35; if (stSnow) { const n = box(scene, 3.06, 0.1, 0.31, bx, 2.3, bz + e * 0.15, mat('#e6ebf2')); n.rotation.x = e * 0.35; } } } // 発車の案内は、小さな屋根つきの立て札に
-      else sign(scene, boardTex, 4.2, 1.05, type === 'small' ? 4 : -12, 2.75, zc, 0, true);
+      else if (type === 'small' || !Q()) sign(scene, boardTex, 4.2, 1.05, type === 'small' ? 4 : -12, 2.75, zc, 0, true);
+      else { const cM = mat('#2b2f34'), by = 2.46; box(scene, 3.88, 1.03, 0.14, -12, by - 0.515, zc, cM); for (const e of [-1, 1]) { sign(scene, boardTex, 3.8, 0.95, -12, by, zc + e * 0.073, e > 0 ? 0 : Math.PI); box(scene, 0.04, 0.3, 0.04, -12 + e * 1.4, by + 0.5, zc, cM); } } // v15.78f216 はりに上の字がかくれていたので下げて、箱とつり棒もつける
       p.board = { tex: boardTex };
     });
 
