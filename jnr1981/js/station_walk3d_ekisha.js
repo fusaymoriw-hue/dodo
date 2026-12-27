@@ -37,7 +37,8 @@ window.__SW_EKI = (K) => {
   const CREAM = ['#ddd2b8', '#e2dac6', '#d6cbb2', '#e6e0d0'];
   // 駅舎の形：plan 0=腰板＋しっくい＋柱（道場）、1=押縁下見板、2=しっくい・モルタル塗り、3=たて板（野辺山）
   const BLKF = ['#4a4c40', '#50483c', '#55604f', '#4d5257']; // 屋根のふちと窓わくの色（0＝宇美、2＝モルタル塗り）
-  const style = (lk) => { if (lk.blk) return { plan: lk.blkV === 2 ? 2 : 4, board: '#7a7465', low: '#7a7465', wallC: '#cfc8b4', post: BLKF[lk.blkV], sash: lk.blkV === 3 ? '#d9d5c8' : '#5a5142', stone: false, plate: 1, flat: true }; const h = (lk.seed >>> 6) % 10, wood = lk.wall[1] === 'siding', c = lk.wall[0], brown = /^#(8b5a2b|6e4a2e|a16207)$/.test(c), bd = brown ? { '#8b5a2b': '#7b6651', '#6e4a2e': '#5f4e40', '#a16207': '#86705a' }[c] : c;
+  const ITA = window.__SW_ITA ? window.__SW_ITA(K) : null, ITC = ['#5d6c63', '#b7ae95', '#7a6152', '#8c979c'];
+  const style = (lk) => { if (lk.ita) return { plan: 1, board: ITC[lk.itaV], low: lum(ITC[lk.itaV], 0.8), wallC: '#cfc8b4', post: ['#33443c', '#6c6553', '#46342b', '#56646c'][lk.itaV], sash: '#b7bbb8', stone: false, plate: 1 }; if (lk.blk) return { plan: lk.blkV === 2 ? 2 : 4, board: '#7a7465', low: '#7a7465', wallC: '#cfc8b4', post: BLKF[lk.blkV], sash: lk.blkV === 3 ? '#d9d5c8' : '#5a5142', stone: false, plate: 1, flat: true }; const h = (lk.seed >>> 6) % 10, wood = lk.wall[1] === 'siding', c = lk.wall[0], brown = /^#(8b5a2b|6e4a2e|a16207)$/.test(c), bd = brown ? { '#8b5a2b': '#7b6651', '#6e4a2e': '#5f4e40', '#a16207': '#86705a' }[c] : c;
     const plan = !wood ? (h < 6 ? 0 : 2) : !brown ? 1 : h < 4 ? 0 : h < 8 ? 1 : 3, board = plan === 0 ? ['#6a584a', '#75675a', '#5a4a3e'][h % 3] : bd;
     return { plan, board, low: lum(board, 0.8), wallC: plan === 2 && !wood ? c : CREAM[(lk.seed >>> 10) & 3], post: brown || plan === 0 ? '#4b3b2e' : plan === 1 ? '#ece7da' : '#6a5a48', sash: h % 3 === 0 || !brown ? '#e6e1d4' : '#6b5440', stone: plan === 3 || h % 2 === 0, plate: h % 3 }; };
   const newB = () => ({ blok: buf(), tate: buf(), yoko: buf(), plas: buf(), post: buf(), sash: buf(), glass: buf(), stone: buf(), mado: buf(), suri: buf() });
@@ -89,7 +90,7 @@ window.__SW_EKI = (K) => {
 
   // 窓の場所（外と中で同じ）。op=中から外が見える窓。ロッカー・きっぷ売り場・立ちそばの所は、ふさいだまま
   const plan = (Bd, LK, zf, zb) => { const hw = Bd.w / 2, dW = Bd.doorW, front = [], fo = [], len = zb - zf + 0.3;
-    for (const sg of [-1, 1]) { const a = dW / 2 + 0.95, b = hw - 0.5, n = Math.floor((b - a) / 2.0); for (let i = 0; i < n; i++) { if (n > 2 && (LK.seed >>> (i + 3)) % 4 === 0 && i > 0) continue; const c = a + (b - a) * (i + 0.5) / n; front.push(sg > 0 ? [hw + 0.15 + c - 0.84, hw + 0.15 + c + 0.84] : [hw + 0.15 - c - 0.84, hw + 0.15 - c + 0.84]); fo.push(!(sg > 0 && c > hw - 3.7)); } }
+    for (const sg of [-1, 1]) { const a = dW / 2 + 0.95, b = hw - 0.5, n = Math.floor((b - a) / 2.0); for (let i = 0; i < n; i++) { if (!LK.ita && n > 2 && (LK.seed >>> (i + 3)) % 4 === 0 && i > 0) continue; const c = a + (b - a) * (i + 0.5) / n; front.push(sg > 0 ? [hw + 0.15 + c - 0.84, hw + 0.15 + c + 0.84] : [hw + 0.15 - c - 0.84, hw + 0.15 - c + 0.84]); fo.push(!(sg > 0 && c > hw - 3.7)); } }
     const side = (sg) => LK.annex === sg ? [] : [[len * 0.24 - 0.84, len * 0.24 + 0.84], [len * 0.7 - 0.84, len * 0.7 + 0.84]], so = [true, false]; return { front, fo, side, so, len }; };
   // 壁の本体（厚みのある箱）を、窓の所だけ抜いて置く
   const solid = (scene, m, H, th, c, a, b, axis, cuts) => { let R = [[a, b, 0, H]]; for (const q of cuts) R = R.flatMap((r) => { if (q[0] >= r[1] || q[1] <= r[0]) return [r]; const S = []; if (q[0] > r[0]) S.push([r[0], q[0], r[2], r[3]]); if (q[1] < r[1]) S.push([q[1], r[1], r[2], r[3]]); S.push([Math.max(r[0], q[0]), Math.min(r[1], q[1]), r[2], q[2]], [Math.max(r[0], q[0]), Math.min(r[1], q[1]), q[3], r[3]]); return S; });
@@ -183,7 +184,8 @@ window.__SW_EKI = (K) => {
     // 入口の枠と、差しかけの小さな屋根（車寄せのない駅）
     const pM = plain(`post${st.post}`, st.post), rM = o.snowM || mat(LK.roof[0], LK.roof[1]); for (const x of [-1, 1]) box(scene, 0.16, 2.8, 0.36, x * (dW / 2 + 0.02), 0, zf, pM); box(scene, dW + 0.36, 0.16, 0.38, 0, 2.7, zf, pM);
     const NT = plateTex(name, st.plan === 3 && st.plate === 2 ? 1 : st.plate), n = name.length + 1, pw = Math.min(3.2, 0.62 * n + 0.5), ph = pw * 0.225;
-    if (!porch && !LK.windbreak) { const w = dW + 1.7, d = 1.45, a = 0.3, sl = new T.Mesh(K.boxGeo(w, 0.07, d / Math.cos(a)), rM); sl.position.set(0, 3.13, z0 - d / 2); sl.rotation.x = -a; scene.add(sl);
+    if (LK.ita && ITA) ITA.front(scene, { w: Bd.w + 1.5, dW, zf, z0, top: name === '高砂' ? Math.max(eaveY + 1.0, 4.9) : eaveY + 0.5, v: LK.itaV, name: String(name).replace(/[（(_].*/, ''), roma: o.roma, snowM: o.snowM, s, lits: o.lits });
+    else if (!porch && !LK.windbreak) { const w = dW + 1.7, d = 1.45, a = 0.3, sl = new T.Mesh(K.boxGeo(w, 0.07, d / Math.cos(a)), rM); sl.position.set(0, 3.13, z0 - d / 2); sl.rotation.x = -a; scene.add(sl);
       for (let i = 0; i <= 8; i++) box(scene, 0.05, 0.06, d - 0.05, -w / 2 + 0.08 + (w - 0.16) * i / 8, 3.02, z0 - d / 2, pM).rotation.x = -a; box(scene, w, 0.09, 0.07, 0, 2.83, z0 - d + 0.1, pM);
       for (const x of [-1, 1]) { const b = box(scene, 0.1, 1.15, 0.1, x * (dW / 2 + 0.45), 1.94, z0 - 0.42, pM); b.rotation.x = -0.86; }
       sign(scene, NT, pw * 0.76, ph * 0.76, 0, 2.47, z0 - 0.5, Math.PI); box(scene, pw * 0.76 + 0.04, ph * 0.76 + 0.04, 0.03, 0, 2.45 - ph * 0.38, z0 - 0.48, pM); for (const x of [-0.32, 0.32]) box(scene, 0.02, 0.4, 0.02, x * pw, 2.68, z0 - 0.5, pM); }
@@ -323,5 +325,5 @@ window.__SW_EKI = (K) => {
       for (const e of [-1, 1]) { const x = e < 0 ? R.x0 : R.x1; q(S, [x, h(t0), z0 - d * t0], [x + e * sw, y1 - 0.06, z0 - d * t0], [x + e * sw, y1 - 0.06, z0 - d * t1], [x, h(t1), z0 - d * t1]); } }
     for (const e of [-1, 1]) { const x = e < 0 ? R.x0 : R.x1; for (let z = z0; z < R.z1 - 0.1; z += 3) { const b = Math.min(R.z1, z + 3); q(S, [x, 0.004, z], [x + e * sw, y1 - 0.06, z], [x + e * sw, y1 - 0.06, b], [x, 0.004, b]); } }
     put(scene, A, snowM || ground(false)); put(scene, S, snowM || ground(true)); };
-  return { apron, shelter, solid, room, frameM, shell, hall, doma, tenjo, lit, style, medium, annex, small, office, vent, smallSign, blockTrim, gable, yoko, stoneBed, poles, shed, notice, wallPost, booth, pave, ishi, tate, plas, timeTex };
+  return { suiri: ITA && ITA.suiri, apron, shelter, solid, room, frameM, shell, hall, doma, tenjo, lit, style, medium, annex, small, office, vent, smallSign, blockTrim, gable, yoko, stoneBed, poles, shed, notice, wallPost, booth, pave, ishi, tate, plas, timeTex };
 };
