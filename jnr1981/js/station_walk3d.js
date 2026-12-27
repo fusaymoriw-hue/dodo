@@ -424,6 +424,16 @@
       return halfCv; },
     set(v) { this.source.data = v; } });
   const resendTex = () => { const a = [...sentTex].map((w) => w.deref()).filter(Boolean); sentTex.clear(); halfOf = null; a.forEach((t) => { t._sent = false; t.dispose(); }); a.forEach((t) => { t.needsUpdate = true; }); };
+  // 描画の土台（WebGLRenderer と canvas）は駅を移っても使い回す：シェーダーの組み立てと、共通の素材の送り直しを省く。
+  // 使い回すと、捨て忘れた物が GPU に残り続けるので、送った形を liveGeo に覚えておき、駅を閉じる時にまとめて捨てる（three.js は送る時に 'dispose' を聞き始め、捨てると聞くのをやめる）
+  let BASE3D = null, keepTimer = 0; const KEEP_MS = 90000, liveGeo = new Set(); // BASE3D＝{ r, pm }。閉じたまま90秒たったら手放す
+  { const P = T.BufferGeometry.prototype, add = P.addEventListener, rem = P.removeEventListener;
+    P.addEventListener = function (t, f) { if (t === 'dispose') liveGeo.add(this); return add.call(this, t, f); };
+    P.removeEventListener = function (t, f) { const v = rem.call(this, t, f); if (t === 'dispose' && !this.hasEventListener('dispose', f)) liveGeo.delete(this); return v; }; }
+  // keepT に入っていない絵と、keepG に入っていない形を GPU から捨てる（canvas と配列は残るので、また使う時は送り直される）
+  const sweepGPU = (keepG, keepT) => { [...liveGeo].forEach((g) => { if (!keepG.has(g)) g.dispose(); });
+    [...sentTex].forEach((w) => { const t = w.deref(); if (t && keepT.has(t)) return; sentTex.delete(w); if (t) { t._sent = false; t.dispose(); } }); halfOf = null; halfCv.width = halfCv.height = 1; };
+  const dropKeep = () => { clearTimeout(keepTimer); keepTimer = 0; const k = BASE3D; BASE3D = null; if (!k) return; sweepGPU(new Set(), new Set()); Object.values(matCache).forEach((m) => { if (m && m.isMaterial) m.dispose(); }); if (k.pm) k.pm.dispose(); k.r.dispose(); k.r.forceContextLoss(); };
   // 空：上の色・地平の色・光の色（時刻ごと）
   const SKY = {
     昼: { top: '#4f86c8', hor: '#d9e5ee', sun: '#fff4e0', exp: 1.0 },
@@ -3156,6 +3166,8 @@
       document.body.appendChild(root);
       this.root = root;
       this.cv = root.querySelector('.sw-cv');
+      clearTimeout(keepTimer); keepTimer = 0; if (BASE3D && BASE3D.r.getContext().isContextLost()) dropKeep();
+      if (BASE3D) { const c = BASE3D.r.domElement; c.className = this.cv.className; c.style.cssText = ''; c.title = ''; this.cv.replaceWith(c); this.cv = c; }
       root.querySelector('.sw-x').addEventListener('click', () => this.close());
       const film = root.querySelector('.sw-film');
       if (film) { // 写真のような周辺減光と、ごく弱い粒子（1981年のカラー写真の手ざわり）
@@ -3179,7 +3191,7 @@
 
     _three() {
       const { L } = this.ctx;
-      const r = new T.WebGLRenderer({ canvas: this.cv, antialias: true });
+      if (!BASE3D) BASE3D = { r: new T.WebGLRenderer({ canvas: this.cv, antialias: true }), pm: null }; const r = BASE3D.r; this._pm = BASE3D.pm;
       r.setPixelRatio(LIGHT() ? 1 : Math.min(2, window.devicePixelRatio || 1));
       if (Q()) { r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = !LIGHT(); r.shadowMap.type = T.PCFSoftShadowMap; }
       this.renderer = r;
@@ -3199,6 +3211,7 @@
     }
 
     _bindInput() {
+      if (this._inAb) this._inAb.abort(); this._inAb = new AbortController(); const sig = this._inAb.signal, on = (t, f, o) => this.cv.addEventListener(t, f, Object.assign({ signal: sig }, o)); // canvas を使い回すので、閉じる時に外す
       this.keys = {};
       this._kd = (e) => { if (!this.open) return; const k = e.key.toLowerCase(); this.keys[k] = true; if (k === 'shift') this._syncRun(this.stick && this.stick.fast); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); if (e.key === 'Escape') this.close(); if ((k === ' ' || k === 'enter') && !e.repeat) this._keyAct(); };
       this._ku = (e) => { const k = e.key.toLowerCase(); this.keys[k] = false; if (k === 'shift') this._syncRun(this.stick && this.stick.fast); };
@@ -3206,8 +3219,8 @@
       // v15.74z16 マウス：ドラッグ＝見まわす／クリック（タップ）＝そこまで歩く（2回で小走り）／右ボタンを押している間＝前へ歩く／ホイール＝前後に少し
       let look = null, hoverT = 0;
       this.mouseFwd = false; this.goPath = null;
-      this.cv.addEventListener('contextmenu', (e) => e.preventDefault());
-      this.cv.addEventListener('pointerdown', (e) => {
+      on('contextmenu', (e) => e.preventDefault());
+      on('pointerdown', (e) => {
         if (e.button === 2) { this.mouseFwd = true; this._cancelGo(); this.cv.setPointerCapture(e.pointerId); return; }
         if (e.button !== 0 || (look && look.id !== e.pointerId)) return;
         const now = performance.now();
@@ -3215,7 +3228,7 @@
         look = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: now, lastT: now, vx: 0, vy: 0, id: e.pointerId, moved: false };
         this.cv.setPointerCapture(e.pointerId); this._dragging = true; this._lastDrag = now;
       });
-      this.cv.addEventListener('pointermove', (e) => {
+      on('pointermove', (e) => {
         if (!look || look.id !== e.pointerId) {
           if (e.pointerType === 'mouse' && !look) { const now = performance.now(); if (now - hoverT > 60) { hoverT = now; this._hoverAt(e.clientX, e.clientY); } }
           return;
@@ -3245,9 +3258,9 @@
         }
         look = null; this._dragging = false;
       };
-      this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
-      this.cv.addEventListener('pointerleave', () => { if (this._mk && this._mk.userData.hover) this._mk.visible = false; });
-      this.cv.addEventListener('wheel', (e) => { e.preventDefault(); this._cancelGo(); this._wheel = Math.max(-1.2, Math.min(1.2, (this._wheel || 0) - Math.sign(e.deltaY) * 0.6)); }, { passive: false });
+      on('pointerup', up); on('pointercancel', up);
+      on('pointerleave', () => { if (this._mk && this._mk.userData.hover) this._mk.visible = false; });
+      on('wheel', (e) => { e.preventDefault(); this._cancelGo(); this._wheel = Math.max(-1.2, Math.min(1.2, (this._wheel || 0) - Math.sign(e.deltaY) * 0.6)); }, { passive: false });
       const stick = this.root.querySelector('.sw-stick'), knob = this.root.querySelector('.sw-knob');
       this.stick = { x: 0, y: 0, fast: false };
       let sp = null;
@@ -3500,7 +3513,7 @@
         const es = new T.Scene(); es.background = new T.Color(S.top);
         const d = new T.Mesh(new T.CylinderGeometry(40, 40, 60, 24, 1, true), new T.MeshBasicMaterial({ side: T.BackSide || 1, map: sky ? sky.dome.material.map : null, color: sky ? '#ffffff' : S.hor })); d.position.y = 8; es.add(d);
         const gnd = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshBasicMaterial({ color: s.night >= 0.8 ? '#0c0c10' : '#4f4a40' })); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -2; es.add(gnd);
-        if (!this._pm) this._pm = new T.PMREMGenerator(r);
+        if (!this._pm) this._pm = BASE3D.pm = new T.PMREMGenerator(r);
         const rt = this._pm.fromScene(es, 0.04, 0.1, 100);
         if (this._envRT) this._envRT.dispose(); this._envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = nt ? 0.3 : 0.45;
         d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
@@ -4423,15 +4436,18 @@
       Ambience.stop(); Speech.stop();
       window.removeEventListener('resize', this._resize);
       window.removeEventListener('keydown', this._kd); window.removeEventListener('keyup', this._ku);
+      { const pg = this.renderer.info.programs || []; if (pg.length < 260) pg.forEach((q) => { if (!q._pin) { q._pin = true; q.usedTimes++; } }); } // 組み立てたシェーダーは、使う素材がなくなっても残す（次の駅でそのまま使う）
       const keepGeo = new Set(Object.values(geoCache).concat([...boxKeys.values()], [headGeo, hairGeo])), keepMat = new Set(Object.values(matCache).concat(personM ? [personM] : []));
-      const done = new Set();
+      const done = new Set(), inUse = new Set();
       this.scene.traverse((o) => {
         if (o.geometry && !keepGeo.has(o.geometry) && !done.has(o.geometry)) { done.add(o.geometry); o.geometry.dispose(); }
         const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-        ms.forEach((m) => { if (keepMat.has(m) || done.has(m)) return; done.add(m); if (m.map) m.map.dispose(); m.dispose(); });
+        ms.forEach((m) => { if (keepMat.has(m)) { inUse.add(m); return; } if (done.has(m)) return; done.add(m); if (m.map) m.map.dispose(); m.dispose(); });
+        if (o.isLight && o.shadow) o.dispose();
       });
-      if (this._envRT) { this._envRT.dispose(); this._envRT = null; } if (this._pm) { this._pm.dispose(); this._pm = null; }
-      this.renderer.dispose();
+      if (this._envRT) { this._envRT.dispose(); this._envRT = null; } this._pm = null; if (this._inAb) { this._inAb.abort(); this._inAb = null; }
+      { const keepT = new Set(); inUse.forEach((m) => { for (const k in m) if (m[k] && m[k].isTexture) keepT.add(m[k]); }); sweepGPU(keepGeo, keepT); } // いまの駅で使った共通の素材だけ GPU に残す
+      this.renderer.renderLists.dispose(); clearTimeout(keepTimer); keepTimer = setTimeout(() => { if (!this.open) dropKeep(); }, KEEP_MS);
       this.root.remove();
       this.cine = null; this.train = null; this._leave = null; this.rw = null; this._sway = 0; this._rideLastName = null;
     }
