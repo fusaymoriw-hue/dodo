@@ -74,7 +74,8 @@
   const flagTex = () => { const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 96, 64); g.fillStyle = '#bc002d'; g.beginPath(); g.arc(48, 32, 19, 0, 7); g.fill(); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
 
   // 船（へさきが +x）。甲板の高さ DH、歩けるのは後ろの遊歩甲板と両舷の通路
-  const buildShip = (R, night) => {
+  const buildShip = (R, night, seed) => {
+    if (window.__FERRY_FUNE && K().sora && K().sora.q()) return window.__FERRY_FUNE.build({ T, R, seed }); // v15.78f225 当時の写真を手本にした船
     const g = new T.Group(), L = R.L, B = R.B, DH = R.DH, hull = mat('#22384f'), white = mat('#eef0ea'), deck = mat(R.big ? '#6f8064' : '#8a7458'), red = mat('#9b2a22'), rail = mat('#f4f4ef'), dark = mat('#1f2933');
     const xs = -L / 2, xb = L / 2 - B * 0.85; // 船尾と、へさきの三角の付け根
     box(g, xb - xs, DH + 3, B, (xs + xb) / 2, -3, 0, hull); // 船体
@@ -210,7 +211,7 @@
     const scene = new T.Scene(), camera = new T.PerspectiveCamera(65, 1, 0.1, 16000);
     const hemi = new T.HemisphereLight('#ffffff', '#40506a', 1.2), sun = new T.DirectionalLight('#fff4e0', 1.4); sun.position.set(300, 500, 200); scene.add(hemi, sun);
     const sky0 = skyFor(clock), night = sky0.night >= 0.5;
-    const ship = buildShip(R, night); scene.add(ship);
+    const ship = buildShip(R, night, hashStr(sail.tr.id)), fune = !!ship.userData.ok; scene.add(ship);
     const umi = window.__FERRY_UMI && k.sora && k.sora.q() ? window.__FERRY_UMI.create({ T, sora: k.sora, from: sail.from, to: sail.to, R, U: ship.userData, pier: (sg) => buildPier(sg < 0 ? sail.from : sail.to, sg) }) : null; // v15.78f224 本物の地形と空と海（質感版でない時は前のまま）
     if (umi) camera.far = 600;
     const sea = umi ? null : buildSea(); if (sea) scene.add(sea);
@@ -218,11 +219,15 @@
     const isl = umi || R.big ? null : buildIslands(hashStr(sail.from + sail.to), Math.min(R.vis, km * 1000)); if (isl) scene.add(isl);
     // 甲板の人（数人）
     const people = new T.Group(), pr = rng(hashStr(sail.tr.id)), U = ship.userData;
-    for (let i = 0; i < (R.big ? 7 : 4); i++) { const p = new T.Group(), sd = pr() < 0.5 ? -1 : 1; cyl(p, 0.2, 0.24, 1.0, 0, 0.5, 0, mat(['#334155', '#6b4f3a', '#1e3a5f', '#7a2e2e', '#556b2f'][i % 5]), 8); cyl(p, 0.09, 0.1, 0.55, 0.06, 0, 0, mat('#1f2937'), 6); cyl(p, 0.09, 0.1, 0.55, -0.06, 0, 0, mat('#1f2937'), 6);
+    if (fune && k.person) { // v15.78f225 駅と同じ作りの人。手すりぎわと甲板に、船といっしょにゆれる
+      people.position.y = R.DH; ship.add(people); const n = R.big ? 9 : R.L > 60 ? 7 : 4; for (let i = 0, q = 0; i < n && q < 200; q++) { const x = U.xs + 2.2 + pr() * (U.c0 - U.xs - 2), sd = pr() < 0.5 ? -1 : 1, z = pr() < 0.6 ? sd * (R.B / 2 - 0.95) : (pr() - 0.5) * (R.B - 4); if (!U.ok(x, z) || !U.ok(x + 0.35, z) || !U.ok(x - 0.35, z) || !U.ok(x, z - Math.sign(z) * 0.35) || Math.hypot(x - U.xs - 3.5, z - R.B * 0.22) < 2.2 || people.children.some((c) => Math.hypot(c.position.x - x, c.position.z - z) < 0.8)) continue; k.person(people, x, z, Math.abs(z) > R.B / 2 - 1.2 ? (sd > 0 ? 0 : Math.PI) : pr() * 6.283, { skirt: pr() < 0.35, bag: pr() < 0.3 }); i++; }
+      people.traverse((o) => { if (o.isMesh) o.castShadow = true; }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -30; sc.right = sc.top = 30; sc.near = 1; sc.far = 170; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun.target); }
+    else for (let i = 0; i < (R.big ? 7 : 4); i++) { const p = new T.Group(), sd = pr() < 0.5 ? -1 : 1; cyl(p, 0.2, 0.24, 1.0, 0, 0.5, 0, mat(['#334155', '#6b4f3a', '#1e3a5f', '#7a2e2e', '#556b2f'][i % 5]), 8); cyl(p, 0.09, 0.1, 0.55, 0.06, 0, 0, mat('#1f2937'), 6); cyl(p, 0.09, 0.1, 0.55, -0.06, 0, 0, mat('#1f2937'), 6);
       const hd = new T.Mesh(new T.SphereGeometry(0.13, 10, 8), mat('#e2b99a')); hd.position.y = 1.62; p.add(hd); const hr = new T.Mesh(new T.SphereGeometry(0.135, 10, 8, 0, 7, 0, 1.6), mat('#1c1917')); hr.position.y = 1.64; p.add(hr);
       p.position.set(U.xs + 2 + pr() * (U.c0 - U.xs - 3), R.DH, sd * (R.B / 2 - 0.7)); p.rotation.y = sd > 0 ? 0 : Math.PI; scene.add(p); people.add(p); }
-    F = { umi, w, sail, R, km: umi ? umi.km : km, root, renderer, scene, camera, hemi, sun, ship, sea, back, front, isl, oni, oniFig: null,
+    F = { people: fune ? people : null, umi, w, sail, R, km: umi ? umi.km : km, root, renderer, scene, camera, hemi, sun, ship, sea, back, front, isl, oni, oniFig: null,
       pos: { x: U.xs + 3.5, z: R.B * 0.22 }, yaw: -Math.PI / 2, pitch: -0.05, keys: {}, go: false, t: 0, ff: null, horned: false, arrSaid: false, landed: false, skyKey: '' };
+    if (U.ok && !U.ok(F.pos.x, F.pos.z)) { let b = null; for (let x = U.xs + 1; x < U.c0; x += 0.25) for (let z = -R.B / 2; z < R.B / 2; z += 0.25) if (U.ok(x, z)) { const d = Math.hypot(x - F.pos.x, z - F.pos.z); if (!b || d < b[0]) b = [d, x, z]; } if (b) { F.pos.x = b[1]; F.pos.z = b[2]; } } // いすの上に立たない
     // 鬼ごっこの知らせは船の画面へ
     w._toast = (m, ms) => toast(m, ms);
     // 操作
@@ -267,7 +272,8 @@
     if (kk.ArrowUp || kk.w || kk.W || F.go) mv = 1; if (kk.ArrowDown || kk.s || kk.S) mv = -1; if (kk.a || kk.A) st = -1; if (kk.d || kk.D) st = 1;
     if (kk.ArrowLeft) F.yaw += dt * 1.6; if (kk.ArrowRight) F.yaw -= dt * 1.6;
     if (mv || st) { const sp = 1.6 * dt, nx = F.pos.x + (Math.sin(F.yaw) * mv - Math.cos(F.yaw) * st) * sp, nz = F.pos.z + (Math.cos(F.yaw) * mv + Math.sin(F.yaw) * st) * sp;
-      const okZ = Math.abs(nz) < R.B / 2 - 0.6, inCabin = nx > U.c0 - 0.4 && nx < U.c1 + 0.4 && Math.abs(nz) < U.cw / 2 + 0.4, okX = nx > U.xs + 0.6 && nx < U.xb;
+      if (U.ok) { if (U.ok(nx, nz)) { F.pos.x = nx; F.pos.z = nz; } else if (U.ok(nx, F.pos.z)) F.pos.x = nx; else if (U.ok(F.pos.x, nz)) F.pos.z = nz; }
+      const okZ = !U.ok && Math.abs(nz) < R.B / 2 - 0.6, inCabin = nx > U.c0 - 0.4 && nx < U.c1 + 0.4 && Math.abs(nz) < U.cw / 2 + 0.4, okX = nx > U.xs + 0.6 && nx < U.xb;
       if (okZ && okX && !inCabin) { F.pos.x = nx; F.pos.z = nz; } }
     // 港の位置（出た港は船尾の後ろ、着く港はへさきの先）
     const vis = Math.min(R.vis, F.km * 1000);
@@ -275,16 +281,17 @@
     F.travel = (F.travel || 0) + (P.before || P.f >= 1 ? 0 : dt * (R.hover ? 22 : 9.4));
     // 空
     if (F.umi) { const running = !P.before && P.f < 1; F.go01 = (F.go01 || 0) + ((running ? 1 : 0) - (F.go01 || 0)) * Math.min(1, dt * 0.5); const q = F.umi.step({ clock: w.clock, f: P.f, go: running ? Math.max(F.go01, Math.min(1, P.f * 60)) : F.go01, t: F.t }), s = q.s, nt = s.night >= 0.8, key = s.label + q.wx;
-      F.sun.position.copy(q.dir).multiplyScalar(500);
-      if (key !== F.skyKey) { F.skyKey = key; const wk = q.wx >= 2 ? 0.62 : 1; F.hemi.color.set(nt ? (s.label === '日暮れ' ? '#6d7294' : '#46598a') : new T.Color('#fff4e2').lerp(new T.Color(q.S.hor), 0.35)); F.hemi.groundColor.set(nt ? '#1c2230' : '#5a6672'); F.hemi.intensity = nt ? 1.0 : s.hemi * 1.15; F.sun.color.set(q.S.sun); F.sun.intensity = nt ? 0.25 : s.sun * 1.7 * wk; F.renderer.toneMappingExposure = q.S.exp;
-        const on = s.night >= 0.5, U2 = F.ship.userData; U2.win.color.set(on ? '#ffd98a' : '#24323f'); U2.win.emissive.set(on ? '#c89a4a' : '#000000'); U2.lamp.intensity = on ? 18 : 0; } }
+      if (U.ok) { F.sun.target.position.set(F.pos.x, R.DH, F.pos.z); F.sun.target.updateMatrixWorld(); F.sun.position.copy(q.dir).multiplyScalar(90).add(F.sun.target.position); F.sun.castShadow = !(s.label === '薄暮' || nt); } else F.sun.position.copy(q.dir).multiplyScalar(500);
+      if (key !== F.skyKey) { F.skyKey = key; const wk = q.wx >= 2 ? 0.62 : 1; F.hemi.color.set(nt ? (s.label === '日暮れ' ? '#6d7294' : '#46598a') : new T.Color('#fff4e2').lerp(new T.Color(q.S.hor), 0.35)); F.hemi.groundColor.set(nt ? '#1c2230' : '#7c8288'); F.hemi.intensity = nt ? 1.0 : s.hemi * 1.15; F.sun.color.set(q.S.sun); F.sun.intensity = nt ? 0.25 : s.sun * 1.7 * wk; F.renderer.toneMappingExposure = q.S.exp;
+        const on = s.night >= 0.5, U2 = F.ship.userData; U2.win.color.set(on ? '#ffd98a' : '#24323f'); U2.win.emissive.set(on ? '#c89a4a' : '#000000'); U2.lamp.intensity = on ? 18 : 0; if (U2.lampM) { U2.lampM.emissive.set(on ? '#ffe9bc' : '#000000'); const yu = s.label === '夕方'; U2.win.color.set(on ? '#ffe2a6' : yu ? '#b3a59c' : '#8fa3b2'); U2.win.emissive.set(on ? '#b98a42' : yu ? '#2a1e12' : '#000000'); } } }
     const sk = skyFor(w.clock), key = sk.sky; if (!F.umi && key !== F.skyKey) { F.skyKey = key; F.scene.background = new T.Color(sk.sky); F.scene.fog = new T.Fog(sk.fog, 300, sk.night >= 0.5 ? 3200 : 5200); F.hemi.intensity = sk.hemi; F.sun.intensity = sk.sun; F.sea.material.color.set(sk.sea);
       const nt = sk.night >= 0.5, U2 = F.ship.userData; U2.win.color.set(nt ? '#ffd98a' : '#24323f'); U2.win.emissive.set(nt ? '#c89a4a' : '#000000'); U2.lamp.intensity = nt ? 18 : 0;
       [F.back, F.front].forEach((c) => { if (c.userData.lights) c.userData.lights.visible = nt; }); }
     // 船のゆれ
     F.roll = Math.sin(F.t * 0.6) * (R.big ? 0.012 : 0.022) * (P.before ? 0.3 : 1); F.heave = Math.sin(F.t * 0.45) * (R.big ? 0.12 : 0.2) * (P.before ? 0.3 : 1);
     if (F.oniFig) F.oni.anim(F.oniFig, 0, false);
-    F.ship.userData.flag.rotation.x = Math.sin(F.t * 4) * 0.12;
+    if (F.people) F.people.children.forEach((c) => { c.visible = Math.hypot(c.position.x - F.pos.x, c.position.z - F.pos.z) > 1.5; }); // すぐ前の人で画面がふさがらないように
+    if (U.wave) U.wave(F.t, F.go01 || 0); else U.flag.rotation.x = Math.sin(F.t * 4) * 0.12;
     // 画面の文字（4回/秒）
     F.uiT = (F.uiT || 0) + dt; if (F.uiT > 0.25) { F.uiT = 0; ui(P); }
   };
@@ -317,7 +324,7 @@
 
   const close = () => { if (!F) return; const f = F; F = null; cancelAnimationFrame(f.raf); Sound.stop(); window.removeEventListener('keydown', f.kd); window.removeEventListener('keyup', f.ku); window.removeEventListener('resize', f.rs);
     delete f.w._toast; const K0 = K(); if (K0 && K0.Speech) K0.Speech.stop && K0.Speech.stop();
-    f.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); if (f.umi) f.umi.dispose(); Object.keys(M).forEach((kk) => { M[kk].dispose(); delete M[kk]; }); f.renderer.dispose(); f.root.remove(); return f; };
+    f.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); if (f.umi) f.umi.dispose(); if (f.ship.userData.dispose) f.ship.userData.dispose(); Object.keys(M).forEach((kk) => { M[kk].dispose(); delete M[kk]; }); f.renderer.dispose(); f.root.remove(); return f; };
 
   // 下船：着いた港の駅に入る
   const land = () => { const f = close(); if (!f) return; const k = K(), w = f.w, s = f.sail, idx = k.hubIndex(s.to);

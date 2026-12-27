@@ -4588,7 +4588,7 @@
   window.JNR_STATION_WALK = walk;
   walk._depsFor = departuresAt;
   walk._profiles = PROFILES; walk._profileTrack = profileTrack;
-  walk._k = { sora: { q: () => Q(), season: () => SEASON, at: (la, lo, min) => { SNOW_LAT = la; SNOW_LON = lo; const s = skyFor(min); return { s, S: SKY[s.label] || SKY.昼, sun: sunNow(), wx: wxNow(min) }; }, tex: skyTex, star: starTex, mix: wxMix, sea: seaHex } /* v15.78f224 連絡船の空と海 */, T, CAR_LEN, EYE, esc, hm, ahead, el, beep, noise, SE, Speech, hubIndex, hubPath, edgeGraph, stationLabel, departuresAt, fab: () => ({ idx: fabIdx, clock: fabClock }) }; // 3D鬼ごっこ（oni_walk3d.js）と連絡船（ferry_walk3d.js）が使う部品
+  walk._k = { sora: { q: () => Q(), season: () => SEASON, at: (la, lo, min) => { SNOW_LAT = la; SNOW_LON = lo; const s = skyFor(min); return { s, S: SKY[s.label] || SKY.昼, sun: sunNow(), wx: wxNow(min) }; }, tex: skyTex, star: starTex, mix: wxMix, sea: seaHex }, person: (g, x, z, ry, o) => person(g, x, z, ry, o) /* v15.78f224 連絡船の空と海 */, T, CAR_LEN, EYE, esc, hm, ahead, el, beep, noise, SE, Speech, hubIndex, hubPath, edgeGraph, stationLabel, departuresAt, fab: () => ({ idx: fabIdx, clock: fabClock }) }; // 3D鬼ごっこ（oni_walk3d.js）と連絡船（ferry_walk3d.js）が使う部品
   window.__swDev = walk._dev = { buildTrain, lookFor, CAR_LEN, landRowAt, landRoute, edgeGraph, rideStops,
     houseDemo: (parent, xs, z, R, seed) => { srnd = seed || 5; const g = new T.Group(), M = rideMats(), pick = (a) => a[Math.floor(rnd() * a.length) % a.length]; // 確かめ用（家を並べて撮る）
       const vb = (w, h, d, x, y, z2, col, cast) => { const m = box(g, w, h, d, x, y, z2, M.vc); m.userData.col = col; m.receiveShadow = true; m.castShadow = !!cast; return m; };
