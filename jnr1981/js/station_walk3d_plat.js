@@ -5,7 +5,11 @@ window.__SW_PLAT = (K) => {
   const hs = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return q - Math.floor(q); };
   const LEN = 24, PX = 72, CP = 0.72; // 絵1枚の長さ(m)、1m あたりの点、笠石の幅(m)
   // 床の上にかさねる、すき通った絵：つぎはぎ・ひび・しみ・目地・白線・点字ブロック。横＝線路の向き、縦＝ホームの幅
-  const overlay = (kind, W, island) => { const key = `pl|${kind}|${W.toFixed(2)}|${island ? 1 : 0}`; if (cache[key]) return cache[key];
+  // f205 ふちの線は場所でちがう：黄色い点字ブロックは、1978年の錦糸町の写真のように東京のまわりの国電の駅と、大阪の阪和線だけ（1970年の我孫子町駅がはじめ）。全国に広まるのは1980年代に入ってから
+  //   ほかの駅は写真のとおり：1980・82年の大阪＝細い白線と丸い印、1983年の肥前山口＝白い小さな印が2列、小さな駅＝白線か、線なし
+  const KNOWN = { 大阪: 'thin', 肥前山口: 'dots', 小倉: 'dots', 神戸: 'none', 錦糸町: 'brl', 篠山口: 'none' }; // 写真で見た駅
+  const lineOf = (kind, seed, name) => { if (KNOWN[name]) return KNOWN[name]; const [la, lo] = window.__SW_AT || [35, 137], h = hs(seed, 5.7); if (kind === 'large' && ((la > 35.35 && la < 35.95 && lo > 139.3 && lo < 140.15) || (la > 34.48 && la < 34.66 && lo > 135.44 && lo < 135.54))) return 'brl'; return kind === 'small' ? (h < 0.4 ? 'none' : 'wide') : h < 0.45 ? 'thin' : h < 0.8 ? 'dots' : 'wide'; };
+  const overlay = (kind, W, island, ln) => { const key = `pl|${kind}|${ln}|${W.toFixed(2)}|${island ? 1 : 0}`; if (cache[key]) return cache[key];
     const H = Math.round(W * PX), w = LEN * PX, sd = kind.length * 7 + W; let n = 0; const r = () => hs(++n, sd);
     const tex = canvasTex(w, H, (g) => { g.clearRect(0, 0, w, H); const m = (v) => v * PX, wrap = (x, L, f) => { f(x); if (x + L > w) f(x - w); };
       const y0 = island ? m(CP) : 0, y1 = H - m(CP), rural = kind === 'small';
@@ -23,8 +27,10 @@ window.__SW_PLAT = (K) => {
       for (const s of island ? [-1, 1] : [1]) { const Y = (e) => (s > 0 ? H - m(e) : m(e)), bar = (e0, e1, x, L, c) => { g.fillStyle = c; g.fillRect(x, Math.min(Y(e0), Y(e1)), L, m(e1 - e0)); };
         const jl = rural ? 0.8 : 1; for (let x = 0; x < LEN - 0.01; x += jl) { const v = r(); bar(0, CP, m(x), m(jl), v < 0.5 ? `rgba(40,36,30,${(0.02 + v * 0.1).toFixed(3)})` : `rgba(240,236,224,${((v - 0.5) * 0.24).toFixed(3)})`); bar(0, CP, m(x), 1.7, 'rgba(34,30,26,.62)'); if (r() < 0.2) { const c = m(0.05 + r() * 0.09); g.fillStyle = 'rgba(62,56,48,.3)'; g.beginPath(); g.moveTo(m(x), Y(CP)); g.lineTo(m(x) + c, Y(CP)); g.lineTo(m(x), Y(CP) - s * -c * 0.7); g.fill(); } }
         bar(CP - 0.012, CP + 0.022, 0, w, 'rgba(26,24,21,.55)'); bar(0, 0.07, 0, w, 'rgba(40,34,28,.20)');
-        const l0 = kind === 'large' ? 0.80 : 0.84; for (let x = 0; x < w; x += 5) { const a = 0.62 + 0.3 * hs(Math.floor(x / 60), s + sd) - (hs(x, s * 3) < 0.12 ? 0.35 : 0); bar(l0, l0 + 0.11, x, 5, `rgba(236,233,224,${a.toFixed(2)})`); }
-        if (kind === 'large') for (let x = 0; x < LEN * 10 / 3 - 0.01; x++) { const X = m(x * 0.3), S = m(0.3), v = r(); bar(1.0, 1.3, X, S, ['rgba(176,160,104,.86)', 'rgba(166,152,104,.86)', 'rgba(184,170,118,.86)'][Math.floor(v * 97) % 3]); g.strokeStyle = 'rgba(70,60,34,.55)'; g.lineWidth = 1; g.strokeRect(X, Math.min(Y(1), Y(1.3)), S, S); for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { g.fillStyle = 'rgba(222,212,168,.6)'; g.fillRect(X + (a + 0.35) * S / 5, Math.min(Y(1), Y(1.3)) + (b + 0.3) * S / 5, 1.8, 1.8); g.fillStyle = 'rgba(80,68,34,.45)'; g.fillRect(X + (a + 0.35) * S / 5, Math.min(Y(1), Y(1.3)) + (b + 0.3) * S / 5 + 1.8, 1.8, 1); } } } // 点字ブロック（大きな駅だけ）
+        const l0 = ln === 'thin' ? 1.22 : ln === 'brl' ? 0.80 : 0.84, lw = ln === 'thin' ? 0.065 : 0.11; if (ln === 'thin' || ln === 'wide') for (let x = 0; x < w; x += 5) { const a = 0.62 + 0.3 * hs(Math.floor(x / 60), s + sd) - (hs(x, s * 3) < 0.12 ? 0.35 : 0); bar(l0, l0 + lw, x, 5, `rgba(236,233,224,${a.toFixed(2)})`); }
+        if (ln === 'thin') for (const q of [3.2, 4.8, 6.4, 15.1, 16.7]) { g.strokeStyle = 'rgba(226,222,212,.42)'; g.lineWidth = m(0.032); g.beginPath(); g.ellipse(m(q), Y(0.97), m(0.12), m(0.085), 0, 0, 7); g.stroke(); } // ならぶ場所の丸い印
+        if (ln === 'dots' || ln === 'brl') for (const e of ln === 'dots' ? [0.88, 1.5] : [0.82]) for (let x = 0.2; x < LEN; x += ln === 'dots' ? 0.8 : 1.6) { const a = (e > 1 ? 0.42 : 0.6) + 0.28 * r(); if (r() > (e > 1 ? 0.22 : 0.1)) { g.fillStyle = `rgba(236,233,224,${a.toFixed(2)})`; g.fillRect(m(x), Math.min(Y(e), Y(e + 0.075)), m(0.11 + 0.03 * r()), m(0.08)); } } // 白い小さな印
+        if (ln === 'brl') for (let x = 0; x < LEN * 10 / 3 - 0.01; x++) { const X = m(x * 0.3), S = m(0.3), v = r(); bar(1.0, 1.3, X, S, ['rgba(176,160,104,.86)', 'rgba(166,152,104,.86)', 'rgba(184,170,118,.86)'][Math.floor(v * 97) % 3]); g.strokeStyle = 'rgba(70,60,34,.55)'; g.lineWidth = 1; g.strokeRect(X, Math.min(Y(1), Y(1.3)), S, S); for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { g.fillStyle = 'rgba(222,212,168,.6)'; g.fillRect(X + (a + 0.35) * S / 5, Math.min(Y(1), Y(1.3)) + (b + 0.3) * S / 5, 1.8, 1.8); g.fillStyle = 'rgba(80,68,34,.45)'; g.fillRect(X + (a + 0.35) * S / 5, Math.min(Y(1), Y(1.3)) + (b + 0.3) * S / 5 + 1.8, 1.8, 1); } } } // 点字ブロック（国電の大きな駅だけ）
     });
     tex.wrapS = T.RepeatWrapping; tex.anisotropy = 8; const M = new T.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); return (cache[key] = M); };
   // 側面の絵（横2.4m・高さ1m）。小さな駅＝切り石や丸みのある石積み、ほか＝コンクリートの桁と、下の暗いくぼみ・控えの柱
@@ -38,7 +44,7 @@ window.__SW_PLAT = (K) => {
     tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(1 / (kind === 'small' ? 2.4 : 4.1), 1); tex.offset.set(0, 0.5); return (cache[key] = new T.MeshStandardMaterial({ map: tex, roughness: 0.96 })); };
   const kindOf = (type) => (type === 'small' ? 'small' : type === 'large' ? 'large' : 'mid');
   // 床：下＝側面の絵の箱（天ばまで5cm）、上＝アスファルト（小さな駅は砂利と土）の層、その上に笠石と、かさねる絵
-  const deck = (scene, p, type, rects, seed) => { const k = kindOf(type), top = k === 'small' ? mat('#a89d87', 'platsoil') : mat(k === 'large' ? '#86837d' : '#8f8b83', 'platsoil'), cM = mat('#cdc7ba', 'concrete'), W = p.z1 - p.z0, oM = overlay(k, W, p.island), sh = hs(seed, p.z0) * LEN;
+  const deck = (scene, p, type, rects, seed, name) => { const k = kindOf(type), top = k === 'small' ? mat('#a89d87', 'platsoil') : mat(k === 'large' ? '#86837d' : '#8f8b83', 'platsoil'), cM = mat('#cdc7ba', 'concrete'), W = p.z1 - p.z0, oM = overlay(k, W, p.island, lineOf(k, seed, name)), sh = hs(seed, p.z0) * LEN;
     for (const [xa, xb, za, zb] of rects) { if (xb - xa < 0.02 || zb - za < 0.02) continue; const cx = (xa + xb) / 2, cz = (za + zb) / 2; box(scene, xb - xa, 0.95, zb - za, cx, -1.0, cz, face(k)); box(scene, xb - xa, 0.05, zb - za, cx, -0.05, cz, top);
       if (p.concourse) continue;
       if (zb > p.z1 - 0.01) box(scene, xb - xa, 0.012, CP, cx, 0, p.z1 - CP / 2, cM); if (p.island && za < p.z0 + 0.01) box(scene, xb - xa, 0.012, CP, cx, 0, p.z0 + CP / 2, cM);

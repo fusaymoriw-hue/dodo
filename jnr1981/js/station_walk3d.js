@@ -1236,9 +1236,10 @@
     });
     const underSt = L.bridge && L.bridge.under;
     const PLT = Q() && window.__SW_PLAT ? window.__SW_PLAT({ T, box, mat, canvasTex, cache: matCache }) : null, pSeed = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 5), postM = type === 'large' ? poleM : mat('#75664f', 'postwood'); // v15.78f171 ホームの床・側面・柱
+    const HK = PLT && window.__SW_HOMEKO ? window.__SW_HOMEKO({ T, box, mat, canvasTex, sign, cyl, cache: matCache, FONT }) : null; // f205 番線の札・洗面台・木箱
     L.platforms.forEach((p) => {
       const zc = (p.z0 + p.z1) / 2;
-      if (PLT) { const h = p.len / 2, xa = SX0, xb = SX1 + 0.05; PLT.deck(scene, p, type, underSt ? [[-h, xa, p.z0, p.z1], [xb, h, p.z0, p.z1], [xa, xb, p.z0, p.stair.z0], [xa, xb, p.stair.z1, p.z1]] : [[-h, h, p.z0, p.z1]], pSeed); }
+      if (PLT) { const h = p.len / 2, xa = SX0, xb = SX1 + 0.05; PLT.deck(scene, p, type, underSt ? [[-h, xa, p.z0, p.z1], [xb, h, p.z0, p.z1], [xa, xb, p.z0, p.stair.z0], [xa, xb, p.stair.z1, p.z1]] : [[-h, h, p.z0, p.z1]], pSeed, String(name).replace(/[（(_].*/, '')); }
       else if (underSt) { // 地下通路への階段口をあけてホームを置く
         const xa = SX0, xb = SX1 + 0.05, w0 = xa + p.len / 2, w1 = p.len / 2 - xb;
         box(scene, w0, 1.0, p.z1 - p.z0, -p.len / 2 + w0 / 2, -1.0, zc, platM);
@@ -1321,7 +1322,12 @@
           const ext = new T.Mesh(cyl(0.075, 0.075, 0.44, 10), mat('#dc2626')); ext.position.set(fx, 0.22, fz); scene.add(ext);
           box(scene, 0.03, 0.08, 0.03, fx, 0.44, fz, mat('#1c1917'));
           const wx = -34, wz = p.island ? zc - 0.3 : zc - 1.6; // 水飲み
-          box(scene, 0.35, 0.8, 0.35, wx, 0, wz, mat('#d6d3d1')); box(scene, 0.6, 0.12, 0.45, wx, 0.8, wz, mat('#c0c4c8'));
+          if (HK) { const p0 = rx - roofLen / 2 + 3, near = (t) => p0 + 6 * Math.round((t - p0 - 3) / 6) + 3; HK.wash(scene, near(wx) + 1.1, p.island ? zc : zc - 1.1);
+            const posts = []; for (let x = p0; x <= rx + roofLen / 2 - 2; x += 6) if (!inStair(x, 1.6)) posts.push(x);
+            for (const k of new Set([1, posts.length - 2 - (posts.length % 2 ? 0 : 1)])) if (posts[k] != null && Math.abs(posts[k] + 12) > 2.5) for (const t of p.tracks) { const e = p.edgeZ && p.edgeZ[t]; if (e == null) continue; HK.num(scene, t, posts[k], zc + Math.sign(e - zc) * 0.36); }
+            if (posts.length > 2) HK.tiger(scene, posts[posts.length - 1], zc);
+            if (type === 'large' && p.island && p.len / 2 > 54 && (pSeed + (p.tracks[0] >> 1)) % 3 === 0) HK.crates(scene, near(46) + 0.4, zc, 6, (i) => ((pSeed * 7 + i * 37) % 97) / 97, stSnow); }
+          if (!HK) box(scene, 0.35, 0.8, 0.35, wx, 0, wz, mat('#d6d3d1')); if (!HK) box(scene, 0.6, 0.12, 0.45, wx, 0.8, wz, mat('#c0c4c8'));
           sign(scene, signTex([{ text: '時 刻 表', size: 34 }, { text: '上り・下り　平日', size: 22 }, ...Array.from({ length: 5 }, (_, r) => ({ text: '５ ２０ ４０ ５５　６ ０８ ２５ ４４', size: 18, color: '#334155' }))], { bg: '#f8fafc', fg: '#111827', border: '#1e3a8a', w: 384, h: 420 }), 0.9, 1.0, 22, 1.6, zc + (p.island ? 0.0 : -1.75), 0, true);
           box(scene, 0.08, 1.1, 0.08, 22, 0, zc + (p.island ? 0 : -1.75), mat('#78716c'));
         }
