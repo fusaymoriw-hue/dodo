@@ -361,7 +361,7 @@ window.__SW_BLDG = (K) => {
   // v15.78f94 小さな木造無人駅（元の駅舎）を通り抜けでき、中に入れる待合室にする
   const buildSmallWaitingRoom = (ctx, scene, L, lk, name, H) => {
     const { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache } = H;
-    const w = 6 + (lk.seed % 3), d = 4.2, x = -3.2, z0 = -5.6, z1 = z0 + d, h = 2.9, zc = (z0 + z1) / 2;
+    const OW = H.EK && L.staff ? lk.office : 0, w = 6 + (lk.seed % 3), d = 4.2, x = -3.2, z0 = -5.6, z1 = z0 + d, h = OW ? 3.3 : 2.9, zc = (z0 + z1) / 2;
     const x0 = x - w / 2, x1 = x + w / 2, dx = x1 - 1.6, dHalf = 0.8;
     const wM = H.EK ? H.EK.gable(lk) : mat(lk.wall[0], lk.wall[1]), dk = H.EK ? H.EK.frameM(lk) : mat('#3b2a1c'), concM = H.EK ? H.EK.plas('#a39c8d') : mat('#9a948a');
     const inLowM = mat('#5b4636'), inUpM = mat('#e7e0d0'), ceilM = mat('#c8b69b'), wx = x - 1.0, lwz = z0 + 1.35;
@@ -372,7 +372,7 @@ window.__SW_BLDG = (K) => {
     box(scene, w - 0.18, 0.02, d - 0.18, x, -0.005, zc, H.EK ? H.EK.lit(H.EK.doma(), 0.1) : mat('#b4aea2', 'concrete'));
     box(scene, 1.8, 0.25, 0.45, dx, -0.25, z0 - 0.22, concM);
     box(scene, 1.8, 0.25, Math.max(0.4, 0.2 - z1), dx, -0.25, (z1 + 0.2) / 2, concM);
-    if (H.EK) { const S = H.EK.solid, Dr = [dx - dHalf, dx + dHalf, 0, 2.1]; S(scene, wM, h, 0.15, z0, x0 - 0.075, x1 + 0.075, 'x', [Dr, [wx - 0.8, wx + 0.8, 1.2, 2.1]]); S(scene, wM, h, 0.15, z1, x0 - 0.075, x1 + 0.075, 'x', [Dr]); S(scene, wM, h, 0.15, x0, z0, z1, 'z', [[lwz - 0.6, lwz + 0.6, 1.2, 2.1]]); S(scene, wM, h, 0.15, x1, z0, z1, 'z', []); } else {
+    if (H.EK) { const S = H.EK.solid, Dr = [dx - dHalf, dx + dHalf, 0, 2.1]; S(scene, wM, h, 0.15, z0, x0 - 0.075, x1 + 0.075, 'x', [Dr, [wx - 0.8, wx + 0.8, 1.2, 2.1]]); S(scene, wM, h, 0.15, z1, x0 - 0.075, x1 + 0.075, 'x', [Dr]); S(scene, wM, h, 0.15, x0, z0, z1, 'z', [[lwz - 0.6, lwz + 0.6, 1.2, 2.1]]); S(scene, wM, h, 0.15, x1, z0, z1, 'z', OW ? [[z1 - 1.85, z1 - 0.85, 1.07, 1.9]] : []); } else {
     // 左外壁（窓を実際に抜く）と右外壁
     box(scene, 0.15, h, lwz - 0.6 - z0, x0, 0, (z0 + lwz - 0.6) / 2, wM);
     box(scene, 0.15, h, z1 - (lwz + 0.6), x0, 0, (lwz + 0.6 + z1) / 2, wM);
@@ -395,7 +395,7 @@ window.__SW_BLDG = (K) => {
       box(scene, dHalf * 2 + 0.08, H.EK ? 0.1 : 0.08, fd, dx, 2.07, zw, dk);
     }
     // 外装：腰板・正面窓・左窓（中からも透けて見えるガラス＋十字さん）
-    if (H.EK) H.EK.small(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz }); else box(scene, dx - dHalf - x0, 0.7, 0.06, (x0 + dx - dHalf) / 2, 0, z0 - 0.09, dk);
+    if (H.EK) { H.EK.small(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz, office: OW }); if (OW) { H.EK.office(scene, lk, { x1, W: OW, z0, z1, h, dx, dHalf, wM, concM, glassM: glass('#94a3b8'), roofM: H.stSnow ? mat('#dfe5ec') : mat(lk.roof[0], lk.roof[1]) }); L.ticket = { x: x1 - 0.7, z: z1 - 1.35 }; } } else box(scene, dx - dHalf - x0, 0.7, 0.06, (x0 + dx - dHalf) / 2, 0, z0 - 0.09, dk);
     if (!H.EK) box(scene, x1 - (dx + dHalf), 0.7, 0.06, (dx + dHalf + x1) / 2, 0, z0 - 0.09, dk);
     box(scene, 1.6, 0.9, 0.03, wx, 1.2, z0, wn);
     box(scene, 1.74, 0.07, 0.22 + fw, wx, 2.1, z0, dk);
@@ -438,7 +438,7 @@ window.__SW_BLDG = (K) => {
     }
     box(scene, w - 0.16, 0.06, d - 0.16, x, h - 0.08, zc, H.EK ? H.EK.lit(H.EK.tenjo(), 0.42) : ceilM);
     const tubeMat = matCache.roomTube || (matCache.roomTube = new T.MeshBasicMaterial({ color: '#fbfbf4' }));
-    if (H.EK) { ctx.clockTex = canvasTex(128, 128, () => {}); ctx.clockTex.userData.lit = true; const sit = H.EK.room(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz, names: H.names, tubeM: tubeMat, clockTex: ctx.clockTex }); if (sit) L.smallRoom = sit; } else box(scene, 1.3, 0.05, 0.1, x - 0.6, h - 0.13, zc, tubeMat);
+    if (H.EK) { ctx.clockTex = canvasTex(128, 128, () => {}); ctx.clockTex.userData.lit = true; const sit = H.EK.room(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz, names: H.names, tubeM: tubeMat, clockTex: ctx.clockTex, office: OW, person: H.person }); if (sit) L.smallRoom = sit; } else box(scene, 1.3, 0.05, 0.1, x - 0.6, h - 0.13, zc, tubeMat);
     // 通り抜けできる床区域（入口・待合室・ホーム側出口）
     L.regions.push(
       { x0: dx - 0.65, x1: dx + 0.65, z0: -6.1, z1: z0 + 0.35, h: 0, tag: 'door' },
@@ -498,12 +498,12 @@ window.__SW_BLDG = (K) => {
     }
     // 屋根・外の煙突・駅名看板・脇の木
     const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: Math.min(lk.rise + 0.05, 0.6) * 0.82, over: 0.27 });
-    const rf = putRoof(scene, lkr, w + 0.26, d + 0.26, x, h, zc, mat(lk.roof[0], lk.roof[1]), wM);
-    if (H.stSnow) putRoof(scene, Object.assign({}, lkr, { over: 0.28 }), w + 0.26, d + 0.26, x, h + 0.05, zc, mat('#dfe5ec'), wM);
+    const rf = putRoof(scene, lkr, w + OW + 0.26, d + 0.26, x + OW / 2, h, zc, mat(lk.roof[0], lk.roof[1]), wM);
+    if (H.stSnow) putRoof(scene, Object.assign({}, lkr, { over: 0.28 }), w + OW + 0.26, d + 0.26, x + OW / 2, h + 0.05, zc, mat('#dfe5ec'), wM);
     if (lk.chimney) box(scene, 0.36, rf.top - h + 0.45, 0.36, x0 + 1.95, h, zc + 0.45, mat('#525252'));
     if (H.EK) H.EK.smallSign(scene, lk, name, dx, z0, dHalf, mat(lk.roof[0], lk.roof[1])); else sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 1.95, 0.44, dx, 2.34, z0 - 0.11, Math.PI);
-    sign(scene, signTex(['のりば'], { bg: H.EK ? '#f3f0e6' : '#1e3a8a', fg: H.EK ? '#15181c' : '#fff', w: 256, h: 80 }), 1.1, 0.34, dx, 2.38, z1 + 0.11, 0);
-    treeQ(scene, x1 + 3.2, z0 - 1.5, lk);
+    sign(scene, signTex([OW ? '改 札 口' : 'のりば'], { bg: H.EK ? '#f3f0e6' : '#1e3a8a', fg: H.EK ? '#15181c' : '#fff', w: 256, h: 80 }), 1.1, 0.34, dx, 2.38, z1 + 0.11, 0);
+    if (OW) H.EK.vent(scene, lk, x + OW / 2 - 1.2, rf.top, zc); if (OW) { const tx = x1 + OW + 3.3, tz = z0 - 1.9, iM = H.EK.ishi(); for (const s of [-1, 1]) { box(scene, 1.9, 0.32, 0.22, tx, 0, tz + s * 0.84, iM); box(scene, 0.22, 0.32, 1.46, tx + s * 0.84, 0, tz, iM); } box(scene, 1.46, 0.24, 1.46, tx, 0, tz, H.stSnow ? mat('#e4e8ed') : mat('#6a5b45', 'platsoil')); treeQ(scene, tx, tz, lk); if (ctx.pools) ctx.pools.push({ x: dx, y: 0.02, z: z0 - 1.6, w: 3.6, d: 3.2 }, { x: dx, y: 0.02, z: z1 + 2.0, w: 3.6, d: 2.8 }); } else treeQ(scene, x1 + 3.2, z0 - 1.5, lk);
   };
 
   return { bldg, bigPlace, landmark, house, houseIn, buildTachisoba, buildSmallWaitingRoom };

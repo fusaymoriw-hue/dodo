@@ -702,8 +702,8 @@
       for (let i = 0; i < 2; i++) carQ(scene, P.x0 + 3.1 + i * 2.7, P.z0 + 3.9, Math.PI / 2, ['#f59e0b', '#e7e0cc'][i], i ? 'car' : 'taxi');
       const busX = P.x1 - 4.6, busZ = P.z0 + 4.4; carQ(scene, busX, busZ, Math.PI, '#efe7d2', 'bus'); box(scene, 0.07, 2.2, 0.07, busX - 1.6, 0, busZ + 2.2, mat('#78716c')); sign(scene, signTex(['国鉄バス', { text: 'のりば', size: 30 }], { bg: '#f1ede2', fg: '#1d3f8a', border: '#1d3f8a', w: 256, h: 160 }), 0.62, 0.39, busX - 1.6, 2.2, busZ + 2.15, Math.PI, true);
     } else { // 小さな駅
-      if (!wild && h % 3 !== 1) EK.shed(scene, 15.6, -7.4, rM); if (noSn && (lk.small || h % 4)) EK.stoneBed(scene, lk.small ? 3.6 : -4.4, -7.2, 4, 1.3, 0.42, bush);
-      if (!wild) EK.wallPost(scene, lk.small ? 1.2 : -7.6, -6.7); if (!wild && h % 2) EK.booth(scene, 8.6, -8.2, gl);
+      if (!wild && h % 3 !== 1) EK.shed(scene, 15.6, -7.4, rM); if (noSn && (lk.small || h % 4)) EK.stoneBed(scene, L.staff ? 4.9 : lk.small ? 3.6 : -4.4, -7.2, 4, 1.3, 0.42, bush);
+      if (!wild) EK.wallPost(scene, L.staff ? 0.6 : lk.small ? 1.2 : -7.6, -6.7); if (!wild && h % 2) EK.booth(scene, 8.6, -8.2, gl);
       if (!wild && h % 3) carQ(scene, P.x0 + 4.35, P.z0 + 4.2, Math.PI / 2, ['#d8d4c8', '#7d8f9c', '#8c3b30', '#5f7a5c'][h % 4], 'car');
     }
   };
@@ -857,7 +857,8 @@
     const rg = regionOf(lat, lon), R0 = REGION_LOOK[rg], LM = landmarkOf(name, lat);
     const lk = { region: rg, seed: h, wall: pick(R0.walls, 3), roof: ST_ROOF[name] ? [ST_ROOF[name], 'corrugated'] : pick(stRoofs(rg, lat, lon) || R0.roofs, 7), kind: ch(11) < 0.6 ? 'gable' : 'hip', axis: 'x', rise: R0.rise * (0.9 + ch(13) * 0.25), over: 0.7,
       chimney: ch(15) < R0.chimney, windbreak: ch(17) < R0.windbreak, porch: ch(19) < R0.porch, palm: rg === 'south' && lat < 32.9 && ch(21) < 0.6, pine: rg === 'mild' && ch(23) < 0.35,
-      H: 4.0 + ch(5) * 0.8, annex: ch(27) < 0.55 ? (ch(29) < 0.5 ? -1 : 1) : 0, label: R0.label, small: type === 'small' && ch(25) < 0.55 };
+      H: 4.0 + ch(5) * 0.8, annex: ch(27) < 0.55 ? (ch(29) < 0.5 ? -1 : 1) : 0, label: R0.label, small: type === 'small' };
+    if (type === 'small' && !LM && !NOROAD.has(name) && (hashName(`${name}|kamotsu`) >>> 7) % 100 < 62) lk.office = 6.4 + (h >>> 8) % 3 * 0.9; // v15.78f198 駅員のいる小さな駅：待合室のとなりに事務室がつく（どの駅かは作ったもの。貨物の荷さばき場がある駅は必ずこちら）
     if (type === 'large') { lk.wall = pick([['#cfc8bb', 'stucco'], ['#d6d3c4', 'stucco'], ['#b8b0a2', 'stucco'], ['#e2ddd0', 'stucco'], ['#c9c2b0', 'stucco']], 3); lk.kind = 'flat'; lk.bigVar = h % 3; lk.annex = 0; lk.label = ['鉄筋コンクリートの駅ビル（民衆駅）', '時計の塔屋がある駅ビル', '3階建ての駅ビル（民衆駅）'][lk.bigVar]; }
     if (LM) { const mod = !!LM.modern, nF = LM.floors || 1;
       Object.assign(lk, { wall: LM.wall, roof: LM.roof || ['#9ca3af', 'stucco'], kind: mod ? 'flat' : LM.kind, axis: LM.axis || 'x', rise: LM.rise || 0.4, over: LM.over || 0.7, H: LM.H || (mod ? 3.6 + (nF - 1) * 3.3 + 0.6 : 4.6), chimney: false, windbreak: false, porch: !!LM.porch, annex: 0, bigVar: 0, palm: lk.palm, landmark: LM, label: LM.note }); }
@@ -1653,7 +1654,7 @@
         sign(scene, signTex([`${name}駅`], { bg: '#ffffff', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 2.4, 0.6, -12, 2.2, -5.6, Math.PI, true);
         box(scene, 0.1, 2.0, 0.1, -13.1, 0, -5.6, poleM); box(scene, 0.1, 2.0, 0.1, -10.9, 0, -5.6, poleM);
       }
-      if (lk && lk.small) buildSmallWaitingRoom(ctx, scene, L, lk, name, { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache, stSnow, EK, names: EK && nearNames(ctx.stIdx, name), cold: coldNow(lk) });
+      if (lk && lk.small) buildSmallWaitingRoom(ctx, scene, L, lk, name, { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache, stSnow, EK, names: EK && nearNames(ctx.stIdx, name), cold: coldNow(lk), person });
     }
 
     // 遠景
@@ -3101,7 +3102,7 @@
       const row = allSt.all[stIdx];
       const LMs = !prof && landmarkOf(name, row[1]); if (LMs && !LMs.modern && LMs.kind !== 'flat') type = 'medium'; // 木造の史実駅舎は木造駅舎の大きさの型で（駅ビルの型だと形がくずれる）
       const L = prof ? buildLayoutProfile(prof) : buildLayout(type);
-      if (!prof || (landmarkOf(name, row[1]) && !landmarkOf(name, row[1]).modern)) L.look = stationLook(name, row[1], row[2], type);
+      if (!prof || (landmarkOf(name, row[1]) && !landmarkOf(name, row[1]).modern)) { L.look = stationLook(name, row[1], row[2], type); if (Q() && L.look.office && L.shelter && window.__SW_EKI) { L.staff = true; L.shelter.x = 16; } }
       if (LMs && (LMs.modern || LMs.kind === 'flat') && L.building) L.building.wood = false; // 鉄筋の駅舎
       const electrified = deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited');
       const now = new Date();
@@ -3144,7 +3145,7 @@
       const { name, type, L } = this.ctx;
       const prof = L.profile;
       const lk = Q() ? L.look : null;
-      const sub = prof ? `📚 1981年の番線とホームで再現（${prof.building.sub.replace(/（.*/, "")}）` : lk && lk.landmark ? `🏛 ${lk.label}（形は推定）` : lk && (type !== 'small' || lk.small) ? `${TYPE_LABEL[type]}｜${lk.label}` : TYPE_LABEL[type];
+      const sub = prof ? `📚 1981年の番線とホームで再現（${prof.building.sub.replace(/（.*/, "")}）` : lk && lk.landmark ? `🏛 ${lk.label}（形は推定）` : L.staff ? `小さな駅（駅員のいる木造駅舎・棒線ホーム1面1線）｜${lk.label}` : lk && (type !== 'small' || lk.small) ? `${TYPE_LABEL[type]}｜${lk.label}` : TYPE_LABEL[type];
       const note = prof ? '※ホームの並びと番線は資料にもとづく再現（推定をふくむ。「📚 史実メモ」で出典）。' : '※構内は駅の規模からつくった再現です（実際の配置とは異なります）。';
       const root = el('div', { id: 'stWalk' });
       root.innerHTML = `
@@ -3329,7 +3330,7 @@
         const mk = this._marker(), last = path.pts[path.pts.length - 1]; mk.userData.set(false, !!(this.runMode || this._goRun)); mk.position.set(last.x, last.h, last.z); mk.visible = true; this._syncRun(this.stick && this.stick.fast); return;
       }
       this.yawTarget = Math.atan2(q.x - p.x, q.z - p.z);
-      if (q.k === 'ticket') { if (!s.hasTicket || (s.arrived && !s.pick)) this._showPicker(); else this._toast(`🎫 きっぷはもう持っています。${s.pick ? `${s.pick.track}番線へ行きましょう` : ''}`); return; }
+      if (q.k === 'ticket') { if (!s.hasTicket || (this.ctx.L.staff && !s.pick) || (s.arrived && !s.pick)) this._showPicker(); else this._toast(`🎫 きっぷはもう持っています。${s.pick ? `${s.pick.track}番線へ行きましょう` : ''}`); return; }
       const SW = { autumn: '秋', winter: '冬', spring: '春', summer: '夏' }[SEASON] || '秋';
       if (q.k === 'kiosk') { const it = { autumn: '新聞と週刊誌、ガムにのど飴', winter: '新聞と週刊誌、使いすてカイロ、あったかい缶コーヒー', spring: '新聞と週刊誌、旅のおともに文庫本', summer: '新聞と週刊誌、冷凍みかんと冷たい缶ジュース' }[SEASON] || '新聞と週刊誌'; this._toast(`📰 キヨスク：「いらっしゃい！」 ${it}が並んでいます（${SW}）`, 3800); return; }
       if (q.k === 'soba') { this._toast(`🍜 立ちそば：「かけそば一つ！」 だしの湯気。${SEASON === 'winter' ? '冷えた体があたたまります' : SEASON === 'summer' ? '暑い日は冷やしそばもあります' : 'さっと食べて列車へ'}`, 3800); return; }
@@ -3627,6 +3628,12 @@
       const { L, type } = this.ctx, s = this.state, pts = [];
       if (s.waiting || s.boarded) return pts;
       if (s.arrived && !s.pick) return this._exitRoute(); // v15.74z2 列車で着いた：ホーム→（階段・跨線橋）→改札→駅前
+      if (type === 'small' && L.staff && L.ticket) { // v15.78f198 駅員のいる小さな駅：戸口→出札窓口→改札→ホーム
+        const D = L.regions.find((r) => r.tag === 'door'), dx = (D.x0 + D.x1) / 2, p = this.pos, inR = p.z > -5.4 && p.z < -1.2 && Math.abs(p.x - dx) < 7;
+        if (p.z < -0.5 && !s.pick) { if (!inR) pts.push({ x: dx, z: -7.2 }, { x: dx, z: -4.4 }); pts.push({ x: L.ticket.x, z: L.ticket.z, goal: 'ticket', faceYaw: Math.PI / 2 }); return pts; }
+        if (p.z < -0.5) { if (!inR && p.z < -5) pts.push({ x: dx, z: -7.2 }); if (p.z < -2.4) pts.push({ x: dx, z: -2.6 }); pts.push({ x: dx, z: 1.2 }); }
+        pts.push(s.pick ? Object.assign(this._waitPoint(), { goal: 'wait' }) : { x: -2, z: 3.0, goal: 'wait' }); return pts;
+      }
       if (type === 'small') {
         if (this.pos.z < -0.5) pts.push({ x: -12, z: -8 }, { x: -12, z: 1.5 });
         pts.push(s.pick ? Object.assign(this._waitPoint(), { goal: 'wait' }) : { x: -2, z: 3.0, goal: 'wait' });
@@ -3662,6 +3669,7 @@
 
     _exitRoute() {
       const { L, type } = this.ctx, p = this.pos, pts = [];
+      if (type === 'small' && L.staff) { const D = L.regions.find((r) => r.tag === 'door'), dx = (D.x0 + D.x1) / 2; if (p.z > -0.5) pts.push({ x: dx, z: 1.5 }); if (p.z > -6) pts.push({ x: dx, z: -7.2 }); pts.push({ x: 0, z: -14, goal: 'exit', faceYaw: Math.PI }); return pts; }
       if (type === 'small') { if (p.z > -0.5) pts.push({ x: -12, z: 1.5 }, { x: -12, z: -8 }); pts.push({ x: 0, z: -14, goal: 'exit', faceYaw: Math.PI }); return pts; }
       const Bd = L.building, A = L.platforms[0], lane = L.gate.lanes[Math.floor(L.gate.lanes.length / 2)], zA = A.stair ? (A.stair.z0 + A.stair.z1) / 2 : 2;
       const onAny = Math.abs(p.h) < 0.5 ? L.platforms.find((pl) => p.z > pl.z0 && p.z < pl.z1) : null;
@@ -3684,7 +3692,7 @@
       else if (s.arrived && !s.pick) t = this.pos.z < (this.ctx.L.building ? -this.ctx.L.building.d - 0.6 : -6) ? `🚉 ${this.ctx.name}駅前に出ました。また乗るなら駅に入って「乗る列車を選ぶ」` : `🚶 ${this.ctx.name}駅に着きました。右下「次へ自動で歩く」で改札を出て駅前へ（${this.ctx.type === 'small' ? '駅舎の横の坂道' : '階段・跨線橋 → 改札'}）。また乗るなら「乗る列車を選ぶ」`;
       else if (!s.hasTicket) t = this.ctx.L.building && this.pos.z < -this.ctx.L.building.d - 0.6 ? `🚪 正面の入口（${this.ctx.EKon ? '白い線' : '黄色い線'}の先のひらいた戸口）から駅舎に入ろう` : '🎫 きっぷうりばで、乗る列車を選んできっぷを買おう（左の壁ぎわ）';
       else if (!s.punched) t = '🚶 改札口へ。駅員さんがきっぷに鋏を入れます';
-      else if (!s.pick) t = type === 'small' ? (this.pos.z < -6 ? '🚉 駅舎の右わき「⇧のりば」の坂道からホームへ。乗る列車はホームで選び、きっぷは車内で買います' : '🚉 坂道をのぼってホームへ。乗る列車はホームで選び、きっぷは車内で買います') : '🚉 ホームへ';
+      else if (!s.pick) t = this.ctx.L.staff && type === 'small' ? (this.pos.z < -1.5 ? '🚉 駅舎の戸口から待合室へ。出札窓口できっぷを買い、改札をぬけてホームへ（ホームで列車を選んでも乗れます）' : '🚉 ホームで、乗る列車を選びます') : type === 'small' ? (this.pos.z < -6 ? '🚉 駅舎の右わき「⇧のりば」の坂道からホームへ。乗る列車はホームで選び、きっぷは車内で買います' : '🚉 坂道をのぼってホームへ。乗る列車はホームで選び、きっぷは車内で買います') : '🚉 ホームへ';
       else if (this.train && this.train.state === 'stopped') t = `🚃 ${plainName(s.pick.tr)} が到着！「乗車する」で乗りこもう`;
       else if (s.waiting) t = `⏱ ${s.pick.track}番線で ${hm(s.pick.dep)}発 ${plainName(s.pick.tr)} を待っています`;
       else t = `🚉 ${s.pick.track}番線へ（${hm(s.pick.dep)}発 ${plainName(s.pick.tr)} ${s.pick.tr.dest}行）。${P && P !== this.ctx.L.platforms[0] ? '跨線橋の階段をのぼって渡ろう。' : ''}`;
@@ -3704,6 +3712,7 @@
       const bx = this.root.querySelector('.sw-act');
       let html = '';
       if (!s.hasTicket && L.ticket && Math.hypot(p.x - L.ticket.x, p.z - L.ticket.z) < 3.4 && Math.abs(p.h) < 0.5) html = '<button data-a="ticket">🎫 きっぷを買う</button>';
+      if (L.staff && !s.pick && L.ticket && Math.hypot(p.x - L.ticket.x, p.z - L.ticket.z) < 2.6 && p.z < -1) html = '<button data-a="ticket">🎫 きっぷを買う</button>';
       if (type === 'small' && !s.pick && this._onPlatform(L.platforms[0])) html = '<button data-a="ticket">🚃 乗る列車を選ぶ</button>';
       if (s.arrived && !s.pick && (L.platforms.some((q) => this._onPlatform(q)) || (L.ticket && Math.hypot(p.x - L.ticket.x, p.z - L.ticket.z) < 3.4))) html = '<button data-a="ticket">🚃 乗る列車を選ぶ</button>';
       const P = this._myPlatform();
@@ -3737,7 +3746,7 @@
       const { name, L, type } = this.ctx;
       const pk = this.root.querySelector('.sw-pick');
       const opts = this._upcoming(8);
-      const title = type === 'small' ? 'つぎの列車' : L.ticket.machines ? 'きっぷうりば「どの列車に乗りますか？」' : '出札窓口「どちらまで？」';
+      const title = type === 'small' && !(L.staff && this.pos.z < -1) ? 'つぎの列車' : L.ticket.machines ? 'きっぷうりば「どの列車に乗りますか？」' : '出札窓口「どちらまで？」';
       pk.innerHTML = `<div class="sw-tk-box"><b>${title}</b><small class="sub2">いま ${hm(this.clock)}。本作の24hダイヤで、この駅を発車する列車です（📖＝本物の時刻表どおり）</small>
         ${opts.length ? opts.map((o, i) => `<button data-i="${i}"><span class="t">${this.clock + o.wait >= 1440 ? '<small>あす</small>' : ''}${hm(o.dep)}</span> ${o.tr.real ? '📖' : ''}${esc(o.tr.typeLabel || '普通')} ${esc(shortName(o.tr))}<small>${esc(o.tr.dest)}行・${o.track}番線　${waitLabel(o.wait, this.clock)}${o.next ? `　つぎは ${esc(stationLabel(o.next.st))}` : ''}</small></button>`).join('') : '<p>この駅を発車する列車のデータがありません。</p>'}
         <button data-c="1" class="sub">やめる</button></div>`;
@@ -3753,7 +3762,7 @@
     _choose(o) {
         const { name, type } = this.ctx;
         this.state.pick = o; this.state.hasTicket = true;
-        if (type === 'small') this._toast(`🚉 ${hm(o.dep)}発 ${esc(plainName(o.tr))} ${esc(o.tr.dest)}行。きっぷは車内で車掌さんから`, 3200);
+        if (type === 'small' && !(this.ctx.L.staff && this.pos.z < -1)) this._toast(`🚉 ${hm(o.dep)}発 ${esc(plainName(o.tr))} ${esc(o.tr.dest)}行。${this.ctx.L.staff ? '' : 'きっぷは車内で車掌さんから'}`, 3200);
         else {
           SE.ticket();
           const fast = /特急|急行/.test(o.tr.typeLabel || '');
