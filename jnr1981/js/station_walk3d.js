@@ -1037,7 +1037,9 @@
         float sl = ( rvN( r1 * qw / 4.6 ) - 0.5 ) * 0.7 * f0 + ( rvN( r2 * qw / 1.3 ) - 0.5 ) * 0.9 * f1 + ( rvN( r1 * qw / 0.55 + 3.0 ) - 0.5 ) * 0.7 * f2;
         float e2 = max( 0.0, se + sl * ( 0.13 + 0.10 * rf ) + 0.02 );
         float hl = 0.12 + 0.08 * rvN( q / 67.0 + 2.0 ), big = 0.86 + 0.28 * rvN( r2 * q / 27.0 );
-        vec3 rSky = fogColor * vec3( 0.37, 0.47, 0.53 ), rHil = fogColor * vec3( 0.085, 0.145, 0.125 ), dp = fogColor * vec3( 0.040, 0.094, 0.098 ) * big;
+        /* v15.78f237 川の色：青緑一色をやめ、灰色がかった緑に。深い淵は少し暗く。川底の透ける浅い所は岸ぎわだけ（ride_tani.js）（手本は1983年の武田尾の写真） */
+        float dv = smoothstep( 0.30, 0.76, rvN( r1 * q / 24.0 + 4.0 ) * 0.7 + rvN( r2 * q / 9.0 ) * 0.3 );
+        vec3 rSky = fogColor * vec3( 0.405, 0.465, 0.485 ), rHil = fogColor * vec3( 0.090, 0.128, 0.104 ), dp = fogColor * mix( vec3( 0.038, 0.074, 0.069 ), vec3( 0.066, 0.100, 0.084 ), dv ) * big;
         vec3 rc = mix( mix( rHil, rSky, 0.42 * ( 1.0 - smoothstep( 0.015, 0.11, se ) ) ), rSky, smoothstep( hl - 0.05, hl + 0.09, e2 ) ); /* 遠くほど空の明るさがまざる */
         vec3 oc = mix( dp, rc, 0.05 + 0.95 * pow( 1.0 - min( e2, 1.0 ), 4.0 ) );
         float fl = rvN( r1 * qw / 0.95 + 5.0 ) * 0.42 + rvN( r2 * qw / 0.42 ) * 0.34 + rvN( q / 0.17 ) * 0.24, fo = rf * mix( 0.10, smoothstep( 0.54, 0.80, fl ), 1.0 - smoothstep( 0.25, 1.1, fw ) );
