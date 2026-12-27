@@ -45,22 +45,24 @@ def enc(g):
         while i+n<len(f) and f[i+n]==0 and n<255:n+=1
         o+=bytes([0,n]);i+=n
     return q,base64.b64encode(bytes(o)).decode()
-def path(g,A,B,clear):
-    h=g['h'];st=g['step'];sea=h<=0;ny,nx=h.shape
-    d=np.where(sea,99.,0.)
+def hat(gs,X,Y): # 点の高さ（細かい格子を先に。ferry_umi.js の heightAt と同じ）
+    out=np.full(X.shape,np.nan)
+    for g in sorted(gs,key=lambda g:g['step']):
+        u=(X-g['x0'])/g['step'];v=(Y-g['y0'])/g['step'];ok=np.isnan(out)&(u>=0)&(v>=0)&(u<=g['nx']-1)&(v<=g['ny']-1)
+        i=np.clip(np.floor(u),0,g['nx']-2).astype(int);j=np.clip(np.floor(v),0,g['ny']-2).astype(int);a=u-i;b=v-j;h=np.where(g['h']>-5,g['h'],-6)
+        r=(h[j,i]*(1-a)+h[j,i+1]*a)*(1-b)+(h[j+1,i]*(1-a)+h[j+1,i+1]*a)*b
+        out=np.where(ok,r,out)
+    return np.where(np.isnan(out),-6,out)
+def path(gs,pA,pB,clear,st,half):
+    m=6000;x0,x1=min(pA[0],pB[0])-m*1.2,max(pA[0],pB[0])+m*1.2;y0,y1=min(pA[1],pB[1])-m*.3,max(pA[1],pB[1])+m*.3
+    xs=np.arange(x0,x1,st);ys=np.arange(y0,y1,st);X,Y=np.meshgrid(xs,ys);sea=hat(gs,X,Y)<-0.5;ny,nx=sea.shape
+    d=np.where(sea,1e9,0.)
     for _ in range(int(clear/st)+2):
         p=np.pad(d,1,mode='edge');d=np.minimum.reduce([d,p[:-2,1:-1]+1,p[2:,1:-1]+1,p[1:-1,:-2]+1,p[1:-1,2:]+1,p[:-2,:-2]+1.41,p[2:,2:]+1.41,p[:-2,2:]+1.41,p[2:,:-2]+1.41])
     d*=st
     def snap(P):
-        ix=round((P[0]-g['x0'])/st);iy=round((P[1]-g['y0'])/st);best=None
-        lim=int(2500/st)+1
-        for j in range(max(0,iy-lim),min(ny,iy+lim+1)):
-            for i in range(max(0,ix-lim),min(nx,ix+lim+1)):
-                if sea[j,i] and d[j,i]>=st*1.0:
-                    r=math.hypot(i-ix,j-iy)
-                    if best is None or r<best[0]: best=(r,i,j)
-        return best[1:]
-    a,b=snap(A),snap(B);pq=[(0,a)];G={a:0};P={}
+        ii,jj=np.where((d>=half).T);k=np.argmin((xs[ii]-P[0])**2+(ys[jj]-P[1])**2);return int(ii[k]),int(jj[k])
+    a,b=snap(pA),snap(pB);pq=[(0,a)];G={a:0};P={}
     while pq:
         c,u=heapq.heappop(pq)
         if u==b: break
@@ -69,49 +71,35 @@ def path(g,A,B,clear):
             for j in (-2,-1,0,1,2):
                 if (i==0 and j==0) or (abs(i)!=1 and abs(j)!=1): continue
                 v=(u[0]+i,u[1]+j)
-                if not(0<=v[0]<nx and 0<=v[1]<ny) or not sea[v[1],v[0]]: continue
-                e=math.hypot(i,j)*(1+5*max(0,1-d[v[1],v[0]]/clear)**2+ (3 if d[v[1],v[0]]<st else 0));w=c+e
+                if not(0<=v[0]<nx and 0<=v[1]<ny): continue
+                q=d[v[1],v[0]]
+                if q<half*0.8: continue
+                w=c+math.hypot(i,j)*(1+5*max(0,1-q/clear)**2)
                 if w<G.get(v,1e18): G[v]=w;P[v]=u;heapq.heappush(pq,(w,v))
     r=[b]
     while r[-1]!=a: r.append(P[r[-1]])
-    pts=np.array([(g['x0']+i*st,g['y0']+j*st) for i,j in r[::-1]],float)
-    # なめらかに
-    seg=np.hypot(*np.diff(pts,axis=0).T);s=np.r_[0,np.cumsum(seg)];n=max(24,int(s[-1]/ (clear*0.9)));t=np.linspace(0,s[-1],n);q=np.c_[np.interp(t,s,pts[:,0]),np.interp(t,s,pts[:,1])]
-    for _ in range(12): q[1:-1]=(q[:-2]+2*q[1:-1]+q[2:])/4
-    return q,float(np.hypot(*np.diff(q,axis=0).T).sum())
+    pts=np.array([(xs[i],ys[j]) for i,j in r[::-1]],float);seg=np.hypot(*np.diff(pts,axis=0).T);s=np.r_[0,np.cumsum(seg)];n=max(30,int(s[-1]/max(40,st)));t=np.linspace(0,s[-1],n);q=np.c_[np.interp(t,s,pts[:,0]),np.interp(t,s,pts[:,1])]
+    D=lambda q:np.array([d[int(np.clip(round((y-y0)/st),0,ny-1)),int(np.clip(round((x-x0)/st),0,nx-1))] for x,y in q])
+    for _ in range(int((clear/max(40,st))**2*6)): # なめらかに。ただし岸に近づきすぎる点は動かさない
+        z=q.copy();z[1:-1]=(q[:-2]+2*q[1:-1]+q[2:])/4;ok=D(z)>=half;q=np.where(ok[:,None],z,q)
+    tt=np.linspace(0,1,3000);L=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];f=np.c_[np.interp(tt*L[-1],L,q[:,0]),np.interp(tt*L[-1],L,q[:,1])];v=D(f);k=int(v.argmin());print('  いちばん岸に近い所',round(v.min()),'m',f[k].round(),round(k/3000*L[-1]),'m目');k=max(1,int(len(q)//(L[-1]/max(60,st*1.6))));e=np.r_[np.arange(0,len(q)-1,k),len(q)-1];return q[e],float(L[-1])
 R={}
 def xy(o,la,lo): return ((lo-o[1])*111320*math.cos(math.radians(o[0])),(la-o[0])*110950)
-def route(key,o,A,B,grids,pg,clear):
+def route(key,o,A,B,grids,st,clear,half):
     gs=[grid(*([z,o]+list(r))) for z,*r in grids];pA,pB=xy(o,*A),xy(o,*B)
-    p,L=path(gs[pg],pA,pB,clear);print(key,'path km',round(L/1000,1),len(p),'snap A',round(math.hypot(*(p[0]-pA))),'B',round(math.hypot(*(p[-1]-pB))))
-    def fin(P): # いちばん細かい格子で、桟橋にいちばん近い海（岸から1ます）
-        c=[g for g in gs if g['x0']<P[0]<g['x0']+g['step']*g['nx'] and g['y0']<P[1]<g['y0']+g['step']*g['ny']];g=min(c,key=lambda g:g['step']);st=g['step'];ix=round((P[0]-g['x0'])/st);iy=round((P[1]-g['y0'])/st);B=None
-        sea=g['h']<=0
-        for j in range(iy-12,iy+13):
-            for i in range(ix-12,ix+13):
-                if sea[j,i] and sea[j-1:j+2,i-1:i+2].sum()>=(8 if st<100 else 7):
-                    r=math.hypot(i-ix,j-iy)
-                    if B is None or r<B[0]:B=(r,i,j)
-        return (g['x0']+B[1]*st,g['y0']+B[2]*st)
-    a,b=fin(pA),fin(pB);n0=math.hypot(*(p[0]-a));n1=math.hypot(*(p[-1]-b));print('  fine ends moved',round(n0),round(n1),'->',round(math.hypot(a[0]-pA[0],a[1]-pA[1])),round(math.hypot(b[0]-pB[0],b[1]-pB[1])))
-    if n0>1:p=np.vstack([[a],p[1:] if n0<900 else p])
-    if n1>1:p=np.vstack([p[:-1] if n1<900 else p,[b]])
+    p,L=path(gs,pA,pB,clear,st,half);print(key,'path km',round(L/1000,1),len(p),'snap A',round(math.hypot(*(p[0]-pA))),'B',round(math.hypot(*(p[-1]-pB))))
     out=[]
     for g in gs:
         q,b=enc(g);print('  grid',g['nx'],g['ny'],'KB',len(b)//1024,'max',round(g['h'].max()));out.append([g['x0'],g['y0'],g['step'],g['nx'],g['ny'],b])
     R[key]=dict(p=[[round(float(v)) for v in a] for a in p],g=out,o=o)
-    g=gs[pg];im=np.where(g['h']>0,np.clip(120+g['h']/3,0,255),30).astype(np.uint8)[::-1];I=Image.fromarray(im).convert('RGB')
-    for a in p:
-        x=int((a[0]-g['x0'])/g['step']);y=g['ny']-1-int((a[1]-g['y0'])/g['step']);I.putpixel((max(0,min(g['nx']-1,x)),max(0,min(g['ny']-1,y))),(255,60,60))
-    I.save(f'/tmp/ferry_dem/{key}.png')
 o=(34.42,134.0)
-route('宇野|高松',o,(34.4905,133.9565),(34.3545,134.0480),[(10,250,-36000,36000,-36000,34000),(12,80,-12000,12800,-11200,10400)],1,500)
+route('宇野|高松',o,(34.4905,133.9565),(34.3545,134.0480),[(10,250,-36000,36000,-36000,34000),(12,80,-12000,12800,-11200,10400)],60,500,75)
 o=(34.06,132.70)
-route('仁方|堀江',o,(34.2140,132.6560),(33.9080,132.7470),[(10,300,-39000,45000,-51000,42000),(11,120,-13800,14400,-20400,20400)],1,600)
+route('仁方|堀江',o,(34.2140,132.6560),(33.9080,132.7470),[(10,300,-39000,45000,-51000,42000),(11,120,-13800,14400,-20400,20400),(13,50,-9000,-1000,11000,20400)],60,450,60)
 o=(34.3065,132.312)
-route('宮島口|宮島',o,(34.3095,132.3050),(34.3030,132.3205),[(11,200,-24000,24000,-24000,20000),(13,40,-5200,6000,-6000,4400)],1,120)
+route('宮島口|宮島',o,(34.3095,132.3050),(34.3030,132.3205),[(11,200,-24000,24000,-24000,20000),(13,40,-5200,6000,-6000,4400)],30,120,35)
 o=(41.30,140.75)
-route('青森|函館',o,(40.8330,140.7370),(41.7730,140.7205),[(9,400,-60000,60000,-86000,90000),(12,100,-9000,9000,-57600,-46000),(12,100,-9000,9000,46000,58000)],0,1500)
+route('青森|函館',o,(40.8330,140.7370),(41.7730,140.7205),[(9,400,-60000,60000,-86000,90000),(12,100,-9000,9000,-57600,-46000),(12,100,-9000,9000,46000,58000)],80,1200,110)
 J=json.dumps(R,ensure_ascii=False,separators=(',',':'))
 open('/home/user/dodo/jnr1981/js/ferry_dem.js','w',encoding='utf8').write("// 連絡船の航路のまわりの本物の地形（v15.78f224）。国土地理院「標高タイル（DEM10B）」を80〜400mの格子に加工（今の地形。1981年より後の埋め立てもふくむ）。\n// p＝航路の折れ線（海の深い所を通るように計算で引いた線。本物の航路の記録ではない）、g＝[x0,y0,間かく,列,行,高さ]。高さは 0＝海のつづき（次の1字が数）・1＝岸のきわ・2〜255＝((q-1)/254)^2*2200m\nwindow.JNR_FERRY_DEM="+J+";\n")
 print('KB',len(J)//1024)

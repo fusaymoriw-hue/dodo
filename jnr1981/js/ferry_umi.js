@@ -48,7 +48,7 @@
     fragmentShader: `uniform sampler2D uNz; uniform vec3 uSunW, uSunC, uAmb; ${HAZE} varying vec3 vC, vN; varying vec2 vP; varying float vT, vD, vH;
       void main(){ if (vH < 0.12) discard; vec3 n = normalize(vN); vec3 c = vC;
         vec4 a = texture2D(uNz, vP / 190.0), b = texture2D(uNz, vP / 1130.0), e = texture2D(uNz, vP / 47.0); float near = 1.0 - smoothstep(900.0, 5000.0, vD);
-        float sh = 1.0 - smoothstep(1.0, 2.6 + (a.r - 0.5) * 2.4, vH + vD * vD / 1.48e7); c = mix(c, vec3(0.40, 0.35, 0.255), sh * 0.7 * step(0.05, vT)); /* 岸の岩と砂 */
+        float sh = 1.0 - smoothstep(0.75, 1.3 + (a.r - 0.5) * 0.5, vH + vD * vD / 1.48e7); c = mix(c, vec3(0.40, 0.35, 0.255), sh * 0.7 * step(0.05, vT)); /* 岸の岩と砂 */
         float t = (a.r - 0.5) * 1.1 + (b.g - 0.5) * 0.7 + (e.r - 0.5) * 0.8 * near; c *= 1.0 + t * mix(0.28, 1.0, vT);
         n = normalize(n + vec3(a.g - 0.5, 0.0, a.r - 0.5) * (0.5 * vT + 0.1) + vec3(e.r - 0.5, 0.0, e.g - 0.5) * 0.7 * near * vT);
         float s = max(0.0, dot(n, uSunW)); c *= uAmb * (0.72 + 0.28 * n.y) + uSunC * s;
@@ -97,7 +97,7 @@
 
   // ---------- 島と山 ----------
   const PAL = { autumn: { f: ['#37492a', '#4c5227', '#6a5a2c'], low: '#8a8250', town: '#9a968a' }, winter: { f: ['#34432f', '#51503a', '#5d5644'], low: '#8d8260', town: '#98958c' }, spring: { f: ['#3d5a2e', '#587238', '#7a8c4c'], low: '#7c9150', town: '#9a988c' }, summer: { f: ['#2c4f2a', '#365c2c', '#416a30'], low: '#5f8440', town: '#96968a' } };
-  const buildLand = (T, E, mat, season, cold) => { const g = new T.Group(), P = PAL[season] || PAL.autumn, C = (h) => new T.Color(h), F = P.f.map(C), low = C(P.low), town = C(P.town), rock = C('#8a8272'), snow = C('#e9eef4'), snF = C('#8f9aa0'), c = new T.Color(), r = rng(77);
+  const buildLand = (T, E, mat, season, cold, ports) => { const g = new T.Group(), P = PAL[season] || PAL.autumn, C = (h) => new T.Color(h), F = P.f.map(C), low = C(P.low), town = C(P.town), rock = C('#8a8272'), yard = C('#8f8b80'), snow = C('#e9eef4'), snF = C('#8f9aa0'), c = new T.Color(), r = rng(77);
     E.gs.forEach((G, gi) => { const { x0, y0, step, nx, ny, h } = G, fine = E.gs.slice(0, gi), H = (i, j) => h[Math.max(0, Math.min(ny - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))], CH = 48;
       for (let cj = 0; cj < ny - 1; cj += CH) for (let ci = 0; ci < nx - 1; ci += CH) { const i1 = Math.min(nx - 1, ci + CH), j1 = Math.min(ny - 1, cj + CH), id = new Map(), pos = [], nor = [], col = [], tr = [], ix = [];
         const v = (i, j) => { const k = j * nx + i; let n = id.get(k); if (n != null) return n; n = id.size; id.set(k, n); const y = H(i, j), sx = (Math.max(0, H(i + 1, j)) - Math.max(0, H(i - 1, j))) / (2 * step), sy = (Math.max(0, H(i, j + 1)) - Math.max(0, H(i, j - 1))) / (2 * step), sl = Math.hypot(sx, sy), q = 1.7, L = Math.hypot(sx * q, sy * q, 1);
@@ -105,6 +105,7 @@
           const big = Math.sin((x0 + i * step) * 0.0021) * Math.sin((y0 + j * step) * 0.0017 + 1.3) * 0.5 + 0.5, n0 = r(); c.copy(F[0]).lerp(F[1], 0.25 + big * 0.45).lerp(F[2], Math.pow(n0, 2) * 0.55);
           let t = 1; const flat = (1 - smooth(0.03, 0.12, sl)) * (1 - smooth(25, 70, y)); if (flat > 0) { c.lerp(n0 < 0.5 ? low : town, flat * (0.45 + n0 * 0.45)); t = 1 - flat * 0.8; }
           if (sl > 0.62) c.lerp(rock, Math.min(0.5, (sl - 0.62) * 1.4));
+          const pd = Math.min(...ports.map((q) => Math.hypot(x0 + i * step - q[0], y0 + j * step - q[1]) / q[2])); if (pd < 1 && y < 9 && y > 0) { c.lerp(yard, (1 - pd * pd) * 0.85); t = 0.05; } // 港のまわりは舗装した地面
           const sn = season === 'winter' ? (cold ? 1 : smooth(650, 1300, y)) : (season === 'spring' || season === 'autumn') ? smooth(cold ? 900 : 1700, cold ? 1500 : 2300, y) * (season === 'autumn' ? 0.35 : 0.9) : 0;
           if (sn > 0) { const open = Math.max(flat, y > 900 ? 0.75 : 0, y < 3 ? 0.3 : 0); c.lerp(open > 0.4 ? snow : snF, sn * (0.35 + 0.6 * open)); t *= 1 - 0.5 * sn * open; }
           col.push(c.r, c.g, c.b); tr.push(t); return n; };
@@ -141,10 +142,25 @@
     const US = Object.assign({ uWv: { value: waveTex(T) }, uOff: { value: [new T.Vector2(), new T.Vector2(), new T.Vector2(), new T.Vector2()] }, uRot: { value: new T.Vector2(1, 0) }, uDeep: cl(), uSun: v3(), uSunG: cl(), uShip: { value: { x: U.xs, y: U.xb, z: R.B, w: R.L } }, uT: { value: 0 }, uGo: { value: 0 }, uRough: { value: 1 }, uFoam: { value: 0 } }, SH);
     US.uShip.value = [U.xs, U.xb, R.B, R.L];
     const mL = landMat(T, UL), mS = seaMat(T, US), uLamp = { value: 0 }, mP = lampMat(T, { uLamp });
-    const land = new T.Group(); far.add(land); land.add(buildLand(T, E, mL, season, cold));
-    const a = path.pose(0), b = path.pose(1), town = buildTown(T, E, [{ hub: o.from, x: a.x, y: a.y }, { hub: o.to, x: b.x, y: b.y }], mL, mP, 1981 + key.length * 97, cold); land.add(town);
+    const land = new T.Group(); far.add(land); const a = path.pose(0), b = path.pose(1), PR = R.L > 60 ? 900 : 350;
+    // 船だまり：格子があらくて岸が船の下に入る所は、海に掘っておく
+    if (window.__FERRY_MINATO && window.__FERRY_FUNE) for (const [P, sg] of [[a, 1], [b, -1]]) for (const G of E.gs) { const wd = R.L > 60 ? 110 : 42; if (G.step > 250) continue; for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const X = G.x0 + i * G.step - P.x, Y = G.y0 + j * G.step - P.y; if (Math.abs(X) > 400 || Math.abs(Y) > 400) continue; const u = (X * Math.cos(P.th) + Y * Math.sin(P.th)) * sg, w = X * Math.sin(P.th) - Y * Math.cos(P.th); if (u > -R.L / 2 - 8 && u < R.L * 1.3 && Math.abs(w) < wd + G.step * 0.4 && G.h[j * G.nx + i] > -3) G.h[j * G.nx + i] = -3; } }
+     land.add(buildLand(T, E, mL, season, cold, [[a.x, a.y, PR], [b.x, b.y, PR]]));
+    const town = buildTown(T, E, [{ hub: o.from, x: a.x, y: a.y }, { hub: o.to, x: b.x, y: b.y }], mL, mP, 1981 + key.length * 97, cold); land.add(town);
     // 桟橋：出る港は船尾の後ろ、着く港はへさきの先
-    const put = (P, dist, sign) => { const g = o.pier(sign); g.position.set(P.x + Math.cos(P.th) * dist, 0, -(P.y + Math.sin(P.th) * dist)); g.rotation.y = P.th; land.add(g); return g; }; const back = put(a, U.xs - 62, -1), front = put(b, U.xb + R.B + 42, 1);
+    const put = (P, dist, sign) => { const g = o.pier(sign); g.position.set(P.x + Math.cos(P.th) * dist, 0, -(P.y + Math.sin(P.th) * dist)); g.rotation.y = P.th;
+      if (window.__FERRY_MINATO && window.__FERRY_FUNE) { const dp = (sd) => { let v = 0; for (const u of [0, 15, 30, 45]) for (const w of [12, 20]) v += heightAt(E, P.x + Math.cos(P.th) * -sign * u + Math.sin(P.th) * sd * w, P.y + Math.sin(P.th) * -sign * u - Math.cos(P.th) * sd * w) > 0 ? 1 : 0; for (let q = 0; q < R.L * 2.2; q += 6) { const e = path.pose(sign < 0 ? q / path.len : 1 - q / path.len), X = e.x - P.x, Y = e.y - P.y, al = Math.abs(X * Math.cos(P.th) + Y * Math.sin(P.th)), la = (X * Math.sin(P.th) - Y * Math.cos(P.th)) * sd; if (la > 3 && al < R.L * 1.7) v += 3; } return v; }; if (dp(1) > dp(-1)) g.scale.z = -1; } // 乗り場は、海が開けていて、船が曲がって出ていくのと反対の横に
+      land.add(g); return g; }; const MN = window.__FERRY_MINATO && window.__FERRY_FUNE ? window.__FERRY_MINATO : null, back = MN ? put(a, -R.L / 2 - 5, -1) : put(a, U.xs - 62, -1), front = MN ? put(b, R.L / 2 + 5, 1) : put(b, U.xb + R.B + 42, 1);
+    if (MN && key === '宮島口|宮島') { const tq = MN.itsukushima(T); tq.position.set((132.31818 - E.o[1]) * Math.cos(E.o[0] * Math.PI / 180) * 111320, 0, -(34.29738 - E.o[0]) * 110950); land.add(tq); }
+    // すれ違う船：反対の便の連絡船、貨物船、漁船、（宇高だけ）ホーバークラフト。どこを走るかは作ったもの
+    const fleet = []; if (MN) { const r = rng(4711 + key.length), add = (m, L, B, f) => { m.add(MN.wakeMesh(T, L, B)); land.add(m); fleet.push(Object.assign({ m }, f)); };
+      if (R.L > 60 && !R.hover) add(((m) => { [m.userData.lamp, m.userData.lamp2].forEach((l) => l && m.remove(l)); return m; })(window.__FERRY_FUNE.build({ T, R, seed: o.seed2 || 77 })), R.L, R.B, { kind: 'ferry', opp: 1, off: R.big ? 320 : 230 });
+      if (key === '宇野|高松') add(MN.boat(T, 'hover', 1), 18, 9, { kind: 'hover', s0: path.len * 0.86, v: -16, off: 150 });
+      const n = key === '宮島口|宮島' ? 0 : cold ? 5 : 9; for (let i = 0; i < n; i++) add(MN.boat(T, 'cargo', 11 + i * 7), 64, 10, { kind: 'cargo', s0: path.len * (0.06 + 0.88 * (i + r() * 0.7) / n), v: (r() < 0.5 ? -1 : 1) * (4 + r() * 2.5), off: (r() < 0.5 ? -1 : 1) * (420 + r() * 1500), turn: (r() - 0.5) * 1.6 });
+      const nf = path.len < 6000 ? 4 : cold ? 9 : 14; for (let i = 0; i < nf; i++) add(MN.boat(T, 'fish', 5 + i * 3), 12, 3, { kind: 'fish', s0: path.len * (path.len < 6000 ? 0.2 + 0.6 * r() : r()), v: r() < 0.4 ? 0 : (r() < 0.5 ? -1 : 1) * (2 + r() * 2), off: (r() < 0.5 ? -1 : 1) * (path.len < 6000 ? 130 + r() * 260 : 110 + r() * 800), turn: r() * 6 }); }
+    const sail = (st) => { for (const q of fleet) { let s, th0, off = q.off; if (q.opp) { s = 1 - st.f; } else s = (((q.s0 + q.v * st.t) % path.len) + path.len) % path.len / path.len; const P = path.pose(s); if (q.opp) { th0 = P.th + Math.PI; } else th0 = P.th + (q.v < 0 ? Math.PI : 0) + (q.turn || 0);
+      const x = P.x + Math.sin(P.th) * -off, y = P.y + Math.cos(P.th) * off; const d = Math.hypot(x - st.x, y - st.y); let ok = d < 14000 && d > (q.opp ? 60 : 45); if (q.opp && (st.f < 0.06 || st.f > 0.94)) ok = false; if (ok) for (const [a1, b1] of [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]]) if (heightAt(E, x + a1, y + b1) > -0.4) { ok = false; break; }
+      q.m.visible = ok; if (!ok) continue; q.m.position.set(x, Math.sin(st.t * 0.7 + q.off) * 0.12 - d * d / EARTH, -y); q.m.rotation.y = th0; const wk = q.m.children[q.m.children.length - 1]; wk.visible = q.opp ? st.go > 0.3 : !!q.v; } };
     const sea = new T.Mesh(discGeo(T), mS); sea.frustumCulled = false; far.add(sea);
     const hemi = new T.HemisphereLight('#ffffff', '#40506a', 1), sun = new T.DirectionalLight('#ffffff', 1); far.add(hemi, sun); far.fog = new T.Fog('#ffffff', 2000, 40000);
     const RR = 60000, dome = new T.Mesh(new T.CylinderGeometry(RR, RR, RR * 260 / 240, 48, 1, true), new T.MeshBasicMaterial({ side: 1, fog: false, toneMapped: false, depthWrite: false, depthTest: false })); dome.renderOrder = -5; dome.frustumCulled = false; far.add(dome);
@@ -161,7 +177,7 @@
         const lit = { 昼: 1, 明け方: 0.55, 夕方: 0.62, 薄暮: 0.36, 日暮れ: 0.13, 夜: 0.05 }[s.label] || 1, wk = wx >= 2 ? 0.35 : 1; SH.uLit.value = Math.max(0.09, lit); SH.uHaze.value = wx >= 2 ? 15000 : wx === 1 ? 27000 : 36000;
         UL.uAmb.value.set(sora.mix(Z.S.hor, wx)).lerp(new T.Color('#ffffff'), 0.35).multiplyScalar(lit * (wx >= 2 ? 0.8 : 0.62)); UL.uSunC.value.set(Z.S.sun).multiplyScalar(lit * 1.15 * wk * (s.label === '薄暮' || nt ? 0.12 : 1));
         US.uDeep.value.set(sora.sea({ seto: !cold })).lerp(SH.uTop.value, { 昼: 0.12, 明け方: 0.35, 夕方: 0.4, 薄暮: 0.55, 日暮れ: 0.5, 夜: 0.4 }[s.label] || 0).multiplyScalar({ 昼: 0.62, 明け方: 0.34, 夕方: 0.36, 薄暮: 0.24, 日暮れ: 0.1, 夜: 0.05 }[s.label] || 0.6); US.uSunG.value.set(Z.S.sun).multiplyScalar({ 昼: 1.1, 明け方: 0.9, 夕方: 1.3, 薄暮: 0, 日暮れ: 0, 夜: 0 }[s.label] * wk);
-        US.uRough.value = cold ? (season === 'winter' ? 1.35 : 1.1) : 0.6; US.uFoam.value = cold ? (season === 'winter' ? 0.75 : 0.35) : wx >= 2 ? 0.2 : 0.06; uLamp.value = s.night >= 0.5 ? (nt ? 1.25 : s.label === '薄暮' ? 0.3 : 0.12) : 0; town.userData.lamps.visible = s.night >= 0.5;
+        US.uRough.value = cold ? (season === 'winter' ? 1.35 : 1.1) : 0.6; US.uFoam.value = cold ? (season === 'winter' ? 0.75 : 0.35) : wx >= 2 ? 0.2 : 0.06; uLamp.value = s.night >= 0.5 ? (nt ? 1.25 : s.label === '薄暮' ? 0.3 : 0.12) : 0; town.userData.lamps.visible = s.night >= 0.5; if (MN) { MN.night(T, s.night >= 0.5, cold && season === 'winter'); fleet.forEach((q) => { const u = q.m.userData; if (u && u.win) { const on = s.night >= 0.5; u.win.color.set(on ? '#ffe2a6' : '#8fa3b2'); u.win.emissive.set(on ? '#b98a42' : '#000000'); u.lampM.emissive.set(on ? '#ffe9bc' : '#000000'); } const wk = q.m.children[q.m.children.length - 1]; wk.material.color.copy(SH.uHor.value).lerp(new T.Color('#ffffff'), 0.85).multiplyScalar(Math.max(0.12, lit) * 1.15); }); }
         const G0 = { 昼: ['#fffaf0', 1, 0.8], 明け方: ['#ffb27a', 0.9, 0.62], 夕方: ['#ffb070', 0.9, 0.62], 薄暮: ['#ffa98c', 0.4, 0.8], 日暮れ: ['#ff8a62', 0.25, 0.8], 夜: ['#000000', 0, 0.01] }[s.label] || ['#fff3d6', 0.5, 0.5]; glow.material.color.set(G0[0]); glow.material.opacity = G0[1] * (wx >= 2 ? 0.25 : 1); glow.scale.setScalar(RR * G0[2]); }
       // 太陽：東から南をまわって西へ
       const h = (clock / 60) % 24, n = Z.sun, day = (h - n.rise) / (n.set - n.rise), dn = Math.max(-0.06, Math.min(1.06, day)), half = (90 + (n.set - n.rise - 12) * 7.4) * Math.PI / 180, az = Math.PI + (dn - 0.5) * 2 * half, el = Math.max(-0.05, Math.sin(dn * Math.PI) * n.top), up = Math.max(0.09, el);
@@ -170,13 +186,13 @@
     const TILE = [97, 31, 11, 640], VEL = [[2.6, 1.1], [1.5, 0.9], [0.8, 0.7], [3.0, 1.0]], fm = (v, m) => ((v % m) + m) % m;
     // st＝{clock, f（0〜1）, go（走っているか 0〜1）, t（秒）}
     const step = (st) => { const P = path.pose(st.f); th = P.th; const c = Math.cos(th), s = Math.sin(th); land.rotation.y = -th; land.position.set(-(c * P.x + s * P.y), 0, -(s * P.x - c * P.y));
-      US.uRot.value.set(c, -s); /* 土地の Z は南向き */ US.uOff.value.forEach((v, i) => v.set(fm(P.x + VEL[i][0] * st.t, TILE[i] * 40), fm(-P.y + VEL[i][1] * st.t, TILE[i] * 40))); US.uGo.value = st.go; const near = st.f < 0.5; back.visible = near || path.len < 6000; front.visible = !near || path.len < 6000;
+      US.uRot.value.set(c, -s); /* 土地の Z は南向き */ US.uOff.value.forEach((v, i) => v.set(fm(P.x + VEL[i][0] * st.t, TILE[i] * 40), fm(-P.y + VEL[i][1] * st.t, TILE[i] * 40))); US.uGo.value = st.go; sail({ f: st.f, t: st.t, go: st.go, x: P.x, y: P.y }); const near = st.f < 0.5; back.visible = near || path.len < 6000; front.visible = !near || path.len < 6000;
       return light(st.clock, P); };
     // ship の場面より先に、遠くを描く
     const render = (renderer, cam, hemi0, sun0) => { hemi.color.copy(hemi0.color); hemi.groundColor.copy(hemi0.groundColor); hemi.intensity = hemi0.intensity; sun.color.copy(sun0.color); sun.intensity = sun0.intensity; cam2.fov = cam.fov; cam2.aspect = cam.aspect; cam2.updateProjectionMatrix(); cam2.position.copy(cam.position); cam2.quaternion.copy(cam.quaternion);
       sea.position.set(cam.position.x, 0, cam.position.z); dome.position.set(cam.position.x, RR * 40 / 240, cam.position.z); stars.position.set(cam.position.x, RR * 0.46, cam.position.z); glow.quaternion.copy(cam.quaternion); renderer.autoClear = true; renderer.render(far, cam2); renderer.autoClear = false; renderer.clearDepth(); };
-    const dispose = () => { far.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); [mL, mS, mP, dome.material, stars.material, glow.material].forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); WT && WT.dispose(); NT && NT.dispose(); WT = NT = null; };
-    return { km: path.len / 1000, step, render, dispose, far, lamps: town.userData.lamps }; };
+    const dispose = () => { fleet.forEach((q) => { if (q.m.userData.dispose) q.m.userData.dispose(); q.m.children[q.m.children.length - 1].material.dispose(); }); if (MN) MN.dispose(); far.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); [mL, mS, mP, dome.material, stars.material, glow.material].forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); WT && WT.dispose(); NT && NT.dispose(); WT = NT = null; };
+    return { km: path.len / 1000, fleet, step, render, dispose, far, lamps: town.userData.lamps }; };
 
   window.__FERRY_UMI = { create };
 })();

@@ -51,7 +51,7 @@
     const yG = Y * 0.47, NX = 44, X = []; for (let i = 0; i <= NX; i++) { const t = i / NX; X.push(xs + (tip - xs) * (t < 0.12 ? t * 0.8 : t)); }
     const side = (x, y, s) => { const bo = Math.max(0, (x - b0) / (tip - b0)), k = 1 - Math.max(0, Math.min(1, (y + 3) / (Y + 3))); return [x - bo * bo * k * L * 0.05, y, s * hb(x) * (1 - bo * k * 0.62)]; };
     const LV = [[-0.45, 0.35, '#7d2a22'], [0.35, yG, HULL[0]], [yG, Y + 0.02, CR]]; for (const [y0, y1, hx] of LV) for (const s of [-1, 1]) for (let i = 0; i < NX; i++) { const a = side(X[i], y0, s), b = side(X[i + 1], y0, s), d = side(X[i + 1], y1, s), e = side(X[i], y1, s), nx = -(b[2] - a[2]) * s, nl = Math.hypot(nx, b[0] - a[0]); W.quad(...(s > 0 ? [a, b, d, e] : [b, a, e, d]), [nx / nl, 0, s * (b[0] - a[0]) / nl], hx); }
-    for (const [y0, y1, hx] of LV) W.quad([xs, y0, -hb(xs)], [xs, y0, hb(xs)], [xs, y1, hb(xs)], [xs, y1, -hb(xs)], [-1, 0, 0], hx); if (mid) for (const [y0, y1, hx] of LV) W.quad([tip, y0, hb(tip) * 0.5], [tip, y0, -hb(tip) * 0.5], [tip, y1, -hb(tip)], [tip, y1, hb(tip)], [1, 0, 0], hx);
+    for (const [y0, y1, hx] of LV) W.quad([xs, y0, -hb(xs)], [xs, y0, hb(xs)], [xs, y1, hb(xs)], [xs, y1, -hb(xs)], [-1, 0, 0], hx); if (mid) for (const [y0, y1, hx] of LV) W.quad(side(tip, y0, 1), side(tip, y0, -1), side(tip, y1, -1), side(tip, y1, 1), [1, 0, 0], hx);
     for (const s of [-1, 1]) { for (let i = 0; i < NX; i++) if (X[i] > xs + 2 && X[i] < b0 + 6) W.bar([X[i], yG, s * (hb(X[i]) + 0.05)], [X[i + 1], yG, s * (hb(X[i + 1]) + 0.05)], 0.12, STEEL, 5); // ふなべりの当て帯と、舷側の窓
       const rows = big ? [Y - 1.7] : [Y - 1.6]; for (const yw of rows) for (let x = xs + 7; x < b0 - 4; x += 1.7) if (Math.floor((x + L) / 11) % 4 !== 2) G.box(x, x + 1.0, yw, yw + 0.75, s * hb(x) - 0.02, s * hb(x) + 0.03, '#ffffff'); }
     // 甲板
@@ -115,11 +115,11 @@
     const plate = (txt, bg, fgc, w, h, x, y, z, ry) => { const t = boardTex(T, txt, bg, fgc, 256, Math.round(256 * h / w)), m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: t })); m.position.set(x, y, z); m.rotation.y = ry; tex.push(t); g.add(m); }; if (big) { plate('消火ホース\n第4号', '#b02a22', '#f4e9dc', 0.8, 0.4, c0 - 1.35, Y + 0.95, -1.5, -Math.PI / 2); plate('普通船室', '#f3f1e8', '#1d2b4a', 0.9, 0.2, c0 - 2.1, Y + 2.42, 5.6, -Math.PI / 2); plate('グリーン船室', '#f3f1e8', '#1d5a3c', 0.9, 0.2, c0 - 2.1, Y + 2.42, -5.6, -Math.PI / 2); } else if (mid) { plate('消火ホース', '#b02a22', '#f4e9dc', 0.8, 0.22, c0 + 0.68, Y + 1.1, 0, -Math.PI / 2); plate('客室入口', '#f3f1e8', '#1d2b4a', 0.9, 0.2, c0 + 0.9, Y + 2.42, 2.4, -Math.PI / 2); }
     // 材質
     const pt = paintTex(T), dt = deckTex(T, !big && !mid); tex.push(pt, dt); const mW = new T.MeshLambertMaterial({ map: pt, vertexColors: true, side: T.DoubleSide }), mD = new T.MeshStandardMaterial({ map: dt, vertexColors: true, roughness: 0.62, metalness: 0.05 }), gt = glassTex(T), win = new T.MeshLambertMaterial({ map: gt, color: '#8fa3b2' }), lm = new T.MeshLambertMaterial({ vertexColors: true, emissive: '#000000' });
-    tex.push(gt); g.add(W.mesh(mW), D.mesh(mD), G.mesh(win), LM.mesh(lm)); const lp = new T.PointLight('#ffe2a8', 0, 34, 1.5); lp.position.set(...lampAt); g.add(lp);
+    tex.push(gt); g.add(W.mesh(mW), D.mesh(mD), G.mesh(win), LM.mesh(lm)); const lp = new T.PointLight('#ffe2a8', 0, 34, 1.5); lp.position.set(...lampAt); g.add(lp); const lp2 = new T.PointLight('#ffe2a8', 0, 40, 1.4); lp2.position.set(c1 + 2.2, Y + 4.2, 0); g.add(lp2); // 前の甲板のあかり（ブリッジの下）
     // 歩ける所
     const ok = (x, z) => x > xs + 0.7 && x < xb && Math.abs(z) < hb(x) - 0.55 && !solid.some(([a, b, d, e]) => x > a - 0.32 && x < b + 0.32 && z > d - 0.32 && z < e + 0.32);
-    g.userData = { xs, xb, c0, c1, cw, flag: null, wave, win, lamp: lp, lampM: lm, ok, dispose: () => { tex.forEach((t) => t.dispose()); [mW, mD, win, lm].forEach((m) => m.dispose()); } };
+    g.userData = { xs, xb, c0, c1, cw, flag: null, wave, win, lamp: lp, lamp2: lp2, lampM: lm, ok, dispose: () => { tex.forEach((t) => t.dispose()); [mW, mD, win, lm].forEach((m) => m.dispose()); } };
     return g; };
 
-  window.__FERRY_FUNE = { build };
+  window.__FERRY_FUNE = { build, Bag };
 })();
