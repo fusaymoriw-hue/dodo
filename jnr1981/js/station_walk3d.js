@@ -691,7 +691,7 @@
     if (!sm) { box(scene, P.x1 - P.x0, 0.03, 2.6, 0, 0, zF - 1.3, mat(o.stSnow ? '#cfd5dd' : '#a39d90', 'platsoil')); box(scene, P.x1 - P.x0, 0.05, 0.16, 0, 0, zF - 2.68, mat('#b9b3a6', 'platsoil')); }
     const gl = matCache.boothGlass || (matCache.boothGlass = new T.MeshStandardMaterial({ color: '#cfe3ea', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.22 }));
     // 電柱の列（駅舎の前を横切る）。明かりはまん中の柱
-    const zp = sm ? -10.6 : zF - 4.6, xs = sm ? [-29, s * 6.6, 31] : [-31, s * (L.building.w / 2 + 0.7), 30]; EK.poles(scene, xs, zp, h % 4 === 0, o.lampM); if (o.ctx.pools) o.ctx.pools.push({ x: xs[1], y: 0.02, z: zp - 1, w: 8, d: 8 });
+    const zp = sm ? -10.6 : zF - 4.6, xs = sm ? [-29, s * 6.6, 31] : [-31, s * (L.building.w / 2 + 0.7), 30]; const mid = xs[1]; if (sm) for (const e of [1, -1]) for (let k = 1; k <= 5; k++) { const x = (e > 0 ? 31 : -29) + e * 34 * k, F = o.ctx.LF; if (F && (Math.abs(F.el(x, zp)) > 1.5 || F.any && F.past(x, zp) > -4 || /^(11|15)$/.test(F.cls(x, zp)))) break; if (e > 0) xs.push(x); else xs.unshift(x); } /* v15.78f197 電線が空中で切れていたので、駅の外へも電柱を立ててつなぐ */ EK.poles(scene, xs, zp, h % 4 === 0, o.lampM, sm ? mid : null); if (o.ctx.pools) o.ctx.pools.push({ x: mid, y: 0.02, z: zp - 1, w: 8, d: 8 });
     const rM = o.stSnow ? mat('#dfe5ec') : mat(lk.roof[0], lk.roof[1]);
     if (!sm) { // 中くらいの駅
       const bz = zF - 3.6; if (noSn) { EK.stoneBed(scene, -s * (dW / 2 + 4.6), bz, 4.6, 1.5, 0.55, bush); if (h % 3) EK.stoneBed(scene, s * (L.building.w / 2 + 3.3), bz, 3.4, 1.4, 0.4, bush); }
@@ -756,7 +756,7 @@
   // 車（タクシー・国鉄バス）。長さはx方向、rot で向きを変える
   const carQ = (scene, x, z, rot, col, kind) => {
       { // v15.78f129 角ばったセダン・ライトバン・軽トラック・トラック（種類は置く場所から決める。乱数の順は変えない）
-        const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, v = kind === 'bus' ? 'bus' : kind === 'taxi' || h < 0.5 ? 'car' : h < 0.68 ? 'van' : h < 0.88 ? 'kei' : 'truck', P = carParts(v), c2 = v === 'kei' ? (h < 0.8 ? '#e4e3dc' : '#7f9fb0') : v === 'truck' ? (h < 0.94 ? '#2f5d8a' : '#3f6b4f') : v === 'bus' ? ['#e6dfcb', '#dcd8cc', '#e9e4d6'][Math.floor(h * 3)] : col, stripe = col === '#efe7d2' ? '#1d4f9e' /* 駅前の国鉄バスは青い帯 */ : ['#a5382c', '#2f5a94', '#2f6e4c', '#b5642a', '#8c3040'][Math.floor(h * 5)];
+        const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, v = kind === 'bus' ? 'bus' : kind === 'taxi' || h < 0.5 && kind !== 'truck' ? 'car' : kind === 'truck' ? 'truck' : h < 0.68 ? 'van' : h < 0.88 ? 'kei' : 'truck', P = carParts(v), c2 = v === 'kei' ? (h < 0.8 ? '#e4e3dc' : '#7f9fb0') : v === 'truck' ? (kind === 'truck' && col ? col : h < 0.94 ? '#2f5d8a' : '#3f6b4f') : v === 'bus' ? ['#e6dfcb', '#dcd8cc', '#e9e4d6'][Math.floor(h * 3)] : col, stripe = col === '#efe7d2' ? '#1d4f9e' /* 駅前の国鉄バスは青い帯 */ : ['#a5382c', '#2f5a94', '#2f6e4c', '#b5642a', '#8c3040'][Math.floor(h * 5)];
         const S = { body: () => mat(c2), cargo: () => mat(v === 'bus' ? stripe : v === 'kei' || v === 'truck' ? c2 : '#e9e8e0'), load: () => mat('#6b6a4c'), dark: () => mat('#1c1b1a'), red: () => mat('#a5241c'), amber: () => mat('#d5862a'), green: () => mat('#2f5a41'), roof: () => mat(v === 'bus' ? (h < 0.45 ? stripe : '#e4e1d6') : c2), lamp: () => mat('#e9e6d6'),
           glass: () => matCache.carGlass2 || (matCache.carGlass2 = new T.MeshStandardMaterial({ color: '#3a4a54', roughness: 0.12, metalness: 0.35 })), chrome: () => matCache.carTrim || (matCache.carTrim = new T.MeshStandardMaterial({ color: '#b9bcc0', roughness: 0.35, metalness: 0.5 })) };
         for (const k of Object.keys(P)) { const m = new T.Mesh(P[k], S[k]()); m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = k === 'body' || k === 'load' || k === 'dark'; m.receiveShadow = true; scene.add(m); }
@@ -1118,7 +1118,7 @@
     if (rowS) { SNOW_LAT = rowS[1]; SNOW_LON = rowS[2]; }
     const regS = rowS ? regionOf(rowS[1], rowS[2]) : 'mild', stSnow = SEASON === 'winter' && (regS === 'hokkaido' || regS === 'snow'), stAut = SEASON === 'autumn' && (regS === 'hokkaido' || regS === 'snow');
     ctx.stSnow = stSnow;
-    const landS = rowS && Q() ? landAt(rowS[1], rowS[2], lineBearing(ctx.stIdx, ctx.deps)) : null, ARP = landS ? ARD.plan(rowS, lineBearing(ctx.stIdx, ctx.deps), L, type) : null, urbS = Math.max(type === 'large' ? 0.75 : type === 'small' ? 0 : 0.35, landS ? landS.urban : 0), LF = ARP && urbS <= 0.6 ? (() => { const q = ARD.land(ctx.stIdx, lineBearing(ctx.stIdx, ctx.deps)); return q && ARD.field(q, ARP, L, hashName(name) % 97); })() : null; ctx.LF = LF; // v15.78f166 駅のまわり・f167 本物の土地
+    const landS = rowS && Q() ? landAt(rowS[1], rowS[2], lineBearing(ctx.stIdx, ctx.deps)) : null, ARP = landS ? ARD.plan(rowS, lineBearing(ctx.stIdx, ctx.deps), L, type) : null, urbS = Math.max(type === 'large' ? 0.75 : type === 'small' ? 0 : 0.35, landS ? landS.urban : 0), LF = ARP && urbS <= 0.6 ? (() => { const q = ARD.land(ctx.stIdx, lineBearing(ctx.stIdx, ctx.deps)); return q && ARD.field(q, ARP, L, hashName(name) % 97); })() : null; ctx.LF = LF; const KMT = LF && ARP.small && !L.profile && !NOROAD.has(name) && window.__SW_KAMOTSU ? {} : null; const hK = hashName(`${name}|kamotsu`) >>> 7; if (KMT && hK % 100 < 45) { const pd = window.__SW_KAMOTSU.place(LF, hK); if (pd) { ARP.pads.push(pd, { x0: pd.e * 46 - 3.4, x1: pd.e * 46 + 3.4, z0: ARP.houseF + 6.5, z1: -24 }); KMT.pd = ctx.KP = pd; } } /* v15.78f197 小さな駅の貨物の荷さばき場 */ // v15.78f166 駅のまわり・f167 本物の土地
     const groundM = mat(stSnow ? '#dfe5ec' : stAut ? '#7e7c4e' : '#6f7f50');
     holed(-250, 250, -250, 250, (a, b, c, d) => { if (!Q()) { const g = new T.Mesh(new T.PlaneGeometry(b - a, d - c), groundM); g.rotation.x = -Math.PI / 2; g.position.set((a + b) / 2, -1.0, (c + d) / 2); scene.add(g); return; }
       const nx = Math.max(1, Math.ceil((b - a) / (LF ? 6 : 9))), nz = Math.max(1, Math.ceil((d - c) / (LF ? 6 : 9))), P = [], N = [], U = [], C = [], I = [], bc = new T.Color(stSnow ? '#eef2f7' : SEASON === 'summer' ? '#5f8440' : SEASON === 'spring' ? '#78964a' : SEASON === 'winter' ? '#8c8660' : stAut ? '#9a9054' : '#7c8650'), dc = new T.Color(stSnow ? '#e2e8f0' : SEASON === 'winter' ? '#77694c' : '#7a7048'); // v15.78f122 駅のまわりの地面も車窓と同じ草の絵と色むらに（一色のぼやけた緑だった）
@@ -1284,8 +1284,8 @@
           for (let k = 0; k < 3; k++) box(scene, 2.2, 0.035, 0.12, x, 0.42, bz - 0.15 + k * 0.15, mat('#4a6b96'));
           if (!p.island) for (let k = 0; k < 2; k++) box(scene, 2.2, 0.1, 0.03, x, 0.62 + k * 0.16, bz - 0.24, mat('#4a6b96'));
         }
-        const bin = new T.Mesh(cyl(0.24, 0.22, 0.8, 14), mat('#2f6b3a')); bin.position.set(40, 0.4, zc + (p.island ? 0 : -1.4)); scene.add(bin);
-        const binTop = new T.Mesh(cyl(0.25, 0.25, 0.06, 14), mat('#78716c')); binTop.position.set(40, 0.82, bin.position.z); scene.add(binTop);
+        const bin = new T.Mesh(cyl(0.24, 0.22, 0.8, 14), mat('#2f6b3a')); bin.position.set(type === 'small' ? Math.min(40, p.len / 2 - 6) : 40, 0.4, zc + (p.island ? 0 : -1.4)); scene.add(bin);
+        const binTop = new T.Mesh(cyl(0.25, 0.25, 0.06, 14), mat('#78716c')); binTop.position.set(bin.position.x, 0.82, bin.position.z); scene.add(binTop);
         const ash = new T.Mesh(cyl(0.04, 0.04, 0.8, 8), mat('#78716c')); ash.position.set(-24, 0.4, zc + (p.island ? 0.6 : -1.5)); scene.add(ash);
         const ashT = new T.Mesh(cyl(0.16, 0.12, 0.12, 14), mat('#c0c4c8')); ashT.position.set(-24, 0.86, ash.position.z); scene.add(ashT);
         if (type !== 'small') { // v15.74s 自動販売機・キヨスク・消火器・水飲み（階段 x=4〜19.5 をよける）
@@ -1701,6 +1701,7 @@
     if (Q()) { // v15.78f122 駅のまわりの家：窓も戸もない箱をやめ、車窓と同じ家・商店・団地・木を、道にそって並べる（駅ごとにいつも同じ並び）
       const hg = new T.Group(), M = rideMats(), pickQ = (a) => a[Math.floor(rnd() * a.length) % a.length], vbQ = (w, h, d, x, y, z, col) => { const m = box(hg, w, h, d, x, y, z, M.vc); m.userData.col = col; m.castShadow = m.receiveShadow = true; return m; };
       const urb = Math.max(type === 'large' ? 0.75 : type === 'small' ? 0 : 0.35, (ctx.land && ctx.land.urban) || 0), RQ = { region: regS, envAt: rowS ? [rowS[1], rowS[2]] : null, zc: 0, urban: urb, night: false, hilly: 0 };
+      const KM = KMT && window.__SW_KAMOTSU({ T, mesher: PORT.mesher, G, M: Object.assign(Object.create(M), { vc2: matCache.kmRail || (matCache.kmRail = mat('#8a7565')) }), vb: vbQ, putRoof, host: hg, scene, RAIL, wagon: FRT.wagon, carQ: (x, z, rot, col, kd) => { const n0 = hg.children.length; carQ(hg, x, z, rot, col, kd); for (const o of hg.children.slice(n0)) o.position.y -= 1.0; } });
       srnd = hashName(`${name}|town`) % 2147483000 + 1;
       const yardTree = (x, z, kind) => { if (ARP && ARP.inLog(x, z, 3)) return; const n0 = hg.children.length; tree(hg, vbQ, x, z, RQ, pickQ, kind); for (const o of hg.children.slice(n0)) { if (o.scale.y > 5.6) o.scale.multiplyScalar(5.6 / o.scale.y); if (LF) o.position.y += LF.el(x, z); } }; // 庭の木は2階の屋根より低く
       const houseAt = []; const fill = urb > 0.6 ? 0.97 : urb > 0.3 ? 0.66 : 0.3, zN = ARP ? ARP.houseF : -44, zP = ARP ? ARP.houseB : L.zMax + 15, step = urb > 0.6 ? 11.5 : 14.5;
@@ -1735,6 +1736,7 @@
       ctx.ST = ST && ST.yAt ? ST : null; if (ctx.ST) { // v15.78f182 駅前からの道に止めた車（道の左がわに寄せる。坂の所には置かない）
         const h0 = hashName(`${name}|car`), n = ST.big ? 5 : ARP.small ? 1 : 3; for (let k = 0; k < n; k++) { const q = (h0 >>> (k * 5)) % 32 / 32, e = (h0 >>> (k + 3)) & 1 ? 1 : -1, z = ST.z0 - 14 - (ST.z0 - ST.z1 - 24) * (k + 0.25 + q * 0.5) / n; if (Math.abs(ST.yAt(z - 2) - ST.yAt(z + 2)) > 0.16) continue; const n0 = hg.children.length; carQ(hg, ST.x + e * (ST.w / 2 - (ARP.small ? 0.55 : 1.05)), z, e * Math.PI / 2, ['#e8e4da', '#7d8d99', '#c9c2ae', '#8a3b30', '#3f5a48', '#d9d6cc'][(h0 >>> (k * 3)) % 6], ST.big && k === 2 ? 'taxi' : 'car'); for (const o of hg.children.slice(n0)) o.position.y += ST.yAt(z); } }
       if (urb < 0.6 && !LF) for (let k = 0; k < 34; k++) { const s = rnd() < 0.5 ? -1 : 1; tree(hg, vbQ, -118 + rnd() * 236, (s < 0 ? zN : zP) + s * (50 + rnd() * 34), RQ, pickQ); } // 町のうしろの林
+      if (KM && KMT.pd) KM.build(KMT.pd, { h: hK >>> 3, zMain: L.tracks[0].zc, snowy: !!stSnow, region: regS }); if (KM && !stSnow) { const n = 2 + hK % 5 + Math.round(tnF * 7); KM.bikes(hK, 1.5 + hK % 4, 18.6, -20.8, 0, n); }
       SNOW_K = stSnow ? 0.85 : 0; staticMerge(hg); SNOW_K = 0;
       hg.children.slice().forEach((o) => { o.userData.keep = true; scene.add(o); });
     } else {
@@ -4466,6 +4468,7 @@
   window.JNR_STATION_WALK = walk;
   walk._depsFor = departuresAt;
   walk._profiles = PROFILES; walk._profileTrack = profileTrack;
+  walk._k = { T, CAR_LEN, EYE, esc, hm, ahead, el, beep, noise, SE, Speech, hubIndex, hubPath, edgeGraph, stationLabel, departuresAt, fab: () => ({ idx: fabIdx, clock: fabClock }) }; // 3D鬼ごっこ（oni_walk3d.js）と連絡船（ferry_walk3d.js）が使う部品
   window.__swDev = walk._dev = { buildTrain, lookFor, CAR_LEN, landRowAt, landRoute, edgeGraph, rideStops,
     houseDemo: (parent, xs, z, R, seed) => { srnd = seed || 5; const g = new T.Group(), M = rideMats(), pick = (a) => a[Math.floor(rnd() * a.length) % a.length]; // 確かめ用（家を並べて撮る）
       const vb = (w, h, d, x, y, z2, col, cast) => { const m = box(g, w, h, d, x, y, z2, M.vc); m.userData.col = col; m.receiveShadow = true; m.castShadow = !!cast; return m; };
