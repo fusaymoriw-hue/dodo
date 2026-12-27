@@ -447,13 +447,14 @@
   // 空：上の色・地平の色・光の色（時刻ごと）
   const SKY = {
     昼: { top: '#4f86c8', hor: '#d9e5ee', sun: '#fff4e0', exp: 1.0 },
-    明け方: { top: '#33426e', hor: '#f0b088', sun: '#ffc08a', exp: 1.1 },
-    夕方: { top: '#3c4a80', hor: '#f2a062', sun: '#ffb070', exp: 1.05 },
-    日暮れ: { top: '#1a1d44', hor: '#a85a78', sun: '#ff9a70', exp: 1.15 },
+    明け方: { top: '#46598a', hor: '#ecc0a2', sun: '#ffd3ad', exp: 1.18 },
+    夕方: { top: '#465a94', hor: '#f0ab74', sun: '#ffbd84', exp: 1.14 },
+    薄暮: { top: '#6d6c94', hor: '#e2a9a6', sun: '#ffc9b4', exp: 1.03 },
+    日暮れ: { top: '#1b2450', hor: '#73638a', sun: '#8f9fd0', exp: 1.22 },
     夜: { top: '#03071a', hor: '#1c2846', sun: '#9fb4ff', exp: 1.35 },
   };
   // v15.74s 空：グラデーションに雲の層（昼は白、夕方は下が茜色、夜はうす暗い雲）。シードを決めて毎回同じ空
-  const CLOUD = { 昼: ['#ffffff', '#c9d3de', 0.75], 明け方: ['#ffd9bf', '#8a6f86', 0.7], 夕方: ['#ffe0c0', '#c7826e', 0.75], 日暮れ: ['#e9a08e', '#4a3554', 0.65], 夜: ['#2c3552', '#0b1020', 0.45] };
+  const CLOUD = { 昼: ['#ffffff', '#c9d3de', 0.75], 明け方: ['#ffd9bf', '#8a6f86', 0.7], 夕方: ['#ffe0c0', '#c7826e', 0.75], 薄暮: ['#f2c2b8', '#93809c', 0.55], 日暮れ: ['#9a8298', '#3f3b5c', 0.6], 夜: ['#2c3552', '#0b1020', 0.45] };
   const wxMix = (hex, wx) => { const k = [0, 0, 0.3, 0.6][wx || 0]; if (!k) return hex; const c = new T.Color(hex), gy = new T.Color('#a7adb3'); gy.multiplyScalar(Math.max(0.25, c.r * 0.3 + c.g * 0.55 + c.b * 0.15) / 0.68); c.lerp(gy, k); return `#${c.getHexString()}`; };
   // v15.78f117 雲の絵。こぶ（|ノイズ|）を重ねて厚みを作り、左上からの日ざしで明るさをつける。x,by＝底のまん中、w・h＝大きさ（空の絵の 1024x512 の座標）、cT/cS＝明るい所/影の色、cS.hz＝地平のかすみの色
   const cloudPuff = (g, rnd, W, x, by, w, h, cT, cS, hz, al, tall) => {
@@ -679,13 +680,24 @@
     return g;
   };
 
+  // v15.78f223 日の出・日の入りを、季節と土地（緯度・経度）から計算する。前は1年中どこでも 18:00 に日が暮れていた。日の代表は秋11月3日・冬1月25日・春4月15日・夏8月1日
+  const sunNow = (() => { const DAY = { autumn: 307, winter: 25, spring: 105, summer: 213 }, memo = {}; return () => { const la = Math.round(SNOW_LAT), lo = Math.round(SNOW_LON), k = `${SEASON}|${la}|${lo}`; if (memo[k]) return memo[k]; const n = DAY[SEASON] || 307, d = Math.PI / 180, b = 2 * Math.PI * (n - 81) / 364, eot = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b), dc = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * d, H = Math.acos(Math.max(-1, Math.min(1, (Math.sin(-0.833 * d) - Math.sin(la * d) * Math.sin(dc)) / (Math.cos(la * d) * Math.cos(dc))))) / d / 15, noon = 12 - (lo - 135) / 15 - eot / 60; return (memo[k] = { rise: noon - H, set: noon + H, top: Math.PI / 2 - la * d + dc }); }; })();
   const skyFor = (min) => {
     const h = (min / 60) % 24;
-    if (h < 4.5 || h >= 19.3) return { sky: '#0b1530', fog: '#0b1530', hemi: 0.5, sun: 0.0, night: 1, label: '夜' };
-    if (h < 6.3) return { sky: '#d89a73', fog: '#c9a48a', hemi: 0.9, sun: 0.5, night: 0.5, label: '明け方' };
-    if (h < 16.3) return { sky: '#9cc7e8', fog: '#b7d3ea', hemi: 1.6, sun: 1.6, night: 0, label: '昼' };
-    if (h < 18.0) return { sky: '#f0a46a', fog: '#e8b48c', hemi: 1.1, sun: 1.0, night: 0.2, label: '夕方' };
-    return { sky: '#3b3466', fog: '#3b3466', hemi: 0.7, sun: 0.2, night: 0.8, label: '日暮れ' };
+    if (!Q()) {
+      if (h < 4.5 || h >= 19.3) return { sky: '#0b1530', fog: '#0b1530', hemi: 0.5, sun: 0.0, night: 1, label: '夜' };
+      if (h < 6.3) return { sky: '#d89a73', fog: '#c9a48a', hemi: 0.9, sun: 0.5, night: 0.5, label: '明け方' };
+      if (h < 16.3) return { sky: '#9cc7e8', fog: '#b7d3ea', hemi: 1.6, sun: 1.6, night: 0, label: '昼' };
+      if (h < 18.0) return { sky: '#f0a46a', fog: '#e8b48c', hemi: 1.1, sun: 1.0, night: 0.2, label: '夕方' };
+      return { sky: '#3b3466', fog: '#3b3466', hemi: 0.7, sun: 0.2, night: 0.8, label: '日暮れ' };
+    }
+    const { rise, set } = sunNow();
+    if (h < rise - 0.6 || h >= set + 0.95) return { sky: '#0b1530', fog: '#0b1530', hemi: 0.5, sun: 0.0, night: 1, label: '夜' };
+    if (h < rise + 0.6) return { sky: '#d89a73', fog: '#c9a48a', hemi: 0.9, sun: 0.5, night: 0.5, label: '明け方' };
+    if (h < set - 0.85) return { sky: '#9cc7e8', fog: '#b7d3ea', hemi: 1.6, sun: 1.6, night: 0, label: '昼' };
+    if (h < set) return { sky: '#f0a46a', fog: '#e8b48c', hemi: 1.1, sun: 1.0, night: 0.2, label: '夕方' };
+    if (h < set + 0.5) return { sky: '#9a86a0', fog: '#c99a9c', hemi: 1.0, sun: 0.05, night: 0.6, label: '薄暮' }; // 日が沈んですぐの、うす桃色とうす紫の明るい空（1984年11月の高砂駅の写真）
+    return { sky: '#3b3466', fog: '#3b3466', hemi: 0.88, sun: 0.2, night: 0.8, label: '日暮れ' };
   };
 
   // ---------- 構内の組み立て ----------
@@ -3598,16 +3610,16 @@
     // 質感版の空と光：太陽は時刻で東→南→西へ回り、低い時は影が長くなる。空から映り込みの絵（PMREM）を作る
     _applySkyQ(s) {
       const { lights, sky } = this.ctx, S = SKY[s.label] || SKY.昼, r = this.renderer;
-      if (sky) { if (sky.dome.material.map) sky.dome.material.map.dispose(); sky.dome.material.map = skyTex(s.label, s.wx); sky.dome.material.map.repeat.x = sky.rideV ? 4 : 3; /* v15.78f117 駅でも雲が横に3倍のびないように */ sky.dome.material.needsUpdate = true; sky.stars.material.opacity = s.night >= 0.8 ? 0.9 : s.night >= 0.5 ? 0.35 : 0; }
+      if (sky) { if (sky.dome.material.map) sky.dome.material.map.dispose(); sky.dome.material.map = skyTex(s.label, s.wx); sky.dome.material.map.repeat.x = sky.rideV ? 4 : 3; /* v15.78f117 駅でも雲が横に3倍のびないように */ sky.dome.material.needsUpdate = true; sky.stars.material.opacity = s.night >= 1 ? 0.9 : s.night >= 0.8 ? 0.4 : 0; }
       this.scene.background = new T.Color(sky && sky.dome.material.map ? sky.dome.material.map.userData.top : wxMix(S.top, s.wx)); /* v15.78f189 春の空だけ、真上に色のちがう丸が見えていた */ this.scene.fog.color = new T.Color(wxMix(S.hor, s.wx));
-      const h = (this.clock / 60) % 24, day = Math.max(0, Math.min(1, (h - 5.2) / 13.6)); // 5:12 日の出 → 18:48 日の入り
-      const el = Math.max(0.12, Math.sin(day * Math.PI)) * 1.15, az = (day - 0.5) * Math.PI * 0.95;
+      const h = (this.clock / 60) % 24, sn = sunNow(), day = Math.max(0, Math.min(1, (h - sn.rise) / (sn.set - sn.rise)));
+      const el = Math.max(0.12, Math.sin(day * Math.PI) * Math.max(0.62, Math.min(1.15, sn.top))), az = (day - 0.5) * Math.PI * 0.95;
       this._sunDir = new T.Vector3(Math.sin(az) * Math.cos(el) * -1, Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
-      if (sky && sky.glow) { const G0 = { 昼: ['#fff3d6', 0.45, 60], 明け方: ['#ffb27a', 0.85, 150], 夕方: ['#ffb070', 0.85, 150], 日暮れ: ['#ff8a62', 0.6, 170], 夜: ['#000000', 0, 1] }[s.label] || ['#fff3d6', 0.45, 60];
+      if (sky && sky.glow) { const G0 = { 昼: ['#fff3d6', 0.45, 60], 明け方: ['#ffb27a', 0.85, 150], 夕方: ['#ffb070', 0.85, 150], 薄暮: ['#ffa98c', 0.55, 190], 日暮れ: ['#ff8a62', 0.6, 170], 夜: ['#000000', 0, 1] }[s.label] || ['#fff3d6', 0.45, 60];
         sky.glow.material.color.set(G0[0]); sky.glow.material.opacity = G0[1]; sky.glow.scale.setScalar(G0[2]); }
       const nt = s.night >= 0.8;
-      lights.sun.color.set(S.sun); lights.hemi.color.set(nt ? '#46598a' : new T.Color('#fff4e2').lerp(new T.Color(S.hor), 0.35)); lights.hemi.groundColor.set(nt ? '#2a2620' : '#6a5f50');
-      const wk = [1.08, 1, 0.62, 0.38][s.wx || 1]; lights.sun.intensity = nt ? 0.35 : s.sun * 1.9 * wk; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8 * (s.wx === 3 ? 0.92 : wk < 1 ? 1.15 : 1); // くもりの日は日ざしを弱く（v15.78f109 雨・雪の日はさらに暗く）
+      lights.sun.color.set(S.sun); lights.hemi.color.set(nt ? s.label === '日暮れ' ? '#6d7294' : '#46598a' : new T.Color('#fff4e2').lerp(new T.Color(S.hor), 0.35)); lights.hemi.groundColor.set(nt ? '#2a2620' : '#6a5f50');
+      const wk = [1.08, 1, 0.62, 0.38][s.wx || 1]; lights.sun.intensity = s.label === '日暮れ' ? 0.1 : nt ? 0.35 : s.sun * 1.9 * wk; lights.hemi.intensity = nt ? 1.1 : s.hemi * 0.8 * (s.wx === 3 ? 0.92 : wk < 1 ? 1.15 : 1); // くもりの日は日ざしを弱く（v15.78f109 雨・雪の日はさらに暗く）
       lights.hemi.userData.base = lights.hemi.intensity; lights.sun.userData.base = lights.sun.intensity; // v15.78f112 トンネルの中で暗くするときのもと
       if (sky && sky.glow && (s.wx || 1) >= 2) sky.glow.material.opacity *= 0.3;
       lights.lamp.intensity = s.night * 16; lights.lamp.distance = 26; lights.lamp.decay = 1.5;
@@ -3624,7 +3636,7 @@
         if (this._envRT) this._envRT.dispose(); this._envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = nt ? 0.3 : 0.45;
         d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
       }
-      { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
+      { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 薄暮: 0.42, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
         if (this.ctx.floor) this.ctx.floor.material.color.set('#ffffff').multiplyScalar(lit); if (matCache.seaFlat && (this.cine && this.cine.R || this.ctx.seaSt)) seaMat(this.cine && this.cine.R || this.ctx.seaSt); (this.ctx.ridges || []).forEach((e) => { const { m, k, near } = e; m.material.color.set(SEASON === 'winter' ? (this.ctx.snowSt ? (near ? '#5f6a62' : '#737f7a') : near ? '#4a5040' : '#4c5446') : SEASON === 'autumn' ? (near ? '#4a5a30' : '#475838') : near ? '#2f6034' : '#3b5a3c') /* v15.78f49 冬の山は落葉で灰茶色まじり、秋は少し黄ばむ */.multiplyScalar(lit).lerp(haze, k); e.snowT = new T.Color('#f6f9fc').multiplyScalar(lit * 1.1).lerp(haze, k * 0.38); e.haze = haze.clone(); if (e.H0) setRidge(e, e.H0); if (e.band === 2) { e.lit = lit; e.dusk = s.label === '夕方' || s.label === '明け方' ? 1 : 0; const st0 = window.JNR_1981_ALL_STATIONS.all[this.ctx.stIdx]; if (!(this.cine && this.cine.R) && st0) FUJI.update(e, st0[1], st0[2], (this.ctx.land || {}).elev, this.ctx.beta, s.wx); FUJI.paint(e); } }); }
       this._nightLamps(s); if (this.ctx.litMats) this.ctx.litMats.forEach((m) => { m.emissiveIntensity = 0.17 * s.night; }); this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
     }
