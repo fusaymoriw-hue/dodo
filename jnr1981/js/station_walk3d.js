@@ -1795,7 +1795,8 @@
   // ---------- 列車 ----------
   const SEASON_W = () => ({ autumn: '秋', winter: '冬', spring: '春', summer: '夏' }[SEASON] || '秋');
   let tubeShared = null; const ctxTube = () => tubeShared || (tubeShared = new T.MeshBasicMaterial({ color: '#fbfbf4' }));
-  const { doorsOf, nearDoor, lookFor, lamp, buildTrain, carsFor, seatStyle, carPlan, buildInterior, seatedPeople, standingPeople } = window.__SW_TRAIN({ T, CAR_LEN, shortName, FONT, canvasTex, Q, seed: (v) => { srnd = v; }, rnd: () => rnd(), matCache, mat, geoCache, boxGeo, meterUV, staticMerge, box, G, cyl, sph, hashName, person, sign, signTex, ctxTube, texCache, season: () => SEASON }); // v15.78f94 車両・機関車・車内は station_walk3d_train.js へ分割
+  let TRAIN_AT = null; // f202 今いる駅の [緯度, 経度, 電化]。けん引する機関車を場所で決める
+  const { doorsOf, nearDoor, lookFor, lamp, buildTrain, carsFor, seatStyle, carPlan, buildInterior, seatedPeople, standingPeople } = window.__SW_TRAIN({ T, CAR_LEN, shortName, FONT, canvasTex, Q, seed: (v) => { srnd = v; }, rnd: () => rnd(), matCache, mat, geoCache, boxGeo, meterUV, staticMerge, box, G, cyl, sph, hashName, person, sign, signTex, ctxTube, texCache, season: () => SEASON, where: () => TRAIN_AT }); // v15.78f94 車両・機関車・車内は station_walk3d_train.js へ分割
 
   // ---------- v15.74x 車窓の景色：線路にそって 50m ごとの区画を前に作り、後ろを捨てる（同じ番号は同じ景色） ----------
   const RIDE_CH = 50;
@@ -3106,6 +3107,7 @@
       if (LMs && (LMs.modern || LMs.kind === 'flat') && L.building) L.building.wood = false; // 鉄筋の駅舎
       const electrified = deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited');
       const now = new Date();
+      { const q = window.JNR_1981_ALL_STATIONS && window.JNR_1981_ALL_STATIONS.all[stIdx]; window.__SW_AT = TRAIN_AT = q ? [q[1], q[2], !!electrified] : null; }
       this.ctx = { stIdx, name, dirs, deps, type, L, electrified, onlyHS: !deps.length && deps.excluded > 0 };
       this.clock = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
       const arv = opt && opt.arrive; if (arv && arv.clock != null) this.clock = arv.clock; else if (opt && opt.clock != null) this.clock = ((opt.clock % 1440) + 1440) % 1440; // v15.74z 地図の24hダイヤの時刻のまま入る // v15.74x 列車で着いた駅：その時刻のまま
