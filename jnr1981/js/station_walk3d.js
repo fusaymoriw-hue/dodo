@@ -125,7 +125,7 @@
     for (const t of TT) if (t.stops && (t.car === 'shonan' || t.car === 'limited')) { const st = t.stops.filter((q) => !q.pass).map(key); let bad = (t.lineIds || []).some((id) => NONE_EL.has(id)); for (let i = 1; !bad && i < st.length; i++) bad = partNon(st[i - 1], st[i]) || noneEdge(st[i - 1], st[i]); if (bad) t.car = 'kiha'; }
     for (const t of TT) if (t.car === 'shonan' && t.type !== 'rapid' && t.stops) for (const q of t.stops) E.add(key(q));
     for (const t of TT) if (t.stops && ((t.car === 'shonan' && t.type === 'rapid') || t.car === 'limited') && t.stops.filter((q) => !q.pass && !E.has(key(q))).length >= 2) t.car = 'kiha';
-    /* v15.78f203 時刻表の列車番号に車両を合わせる。D＝気動車、M＝電車、数字だけ・レ＝機関車が引く客車。普通だけで約1,600本が、電車や気動車のまちがいになっていた */
+    /* v15.78f203 時刻表の列車番号に車両を合わせる。D＝気動車、M＝電車、数字だけ・レ＝機関車が引く客車。普通・快速1,274本の車両が変わった */
     const badEl = (t) => { const st = (t.stops || []).filter((q) => !q.pass).map(key); if ((t.lineIds || []).some((id) => NONE_EL.has(id))) return true; for (let i = 1; i < st.length; i++) if (partNon(st[i - 1], st[i]) || noneEdge(st[i - 1], st[i])) return true; return false; };
     const kin = {}, base = (t) => (String(t.name || '').match(/「([^」0-9０-９]+)[0-9０-９]*号?」/) || [])[1];
     for (const t of TT) { const m = String(t.no || '').match(/^\d+([A-Zレ]?)$/), nm = String(t.name || ''); if (!m || /混合|SL|筑肥/.test(nm)) continue; const k = m[1], sleep = /寝台|特急/.test(t.typeLabel || ''); if (/寝台特急/.test(t.typeLabel || '') && t.car === 'limited') t.car = 'bluetrain'; // 彗星1号が座席の特急になっていた

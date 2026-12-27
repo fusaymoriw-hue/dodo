@@ -129,7 +129,7 @@ window.__SW_FACE = (K) => {
       else { const zz = f === 'k58' ? [-0.55, 0.55] : look.lower ? [0] : [-0.98, 0.98]; for (const z of zz) L(look.lower ? 2.28 : 2.24, z, 0.11, M.hl); for (const z of [-1.08, 1.08]) L(f === 'k58' ? 0.38 : 0.78, z, 0.07, M.tail);
         if (look.lower) plate(destTex(dest || '普通'), 0.5, 0.15, 0.95, 'dest', 0.03); else plate(destTex(f === 'k58' ? nm || '急行' : /快速/.test(tr.typeLabel || '') ? '快速' : dest || '普通'), f === 'k58' ? 0.72 : 0.7, 0.19, 2.22, 'dest', 0.02); }
       box(o, 0.55, 0.25, 0.32, X0 + 0.2, -0.38, 0, M.under); for (const z of [-0.95, -0.6, 0.6, 0.95]) { box(o, 0.1, 0.34, 0.08, X0 + 0.04, -0.46, z, M.under); }
-      for (const z of [-1, 1]) { const w = new T.Mesh(boxGeo(0.07, 0.42, 1.16), M.bogie); w.position.set(X0 - 0.02, -0.46, z * 0.56); w.rotation.y = z * 0.22; o.add(w); } // 排障器
+      { const em = f === 'emu' || f === 'k105', pm = em ? mat('#6b7073') : M.bogie; box(o, 0.07, 0.2, 2.44, X0 - 0.1, -0.28, 0, pm); for (const z of [-1, 1]) { box(o, 0.07, 0.42, 0.9, X0 - 0.1, -0.68, z * 0.77, pm); box(o, 0.6, 0.5, 0.06, X0 - 0.42, -0.62, z * 1.19, pm); } box(o, 0.07, 0.12, 0.7, X0 - 0.1, -0.68, 0, pm); } // 排障器（f204 車体の下に付け、電車は灰色に）
       for (const z of [-1.2, 1.2]) box(o, 0.03, 0.7, 0.03, at(0.5, z) + 0.05, 0.1, z, M.metal); // 手すり
       for (const z of [-0.44, 0.44]) box(o, 0.03, 0.75, 0.03, at(0.5, z) + 0.04, 0.0, z, M.metal);
       for (const z of [-0.8, 0.8]) box(o, 0.14, 0.04, 0.34, X0 + 0.03, -0.14, z, M.under); // 足かけ

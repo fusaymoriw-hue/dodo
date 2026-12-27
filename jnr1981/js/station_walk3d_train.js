@@ -68,7 +68,7 @@ window.__SW_TRAIN = (K) => {
       const [la, lo, el] = where() || [35, 137, true], kyushu = la < 34 && lo < 131.95, north = la > 36.97 && lo > 139.9;
       if (tr.locoName) return by(tr.locoName === 'DD51' ? 'dd51' : 'ef65', tr.locoName);
       const shikoku = lo > 132.3 && lo < 134.8 && la < (lo > 133.5 ? 34.4 : 34.15);
-      if (shikoku) return by('de10', 'DE10'); // 四国に DD51 はいない（DF50 はまだ形がない）
+      if (shikoku) return /予讃|土讃|内子/.test(nm) && hh % 4 ? by('df50', 'DF50') : by('de10', 'DE10'); // 四国に DD51 はいない。DF50 は1983年まで
       if (!el || tr.dloco) return !blue && hh % 3 === 1 && !/東海道|福知山|山陰/.test(nm) ? by('de10', 'DE10') : by('dd51', 'DD51');
       if (la > 41.4) return by('ed76', 'ED76'); // 函館線の電化区間
       if (kyushu) return by('ef65', 'ED76');
@@ -314,6 +314,11 @@ window.__SW_TRAIN = (K) => {
   const sideNum = (look, tr, i, head, sh) => { const base = look.num || '', n = (head && HEADN[base]) || base, txt = `${/^(オ|ス|キハ)/.test(n) ? n.replace('-', ' ') : n}${(hashName(`${tr.id || tr.name || ''}|${i}`) % 90) + 10}`, lum = new T.Color(look.lower ? look.band : look.skirt || /k485/.test(look.kind) ? look.body : look.body), light = lum.r + lum.g + lum.b > 1.1, k = `snum|${txt}|${light ? 1 : 0}`; if (sh[k]) return sh[k];
     const t = texCache[k] || (texCache[k] = canvasTex(416, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = light ? '#2a2724' : '#efe9d8'; g.font = `900 52px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 1, w - 6); })); return (sh[k] = new T.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false })); };
   const FACE = window.__SW_FACE({ T, Q, canvasTex, FONT, texCache, hashName, shortName, cyl, box, boxGeo, mat, planeGeo, lamp });
+  // f204 車両のつなぎ目の面（妻面）：車体色のままだと、つなぎ目がふさがった板に見えた。すすけた色・といと踏み段・ほろのわく
+  const innerEnd = (look, sh) => sh.innerEnd || (sh.innerEnd = (() => { const low = look.kind === 'k113' && !look.line && look.band !== look.body ? look.body : look.body, k = `iend|${low}`; const t = texCache[k] || (texCache[k] = canvasTex(256, 280, (g, w, h) => { const Y = (y) => h * (2.56 - y) / 3.11; g.fillStyle = low; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(38,34,30,.46)'; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.1)'); gr.addColorStop(1, 'rgba(30,24,18,.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(20,16,12,.16)'; g.fillRect(((i * 0.618) % 1) * w, 0, 4 + (i % 4) * 3, h * (0.4 + ((i * 0.37) % 1) * 0.6)); }
+    g.fillStyle = '#1c1b1a'; g.fillRect(w * 0.27, Y(2.12), w * 0.46, Y(-0.1) - Y(2.12)); for (const s of [0.08, 0.9]) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(w * s + 3, Y(2.4), 5, Y(-0.4) - Y(2.4)); g.fillStyle = 'rgba(200,196,186,.45)'; g.fillRect(w * s, Y(2.4), 4, Y(-0.4) - Y(2.4)); } for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(200,196,186,.5)'; g.fillRect(w * 0.15, Y(1.9 - i * 0.36), 20, 4); } })); return new T.MeshStandardMaterial({ map: t, roughness: 0.75, metalness: 0.05 }); })());
   const buildTrain = (tr, cars, night, only, shared) => {
     const look = lookFor(tr), kind = look.kind;
     const g = new T.Group();
@@ -348,7 +353,7 @@ window.__SW_TRAIN = (K) => {
       if (only != null && i !== only) continue;
       const x = only != null ? 0 : i * CAR_LEN;
       if (i === locoAt) { buildLoco(g, look, x, i === 0 ? -1 : 1, tr, night, M, sh); continue; }
-      const alt = altAt(i) ? altOf() : null, bM = alt ? alt.body : bodyM, sM = alt ? alt.side : sideM, ends = [bM, bM];
+      const alt = altAt(i) ? altOf() : null, bM = alt ? alt.body : bodyM, sM = alt ? alt.side : sideM, iM = Q() && !kyu ? innerEnd(look, sh) : bM, ends = [iM, iM];
       const cabA = i === 0 && locoAt !== 0, cabB = i === cars - 1 && locoAt !== cars - 1; // 運転台（または最後尾）の顔
       if (Q() && frontM && !kyu) { if (cabA) ends[1] = frontM; if (cabB) ends[0] = frontM; }
       const nose = look.nose && (cabA || cabB);
@@ -424,14 +429,15 @@ window.__SW_TRAIN = (K) => {
       }
       for (const [isCab, s] of [[cabA, -1], [cabB, 1]]) {
         if (!isCab) continue;
-        if (faced) { FACE.build(g, look, tr, x + s * (nose ? 9.8 : 9.98), s, night, M, sh); continue; }
+        const back = i !== lead, ML = Object.assign({}, M, back ? { hl: matCache.hlOff || (matCache.hlOff = mat('#8b9298')), tail: matCache[`tailOn|${night ? 1 : 0}`] || (matCache[`tailOn|${night ? 1 : 0}`] = new T.MeshBasicMaterial({ color: night ? '#ff4a3a' : '#d8301f' })) } : { tail: mat('#5c1814') }); // f204 前は白い灯、うしろは赤い灯（どちらの端も白くついていた）
+        if (faced) { FACE.build(g, look, tr, x + s * (nose ? 9.8 : 9.98), s, night, ML, sh); continue; }
         const fx = x + s * 10.0;
         if (Q()) {
-          if (kind === 'k103') { const d = new T.Mesh(cyl(0.14, 0.16, 0.22, 14), bodyM); d.rotation.z = Math.PI / 2; d.position.set(fx + s * 0.09, 2.43, 0); g.add(d); lamp(g, fx + s * 0.17, 2.43, 0, 0.105, s, M.hl, M.hous); } // 白熱灯1つ（方向幕にかぶらないよう高め・小ぶり）
-          else if (kind === 'k117') { for (const z of [-0.95, 0.95]) { box(g, 0.1, 0.24, 0.62, fx + s * 0.05, 0.42, z, M.hous); lamp(g, fx + s * 0.08, 0.54, z - 0.15 * Math.sign(z), 0.09, s, M.hl, M.hous); } }
+          if (kind === 'k103') { const d = new T.Mesh(cyl(0.14, 0.16, 0.22, 14), bodyM); d.rotation.z = Math.PI / 2; d.position.set(fx + s * 0.09, 2.43, 0); g.add(d); lamp(g, fx + s * 0.17, 2.43, 0, 0.105, s, ML.hl, M.hous); } // 白熱灯1つ（方向幕にかぶらないよう高め・小ぶり）
+          else if (kind === 'k117') { for (const z of [-0.95, 0.95]) { box(g, 0.1, 0.24, 0.62, fx + s * 0.05, 0.42, z, M.hous); lamp(g, fx + s * 0.08, 0.54, z - 0.15 * Math.sign(z), 0.09, s, ML.hl, M.hous); } }
           const ty = kind === 'k117' ? 0.54 : kind === 'k24' || kind === 'kyu' || kind === 'k50' ? 0.05 : 0.38;
-          lamp(g, fx + s * 0.04, ty, kind === 'k117' ? -1.12 : -1.08, 0.08, s, M.tail, M.hous); lamp(g, fx + s * 0.04, ty, kind === 'k117' ? 1.12 : 1.08, 0.08, s, M.tail, M.hous);
-          if (kind === 'k24') { lamp(g, fx + s * 0.04, ty + 0.25, -1.08, 0.08, s, M.tail, M.hous); lamp(g, fx + s * 0.04, ty + 0.25, 1.08, 0.08, s, M.tail, M.hous); const sn = shortName(tr); if (sn) { const mk = sh.mark || (sh.mark = new T.MeshStandardMaterial({ map: markTex(sn, look), alphaTest: 0.5, roughness: 0.5 })); const pl = new T.Mesh(planeGeo(0.7, 0.7), mk); pl.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; pl.position.set(fx + s * 0.03, 1.05, 0); g.add(pl); } } // テールマーク
+          lamp(g, fx + s * 0.04, ty, kind === 'k117' ? -1.12 : -1.08, 0.08, s, ML.tail, M.hous); lamp(g, fx + s * 0.04, ty, kind === 'k117' ? 1.12 : 1.08, 0.08, s, ML.tail, M.hous);
+          if (kind === 'k24') { lamp(g, fx + s * 0.04, ty + 0.25, -1.08, 0.08, s, ML.tail, M.hous); lamp(g, fx + s * 0.04, ty + 0.25, 1.08, 0.08, s, ML.tail, M.hous); const sn = shortName(tr); if (sn) { const mk = sh.mark || (sh.mark = new T.MeshStandardMaterial({ map: markTex(sn, look), alphaTest: 0.5, roughness: 0.5 })); const pl = new T.Mesh(planeGeo(0.7, 0.7), mk); pl.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; pl.position.set(fx + s * 0.03, 1.05, 0); g.add(pl); } } // テールマーク
           const dy = kind === 'k113' || kind === 'kiha' ? 0.5 : kind === 'k103' ? 2.06 : 2.18; // v15.78f94 前面の方向幕わく
           if (!kyu && kind !== 'k50') box(g, 0.036, 0.025, 1.28, fx + s * 0.02, dy + 0.24, 0, M.metal); if (!kyu && kind !== 'k50') box(g, 0.036, 0.025, 1.28, fx + s * 0.02, dy - 0.02, 0, M.metal);
           box(g, 0.55, 0.25, 0.32, fx + s * 0.27, -0.38, 0, underM); for (const z of [-0.85, -0.5, 0.5, 0.85]) box(g, 0.1, 0.3, 0.1, fx + s * 0.1, -0.42, z, underM); // 連結器・ジャンパ
