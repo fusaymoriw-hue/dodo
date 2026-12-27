@@ -124,7 +124,17 @@
     for (const t of TT) if (t.car === 'limited' && !/特急/.test(t.typeLabel || '')) t.car = 'shonan'; // v15.78f113 普通・急行が特急の車両（リクライニング席）で走っていた（仙石線・飯田線の普通、まつしま・立山など29本）
     for (const t of TT) if (t.stops && (t.car === 'shonan' || t.car === 'limited')) { const st = t.stops.filter((q) => !q.pass).map(key); let bad = (t.lineIds || []).some((id) => NONE_EL.has(id)); for (let i = 1; !bad && i < st.length; i++) bad = partNon(st[i - 1], st[i]) || noneEdge(st[i - 1], st[i]); if (bad) t.car = 'kiha'; }
     for (const t of TT) if (t.car === 'shonan' && t.type !== 'rapid' && t.stops) for (const q of t.stops) E.add(key(q));
-    for (const t of TT) if (t.stops && ((t.car === 'shonan' && t.type === 'rapid') || t.car === 'limited') && t.stops.filter((q) => !q.pass && !E.has(key(q))).length >= 2) t.car = 'kiha'; };
+    for (const t of TT) if (t.stops && ((t.car === 'shonan' && t.type === 'rapid') || t.car === 'limited') && t.stops.filter((q) => !q.pass && !E.has(key(q))).length >= 2) t.car = 'kiha';
+    /* v15.78f203 時刻表の列車番号に車両を合わせる。D＝気動車、M＝電車、数字だけ・レ＝機関車が引く客車。普通だけで約1,600本が、電車や気動車のまちがいになっていた */
+    const badEl = (t) => { const st = (t.stops || []).filter((q) => !q.pass).map(key); if ((t.lineIds || []).some((id) => NONE_EL.has(id))) return true; for (let i = 1; i < st.length; i++) if (partNon(st[i - 1], st[i]) || noneEdge(st[i - 1], st[i])) return true; return false; };
+    const kin = {}, base = (t) => (String(t.name || '').match(/「([^」0-9０-９]+)[0-9０-９]*号?」/) || [])[1];
+    for (const t of TT) { const m = String(t.no || '').match(/^\d+([A-Zレ]?)$/), nm = String(t.name || ''); if (!m || /混合|SL|筑肥/.test(nm)) continue; const k = m[1], sleep = /寝台|特急/.test(t.typeLabel || ''); if (/寝台特急/.test(t.typeLabel || '') && t.car === 'limited') t.car = 'bluetrain'; // 彗星1号が座席の特急になっていた
+     
+      if (k === 'D') { if (/^(shonan|retro|bluetrain)$/.test(t.car) && !sleep) t.car = 'kiha'; }
+      else if (k === 'M') { if (/L特急/.test(t.typeLabel || '')) { if (/^(bluetrain|shonan)$/.test(t.car)) t.car = 'limited'; } else if (sleep) { if (t.car === 'bluetrain') t.m583 = true; } else if (/^(retro|bluetrain|kiha)$/.test(t.car) && (t.car !== 'kiha' || t.type === 'local')) t.car = 'shonan'; }
+      else if ((k === '' || k === 'レ') && !sleep && /^(shonan|kiha|retro)$/.test(t.car)) { t.wire = t.car === 'shonan'; t.car = 'retro'; if (badEl(t) || /山陰線|播但線|福知山線|姫新線|因美線|若桜線|津山線|吉備線|大社線|岩徳線|日中線|磐越東線|阿仁合線|男鹿線|小浜線|城端線|氷見線|久大線|豊肥線|肥薩線|吉都線|香月線|上山田線|高徳線|土讃線|予讃線/.test(nm)) { t.dloco = true; t.wire = false; } }
+      if (/急行/.test(t.typeLabel || '') && (k === 'M' || k === 'D') && base(t)) kin[base(t)] = t.car; }
+    for (const t of TT) if (t.car === 'retro' && /急行/.test(t.typeLabel || '') && !/\d+[A-Zレ]?$|レ/.test(String(t.no || '')) && kin[base(t)]) t.car = kin[base(t)]; }; // 番号のない急行は、同じ名前の列車に合わせる
   /* v15.78f62 乗り鉄の全線乗車「非電化の線に電車と架線」：1981年10月に架線のなかった線（全線）と、一部だけ電化の線の非電化の駅間。そこを走る電車は気動車に */
   const NONE_EL = new Set([4, 5, 13, 14, 19, 27, 32, 33, 46, 47, 48, 57, 58, 59, 62, 66, 67, 105, 113, 119, 125, 128, 130, 157, 168, 169, 173, 176, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 205, 207, 210, 211, 212, 213, 215, 216, 218, 219, 235, 236, 238]);
   const PART_EL = [['函館,五稜郭,大沼,森,八雲,国縫,長万部,黒松内,倶知安,小沢,余市,小樽,桑園,札幌', 'NNNNNNNNNNNE'], ['大沼,渡島砂原,森', 'NN'], ['長万部,伊達紋別,東室蘭,登別,白老,苫小牧,追分,志文,岩見沢', 'NNEEENNN'], ['郡山,会津若松,喜多方,新津', 'EEN'], ['松本,信濃大町,南小谷,糸魚川', 'EEN'],
@@ -2970,7 +2980,8 @@
         if (nearVia(la, lo)) { if (a == null) a = ss; } else if (a != null) { out.push([a, ss]); a = null; } } }
     if (a != null) out.push([a, g.s0 + g.Dtot]); return out; };
   const STE = {};
-  const stElec = (idx) => idx in STE ? STE[idx] : (STE[idx] = departuresAt(idx).some((d) => (d.tr.car === 'shonan' && d.tr.type !== 'rapid') || d.tr.car === 'limited'));
+  const EL_ST = /^(尼崎|宝塚)$/; // 電車の列車がこの表にないが、架線のある駅（尼崎〜宝塚は1981年に電化）
+  const stElec = (idx) => idx in STE ? STE[idx] : (STE[idx] = EL_ST.test(((window.JNR_1981_ALL_STATIONS.all[idx] || [])[0]) || '') || departuresAt(idx).some((d) => (d.tr.car === 'shonan' && d.tr.type !== 'rapid') || d.tr.car === 'limited' || d.tr.wire || d.tr.m583));
   const marksOf = (key) => { if (key in MARKC) return MARKC[key]; const raw = window.JNR_1981_MARKS && window.JNR_1981_MARKS.e[key];
     return (MARKC[key] = raw ? raw.split('|').map((t) => { const a = t.split(','); return { k: +a[0], kd: a[1][0], sd: +a[1][1], d: +a[2], nm: a[3], v: a[4] != null ? +a[4] : null }; }) : []); };
   const KEEP = /^(弘前|松本|犬山|彦根|姫路|松江|備中松山|丸亀|松山|伊予松山|宇和島|高知|丸岡|大阪|名古屋|小田原|熊本|広島|岡山|和歌山|岐阜|浜松|岸和田|福山|若松|会津若松|鶴ヶ|鶴ケ|島原|平戸|小倉|唐津|中津|岩国|大垣|郡上八幡|伊賀上野|上野|洲本|今治|富山|松前|千葉|岡崎|熱海|伏見桃山|墨俣)城$/; // 1981年に天守（復興を含む）が立っていた城
@@ -3105,7 +3116,7 @@
       const L = prof ? buildLayoutProfile(prof) : buildLayout(type);
       if (!prof || (landmarkOf(name, row[1]) && !landmarkOf(name, row[1]).modern)) { L.look = stationLook(name, row[1], row[2], type); if (Q() && L.look.office && L.shelter && window.__SW_EKI) { L.staff = true; L.shelter.x = 16; } }
       if (LMs && (LMs.modern || LMs.kind === 'flat') && L.building) L.building.wood = false; // 鉄筋の駅舎
-      const electrified = deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited');
+      const electrified = EL_ST.test(name) || deps.some((d) => d.tr.car === 'shonan' || d.tr.car === 'limited' || d.tr.wire || d.tr.m583);
       const now = new Date();
       { const q = window.JNR_1981_ALL_STATIONS && window.JNR_1981_ALL_STATIONS.all[stIdx]; window.__SW_AT = TRAIN_AT = q ? [q[1], q[2], !!electrified] : null; }
       this.ctx = { stIdx, name, dirs, deps, type, L, electrified, onlyHS: !deps.length && deps.excluded > 0 };
@@ -3908,7 +3919,7 @@
       (this.ctx.ridges || []).forEach((e) => { e.Hc = e.band === 2 ? new Float32Array(e.N + 1).fill(-1.4) : skyline(mlat, mlon, beta, urban, e.near); e.Ht = null; setRidge(e, e.Hc); }); // 走り出すと _rideTick が30m標高の山なみに置きかえる
       const idx = d.tr.stops.indexOf(d.next);
       const vmax = { limited: 30, bluetrain: 27, retro: 18, kiha: d.tr.type === 'local' ? 17 : 22, shonan: d.tr.type === 'local' ? 20 : 25 }[d.tr.car] || 20;
-      const R = { seed: hashName(`${this.ctx.name}|${d.tr.id}`) % 100000, zc: c.trk.zc, view: c.view, dz2: -c.view * 4.0, double: L.type !== 'small', elec: this.ctx.electrified || d.tr.car === 'shonan' || d.tr.car === 'limited', pc: L.type === 'large', region, urban, hilly: la.hilly, sea: la.sea, elev: la.elev || lb.elev, beta, night: skyFor(this.clock).night >= 0.5, stX: 0, arriveX: null, cross: [], chunks: new Map(), v: 0, vmax, a: 0.75, jd: 0, j: idx >= 0 ? idx : -1, stop: d.next || null, hidden: false };
+      const R = { seed: hashName(`${this.ctx.name}|${d.tr.id}`) % 100000, zc: c.trk.zc, view: c.view, dz2: -c.view * 4.0, double: L.type !== 'small', elec: this.ctx.electrified || d.tr.car === 'shonan' || d.tr.car === 'limited' || !!(d.tr.wire || d.tr.m583), pc: L.type === 'large', region, urban, hilly: la.hilly, sea: la.sea, elev: la.elev || lb.elev, beta, night: skyFor(this.clock).night >= 0.5, stX: 0, arriveX: null, cross: [], chunks: new Map(), v: 0, vmax, a: 0.75, jd: 0, j: idx >= 0 ? idx : -1, stop: d.next || null, hidden: false };
       R.vtop = { limited: 33.4, bluetrain: 30.6, retro: 26.4, kiha: 26.4, shonan: 27.8 }[d.tr.car] || 27.8; // 120/110/95/95/100 km/h
       R.beta0 = beta; c.R = R; c.stage = c.stage === 'walk' ? 'walk' : 'seated';
       { // v15.74z10 止まる駅の並び（あいだの小駅を足したもの）。普通は次の小駅に止まる
@@ -3941,7 +3952,7 @@
       // v15.74z15 本物の線路の長さがわかる区間は、その長さを走る（速さは着く時刻に合わせ、止まる所は距離で決める）
       R.segEnd = null; R.vcur = null; if (rt && rt.L > 200) { Dtot = rt.L; R.segEnd = s0 + Dtot; const k = 1 / 1.1 + 1 / (2 * R.a), T1 = Math.max(30, T0 - 20), disc = T1 * T1 - 4 * k * Dtot; R.vcur = Math.max(6, Math.min(R.vmax * 1.1, disc > 0 ? (T1 - Math.sqrt(disc)) / (2 * k) : R.vmax * 1.1)); }
       const cv = (rt && rt.L > 200 ? n05Curves(rt, Dtot) : curvesFrom(routePts(fromStIdx, toK), Dtot, 0)).map((q) => ({ a: q.a + s0, b: q.b + s0, k: q.k }));
-      R.curv.push(...cv); R.dist0 = s0; R.Dtot = Dtot; { const toIdx = typeof stop.st === 'string' && stop.st.startsWith('#m') ? +stop.st.slice(2) : hubIndex(stop.st), tr = this.state.pick && this.state.pick.tr, emu = tr && (tr.car === 'shonan' || tr.car === 'limited'); (R.elecSegs = R.elecSegs || []).push({ a: s0, e: !!(emu || (stElec(fromStIdx) && toIdx >= 0 && stElec(toIdx))) }); }
+      R.curv.push(...cv); R.dist0 = s0; R.Dtot = Dtot; { const toIdx = typeof stop.st === 'string' && stop.st.startsWith('#m') ? +stop.st.slice(2) : hubIndex(stop.st), tr = this.state.pick && this.state.pick.tr, emu = tr && (tr.car === 'shonan' || tr.car === 'limited' || tr.wire || tr.m583); (R.elecSegs = R.elecSegs || []).push({ a: s0, e: !!(emu || (stElec(fromStIdx) && toIdx >= 0 && stElec(toIdx))) }); }
       { const gp = routePts(fromStIdx, toK); if (gp && gp.length > 1) { const cum = [0]; for (let j = 1; j < gp.length; j++) cum.push(cum[j - 1] + llDist(gp[j - 1], gp[j])); (R.geo = R.geo || []).push({ s0, Dtot, pts: gp, cum }); R.via81 = (R.via81 || []).concat(viaRanges({ s0, Dtot, pts: gp, cum })); } } // v15.74z17 走っている所の緯度経度（町の密度・山なみを走りながら変える）
       { const lr = landRoute(fromStIdx, toK);
         if (lr) for (const m of lr.meta || []) { const only = TUNNEL_ONLY[m.key]; if (only && !only.test(String(this.state.pick.tr.name || ''))) for (let k = m.k0; k <= m.k1 && k < lr.length; k++) if (lr[k][7] === 1) lr[k][7] = 0; }

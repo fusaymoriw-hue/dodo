@@ -8,6 +8,8 @@ window.__SW_FACE = (K) => {
   const SHAPE = {
     bonnet: { n: 2.7, prof: [[-0.42, 2.45], [-0.1, 2.72], [0.25, 2.95], [0.6, 3.0], [0.86, 2.88], [1.02, 2.5], [1.14, 2.0], [1.24, 1.5], [1.32, 1.16], [1.42, 1.06], [2.14, 0.66], [2.34, 0.42], [2.46, 0.2], [2.56, 0]] },
     kama: { n: 3.3, prof: [[-0.6, 0.66], [-0.1, 0.86], [0.3, 0.98], [0.9, 1.0], [1.3, 0.95], [2.14, 0.5], [2.34, 0.32], [2.46, 0.16], [2.56, 0]] },
+    k583: { n: 5.4, prof: [[-0.6, 0.56], [-0.1, 0.72], [0.3, 0.78], [0.9, 0.8], [1.3, 0.78], [1.46, 0.72], [2.14, 0.36], [2.34, 0.24], [2.46, 0.12], [2.56, 0]] }, // f203 581・583系：電気釜形より平らで、角がはっきり
+    k105: { n: 7.5, prof: [[-0.1, 0.2], [1.12, 0.2], [2.3, 0.18], [2.46, 0.08], [2.56, 0]] },
     k181: { n: 4.4, prof: [[-0.6, 0.38], [-0.1, 0.5], [0.4, 0.55], [1.15, 0.55], [2.1, 0.4], [2.36, 0.24], [2.48, 0.1], [2.56, 0]] },
     emu: { n: 4.6, prof: [[-0.1, 0.36], [0.5, 0.38], [1.12, 0.38], [2.05, 0.22], [2.36, 0.16], [2.48, 0.08], [2.56, 0]] },
     k58: { n: 4.2, prof: [[-0.1, 0.32], [1.12, 0.34], [2.05, 0.24], [2.36, 0.16], [2.48, 0.08], [2.56, 0]] },
@@ -47,8 +49,9 @@ window.__SW_FACE = (K) => {
       else { over(c, k.band, inn(Math.abs(y - 0.02) - 0.06)); over(c, C.skirt, inn(y + 0.06)); over(c, C.dark, Math.min(inn(as - 0.34), inn(y + 0.1))); }
       const y0 = 1.44, y1 = 2.1, P2 = bo ? [[0.035, 0.97], [1.06, q.S - 0.2]] : [[0.035, 1.12], [1.21, q.S - 0.2]];
       for (const [a, b] of P2) { const d = rr(as, y, (a + b) / 2, (y0 + y1) / 2, (b - a) / 2, (y1 - y0) / 2, 0.06); over(c, C.rubber, inn(d - 0.022)); glass(c, inn(d), s, y, y0, y1); }
-      over(c, C.gold, bo ? vmark(s, y, 0.93, 0.36) : vmark(s, y, 1.08, 0.42));
-      if (!bo) over(c, [150, 140, 118], Math.min(inn(Math.abs(y - 1.3) - 0.006), 0.6)); },
+      if (k.sh === 'k583') { over(c, C.dark, Math.min(inn(Math.abs(as - 0.44) - 0.008), inn(y - 1.42)) * 0.7); over(c, C.silver, Math.min(inn(Math.abs(y - 1.3) - 0.02), inn(Math.abs(as - 0.86) - 0.3))); } // 貫通の戸のつぎ目と手すり
+      over(c, k.sh === 'k583' ? C.silver : C.gold, bo ? vmark(s, y, 0.93, 0.36) : vmark(s, y, 1.08, k.sh === 'k583' ? 0.36 : 0.42));
+      if (!bo && k.sh !== 'k583') over(c, [150, 140, 118], Math.min(inn(Math.abs(y - 1.3) - 0.006), 0.6)); },
     // 気動車特急（キハ181・80系）
     k181: (c, q, k) => { const { s, y, x } = q, as = Math.abs(s);
       over(c, k.band, Math.min(inn(0.63 - y), inn(y - 1.63), inn(x - 0.02 - Math.max(0, 1.63 - y) * 0.16)));
@@ -63,6 +66,8 @@ window.__SW_FACE = (K) => {
       else if (k.mode === 'belt') over(c, k.band, Math.min(inn(0.63 - y), inn(y - 1.63), inn(x - 0.06)));
       else over(c, k.cream, Math.min(inn(0.12 - y), inn(y - 0.7)));
       emuWin(c, q, 0.45, q.S - 0.16, 1.2, 1.98, 0.09); door(c, q, 0.35, 2.02, 1.24, 1.9); grime(c, y); },
+    // f203 105系：黒い窓まわり・まん中に貫通の戸。福塩線は黄色に青の帯、宇部線・小野田線は朱色一色
+    k105: (c, q, k) => { const { s, y } = q, as = Math.abs(s); if (k.line) over(c, k.line, inn(Math.abs(y - 0.7) - 0.16)); over(c, C.black, inn(rr(as, y, 0.86, 1.4, 0.42, 0.62, 0.06))); emuWin(c, q, 0.5, 1.22, 1.2, 1.94, 0.05); door(c, q, 0.36, 2.04, 1.2, 1.9); grime(c, y); void s; },
     // キハ58系（急行色）
     k58: (c, q, k) => { const { s, y } = q, as = Math.abs(s);
       over(c, k.band, Math.min(inn(0.63 - y), inn(y - 1.63 - 0.44 * Math.min(1, Math.max(0, q.x - 0.02) / 0.12)))); over(c, k.band, inn(Math.abs(y - 0.01) - 0.12));
@@ -87,16 +92,17 @@ window.__SW_FACE = (K) => {
   // 車種ごとの顔。無ければ null（103・117系と客車は前の作りのまま）
   const faceOf = (look) => {
     if (look.face) return look.face;
+    if (/105/.test(look.num || '')) return 'k105';
     if (look.kind === 'k113' || look.emu) return 'emu';
     if (look.kind === 'kiha') return /キハ58/.test(look.num || '') ? 'k58' : 'k40';
     return null;
   };
-  const PF = { bonnet: 'ltd', kama: 'ltd', k181: 'k181', emu: 'emu', k58: 'k58', k40: 'k40' };
+  const PF = { bonnet: 'ltd', kama: 'ltd', k181: 'k181', emu: 'emu', k58: 'k58', k40: 'k40', k583: 'ltd', k105: 'k105' };
   // fx＝車体の端、s＝向き（+1 で +x）
   const build = (g, look, tr, fx, s, night, M, sh) => {
     const f = faceOf(look), G = grid(f), o = new T.Group(); o.position.set(fx, 0, 0); if (s < 0) o.rotation.y = Math.PI; g.add(o);
-    const mode = f === 'emu' ? look.front || 'split' : '', k = { sh: f, base: rgb(mode === 'split' ? look.band : look.body), band: rgb(look.band), low: rgb(look.body), cream: rgb('#e6d6b2'), roof: rgb('#6b7072'), mode, lower: look.lower, blue: /583/.test(look.label || '') };
-    const mk = `face|${f}|${look.body}|${look.band}|${mode}|${Q() ? 1 : 0}`, mm = `faceM|${mk}`; if (!sh[mm]) sh[mm] = Q() ? new T.MeshStandardMaterial({ map: faceTex(f, PF[f], k, mk), roughness: 0.36, metalness: 0.15 }) : new T.MeshLambertMaterial({ map: faceTex(f, PF[f], k, mk) });
+    const mode = f === 'emu' ? look.front || 'split' : '', k = { sh: f, base: rgb(mode === 'split' ? look.band : look.body), band: rgb(look.band), low: rgb(look.body), cream: rgb('#e6d6b2'), roof: rgb('#6b7072'), mode, lower: look.lower, blue: /583/.test(look.label || ''), line: look.line ? rgb(look.line) : null };
+    const mk = `face|${f}|${look.body}|${look.band}|${look.line || ''}|${mode}|${Q() ? 1 : 0}`, mm = `faceM|${mk}`; if (!sh[mm]) sh[mm] = Q() ? new T.MeshStandardMaterial({ map: faceTex(f, PF[f], k, mk), roughness: 0.36, metalness: 0.15 }) : new T.MeshLambertMaterial({ map: faceTex(f, PF[f], k, mk) });
     const m = new T.Mesh(G.g, sh[mm]); m.castShadow = m.receiveShadow = true; o.add(m);
     const at = (y, z) => frontX(f, y, z), L = (y, z, r, mt, ring) => lamp(o, at(y, z) - 0.055, y, z, r, 1, mt, ring || M.metal);
     const plate = (t, w, h, y, key, out = 0.015, tilt = 0) => { const p = new T.Mesh(planeGeo(w, h), lit(t, night, sh, key)); p.rotation.set(0, Math.PI / 2, 0); if (tilt) p.rotation.x = 0, p.rotation.z = 0; p.position.set(at(y, w / 2 * 0.9) + out, y, 0); o.add(p); box(o, 0.05, h + 0.06, w + 0.06, p.position.x - 0.032, y - h / 2 - 0.03, 0, key === 'mark' ? M.metal : M.hous); };
@@ -107,7 +113,7 @@ window.__SW_FACE = (K) => {
       const cv = new T.Mesh(cyl(0.15, 0.24, 0.32, 24), sh.bandM || (sh.bandM = mat(look.band))); cv.rotation.z = -Math.PI / 2; cv.scale.set(1, 1, 1.6); cv.position.set(at(-0.08, 0) + 0.08, -0.08, 0); o.add(cv); // 連結器のカバー
       const fh = new T.Mesh(cyl(0.115, 0.15, 0.3, 14), M.body); fh.rotation.z = -Math.PI / 2; fh.position.set(0.2, 2.58, 0); o.add(fh); box(o, 0.4, 0.14, 0.2, 0.14, 2.42, 0, M.body); lamp(o, 0.34, 2.58, 0, 0.095, 1, M.hl, M.metal);
       box(o, 1.9, 0.34, 1.9, 1.2, -0.7, 0, M.bogie);
-    } else if (f === 'kama') {
+    } else if (f === 'kama' || f === 'k583') {
       for (const z of [-1.0, 1.0]) { L(0.6, z, 0.115, M.hl); L(0.3, z, 0.085, M.tail); }
       if (nm) plate(nameTex(nm, false), 0.66, 0.38, 0.72, 'mark', 0.03);
       const fh = new T.Mesh(cyl(0.115, 0.15, 0.3, 14), M.body); fh.rotation.z = -Math.PI / 2; fh.position.set(0.06, 2.6, 0); o.add(fh); box(o, 0.4, 0.14, 0.2, 0.0, 2.45, 0, M.body); lamp(o, 0.2, 2.6, 0, 0.095, 1, M.hl, M.metal);
@@ -119,6 +125,7 @@ window.__SW_FACE = (K) => {
     } else {
       const X0 = at(0.3, 0);
       if (f === 'emu') { for (const z of [-0.95, 0.95]) { L(0.92, z, 0.13, M.hl); L(0.4, z, 0.065, M.tail); } plate(destTex(tr.type === 'exp' || /急行/.test(tr.typeLabel || '') ? nm || '急行' : dest || '普通'), 0.78, 0.2, 2.2, 'dest', 0.02); }
+      else if (f === 'k105') { for (const z of [-0.86, 0.86]) { L(0.93, z, 0.1, M.hl); L(0.42, z, 0.065, M.tail); } plate(destTex(dest || '普通'), 0.6, 0.18, 2.2, 'dest', 0.02); }
       else { const zz = f === 'k58' ? [-0.55, 0.55] : look.lower ? [0] : [-0.98, 0.98]; for (const z of zz) L(look.lower ? 2.28 : 2.24, z, 0.11, M.hl); for (const z of [-1.08, 1.08]) L(f === 'k58' ? 0.38 : 0.78, z, 0.07, M.tail);
         if (look.lower) plate(destTex(dest || '普通'), 0.5, 0.15, 0.95, 'dest', 0.03); else plate(destTex(f === 'k58' ? nm || '急行' : /快速/.test(tr.typeLabel || '') ? '快速' : dest || '普通'), f === 'k58' ? 0.72 : 0.7, 0.19, 2.22, 'dest', 0.02); }
       box(o, 0.55, 0.25, 0.32, X0 + 0.2, -0.38, 0, M.under); for (const z of [-0.95, -0.6, 0.6, 0.95]) { box(o, 0.1, 0.34, 0.08, X0 + 0.04, -0.46, z, M.under); }

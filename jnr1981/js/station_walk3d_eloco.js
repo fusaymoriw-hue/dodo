@@ -12,6 +12,7 @@ window.__SW_ELOCO = (K) => {
   const R58 = [[0.3, 1.36, 0.06], [0.45, 1.42, 0], [1.5, 1.42, 0.02], [2.45, 1.38, 0.4], [2.72, 1.24, 0.62], [2.8, 1.02, 0.85], [2.84, 0.7, 1.15]];
   const SPEC = {
     ED75: { len: 14.3, r: 0.24, col: RED2, door: true, units: [5], band: SILVER, num: 700, bg: [-3.9, 3.9], wb: 2.5, px: 4.2 },
+    ED78: { len: 17.9, r: 0.24, col: RED2, door: true, units: [6], band: SILVER, num: 1, span: 11, bg: [-6.0, 0, 6.0], wb: 2.2, px: 5.6 },
     ED76: { len: 17.0, r: 0.24, col: RED2, door: true, units: [6], band: SILVER, num: 60, bg: [-5.6, 0, 5.6], wb: 2.5, px: 5.4 },
     EF81: { len: 18.2, r: 0.28, col: ROSE, units: [8], band: '#d9dcd8', num: 50, bg: [-5.9, 0, 5.9], wb: 2.7, px: 5.6, cooler: true },
     EF65: { len: 16.5, r: 0.24, col: BLUE, units: [4, 4], num: 511, bg: [-5.4, 0, 5.4], wb: 2.7, px: 4.9, tok: true },
@@ -74,7 +75,8 @@ window.__SW_ELOCO = (K) => {
     grime(c, w, h, 0.42);
   });
   const build = (g, name, x, f, tr, look, night, M, sh) => {
-    const freight = /^kamotsu/.test(tr.id || ''), S0 = SPEC[name] || SPEC.EF65, S = S0.tok && !freight ? Object.assign({}, S0, { door: true, num: 1092, mod: 27 }) : S0.tok ? Object.assign({}, S0, { num: 60 }) : S0, // 寝台特急は貫通の戸がある1000番台
+    const freight = /^kamotsu/.test(tr.id || ''), S0 = SPEC[name] || SPEC.EF65, S = S0.tok && !freight ? Object.assign({}, S0, { door: true, num: 1092, mod: 27 }) : S0.tok ? Object.assign({}, S0, { num: 60 }) : name === 'ED76' && (window.__SW_AT || [0])[0] > 41.4 ? Object.assign({}, S0, { num: 501, mod: 22 }) : S0, // 北海道は500番台
+      // 寝台特急は貫通の戸がある1000番台
       brown = S.old && (look.locoCol || '') === '#4e2e24', col = brown ? '#4e3a32' : S.col;
     const nm = tr.car === 'bluetrain' && !freight ? String(shortName(tr) || '').replace(/[0-9０-９]+号?$/, '') : ''; // 前の丸い札は寝台特急だけ
     const sty = { col, brown, band: S.band, tok: S.tok && !freight, low: S.low || (S.tok && freight), mark: S.old ? '' : nm }, no = `${name.slice(0, 2)} ${name.slice(2)} ${S.num + (hashName(tr.id || tr.name || '') % (S.mod || 34))}`, key = `el|${no}|${freight ? 1 : 0}`;

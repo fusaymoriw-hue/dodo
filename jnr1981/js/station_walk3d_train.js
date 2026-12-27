@@ -13,6 +13,9 @@ window.__SW_TRAIN = (K) => {
   };
   // 1981年当時の通勤・近郊電車の塗色（列車名から判定。判定できなければ車種の既定色）
   const LIVERY = [
+    // f203 105系（1981年2月に福塩線、3月に宇部線・小野田線。3つ戸・ロングシート）
+    [/福塩線/, { body: '#e8b23a', band: '#e8b23a', line: '#2c5a94', roof: '#6b7280', label: '105系（黄色に青の帯）', kind: 'k113', num: 'モハ105-' }],
+    [/宇部線|小野田線/, { body: '#dd5a30', band: '#dd5a30', roof: '#6b7280', label: '105系（朱色）', kind: 'k113', num: 'モハ105-' }],
     [/山手線/, { body: '#86c454', band: '#86c454', roof: '#6b7280', label: '103系（ウグイス色）', kind: 'k103', num: 'モハ103-' }],
     [/京浜東北|根岸線|阪和線/, { body: '#5aa7de', band: '#5aa7de', roof: '#6b7280', label: '103系（スカイブルー）', kind: 'k103', num: 'モハ103-' }],
     [/横須賀/, { body: '#1f3a68', band: '#ece3c6', roof: '#6b7280', label: '113系（スカ色）', kind: 'k113', num: 'モハ113-1' }],
@@ -30,10 +33,14 @@ window.__SW_TRAIN = (K) => {
   // 気動車の普通は 首都圏色(朱色5号)のキハ40 か 一般色(クリームと朱色)のキハ20、旧型客車は ぶどう色2号 も（列車ごとに決まる）
   const KIHA_LOCAL = [{ body: '#d9643f', band: '#d9643f', roof: '#6b7280', label: 'キハ47系（首都圏色）', kind: 'kiha', wdoor: true, num: 'キハ47-' }, { body: '#ece0c0', band: '#cf5a3c', roof: '#6b7280', label: 'キハ20系（一般色）', lower: true, kind: 'kiha', num: 'キハ20-' }];
   const RETRO_BROWN = { body: '#4d3b34', band: '#4d3b34', roof: '#5a4f47', label: '旧型客車（ぶどう色・DD51がけん引）', kind: 'kyu', loco: 'dd51', num: 'オハフ33-' };
+  // f203 50系客車（1978年から、大都市のまわりの幹線の朝夕の普通列車に。赤2号の一色、屋根はねずみ色、幅1mの引き戸）。どの列車かは名前と時刻で割りふる（作ったもの）
+  const LOOK50 = { body: '#96353a', band: '#96353a', roof: '#8d918e', label: '50系客車', kind: 'k50', num: 'オハ50-' };
+  const LINE50 = /筑豊|芸備|常磐|奥羽|函館|千歳|室蘭|東北|鹿児島|日豊|長崎|佐世保|磐越西|北陸|信越|関西|草津|紀勢|予讃|土讃|高徳/;
+  const is50 = (tr) => { if (tr.car !== 'retro' || /急行/.test(tr.typeLabel || '') || tr.type === 'exp') return false; if (/50系/.test(tr.name || '')) return true; if (!LINE50.test(tr.name || '')) return false; const q = (tr.stops || [])[0] || {}, h = Math.floor((((q.dep != null ? q.dep : q.arr || 0) % 1440) + 1440) % 1440 / 60); return (hashName(`50|${tr.id || ''}|${tr.no || ''}`) >>> 7) % 100 < ((h >= 5 && h < 9) || (h >= 15 && h < 20) ? 65 : 25); };
   // 乗り降りの戸の位置（車体の中心からのx、m）。103/101系は片側4扉、113/115系は3扉、ほかは2扉。外の絵と車内の両方がこれを使う
   // v15.78f173 特急・急行・旧型客車・寝台車は、車の両はしに細い片開きの戸（1982年の写真で確認）。ENDD＝その車種か、dwOf＝戸の幅の半分
-  const ENDD = (look) => look.kind === 'k485' || look.kind === 'k24' || look.kind === 'kyu' || (look.kind === 'kiha' && !look.wdoor);
-  const dwOf = (look) => (ENDD(look) ? 0.4 : 0.65);
+  const ENDD = (look) => look.kind === 'k485' || look.kind === 'k24' || look.kind === 'kyu' || look.kind === 'k50' || (look.kind === 'kiha' && !look.wdoor);
+  const dwOf = (look) => (look.kind === 'k50' ? 0.5 : ENDD(look) ? 0.4 : 0.65);
   const doorsOf = (look) => (look.kind === 'k103' ? [-7.15, -2.4, 2.4, 7.15] : look.kind === 'k113' ? [-6.6, 0, 6.6] : ENDD(look) ? [-8.65, 8.65] : [-6, 6]);
   const nearDoor = (D, x, m) => D.some((d) => Math.abs(x - d) < m);
   // v15.78f172 特急は列車ごとに顔がちがう（ボンネット形・電気釜形・583系・気動車特急）。同じ名前の列車でも号ごとに決まる
@@ -43,7 +50,7 @@ window.__SW_TRAIN = (K) => {
     if (/しなの|くろしお/.test(nm)) return Object.assign({}, L, { face: 'kama', label: '381系 特急形', num: 'モハ381-' });
     if (/とき/.test(nm)) return Object.assign({}, L, hh % 2 ? { face: 'kama', label: '183系 特急形', num: 'モハ183-' } : { label: '181系 特急形', num: 'モハ181-' });
     if (LTD_KAMA.test(nm)) return Object.assign({}, L, { face: 'kama', label: '183系 特急形', num: 'モハ183-' });
-    if (LTD_583.test(nm) && hh % 3 === 0) return Object.assign({}, L, { face: 'kama', band: '#2a4470', label: '583系 特急形', num: 'モハネ583-' });
+    if (LTD_583.test(nm) && hh % 3 === 0) return Object.assign({}, L, { face: 'k583', band: '#2a4470', label: '583系 特急形', num: 'モハネ583-' });
     if (LTD_BONNET.test(nm)) return Object.assign({}, L, /白山|はくたか/.test(nm) ? { label: '489系 特急形', num: 'モハ489-' } : null);
     return hh % 5 < 2 ? L : Object.assign({}, L, { face: 'kama' }); };
   const isLtd = (tr) => tr.car === 'limited' || (tr.car === 'kiha' && (tr.type === 'ltd' || /特急/.test(tr.typeLabel || '')));
@@ -55,13 +62,17 @@ window.__SW_TRAIN = (K) => {
     if (tr.car === 'kiha' && tr.type !== 'exp' && !/急行/.test(tr.typeLabel || '')) return KIHA_LOCAL[hh % 2];
     // f202 けん引する機関車は、列車の名前だけでなく今いる場所でも決める（九州の中だけ ED76、黒磯・平より北は ED75、電化していない所は DD51・DE10。大阪で ED76 が来ることはない）
     if (tr.car === 'bluetrain' || tr.car === 'retro') {
-      const blue = tr.car === 'bluetrain', base = blue ? LOOK.bluetrain : hh % 3 === 0 ? RETRO_BROWN : LOOK.retro, kn = blue ? '24系 ブルートレイン' : `旧型客車（${hh % 3 === 0 ? 'ぶどう色' : '青15号'}）`;
+      if (tr.m583) return Object.assign({}, LOOK.limited, { face: 'k583', band: '#2a4470', label: '583系 寝台電車', num: 'モハネ583-' });
+      const blue = tr.car === 'bluetrain', r50 = is50(tr), base = r50 ? ((where() || [35])[0] > 41.4 ? Object.assign({}, LOOK50, { num: 'オハ51-' }) : LOOK50) : blue ? LOOK.bluetrain : hh % 3 === 0 ? RETRO_BROWN : LOOK.retro, kn = r50 ? '50系客車（赤2号）' : blue ? '24系 ブルートレイン' : `旧型客車（${hh % 3 === 0 ? 'ぶどう色' : '青15号'}）`;
       const by = (loco, name, o) => Object.assign({}, base, { loco, locoName: name, label: blue ? `${kn}（${name}がけん引）` : kn.replace('）', `・${name}がけん引）`) }, o);
       const [la, lo, el] = where() || [35, 137, true], kyushu = la < 34 && lo < 131.95, north = la > 36.97 && lo > 139.9;
       if (tr.locoName) return by(tr.locoName === 'DD51' ? 'dd51' : 'ef65', tr.locoName);
-      if (!el) return !blue && hh % 3 === 1 ? by('de10', 'DE10') : by('dd51', 'DD51');
+      const shikoku = lo > 132.3 && lo < 134.8 && la < (lo > 133.5 ? 34.4 : 34.15);
+      if (shikoku) return by('de10', 'DE10'); // 四国に DD51 はいない（DF50 はまだ形がない）
+      if (!el || tr.dloco) return !blue && hh % 3 === 1 && !/東海道|福知山|山陰/.test(nm) ? by('de10', 'DE10') : by('dd51', 'DD51');
       if (la > 41.4) return by('ed76', 'ED76'); // 函館線の電化区間
       if (kyushu) return by('ef65', 'ED76');
+      if (la > 37.7 && la < 38.3 && lo < 140.75 && /奥羽|仙山|あけぼの|津軽|つばさ/.test(nm)) return by('ed75', 'ED78'); // 板谷峠と仙山線
       if (/日本海|つるぎ|ゆのくに|きたぐに|立山|北陸線|北陸本線|羽越/.test(nm) || (/鳥海|いなほ/.test(nm) && la > 37.8) || (/ゆうづる/.test(nm) && !north)) return by('ef81', 'EF81');
       if (/だいせん|山陰/.test(nm)) return by('dd51', 'DD51');
       if (north || (la > 38.5 && lo > 139.9)) return by('ed75', 'ED75');
@@ -70,7 +81,7 @@ window.__SW_TRAIN = (K) => {
     return LOOK[tr.car] || LOOK.kiha;
   };
   // ---------- 車内配置と座席（外の絵・立体窓わく・車内が同じ寸法を共有） ----------
-  const seatStyle = (tr) => (isLtd(tr) ? 'recl' : tr.car === 'shonan' && (/山手線|京浜東北|根岸線|阪和線|武蔵野線/.test(tr.name || '') || lookFor(tr).kind === 'k103') ? 'long' : 'box');
+  const seatStyle = (tr) => (isLtd(tr) ? 'recl' : tr.car === 'shonan' && (/山手線|京浜東北|根岸線|阪和線|武蔵野線/.test(tr.name || '') || lookFor(tr).kind === 'k103' || /105系/.test(lookFor(tr).label || '')) ? 'long' : 'box');
   const carPlan = (tr) => {
     const style = seatStyle(tr), look = lookFor(tr), DOORS = doorsOf(look), DW = dwOf(look), one = ENDD(look);
     const ranges = []; { let a = -9.9; for (const d of DOORS) { ranges.push([a, d - DW]); a = d + DW; } ranges.push([a, 9.9]); }
@@ -97,7 +108,7 @@ window.__SW_TRAIN = (K) => {
     g.fillStyle = look.body; g.fillRect(0, 0, w, h);
     if (look.stripes) { g.fillStyle = '#f8fafc'; [0.78, 0.84, 0.9].forEach((y) => g.fillRect(0, h * y, w, 3 * u)); }
     else if (look.lower) { g.fillStyle = look.band; g.fillRect(0, h * 0.62, w, h * 0.38); }
-    else { g.fillStyle = look.band; g.fillRect(0, h * 0.3, w, h * 0.32); if (look.skirt) g.fillRect(0, h * 0.78, w, h * 0.075); }
+    else { g.fillStyle = look.band; g.fillRect(0, h * 0.3, w, h * 0.32); if (look.line) { g.fillStyle = look.line; g.fillRect(0, h * 0.63, w, h * 0.1); } if (look.skirt) g.fillRect(0, h * 0.78, w, h * 0.075); }
     if (q) { // 外板のつなぎ目・リベットの列・すその汚れ・屋根ぎわの影（同じ色でも「鉄の箱」に見える）
       g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.2; for (let x = 0; x < w; x += 64 * u) { g.beginPath(); g.moveTo(x, h * 0.05); g.lineTo(x, h * 0.95); g.stroke(); }
       if (kind === 'kyu') { g.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 6; x < w; x += 9 * u) { g.fillRect(x, h * 0.27, 1.5, 1.5); g.fillRect(x, h * 0.66, 1.5, 1.5); } }
@@ -137,7 +148,7 @@ window.__SW_TRAIN = (K) => {
     }
     const dW = w * dWu;
     for (const d of D) { const x0 = w * ((d + 10) / 20) - dW / 2, dy0 = h * 0.2, dh = h * 0.62; g.fillStyle = small ? '#3a2a20' : sp.one ? '#6d675d' : '#374151'; g.fillRect(x0, dy0, dW, dh);
-      if (q) { g.fillStyle = look.body; g.fillRect(x0 + 1.5 * u, dy0 + 1.5 * u, dW - 3 * u, dh - 3 * u); if (!look.stripes && !look.lower) { g.fillStyle = look.band; g.fillRect(x0 + 1.5 * u, h * 0.3, dW - 3 * u, h * 0.32); }
+      if (q) { g.fillStyle = look.body; g.fillRect(x0 + 1.5 * u, dy0 + 1.5 * u, dW - 3 * u, dh - 3 * u); if (!look.stripes && !look.lower) { g.fillStyle = look.band; g.fillRect(x0 + 1.5 * u, h * 0.3, dW - 3 * u, h * 0.32); if (look.line) { g.fillStyle = look.line; g.fillRect(x0 + 1.5 * u, h * 0.63, dW - 3 * u, h * 0.1); } }
         g.fillStyle = night ? '#f6dc8a' : '#28323e'; if (sp.one) g.fillRect(x0 + dW * 0.24, dy0 + dh * 0.12, dW * 0.52, dh * 0.34); else for (const s of [0, 1]) g.fillRect(x0 + (s ? dW / 2 + 2.5 * u : 2.5 * u), dy0 + dh * 0.12, dW / 2 - 5 * u, dh * 0.34); // 両開きの戸の窓
         g.strokeStyle = sp.one ? 'rgba(0,0,0,.35)' : 'rgba(0,0,0,.6)'; g.lineWidth = 1.5; g.strokeRect(x0, dy0, dW, dh); if (!sp.one) { g.beginPath(); g.moveTo(x0 + dW / 2, dy0); g.lineTo(x0 + dW / 2, dy0 + dh); g.stroke(); } } }
   });
@@ -150,10 +161,10 @@ window.__SW_TRAIN = (K) => {
     else if (look.lower) { g.fillStyle = look.band; g.fillRect(0, Y(0.55), w, h); }
     else if (look.band !== look.body) { g.fillStyle = look.band; g.fillRect(0, Y(2.0), w, Y(0.85) - Y(2.0)); }
     const win = (x, y, ww, hh) => { g.fillStyle = '#2a2e33'; g.fillRect(x - 4, y - 4, ww + 8, hh + 8); const gr = g.createLinearGradient(x, y, x + ww, y + hh); gr.addColorStop(0, night ? '#2a2a20' : '#7a90a8'); gr.addColorStop(0.45, '#1a222c'); gr.addColorStop(1, '#0c1014'); g.fillStyle = gr; g.fillRect(x, y, ww, hh); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 4, y + 3, ww * 0.5, 3); };
-    const door = kind === 'k113' || kind === 'kiha' || kind === 'kyu' || kind === 'k24';
+    const door = kind === 'k113' || kind === 'kiha' || kind === 'kyu' || kind === 'k24' || kind === 'k50';
     const wy = Y(1.95), wh = Y(1.15) - Y(1.95);
     if (kind === 'k117') { g.fillStyle = '#16181b'; g.fillRect(8, wy - 6, w - 16, wh + 12); win(16, wy, 100, wh); win(w - 116, wy, 100, wh); } // 117系は黒い窓まわり
-    else if (kind === 'k24' || kind === 'kyu') { win(26, wy + 8, 62, wh * 0.8); win(w - 88, wy + 8, 62, wh * 0.8); }
+    else if (kind === 'k24' || kind === 'kyu' || kind === 'k50') { win(26, wy + 8, 62, wh * 0.8); win(w - 88, wy + 8, 62, wh * 0.8); }
     else { win(12, wy, 86, wh); win(w - 98, wy, 86, wh); }
     if (door) { // 貫通扉（とびら）
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(w / 2 - 32, Y(2.15), 64, Y(-0.25) - Y(2.15)); g.fillStyle = look.body; g.fillRect(w / 2 - 29, Y(2.12), 58, Y(-0.22) - Y(2.12));
@@ -162,6 +173,7 @@ window.__SW_TRAIN = (K) => {
       win(w / 2 - 20, wy + 4, 40, wh * 0.78);
     } else if (kind === 'k103') { win(w / 2 - 18, wy, 36, wh * 0.62); g.fillStyle = '#f4f4f0'; g.fillRect(w / 2 - 16, wy + wh * 0.68, 32, 14); g.fillStyle = '#111'; g.font = `bold 11px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${(hashName(tr.id || '') % 60) + 1}A`, w / 2, wy + wh * 0.68 + 7); }
     // 行先・種別
+    if (kind === 'k50') return; // 客車のはしの面に行先の幕はない
     g.fillStyle = night ? '#fffbe0' : '#f4f4f0'; const by = kind === 'k113' || kind === 'kiha' ? Y(0.75) : kind === 'k103' ? Y(2.30) : Y(2.42); g.fillRect(w / 2 - 54, by, 108, 22); g.fillStyle = '#111'; g.font = `bold 14px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(`${shortName(tr) || (kind === 'k24' || kind === 'kyu' ? '' : tr.typeLabel || '')} ${tr.dest || ''}`.trim(), w / 2, by + 11, 102);
     g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
@@ -296,10 +308,10 @@ window.__SW_TRAIN = (K) => {
   const EL = window.__SW_ELOCO({ T, Q, canvasTex, FONT, mat, box, cyl, G, lamp, bogie, panto, hashName, shortName, wheelL: () => wheelGeoL });
   const KY = window.__SW_KYUK({ T, Q, canvasTex, FONT, mat, matCache, box, boxGeo, cyl, G, lamp, bogie, prismGeo, planeGeo, outBox, hashName, wheel: () => wheelGeoM, Yf: (v) => 2.56 - 3.11 * v });
   // 側面の行先札（列車名と行先）と、形式の番号（先頭の車は クハ・キハ181 など）
-  const HEADN = { 'モハ484-': 'クハ481-', 'モハ489-': 'クハ489-', 'モハ183-': 'クハ183-', 'モハ381-': 'クハ381-', 'モハ181-': 'クハ181-', 'モハネ583-': 'クハネ583-', 'モハ115-': 'クハ115-', 'モハ113-1': 'クハ111-1', 'モハ415-': 'クハ411-', 'モハ455-': 'クハ455-', 'モハ103-': 'クハ103-', 'モハ101-': 'クハ101-', 'モハ117-': 'クハ117-', 'キハ180-': 'キハ181-', 'キハ80-': 'キハ82-', 'モハ164-': 'クハ165-' };
+  const HEADN = { 'モハ105-': 'クハ104-', 'モハ484-': 'クハ481-', 'モハ489-': 'クハ489-', 'モハ183-': 'クハ183-', 'モハ381-': 'クハ381-', 'モハ181-': 'クハ181-', 'モハネ583-': 'クハネ583-', 'モハ115-': 'クハ115-', 'モハ113-1': 'クハ111-1', 'モハ415-': 'クハ411-', 'モハ455-': 'クハ455-', 'モハ103-': 'クハ103-', 'モハ101-': 'クハ101-', 'モハ117-': 'クハ117-', 'キハ180-': 'キハ181-', 'キハ80-': 'キハ82-', 'モハ164-': 'クハ165-' };
   const sideCard = (look, tr, sh, night) => sh.sideCard || (sh.sideCard = (() => { const a = shortName(tr) || '', b = tr.dest || '', ky = look.kind === 'kyu', k = `scard|${ky ? 'k' : ''}|${a}|${b}|${tr.typeLabel || ''}`; const t = texCache[k] || (texCache[k] = canvasTex(320, 72, (g, w, h) => { g.fillStyle = ky ? '#1f4a8c' : '#f2efe4'; g.fillRect(0, 0, w, h); const nm = a || tr.typeLabel || '普通', ltd = !!a; g.fillStyle = ky ? '#f4f1e6' : ltd ? '#a02c2c' : '#1d2a44'; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm.replace(/[0-9０-９]+号$/, ''), w * 0.27, h / 2 + 2, w * 0.46); g.fillStyle = ky ? '#f4f1e6' : '#17191c'; g.font = `900 48px ${FONT}`; g.fillText(b, w * 0.75, h / 2 + 2, w * 0.45); })); return night ? new T.MeshBasicMaterial({ map: t, color: '#8f8b80' }) : new T.MeshStandardMaterial({ map: t, roughness: 0.6 }); })());
   const jnrMark = (look, sh) => sh.jnr || (sh.jnr = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: texCache[`jnr|${look.band}`] || (texCache[`jnr|${look.band}`] = canvasTex(192, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = look.band; g.font = `italic 900 62px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JNR', w / 2, h / 2 + 3, w - 8); })) })); // 運転台のうしろの、ななめのしるし
-  const sideNum = (look, tr, i, head, sh) => { const base = look.num || '', n = (head && HEADN[base]) || base, txt = `${n}${(hashName(`${tr.id || tr.name || ''}|${i}`) % 90) + 10}`, lum = new T.Color(look.lower ? look.band : look.skirt || /k485/.test(look.kind) ? look.body : look.body), light = lum.r + lum.g + lum.b > 1.1, k = `snum|${txt}|${light ? 1 : 0}`; if (sh[k]) return sh[k];
+  const sideNum = (look, tr, i, head, sh) => { const base = look.num || '', n = (head && HEADN[base]) || base, txt = `${/^(オ|ス|キハ)/.test(n) ? n.replace('-', ' ') : n}${(hashName(`${tr.id || tr.name || ''}|${i}`) % 90) + 10}`, lum = new T.Color(look.lower ? look.band : look.skirt || /k485/.test(look.kind) ? look.body : look.body), light = lum.r + lum.g + lum.b > 1.1, k = `snum|${txt}|${light ? 1 : 0}`; if (sh[k]) return sh[k];
     const t = texCache[k] || (texCache[k] = canvasTex(416, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = light ? '#2a2724' : '#efe9d8'; g.font = `900 52px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 1, w - 6); })); return (sh[k] = new T.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false })); };
   const FACE = window.__SW_FACE({ T, Q, canvasTex, FONT, texCache, hashName, shortName, cyl, box, boxGeo, mat, planeGeo, lamp });
   const buildTrain = (tr, cars, night, only, shared) => {
@@ -316,7 +328,7 @@ window.__SW_TRAIN = (K) => {
     const faced = FACE.faceOf(look), frontM = S0 ? S0.frontM : faced ? bodyM : Q() ? new T.MeshStandardMaterial(kyu ? { map: KY.endTex(look, night), roughness: 0.55, metalness: 0.1 } : { map: frontTex(look, tr, night), roughness: 0.4, metalness: 0.2 }) : null;
     if (kyu && night && !S0 && frontM) { frontM.emissive = new T.Color('#ffffff'); frontM.emissiveMap = frontM.map; frontM.emissiveIntensity = 0.22; }
     if (shared && !S0) Object.assign(shared, { tex, sideM, hlM, frontM });
-    const elec = tr.car === 'shonan' || tr.car === 'limited';
+    const elec = tr.car === 'shonan' || tr.car === 'limited' || tr.m583;
     const M = {
       under: underM, bogie: mat('#1c1c1c'), pan: mat('#2a2a2a'), ins: mat('#d9d3c4'), spring: mat('#3a3a38'),
       wheel: Q() ? (matCache.wheel || (matCache.wheel = new T.MeshStandardMaterial({ color: '#3a3836', roughness: 0.45, metalness: 0.8 }))) : underM,
@@ -405,6 +417,7 @@ window.__SW_TRAIN = (K) => {
         else if (kind === 'k24' || look.dsl) { for (const ax of [-5, 5]) box(g, 2.4, 0.35, 1.8, x + ax, 2.5, 0, mat('#b8bcc0')); }
         else if (kind === 'k113' || kind === 'k103' || kind === 'k117') { box(g, 2.6, 0.38, 2.0, x - (pc ? 4 : 0), 2.48, 0, mat('#b8bcc0')); for (const vx of [-7.5, 7.5]) { const v = new T.Mesh(cyl(0.3, 0.34, 0.2, 10), mat('#8a8c88')); v.position.set(x + vx, 2.62, 0); g.add(v); } } // AU75 クーラー
         else if (look.emu) for (let k = -3; k <= 3; k++) box(g, 1.1, 0.24, 1.3, x + k * 2.3 - (pc && k === 1 ? 0.6 : 0), 2.5, 0, mat('#9a9d9c')); // 急行形の小さなクーラーの列
+        else if (kind === 'k50') for (let k = 0; k < 6; k++) { box(g, 0.7, 0.16, 0.8, x - 6.5 + k * 2.6, 2.54, 0, mat('#a3a7a3')); } // 押し込み式の通風器
         else if (!kyu) for (const vx of [-7.5, -2.5, 2.5, 7.5]) { const v = new T.Mesh(cyl(0.3, 0.34, 0.2, 10), mat('#8a8c88')); v.position.set(x + vx, 2.62, 0); g.add(v); } // 屋根の通風器
         if ((kind === 'kiha' && !look.emu) || look.dsl) { const ex = new T.Mesh(cyl(0.1, 0.12, 0.45, 8), M.pan); ex.position.set(x + 6, 2.68, 0.5); g.add(ex); box(g, 1.4, 0.18, 1.2, x - 6, 2.5, 0, M.under); } // 排気管・放熱器
         for (const gz of [-1.44, 1.44]) box(g, 19.98, 0.035, 0.045, x, 2.215, gz, mat('#57544e')); // 雨どい
@@ -416,14 +429,14 @@ window.__SW_TRAIN = (K) => {
         if (Q()) {
           if (kind === 'k103') { const d = new T.Mesh(cyl(0.14, 0.16, 0.22, 14), bodyM); d.rotation.z = Math.PI / 2; d.position.set(fx + s * 0.09, 2.43, 0); g.add(d); lamp(g, fx + s * 0.17, 2.43, 0, 0.105, s, M.hl, M.hous); } // 白熱灯1つ（方向幕にかぶらないよう高め・小ぶり）
           else if (kind === 'k117') { for (const z of [-0.95, 0.95]) { box(g, 0.1, 0.24, 0.62, fx + s * 0.05, 0.42, z, M.hous); lamp(g, fx + s * 0.08, 0.54, z - 0.15 * Math.sign(z), 0.09, s, M.hl, M.hous); } }
-          const ty = kind === 'k117' ? 0.54 : kind === 'k24' || kind === 'kyu' ? 0.05 : 0.38;
+          const ty = kind === 'k117' ? 0.54 : kind === 'k24' || kind === 'kyu' || kind === 'k50' ? 0.05 : 0.38;
           lamp(g, fx + s * 0.04, ty, kind === 'k117' ? -1.12 : -1.08, 0.08, s, M.tail, M.hous); lamp(g, fx + s * 0.04, ty, kind === 'k117' ? 1.12 : 1.08, 0.08, s, M.tail, M.hous);
           if (kind === 'k24') { lamp(g, fx + s * 0.04, ty + 0.25, -1.08, 0.08, s, M.tail, M.hous); lamp(g, fx + s * 0.04, ty + 0.25, 1.08, 0.08, s, M.tail, M.hous); const sn = shortName(tr); if (sn) { const mk = sh.mark || (sh.mark = new T.MeshStandardMaterial({ map: markTex(sn, look), alphaTest: 0.5, roughness: 0.5 })); const pl = new T.Mesh(planeGeo(0.7, 0.7), mk); pl.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; pl.position.set(fx + s * 0.03, 1.05, 0); g.add(pl); } } // テールマーク
           const dy = kind === 'k113' || kind === 'kiha' ? 0.5 : kind === 'k103' ? 2.06 : 2.18; // v15.78f94 前面の方向幕わく
-          if (!kyu) box(g, 0.036, 0.025, 1.28, fx + s * 0.02, dy + 0.24, 0, M.metal); if (!kyu) box(g, 0.036, 0.025, 1.28, fx + s * 0.02, dy - 0.02, 0, M.metal);
+          if (!kyu && kind !== 'k50') box(g, 0.036, 0.025, 1.28, fx + s * 0.02, dy + 0.24, 0, M.metal); if (!kyu && kind !== 'k50') box(g, 0.036, 0.025, 1.28, fx + s * 0.02, dy - 0.02, 0, M.metal);
           box(g, 0.55, 0.25, 0.32, fx + s * 0.27, -0.38, 0, underM); for (const z of [-0.85, -0.5, 0.5, 0.85]) box(g, 0.1, 0.3, 0.1, fx + s * 0.1, -0.42, z, underM); // 連結器・ジャンパ
           if (kind === 'kiha' || kind === 'k117' || kind === 'k113') box(g, 0.12, 0.6, 2.4, fx + s * 0.35, -0.74, 0, M.bogie); // スカート・スノープロウ
-          for (const wz of [-0.75, 0.75]) if (kind !== 'kyu' && kind !== 'k24') rod(g, fx + s * 0.03, 1.2, fx + s * 0.03, 1.85, wz, 0.03, underM); // ワイパー
+          for (const wz of [-0.75, 0.75]) if (kind !== 'kyu' && kind !== 'k24' && kind !== 'k50') rod(g, fx + s * 0.03, 1.2, fx + s * 0.03, 1.85, wz, 0.03, underM); // ワイパー
           for (const z of [-0.42, 0.42]) if (kind !== 'k103' && kind !== 'k117' && !kyu) box(g, 0.05, 2.3, 0.07, fx + s * 0.02, -0.25, z, bodyM); // 貫通扉のふち
           if (kyu) { const e = new T.Mesh(KY.endGeo(), frontM); e.rotation.y = s * Math.PI / 2; e.position.set(fx + s * 0.006, 0, 0); g.add(e); }
           if (kyu) for (const z of [-0.56, 0.56]) box(g, 0.14, 2.3, 0.08, fx + s * 0.06, -0.28, z, underM), z > 0 && box(g, 0.14, 0.08, 1.2, fx + s * 0.06, 2.02, 0, underM); // ほろのわく
@@ -443,7 +456,7 @@ window.__SW_TRAIN = (K) => {
     return (texCache[k] = canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.font = `bold 40px ${FONT}`; g.fillText(a, w / 2, h * 0.4, w - 20); g.fillStyle = '#222'; g.font = `bold 26px ${FONT}`; g.fillText(b, w / 2, h * 0.72, w - 20); })); };
   const buildInterior = (tr, night) => {
-    const look = lookFor(tr), style = seatStyle(tr), retro = tr.car === 'retro', g = new T.Group(), doorsG = new T.Group(), seats = [];
+    const look = lookFor(tr), style = seatStyle(tr), k50 = look.kind === 'k50', retro = tr.car === 'retro' && !k50, g = new T.Group(), doorsG = new T.Group(), seats = [];
     const wallM = retro ? mat('#7a5232', 'wood') : mat(isLtd(tr) ? '#e8e2d0' : '#cdd6c2');
     const floorM = retro ? mat('#5b4030', 'wood') : mat('#76786a'), ceilM = matCache.carCeil || (matCache.carCeil = new T.MeshStandardMaterial({ color: '#efeee6', roughness: 0.8, emissive: '#efeee6', emissiveIntensity: 0.42 })); // v15.78f173 天井がこげ茶に沈んでいた
     const seatM = mat(isLtd(tr) ? '#4a5f96' : '#3e5f8a', 'cloth'), seatBaseM = mat('#3a3f45'), metalM = Q() ? (matCache.rack || (matCache.rack = new T.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.3, metalness: 0.8 }))) : mat('#c8ccd0');
