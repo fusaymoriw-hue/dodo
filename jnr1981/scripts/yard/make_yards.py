@@ -48,6 +48,16 @@ for ln in open(os.path.join(HERE, 'yards.txt'), encoding='utf8'):
     ln = ln.strip()
     if not ln or ln[0] == '#': continue
     hub, body = ln.split(':', 1); hub = hub.strip()
+    if hub[0] == '@':   # v15.78f195 途中の駅など。駅間キーの向きで直接書いた行
+        nm, k, m0 = hub[1:].split(); m0 = float(m0)
+        if k not in P: print('なし', nm, k); continue
+        T = total(P[k]); cnt += 1
+        for it in body.split(';'):
+            t = it.split(); sd = 1 if t[1 if t[0] == 'F' else 0] == 'R' else -1
+            if t[0] == 'F': hh.setdefault(k, []).append([sd, round(m0+float(t[2])), round(float(t[3]))]); continue
+            a, b, n, f = map(float, t[1:5]); a, b = max(0, m0+a), min(T, m0+b)
+            if b-a > 20: e.setdefault(k, []).append([sd, round(a), round(b), round(n), round(f)])
+        continue
     if hub not in NB: print('なし', hub); continue
     O = oriented(hub); cnt += 1
     if len(O) == 1: A, B = None, O[0]

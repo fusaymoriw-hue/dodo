@@ -25,27 +25,11 @@
     return out;
   };
   // 貨車（かんたんな形を1つにまとめる）。長さ L・形の種類
-  const WAGON = { wam: 9.9, taki: 13.6, koki: 19.6, yo: 7.6 };
-  const buildWagon = (kind, k) => {
-    const g = new T.Group(), M = rideMats(), L = WAGON[kind];
-    const vb = (w, h, d, x, y, z, col) => { const m = box(g, w, h, d, x, y, z, M.vc); m.userData.col = col; return m; };
-    const wh = (x) => { for (const z of [-0.8, 0.8]) { const c = new T.Mesh(cyl(0.43, 0.43, 0.14, 10), M.vc); c.rotation.x = Math.PI / 2; c.position.set(x, -0.62, z); c.userData.col = '#26231f'; g.add(c); } };
-    const bog = (x) => { vb(2.4, 0.35, 2.1, x, -0.75, 0, '#1c1b19'); wh(x - 0.85); wh(x + 0.85); };
-    if (kind === 'wam') { const col = ['#5b3326', '#5b3326', '#4e2c22', '#6a3a2a'][k % 4]; vb(L - 0.3, 0.35, 2.6, 0, -0.45, 0, '#222'); vb(L - 0.6, 2.55, 2.75, 0, -0.1, 0, col); vb(L - 0.5, 0.18, 2.85, 0, 2.45, 0, '#5d5a55');
-      for (const z of [-1.39, 1.39]) { for (const dx of [-2.3, 2.3]) vb(2.0, 2.3, 0.04, dx, 0.0, z, '#4a281e'); for (let x = -4.2; x <= 4.2; x += 0.7) vb(0.06, 2.4, 0.05, x, -0.05, z, '#43241b'); }
-      wh(-2.7); wh(2.7); vb(L - 1.5, 0.3, 1.6, 0, -0.75, 0, '#1c1b19'); }
-    else if (kind === 'taki') { const col = ['#1d1f22', '#1d1f22', '#2d3a55', '#8a8f94'][k % 4]; vb(L - 0.4, 0.4, 2.4, 0, -0.45, 0, '#1a1a1a');
-      const tk = new T.Mesh(cyl(1.32, 1.32, L - 1.6, 14), M.vc); tk.rotation.z = Math.PI / 2; tk.position.set(0, 1.25, 0); tk.userData.col = col; g.add(tk);
-      for (const s of [-1, 1]) { const e = new T.Mesh(sph(1.32, 12, 8), M.vc); e.scale.set(0.35, 1, 1); e.position.set(s * (L / 2 - 0.8), 1.25, 0); e.userData.col = col; g.add(e); }
-      vb(1.4, 0.5, 1.4, 0, 2.5, 0, col); vb(L - 2, 0.05, 0.6, 0, 2.6, 0, '#5d5a55'); bog(-L / 2 + 2.2); bog(L / 2 - 2.2); }
-    else if (kind === 'koki') { vb(L - 0.3, 0.45, 2.5, 0, -0.45, 0, '#22252a'); vb(L - 0.3, 0.12, 2.6, 0, 0.0, 0, '#3a3f45');
-      const CC = ['#3c5f86', '#7a3b2e', '#6b7d55', '#c8c2b0', '#3c5f86', '#a35a2a']; let n = 0;
-      for (const cx of [-6.3, -2.1, 2.1, 6.3]) { if (hsh1(`c${k}|${cx}`) < 0.12) continue; const col = CC[Math.floor(hsh1(`cc${k}|${cx}`) * CC.length)]; vb(3.7, 2.45, 2.45, cx, 0.12, 0, col); vb(3.72, 0.1, 2.47, cx, 2.5, 0, '#d8d4ca'); for (const z of [-1.24, 1.24]) vb(0.05, 2.3, 0.04, cx, 0.2, z, '#2a2a2a'); n++; }
-      void n; bog(-L / 2 + 2.3); bog(L / 2 - 2.3); }
-    else { vb(L - 0.3, 0.35, 2.4, 0, -0.45, 0, '#222'); vb(L - 2.6, 2.5, 2.7, 0, -0.1, 0, '#2a2523'); vb(L - 2.4, 0.15, 2.8, 0, 2.4, 0, '#55524d'); vb(0.4, 0.5, 0.6, 1, 2.55, 0, '#3a3a3a'); // ヨ8000（車掌車）
-      for (const z of [-1.36, 1.36]) for (const dx of [-1.6, 1.6]) vb(0.9, 0.7, 0.04, dx, 1.0, z, '#c9d4dc'); for (const s of [-1, 1]) { vb(1.2, 0.08, 2.5, s * (L / 2 - 0.7), 0.0, 0, '#333'); vb(0.06, 1.0, 2.5, s * (L / 2 - 0.15), 0.0, 0, '#333'); }
-      wh(-2.0); wh(2.0); }
-    staticMerge(g); return g; };
+  // v15.78f195 すれ違う貨物列車も、ヤードにとまっている貨車（station_walk3d_freight.js）と同じ形に。前は茶・青・白のコンテナが混じっていたが、1981年の国鉄コンテナは黄緑
+  const WAGON = { wam: 9.15, taki: 12.3, koki: 18.3, yo: 9.15 };
+  const buildWagon = (kind, k, mixed) => {
+    const g = new T.Group(), M = rideMats(), h = hsh1(`wg${k}`), kd = kind === 'wam' ? (mixed && h > 0.45 ? (h < 0.75 ? 'wam6' : h < 0.88 ? 'tora' : 'torac') : ['wam8', 'wam8b', 'wam8c', 'wam8'][k % 4]) : kind === 'koki' ? 'koki' + Math.floor(h * 4) : kind;
+    const m = new T.Mesh(window.__SW_FRT.I.wagon(kd, false), M.vc); m.position.y = -1.05; m.castShadow = m.receiveShadow = true; g.add(m); return g; };
 
   StationWalk.prototype._rideFunStart = function () { // 乗り始めに、この先の区間ですれ違う列車を数える
     const c = this.cine, R = c.R, tr = this.state.pick.tr; R.opp = []; R.meets = []; R.pendX = []; R.meetN = R.meetN || 0;
@@ -64,7 +48,7 @@
     if (m.freight) { const [la, lo] = R.envAt || [35, 137], lk = !R.elec || R.region === 'hokkaido' ? ['DD51'] : la < 34 && lo < 131.95 ? ['ED76', '#b8322a'] : la > 37.05 && lo > 139.95 ? ['ED75', '#b8322a'] : (la > 36.2 && lo < 139.6 && R.region === 'snow') || (la > 38.4 && lo < 140.3) ? ['EF81', '#d9798a'] : la > 35.3 && la < 36.7 && lo > 137.6 && lo < 139.15 ? ['EF64', '#2b4c9b'] : ['EF65', '#2b4c9b']; // v15.78f56 貨物の機関車は地域で（九州 ED76・東北 ED75・日本海側 EF81・中央線 EF64・非電化と北海道 DD51。どこでも EF65 だった）
       const fake = { id: `kamotsu${Math.round(m.t * 10)}`, name: '', dest: '', car: lk[0] === 'DD51' ? 'retro' : 'bluetrain', type: 'exp', dir, locoName: lk[0], locoCol: lk[1] };
       const lg = buildTrain(fake, 2, night, dir === 'up' ? 0 : 1, {}); o.parts.push({ g: lg, off: 9 });
-      let off = 18.5, n = Math.min(m.n, Q() ? 22 : 12); for (let k = 0; k < n; k++) { const kind = m.kind === 'mix' ? ['wam', 'taki', 'wam', 'koki'][k % 4] : m.kind, L = WAGON[kind] + 0.6; o.parts.push({ g: buildWagon(kind, k + Math.round(m.t)), off: off + L / 2 }); off += L; }
+      let off = 18.5, n = Math.min(m.n, Q() ? 22 : 12); for (let k = 0; k < n; k++) { const kind = m.kind === 'mix' ? ['wam', 'taki', 'wam', 'koki'][k % 4] : m.kind, L = WAGON[kind] + 0.6; o.parts.push({ g: buildWagon(kind, k + Math.round(m.t), m.kind === 'mix'), off: off + L / 2 }); off += L; }
       if (m.kind !== 'koki') o.parts.push({ g: buildWagon('yo', 1), off: off + WAGON.yo / 2 + 0.3 });
       o.label = `貨物列車（${lk[0]}＋${{ koki: 'コンテナ車', wam: '有がい車', taki: 'タンク車', mix: 'いろいろな貨車' }[m.kind]}）`; }
     else { const trP = Object.assign(Object.create(m.tr), { dir }), n = Math.min(carsFor(m.tr, { len: 400 }), Q() ? 12 : 7), sh = {};
