@@ -321,6 +321,7 @@ window.__SW_TRAIN = (K) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.1)'); gr.addColorStop(1, 'rgba(30,24,18,.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(20,16,12,.16)'; g.fillRect(((i * 0.618) % 1) * w, 0, 4 + (i % 4) * 3, h * (0.4 + ((i * 0.37) % 1) * 0.6)); }
     g.fillStyle = '#1c1b1a'; g.fillRect(w * 0.27, Y(2.12), w * 0.46, Y(-0.1) - Y(2.12)); for (const s of [0.08, 0.9]) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(w * s + 3, Y(2.4), 5, Y(-0.4) - Y(2.4)); g.fillStyle = 'rgba(200,196,186,.45)'; g.fillRect(w * s, Y(2.4), 4, Y(-0.4) - Y(2.4)); } for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(200,196,186,.5)'; g.fillRect(w * 0.15, Y(1.9 - i * 0.36), 20, 4); } })); return new T.MeshStandardMaterial({ map: t, roughness: 0.75, metalness: 0.05 }); })());
+  const YKI = Q() !== undefined && window.__SW_YUKI ? window.__SW_YUKI(K) : null; // v15.78f242 冬の雪国の列車につく雪
   const HKR = window.__SW_HIKARI ? window.__SW_HIKARI(K) : null;
   const buildTrain = (tr, cars, night, only, shared) => {
     const look = lookFor(tr), kind = look.kind;
@@ -351,6 +352,7 @@ window.__SW_TRAIN = (K) => {
     const lead = tr.dir === 'up' ? 0 : cars - 1; // 進む向きの先頭
     const locoAt = look.loco && cars >= 2 ? lead : -1;
     const sp = Q() ? carSideSpec(look, tr) : null, sashM = kind === 'kyu' ? mat('#2b2320') : M.metal, doorFr = mat('#6d675d'), frW = sp && sp.one ? 0.018 : 0.034;
+    const yk = YKI && Q() && K.snowOn ? K.snowOn(tr) : 0; // 0＝なし、1＝雪国、2＝雪国から来た
     g.userData = { label: look.label, loco: locoAt };
     for (let i = 0; i < cars; i++) {
       if (only != null && i !== only) continue;
@@ -363,6 +365,7 @@ window.__SW_TRAIN = (K) => {
       const nA = look.nose && cabA ? 1 : 0, nB = look.nose && cabB ? 1 : 0, blen = 20 - 0.2 * (nA + nB), bx = 0.1 * (nA - nB);
       if (kyu) bodyMesh(g, blen, KY.ROOF_P, 'kyucar', [ends[0], ends[1], roofM, underM, sM, sM], x + bx, 0, undefined, undefined, KY.roofZ);
       else bodyMesh(g, blen, CAR_P, 'car', [ends[0], ends[1], roofM, underM, sideM, sideM], x + bx, 0);
+      if (yk === 1) YKI.cap(g, kyu ? KY.ROOF_P : CAR_P, kyu ? 'kyu' : 'car', blen - (nose ? 0.9 : 0.24), x + bx - (nose ? (cabA ? -1 : 1) * 0.33 : 0), i + (hashName(kind) >>> 3) % 4);
       if (!Q()) { box(g, 18, 0.45, 2.4, x, -0.55, 0, underM); for (const b of [-7, 7]) box(g, 2.6, 0.3, 2.0, x + b, -0.8, 0, M.bogie); }
       else {
         // v15.78f94/f95 側面の立体部品（窓わく・窓台・中桟・ドア枠・沓摺り・サボ受け）：乗った車両は非表示にできるよう trim{i} グループへ
@@ -428,7 +431,7 @@ window.__SW_TRAIN = (K) => {
         else if (look.emu) for (let k = -3; k <= 3; k++) box(g, 1.1, 0.24, 1.3, x + k * 2.3 - (pc && k === 1 ? 0.6 : 0), 2.5, 0, mat('#9a9d9c')); // 急行形の小さなクーラーの列
         else if (kind === 'k50') for (let k = 0; k < 6; k++) { box(g, 0.7, 0.16, 0.8, x - 6.5 + k * 2.6, 2.54, 0, mat('#a3a7a3')); } // 押し込み式の通風器
         else if (!kyu) for (const vx of [-7.5, -2.5, 2.5, 7.5]) { const v = new T.Mesh(cyl(0.3, 0.34, 0.2, 10), mat('#8a8c88')); v.position.set(x + vx, 2.62, 0); g.add(v); } // 屋根の通風器
-        if ((kind === 'kiha' && !look.emu) || look.dsl) { const ex = new T.Mesh(cyl(0.1, 0.12, 0.45, 8), M.pan); ex.position.set(x + 6, 2.68, 0.5); g.add(ex); box(g, 1.4, 0.18, 1.2, x - 6, 2.5, 0, M.under); } // 排気管・放熱器
+        if ((kind === 'kiha' && !look.emu) || look.dsl) { const ex = new T.Mesh(cyl(0.1, 0.12, 0.45, 8), M.pan); ex.position.set(x + 6, 2.68, 0.5); g.add(ex); box(g, 1.4, 0.18, 1.2, x - 6, yk === 1 ? 2.62 : 2.5, 0, M.under); } // 排気管・放熱器
         for (const gz of [-1.44, 1.44]) box(g, 19.98, 0.035, 0.045, x, 2.215, gz, mat('#57544e')); // 雨どい
       }
       for (const [isCab, s] of [[cabA, -1], [cabB, 1]]) {
@@ -456,7 +459,7 @@ window.__SW_TRAIN = (K) => {
       }
     }
     if (night && Q() && HKR) HKR.add(g, hlM, tr.dir === 'up' ? -1 : 1); // v15.78f234 前照灯の光
-    if (Q()) { g.traverse((o) => { if (o.isMesh && !o.userData.noSh) { o.castShadow = true; o.receiveShadow = true; } }); staticMerge(g); } // 車輪や台車を材質ごとに1つにまとめる（10両で描画回数が百数十→十数回）
+    if (Q()) { g.traverse((o) => { if (o.isMesh && !o.userData.noSh) { o.castShadow = true; o.receiveShadow = true; } }); staticMerge(g); if (yk) YKI.paint(g, yk); } // 車輪や台車を材質ごとに1つにまとめる（10両で描画回数が百数十→十数回）
     return g;
   };
   // ---------- v15.74x / v15.78f94 車内（乗った1両だけ作る）：小テーブル・灰皿・ひじ掛け・デッキ仕切り・背面テーブル・路線図・袖仕切り ----------

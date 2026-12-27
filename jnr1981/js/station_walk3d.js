@@ -1888,7 +1888,11 @@
   const SEASON_W = () => ({ autumn: '秋', winter: '冬', spring: '春', summer: '夏' }[SEASON] || '秋');
   let tubeShared = null; const ctxTube = () => tubeShared || (tubeShared = new T.MeshBasicMaterial({ color: '#fbfbf4' }));
   let TRAIN_AT = null; // f202 今いる駅の [緯度, 経度, 電化]。けん引する機関車を場所で決める
-  const { doorsOf, nearDoor, lookFor, lamp, buildTrain, carsFor, seatStyle, carPlan, buildInterior, seatedPeople, standingPeople } = window.__SW_TRAIN({ T, CAR_LEN, shortName, FONT, canvasTex, Q, seed: (v) => { srnd = v; }, rnd: () => rnd(), matCache, mat, geoCache, boxGeo, meterUV, staticMerge, box, G, cyl, sph, hashName, person, sign, signTex, ctxTube, texCache, season: () => SEASON, where: () => TRAIN_AT }); // v15.78f94 車両・機関車・車内は station_walk3d_train.js へ分割
+  // v15.78f242 列車に雪をつけるか：1＝今いる所が雪国、2＝雪国へ行き来する列車（うすく残る）、0＝なし
+  const snowSt = new Map(), stSnow = (st) => { if (!snowSt.has(st)) { const n = String(stationLabel(st) || '').replace(/[（(].*/, ''), q = ((window.JNR_1981_ALL_STATIONS || {}).all || []).find((r) => r[0] === n); snowSt.set(st, !!q && /hokkaido|snow/.test(regionOf(q[1], q[2]))); } return snowSt.get(st); };
+  const trainSnow = (tr) => { if (SEASON !== 'winter') return 0; const R = walk && walk.cine && walk.cine.R, at = R ? [SNOW_LAT, SNOW_LON] : TRAIN_AT; if (!at) return 0; if (/hokkaido|snow/.test(regionOf(at[0], at[1]))) return 1; if (R) return 0;
+    return (tr.stops || []).some((q) => stSnow(q.st)) ? 2 : 0; }; /* 終点で折り返す車両も、雪国から来た車両として扱う */
+  const { doorsOf, nearDoor, lookFor, lamp, buildTrain, carsFor, seatStyle, carPlan, buildInterior, seatedPeople, standingPeople } = window.__SW_TRAIN({ T, CAR_LEN, shortName, FONT, canvasTex, Q, seed: (v) => { srnd = v; }, rnd: () => rnd(), matCache, mat, geoCache, boxGeo, meterUV, staticMerge, box, G, cyl, sph, hashName, person, sign, signTex, ctxTube, texCache, season: () => SEASON, where: () => TRAIN_AT, snowOn: (tr) => trainSnow(tr) }); // v15.78f94 車両・機関車・車内は station_walk3d_train.js へ分割
 
   // ---------- v15.74x 車窓の景色：線路にそって 50m ごとの区画を前に作り、後ろを捨てる（同じ番号は同じ景色） ----------
   const RIDE_CH = 50;
