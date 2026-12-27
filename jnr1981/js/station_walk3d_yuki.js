@@ -10,13 +10,14 @@ float ykN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
              mix(mix(ykH(i + vec3(0,0,1)), ykH(i + vec3(1,0,1)), f.x), mix(ykH(i + vec3(0,1,1)), ykH(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
   const LV = [null, null, null], CA = new Map();
   // ax：車体のまわし方（1＝形の z が線路の向き）。lv：1＝雪国を走っている、2＝雪国から来た（うすく残る）
-  const matOf = (m, ax, lv) => {
+  const matOf = (m, ax, lv, oy) => { // oy：まとめられずに残った札やスカートの、車体の中での高さ
+   
     if (!m || !m.isMeshStandardMaterial || m.transparent || m.userData.yuki || m.roughness < 0.15 /* 窓ガラス */) return m;
-    const key = `${m.uuid}|${ax}|${lv}`; let q = CA.get(key); if (q) return q;
+    const key = `${m.uuid}|${ax}|${lv}|${oy}`; let q = CA.get(key); if (q) return q;
     if (CA.size > 240) { CA.forEach((v) => v.dispose()); CA.clear(); }
     q = m.clone(); q.userData = Object.assign({}, m.userData, { yuki: 1 }); const o0 = m.onBeforeCompile, A = lv === 2 ? '0.42' : '1.0';
-    q.onBeforeCompile = (s, r) => { if (o0) o0.call(q, s, r);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vYkP; varying vec3 vYkN;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvYkP = ${ax ? 'vec3(position.z, position.y, -position.x)' : 'position'}; vYkN = ${ax ? 'vec3(normal.z, normal.y, -normal.x)' : 'normal'};`);
+    q.onBeforeCompile = (s, r) => { if (o0) o0.call(q, s, r); s.uniforms.ykO = { value: oy };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float ykO; varying vec3 vYkP; varying vec3 vYkN;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvYkP = ${ax ? 'vec3(position.z, position.y, -position.x)' : 'position'}; vYkP.y += ykO; vYkN = ${ax ? 'vec3(normal.z, normal.y, -normal.x)' : 'normal'};`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL + '\nfloat ykK;').replace('#include <color_fragment>', `#include <color_fragment>
 { vec3 p = vYkP, n = normalize(vYkN); float y = p.y, a = ${A}, big = ykN(p * vec3(1.1, 2.3, 1.7)), mid = ykN(p * vec3(5.0, 9.0, 6.0) + 7.0), fin = ykN(p * 19.0 + 3.0) * 0.6 + ykN(p.zxy * 41.0) * 0.4;
   float w = big * 0.52 + mid * 0.36 + fin * 0.12;
@@ -26,7 +27,7 @@ float ykN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   float st = ykN(vec3(p.x * 1.6, y * 7.0, 3.0)) * 0.55 + mid * 0.27 + fin * 0.18;
   vec3 pr = vec3(p.x * 0.83 + p.y * 0.56, p.y * 0.83 - p.x * 0.56, p.z); float gr = ykN(pr * 23.0) * 0.42 + ykN(pr.yxz * 47.0 + 5.0) * 0.33 + ykN((pr + pr.yzx * 0.4) * 88.0) * 0.25;
   float sid = (1.0 - lo) * (1.0 - smoothstep(0.0, 0.8, y)) * smoothstep(0.46 + (1.0 - a) * 0.24, 0.8 + (1.0 - a) * 0.24, st * 0.55 + gr * 0.45 + 0.34 * (1.0 - smoothstep(-0.1, 0.5, y))) * 0.7;
-  float fr = step(0.6, abs(n.x)) * (1.0 - smoothstep(0.1, 2.0, y + (w - 0.5) * 1.3)) * smoothstep(0.2, 0.66, w + 0.24 * (1.0 - smoothstep(-0.4, 0.7, y))) * 0.86;
+  float fr = step(0.6, abs(n.x)) * (1.0 - smoothstep(0.1, 2.0, y + (w - 0.5) * 1.3)) * (1.0 - smoothstep(1.75, 1.95, y)) * smoothstep(0.2, 0.66, w + 0.24 * (1.0 - smoothstep(-0.4, 0.7, y))) * 0.86;
   ykK = clamp(max(max(top * 0.95, und), max(sid, fr)) * mix(0.55, 1.0, a), 0.0, 0.96);
   vec3 sc = mix(vec3(0.80, 0.835, 0.88), vec3(0.60, 0.625, 0.66), lo) * (0.84 + 0.2 * mid + 0.08 * fin); if (y > 2.56) sc *= 0.76;
   diffuseColor.rgb = mix(diffuseColor.rgb, sc, ykK); }`)
@@ -49,6 +50,6 @@ float ykN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(u), 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(ix), 1)); g.computeVertexNormals(); g.userData.cached = true; GE.set(id, g); return g; };
   const cap = (g, P, key, len, x, k) => { const m = new T.Mesh(capGeo(P, key, len, k % 4), snowM()); m.position.set(x, 0, 0); g.add(m); return m; };
   // できあがった列車の材質を、雪のついた物に取りかえる（staticMerge のあとで呼ぶ）
-  const paint = (g, lv) => g.traverse((o) => { if (!o.isMesh || o.material === LV[0]) return; const ax = Math.abs(Math.sin(o.rotation.y)) > 0.7 ? 1 : 0; o.material = Array.isArray(o.material) ? o.material.map((m) => matOf(m, ax, lv)) : matOf(o.material, ax, lv); });
+  const paint = (g, lv) => g.traverse((o) => { if (!o.isMesh || o.material === LV[0] || (o.position.y > 0.3 && !Array.isArray(o.material) && o.material.map) /* 列車名の札は中の灯で雪が解ける。読めるように */) return; const ax = Math.abs(Math.sin(o.rotation.y)) > 0.7 ? 1 : 0, oy = Math.round(o.position.y * 20) / 20; o.material = Array.isArray(o.material) ? o.material.map((m) => matOf(m, ax, lv, oy)) : matOf(o.material, ax, lv, oy); });
   return { cap, paint };
 };

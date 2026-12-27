@@ -170,17 +170,13 @@ window.__SW_SLOPE = (K) => {
         }
         culms.push([x0, bend, yt, 4 + Math.floor(rnd() * 3.6), 0.78 + rnd() * 0.44]);
       }
-      for (const [x0, bend, yt, s0, lum] of culms) { // v15.78f127 1本ごとに葉の始まる高さと明るさを変え、上をすぼめる（四角い生け垣に見えた）
-        for (let s = s0; s <= 12; s++) {
-          const t = s / 12, cy = h - (h - yt) * t, cx = x0 + bend * t * t, r = (17 + (1 - Math.abs(t - 0.66) * 1.9) * 21) * (0.8 + rnd() * 0.4);
-          for (let j = 0; j < 110; j++) { // v15.78f127 笹の葉を小さく多く（1枚が80cmもあった）
-            const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = cx + Math.cos(a) * rr * 1.25, py = cy + Math.sin(a) * rr * 0.82;
-            const up = (cy - py) / Math.max(12, r), side = px >= cx ? 1 : -1;
-            g.fillStyle = shade('#5f8638', lum * (0.6 + 0.4 * rnd() + 0.42 * up));
-            g.beginPath(); g.ellipse(px, py, 2.8 + rnd() * 2.8, 0.75 + rnd() * 0.65, side * (0.45 + rnd() * 0.65), 0, 7); g.fill();
-          }
-        }
-      }
+      // v15.78f243 1本ごとに太い柱のように葉がつき、遠くからサボテンに見えた→奥に暗い葉の層を重ね、先は弓なりに垂れて、となりと混ざるやぶに
+      const leaf = (px, py, l, wd, a, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(px, py, l, wd, a, 0, 7); g.fill(); };
+      const cx0 = w * 0.5, top = (x) => 34 + Math.pow(Math.abs(x - cx0) / (w * 0.46), 2.2) * 92 + 15 * Math.sin(x * 0.075 + culms[0][1]) + 9 * Math.sin(x * 0.17 + culms[1][1]);
+      for (let k = 0; k < 2600; k++) { const x = cx0 + (rnd() + rnd() - 1) * w * 0.46, t0 = top(x), d = rnd(), y = t0 + 10 + d * (h * 0.62 - t0); if (y < t0 || rnd() < 0.18 + 0.45 * d * d) continue; leaf(x, y, 3 + rnd() * 3.4, 0.9 + rnd() * 0.8, (x > cx0 ? 1 : -1) * (0.5 + rnd() * 0.8), shade('#55673f', 0.5 + 0.3 * rnd() + 0.22 * (1 - d))); }
+      for (const [x0, bend, yt, s0, lum] of culms) { const sd = bend >= 0 ? 1 : -1, xt = x0 + bend, L = 26 + rnd() * 22, P = (t) => (t < 1 ? [x0 + bend * t * t, h - (h - yt) * t] : [xt + sd * (t - 1) * L * 1.5, yt - 5 + Math.pow((t - 1) * 2.3, 2) * L * 0.62]); // 先は弓なり
+        for (let q = 0; q < 46; q++) { const t = s0 / 12 + Math.pow(rnd(), 0.8) * (1.62 - s0 / 12), [bx, by] = P(t), side = rnd() < 0.5 ? -1 : 1, l0 = (t > 1 ? 12 : 26) * (0.5 + rnd() * 0.7), bl = lum * (0.72 + 0.3 * rnd()) * (0.8 + 0.3 * Math.min(1, t)); // 枝先に、下を向いた笹の葉の房
+          for (let j = 0; j < 17; j++) { const u = rnd(), px = bx + side * l0 * u * 1.15, py = by - 5 * u + 13 * u * u + (rnd() - 0.35) * 9; leaf(px, py, 3 + rnd() * 3.2, 0.8 + rnd() * 0.7, side * (0.55 + rnd() * 0.75), shade(rnd() < 0.26 ? '#87935a' : '#667a48', bl * (0.8 + 0.4 * rnd()))); } } }
       // v15.78f128 根元：稈の下を暗くし、落ち葉と細い笹の株で地面につなぐ（稈が宙で切れて見えた）
       g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h - 46, 0, h); gr.addColorStop(0, 'rgba(38,40,20,0)'); gr.addColorStop(1, 'rgba(38,40,20,.72)'); g.fillStyle = gr; g.fillRect(0, h - 46, w, 46); g.restore();
       for (const [x0] of culms) for (let c = 0; c < 2; c++) { const bx = x0 + (rnd() - 0.5) * 20, n = 16 + Math.floor(rnd() * 12), hh = 6 + rnd() * 13; for (let k = 0; k < n; k++) { const a = -1.57 + (rnd() - 0.5) * 2.3, l = hh * (0.55 + rnd() * 0.6), ex = bx + Math.cos(a) * l * 1.3, ey = h + Math.sin(a) * l; g.strokeStyle = shade(rnd() < 0.22 ? '#6a6440' : '#4f6838', 0.42 + rnd() * 0.4); const rx = bx + (rnd() - 0.5) * 12, wd = 0.7 + rnd() * 0.7; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(rx - wd, h); g.lineTo(ex, ey); g.lineTo(rx + wd, h); g.fill(); } }
