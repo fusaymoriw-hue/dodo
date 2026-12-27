@@ -91,5 +91,5 @@ window.__SW_FRT = (K) => {
       const g = hs(u + i, 41); if (g < 0.6) { const p = P(R0 + 8.5 + g * 4, m, 0.2); B.add(car(g < 0.42 ? 'de10' : g < 0.5 ? 'dce' : 'dcs'), p[0], p[1], p[2], -(dir + m), false); } }
     for (const [a, e] of [[a0, -1], [a0 + n * st, 1]]) { const q = [P(R0, a, 0), P(R1, a, 0), P(R1, a, H1), P(R0, a, H0)]; Q.quad(q[0], q[1], q[2], q[3], '#8f8777'); Q.quad(q[1], q[0], q[3], q[2], '#8f8777'); } { const p = P(17, a0 - 0.75, 0); rb(Q, p, -dir, 0, 0, 0, 3.4, 5, 3.4, '#7d7468'); rb(Q, p, -dir, 0, 5, 0, 4.4, 2.6, 4.4, '#6e7674', '#565d5b'); } };
   const LOG = window.__SW_LOG ? window.__SW_LOG({ T, canvasTex, mesher, rideMats, rb, B2 }) : null;
-  return (window.__SW_FRT.I = { near, at, locate, add, H: Y0, tab, rb, gab, B2 });
+  return (window.__SW_FRT.I = { near, at, locate, add, H: Y0, tab, rb, gab, B2, LOG });
 };
