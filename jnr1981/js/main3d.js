@@ -28,7 +28,7 @@
   #stWalk .sw-mini .mm-head b{flex:1;color:#fde68a;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #stWalk .sw-mini button{border:0;border-radius:8px;background:#334155;color:#f8fafc;font-size:12px;padding:4px 7px;cursor:pointer}
   #stWalk .sw-mini button.mm-big{background:#f59e0b;color:#111827;font-weight:800}
-  #stWalk .sw-mini canvas{display:block;width:100%;height:var(--mmh,160px);background:#0b1220}
+  #stWalk .sw-mini canvas{display:block;width:100%;height:var(--mmh,160px);background:rgba(11,18,32,.98)}
   #stWalk .sw-mini .mm-game{padding:3px 7px 5px;color:#e2e8f0;line-height:1.35;white-space:normal}
   #stWalk .sw-mini.folded canvas,#stWalk .sw-mini.folded .mm-zoom,#stWalk .sw-mini.folded .mm-game{display:none}
   #m3Back{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9600;display:none;border:0;border-radius:999px;padding:12px 22px;font-size:17px;font-weight:800;background:#f59e0b;color:#111827;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;max-width:94vw;white-space:nowrap}

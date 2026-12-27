@@ -1,0 +1,39 @@
+// v15.78f196 車窓の線路：まくら木の間隔（25mレールに37〜41本）・犬くぎとタイプレート・頭と腹と底のあるレール・25mごとの継目・鉄粉でさびた砂利。
+//   手本は 1980年ごろの上総中野駅・1981年の今治駅の写真（砂利がまくら木の上の面まであり、レールの間は暗いさび色、レールの腹は茶色）。まくら木1本ずつの色のちがいは作ったもの
+window.__SW_RAIL = (K) => {
+  const { T, mesher, G } = K, hs = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return q - Math.floor(q); };
+  const mix = (a, b, t) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString();
+  // 10m分のまくら木とレール（頭の光る面のほか）。y はレールを置く面を 0。v＝色ちがい、jt＝レールの継目の位置（なければ null）、n＝10mのまくら木の本数
+  const track = (pc, v, n, jt, snow, br) => G(`rail_t|${pc}|${v}|${n}|${jt}|${snow}|${br}`, () => { const Q = mesher(), st = 10 / n;
+    if (!snow) for (let i = 0; i < n; i++) { const k = i + v * 40, x = -5 + (i + 0.5) * st + (pc ? 0 : (hs(k, 1) - 0.5) * 0.05), a = pc ? 0 : (hs(k, 2) - 0.5) * 0.02, dn = br ? -0.2 : -0.06;
+      if (pc) { const c = mix('#8d887d', '#7a7266', hs(k, 3)); for (const s of [-1, 1]) Q.bx(x, -0.05, s * 0.66, 0.24, 0.05, 0.68, c, mix(c, '#6d5a48', 0.25)); Q.bx(x, -0.06, 0, 0.2, 0.045, 0.66, mix(c, '#6d5a48', 0.35)); }
+      else { const c = mix(hs(k, 4) < 0.1 ? '#6f6253' : '#5a4c40', '#463c34', hs(k, 3)), L = 1.05 + (hs(k, 5) - 0.5) * 0.05, dx = a * L, w = 0.105, P = (sx, sz, y) => [x + sx * w + sz * dx, y, sz * L], t = mix(c, '#8d8172', 0.22 + hs(k, 6) * 0.2);
+        Q.quad(P(-1, 1, 0), P(1, 1, 0), P(1, -1, 0), P(-1, -1, 0), t); Q.quad(P(1, 1, dn), P(1, -1, dn), P(1, -1, 0), P(1, 1, 0), c); Q.quad(P(-1, -1, dn), P(-1, 1, dn), P(-1, 1, 0), P(-1, -1, 0), c); for (const s of [1, -1]) { const q = [P(-s, s, dn), P(s, s, dn), P(s, s, 0), P(-s, s, 0)]; Q.quad(...q, c); } }
+      for (const s of [-0.53, 0.53]) if (pc) { for (const e of [-1, 1]) Q.bx(x, 0, s + e * 0.1, 0.09, 0.03, 0.07, '#4b4540', '#5d554e'); } else Q.bx(x, 0, s, 0.17, 0.018, 0.27, '#443830', '#564840'); } // タイプレート
+    if (br) for (const s of [-1, 1]) { for (const z of [0.3, 0.355]) Q.bx(0, 0, s * z, 10.04, z < 0.33 ? 0.02 : 0.1, z < 0.33 ? 0.09 : 0.03, '#4d4038', '#6a5a4c'); Q.bx(0, 0.01, s * 0.95, 10.04, 0.045, 0.24, '#6d6252', '#857a68'); } // 橋の上のガードレール（脱線した車輪を受ける）と、歩み板
+    const RB = '#574740', RD = '#3f342e';
+    for (const s of [-0.53, 0.53]) for (const e of [1, -1]) { const p = (x, y, z) => [x, y, s + e * z], q = (y0, z0, y1, z1, c) => (e > 0 ? Q.quad(p(-5.02, y0, z0), p(5.02, y0, z0), p(5.02, y1, z1), p(-5.02, y1, z1), c) : Q.quad(p(5.02, y0, z0), p(-5.02, y0, z0), p(-5.02, y1, z1), p(5.02, y1, z1), c));
+      if (!snow) { q(0.012, 0.063, 0.026, 0.06, RB); q(0.026, 0.06, 0.038, 0.012, '#66564b'); q(0.038, 0.012, 0.092, 0.012, RD); q(0.092, 0.012, 0.096, 0.033, RD); } q(snow ? 0.05 : 0.096, 0.033, 0.128, 0.033, RB);
+      if (jt != null && !snow) { const xa = jt - 0.28, xb = jt + 0.28, f = (y0, z0, y1, z1, c) => (e > 0 ? Q.quad(p(xa, y0, z0), p(xb, y0, z0), p(xb, y1, z1), p(xa, y1, z1), c) : Q.quad(p(xb, y0, z0), p(xa, y0, z0), p(xa, y1, z1), p(xb, y1, z1), c)); f(0.036, 0.034, 0.09, 0.03, '#6a584b'); f(0.09, 0.03, 0.093, 0.012, '#6a584b'); for (const bx of [-0.2, -0.07, 0.07, 0.2]) Q.bx(jt + bx, 0.05, s + e * 0.042, 0.035, 0.03, 0.022, '#857262'); } }
+    return Q.done(); });
+  // レールの頭の光る面（さびた縁の内がわ）
+  const head = () => G('rail_h', () => { const Q = mesher(); for (const s of [-0.53, 0.53]) Q.quad([-5.02, 0.13, s + 0.033], [5.02, 0.13, s + 0.033], [5.02, 0.13, s - 0.033], [-5.02, 0.13, s - 0.033], '#ffffff'); return Q.done(); });
+  // 道床：まくら木の上の面までの砂利。レールの間は暗いさび色、肩は明るい。y はまくら木の上の面を 0
+  const bed = (v, w, y0, snow) => G(`rail_b|${v}|${w}|${y0}|${snow}`, () => { const P = [], N = [], U = [], C = [], c = new T.Color(), NX = 10; // 1点ごとの色をなめらかにつなぐ（帯に見えないように）
+    const S = [[w, y0, 0], [1.72, -0.055, 0], [1.42, -0.03, 0.12], [1.16, -0.024, 0.4], [0.92, -0.026, 0.62], [0.62, -0.028, 0.9], [0.3, -0.026, 1], [0, -0.024, 0.86]], zs = [...S.map(([z, y, k]) => [-z, y, k]), ...S.slice(0, -1).map(([z, y, k]) => [z, y, k]).reverse()];
+    if (snow) { // 雪の日：レールの内がわに車輪の通ったみぞ、まくら木のあたりがうっすら波うち、外がわは寄せた雪で少し高い
+      const Z = [[w, y0 + 0.02], [1.72, -0.02], [1.35, 0.05], [0.95, 0.075], [0.66, 0.062], [0.585, 0.03], [0.475, 0.03], [0.47, 0.0], [0.4, 0.004], [0.33, 0.05], [0.18, 0.062], [0, 0.056]], zq = [...Z.map(([z, y]) => [-z, y]), ...Z.slice(0, -1).reverse()], NS = 32, W1 = new T.Color('#e3e7ec'), W2 = new T.Color('#a9a7a5'), W3 = new T.Color('#cdd1d6'), pt = (i, j) => { const [z, y] = zq[j], az = Math.abs(z), e = i === 0 || i === NS, r = az > 0.35 && az < 0.58; c.copy(W1).lerp(r ? W2 : W3, r ? 0.8 : az < 0.35 ? 0.5 : Math.max(0, 0.6 - (az - 0.58))); const b = e || az > 1.3 ? 0 : (i % 2 ? 0.012 : -0.008) + (hs(i + v * 40, 2) - 0.5) * 0.014; return { p: [-5.05 + i * 10.1 / NS, y + (r ? 0 : b), z], c: [c.r, c.g, c.b] }; };
+      for (let j = 0; j < zq.length - 1; j++) for (let i = 0; i < NS; i++) { const a = pt(i, j), b = pt(i + 1, j), d = pt(i + 1, j + 1), e = pt(i, j + 1), dy = e.p[1] - a.p[1], dx = b.p[1] - a.p[1], dz = e.p[2] - a.p[2], ux = 10.1 / NS, l = Math.hypot(dx / ux, dy / dz, 1); for (const q of [a, e, d, a, d, b]) { P.push(...q.p); N.push(-dx / ux / l, 1 / l, -dy / dz / l); U.push(q.p[0], q.p[2]); C.push(...q.c); } }
+      const g = new T.BufferGeometry(); for (const [k, X, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(X), n)); return g; }
+    const A = new T.Color(snow ? '#dfe3e8' : '#8b8478'), B = new T.Color(snow ? '#ccd0d6' : '#685749'), at = (i, j) => { const [z, y, k] = zs[j], ii = i === NX ? 0 : i, e = i === 0 || i === NX, q = (hs(e ? 0 : ii + v * 11, j) - 0.5) * 0.34; c.copy(A).lerp(B, Math.max(0, Math.min(1, k + q))); return { p: [-5.05 + i * 10.1 / NX, y, z], c: [c.r, c.g, c.b] }; };
+    for (let j = 0; j < zs.length - 1; j++) { const dy = zs[j + 1][1] - zs[j][1], dz = zs[j + 1][0] - zs[j][0], l = Math.hypot(dy, dz); for (let i = 0; i < NX; i++) { const a = at(i, j), b = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1); for (const q of [a, e, d, a, d, b]) { P.push(...q.p); N.push(0, dz / l, -dy / l); U.push(q.p[0], q.p[2]); C.push(...q.c); } } }
+    const g = new T.BufferGeometry(); for (const [k, X, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(X), n)); return g; });
+  // 道床の外の肩：内がわは砂利、外がわは土と草の色で、へりは波うつ。z は＋の向きが外
+  const edge = (v, snow, season) => G(`rail_e|${v}|${snow}|${season}`, () => { const P = [], N = [], U = [], C = [], c = new T.Color(), NX = 14, S = [[-0.12, 0.012, 0], [0.35, 0.004, 0.25], [0.8, -0.03, 0.7], [1.25, -0.1, 1]];
+    const A = new T.Color(snow ? '#dce0e5' : '#7f786b'), B = new T.Color(snow ? '#e6eaee' : season === 'winter' ? '#7d7052' : season === 'autumn' ? '#736a48' : '#5f6a3f'), at = (i, j) => { const e = i === 0 || i === NX, ii = e ? 0 : i + v * 17, k = S[j]; c.copy(A).lerp(B, Math.max(0, Math.min(1, k[2] + (hs(ii, j + 3) - 0.5) * (j && j < 3 ? 0.7 : 0.1)))); return { p: [-5.05 + i * 10.1 / NX, k[1], k[0] + (j ? (hs(ii, j + 9) - 0.5) * (j === 3 ? 0.55 : 0.25) : 0)], c: [c.r, c.g, c.b] }; };
+    for (let j = 0; j < S.length - 1; j++) for (let i = 0; i < NX; i++) { const a = at(i, j), b = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1); for (const q of [a, e, d, a, d, b]) { P.push(...q.p); N.push(0, 0.99, 0.1); U.push(q.p[0], q.p[2]); C.push(...q.c); } }
+    const g = new T.BufferGeometry(); for (const [k, X, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(X), n)); return g; });
+  // 鉄橋のまくら木の上にのった雪（すき間からは落ちる）
+  const bsnow = (v) => G(`rail_s|${v}`, () => { const Q = mesher(), st = 10 / 22; for (let i = 0; i < 22; i++) { const k = i + v * 40, x = -5 + (i + 0.5) * st; for (const [z, d] of [[-0.8, 0.42], [-0.02, 0.5], [0.8, 0.42]]) Q.bx(x, 0, z, 0.2, 0.05 + hs(k, z * 10) * 0.02, d * (0.85 + hs(k, 7) * 0.3), '#d3d8dd', '#e6eaee'); } return Q.done(); });
+  return { track, head, bed, edge, bsnow };
+};
