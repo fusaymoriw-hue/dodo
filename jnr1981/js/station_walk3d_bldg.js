@@ -438,7 +438,7 @@ window.__SW_BLDG = (K) => {
     }
     box(scene, w - 0.16, 0.06, d - 0.16, x, h - 0.08, zc, H.EK ? H.EK.lit(H.EK.tenjo(), 0.42) : ceilM);
     const tubeMat = matCache.roomTube || (matCache.roomTube = new T.MeshBasicMaterial({ color: '#fbfbf4' }));
-    if (H.EK) { ctx.clockTex = canvasTex(128, 128, () => {}); ctx.clockTex.userData.lit = true; const sit = H.EK.room(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz, names: H.names, tubeM: tubeMat, clockTex: ctx.clockTex, office: OW, person: H.person }); if (sit) L.smallRoom = sit; } else box(scene, 1.3, 0.05, 0.1, x - 0.6, h - 0.13, zc, tubeMat);
+    if (H.EK) { ctx.clockTex = canvasTex(256, 256, () => {}); ctx.clockTex.userData.lit = true; const sit = H.EK.room(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz, names: H.names, tubeM: tubeMat, clockTex: ctx.clockTex, office: OW, person: H.person }); if (sit) L.smallRoom = sit; } else box(scene, 1.3, 0.05, 0.1, x - 0.6, h - 0.13, zc, tubeMat);
     // 通り抜けできる床区域（入口・待合室・ホーム側出口）
     L.regions.push(
       { x0: dx - 0.65, x1: dx + 0.65, z0: -6.1, z1: z0 + 0.35, h: 0, tag: 'door' },
