@@ -46,6 +46,6 @@
         if (NP.length) { const g = new T.BufferGeometry(); for (const [n, A, k] of [['position', NP, 3], ['normal', NN, 3], ['uv', NU2, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), k)); const nm = new T.Mesh(g, netM()); nm.userData.noLift = true; nm.userData.keep = true; o.G.add(nm); } }
       return (u, d) => { const a = Math.round((u - x0) / du); if (a < 0 || a > NU) return 0; let b = 0; for (let r = 0; r <= NRw; r++) if (Math.abs(pt[a][r][7] - d) < 0.7) b = Math.max(b, W[a][r]); return b; };
     };
-    return { make };
+    return { make, rockM };
   };
 })();
