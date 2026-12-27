@@ -1275,6 +1275,7 @@
     const PLT = Q() && window.__SW_PLAT ? window.__SW_PLAT({ T, box, mat, canvasTex, cache: matCache }) : null, pSeed = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 5), postM = type === 'large' ? poleM : mat('#75664f', 'postwood'); // v15.78f171 ホームの床・側面・柱
     const KKU = PLT && type !== 'small' && window.__SW_KOUKOKU ? window.__SW_KOUKOKU({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null; // v15.78f218 ホームの広告の板
     const HK = PLT && window.__SW_HOMEKO ? window.__SW_HOMEKO({ T, box, mat, canvasTex, sign, cyl, cache: matCache, FONT }) : null; // f205 番線の札・洗面台・木箱
+    const UW = PLT && type === 'medium' && window.__SW_UWAYA ? window.__SW_UWAYA({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null, uwS = Math.abs(hashName(`${name}|uw`)), imab = /^今治/.test(name), uwP = UW && (imab || uwS % 5 < 3); // v15.78f227 三角の上屋・白い柱・わたり板
     if (PLT) PLT.skirt(scene, plaza, type, pSeed, String(name).replace(/[（(_].*/, '')); // f212 駅前広場の台の側面
     L.platforms.forEach((p) => {
       const zc = (p.z0 + p.z1) / 2;
@@ -1302,18 +1303,20 @@
       const rpieces = []; const rxa = rx - roofLen / 2, rxb = rx + roofLen / 2;
       if (cut) { rpieces.push([rxa, cut.x0, rz0, rz1], [cut.x1, rxb, rz0, rz1]); if (st.z0 - 0.15 > rz0) rpieces.push([cut.x0, cut.x1, rz0, st.z0 - 0.15]); if (rz1 > st.z1 + 0.15) rpieces.push([cut.x0, cut.x1, st.z1 + 0.15, rz1]); }
       else if (!SHL) rpieces.push([rxa, rxb, rz0, rz1]);
-      for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a, 0.15, d - c, (a + b) / 2, 3.3, (c + d) / 2, p === L.platforms[0] ? mat(canopyCol(name, 0), 'corrugated') : roofM);
-      if (stSnow) for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a + 0.05, 0.2, d - c + 0.05, (a + b) / 2, 3.44, (c + d) / 2, mat('#e6ebf2'));
+      const uwR = UW && p.island && !p.concourse; if (uwR) { const uM = matCache.roofUnder || (matCache.roofUnder = Object.assign(mat('#a7a294', 'corrugated').clone(), { emissive: new T.Color('#5a574e'), emissiveIntensity: 0.38 })); UW.roof(scene, p, rpieces, roofM, uM, stSnow); UW.gable(scene, p, rxa, -1); UW.gable(scene, p, rxb, 1); if (!EKIBEN.has(String(name).replace(/[（(].*/, ''))) UW.nameHang(scene, nmTex, rxa + 6.4, zc + 1.75, 3.1); UW.gutter(scene, p, rxa, rxb, [rxa + 9, rxa + 27]); }
+      else for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a, 0.15, d - c, (a + b) / 2, 3.3, (c + d) / 2, p === L.platforms[0] ? mat(canopyCol(name, 0), 'corrugated') : roofM);
+      if (stSnow && !uwR) for (const [a, b, c, d] of rpieces) if (b - a > 0.05 && d - c > 0.05) box(scene, b - a + 0.05, 0.2, d - c + 0.05, (a + b) / 2, 3.44, (c + d) / 2, mat('#e6ebf2'));
       if (Q()) { // v15.74s 屋根の裏：ホームの照り返しで明るい塗装の天井と、6mおきのはり（真っ黒な板に見えないように）
         const uM = matCache.roofUnder || (matCache.roofUnder = Object.assign(mat('#a7a294', 'corrugated').clone(), { emissive: new T.Color('#5a574e'), emissiveIntensity: 0.38 }));
-        for (const [a, b, c, d] of rpieces) if (b - a > 0.1 && d - c > 0.1) box(scene, b - a - 0.1, 0.02, d - c - 0.1, (a + b) / 2, 3.27, (c + d) / 2, uM);
-        for (const [a, b, c, d] of rpieces) if (b - a > 1 && d - c > 0.5) for (let n = Math.max(2, Math.round((d - c) / 1.15)), k = 0; k <= n; k++) box(scene, b - a - 0.14, 0.09, 0.06, (a + b) / 2, 3.18, c + 0.12 + (d - c - 0.24) * k / n, mat('#8a877c')); // 母屋（長さの向きの細い桁）
+        if (!uwR) for (const [a, b, c, d] of rpieces) if (b - a > 0.1 && d - c > 0.1) box(scene, b - a - 0.1, 0.02, d - c - 0.1, (a + b) / 2, 3.27, (c + d) / 2, uM);
+        if (uwR) for (const s of [-0.6, 0.6]) for (const [a, b, c, d] of rpieces) if (c < zc + s && d > zc + s) box(scene, b - a - 0.1, 0.05, 0.07, (a + b) / 2, 3.25, zc + s, mat('#6f6657')); // 蛍光灯をつる桁
+        if (!uwR) for (const [a, b, c, d] of rpieces) if (b - a > 1 && d - c > 0.5) for (let n = Math.max(2, Math.round((d - c) / 1.15)), k = 0; k <= n; k++) box(scene, b - a - 0.14, 0.09, 0.06, (a + b) / 2, 3.18, c + 0.12 + (d - c - 0.24) * k / n, mat('#8a877c')); // 母屋（長さの向きの細い桁）
         const rw = (p.z1 - p.z0) - 0.7;
-        for (let x = rxa + 3; x <= rxb - 2 && !SHL; x += 6) if (!(cut && x > cut.x0 - 0.2 && x < cut.x1 + 0.2)) box(scene, 0.12, 0.22, rw, x, 3.05, zc, mat('#78716c'));
+        for (let x = rxa + 3; x <= rxb - 2 && !SHL; x += 6) if (!(cut && x > cut.x0 - 0.2 && x < cut.x1 + 0.2)) { box(scene, 0.12, 0.22, rw, x, 3.05, zc, uwR ? mat('#6f6657', 'wood') : mat('#78716c')); if (uwR) UW.truss(scene, p, x); }
       }
       for (let x = rxa + 3; x <= rxb - 2 && !SHL; x += 6) {
-        if (inStair(x, 1.6)) { for (const sg of p.island ? [-1, 1] : [-1]) box(scene, 0.18, 3.3, 0.18, x, 0, zc + sg * 1.65, postM); continue; } // 階段の両わきに
-        box(scene, 0.18, 3.3, 0.18, x, 0, zc, postM); if (EKM && type !== 'small' && Math.round((x - rxa - 3) / 6) % 2 === 0) for (const e of [-1, 1]) sign(scene, EKM.tate(name, ctx.stIdx), 0.155, 0.775, x, 1.78, zc + e * 0.096, e > 0 ? 0 : Math.PI); if (PLT) PLT.struts(scene, x, zc, postM, p.island, [[type === 'small' ? 4 : -12, 2.12], [-6, L.profile && L.profile.names ? 1.62 : 0.82]]);
+        if (inStair(x, 1.6)) { for (const sg of p.island ? [-1, 1] : [-1]) { box(scene, 0.18, 3.3, 0.18, x, 0, zc + sg * 1.65, postM); if (uwP) UW.foot(scene, x, zc + sg * 1.65); } continue; } // 階段の両わきに
+        box(scene, 0.18, 3.3, 0.18, x, 0, zc, postM); if (uwP) UW.foot(scene, x, zc); if (EKM && type !== 'small' && Math.round((x - rxa - 3) / 6) % 2 === 0) for (const e of [-1, 1]) sign(scene, EKM.tate(name, ctx.stIdx), 0.155, 0.775, x, 1.78, zc + e * 0.096, e > 0 ? 0 : Math.PI); if (PLT) PLT.struts(scene, x, zc, postM, p.island, [[type === 'small' ? 4 : -12, 2.12], [-6, L.profile && L.profile.names ? 1.62 : 0.82]]);
         if (inStair(x + 3, 0.3)) continue; for (const o of NLL ? type === 'large' ? [0.75, 2.25, 3.75, 5.25] : [1.5, 4.5] : [3]) { if (x + o > rxb - 0.7) continue; const q = (type === 'large' ? 0.95 : 1.6) * (p.island ? 1 : 1.7); ntube(x + o, 3.2, zc - 0.6, 1.2, q); if (p.island) ntube(x + o, 3.2, zc + 0.6, 1.2, q); } }
       if (NLL && SHL) for (const e of [-1, 1]) { const x = e * (p.len / 2 - 9.8), z = p.z0 + 0.3; box(scene, 0.13, 4.3, 0.13, x, 0, z, postM); box(scene, 0.07, 0.07, 1.0, x, 4.12, z + 0.45, poleM); box(scene, 0.38, 0.09, 0.38, x, 4.03, z + 0.95, mat('#c9ccc6')); box(scene, 0.32, 0.04, 0.32, x, 3.985, z + 0.95, tubeM); NLL.push({ x0: x - 0.2, x1: x + 0.2, y: 3.96, z: z + 0.95, p: 26 }); } // 小さな駅のホームの灯柱
       const pn = L.profile && L.profile.names;
@@ -1389,6 +1392,7 @@
     });
 
     if (stSnow && Q() && window.__SW_SNOW) { const SN = window.__SW_SNOW({ T, box, mat }), M = rideMats(), o = { L, M: M.snow || M.terr, heavy: regS === 'snow' ? 1 : 0.7, type, yard: !!(ARP && ARP.y[1]) }; SN.tracks(scene, o); SN.platforms(scene, o); } // v15.78f169 雪国の冬：線路とホームの雪
+    if (UW && !L.profile) { const Ps = L.platforms.filter((q) => !q.concourse); for (let i = 0; i + 1 < Ps.length; i++) if (imab || uwS % 4 < 3) UW.cross(scene, Ps[i], Ps[i + 1], L.tracks.filter((t) => t.zc > Ps[i].z1 && t.zc < Ps[i + 1].z0), -(L.len / 2 - 5), stSnow); if (L.bridge && !L.bridge.under && Ps[1]) for (const x of [SX1 - 0.03, BX1]) UW.lattice(scene, x, DECK_H + 1.1, Ps[0].z1 + 0.05, Ps[1].z0 - 0.05); if (L.bridge && !L.bridge.under && Ps[1] && (imab || uwS % 3 === 0)) for (const e of [-1, 1]) UW.anzen(scene, e > 0 ? BX1 + 0.09 : SX1 - 0.03, DECK_H + 0.55, (Ps[0].z1 + Ps[1].z0) / 2, e * Math.PI / 2); }
     // 跨線橋
     if (L.bridge && L.bridge.under) {
       const B = L.bridge, DH = L.deckH, wallM = mat('#cbd5e1'), stepM = mat('#a8a29e'), tileM = mat('#9ca3af', 'tile');
