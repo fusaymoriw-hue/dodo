@@ -27,9 +27,18 @@
   // 貨車（かんたんな形を1つにまとめる）。長さ L・形の種類
   // v15.78f195 すれ違う貨物列車も、ヤードにとまっている貨車（station_walk3d_freight.js）と同じ形に。前は茶・青・白のコンテナが混じっていたが、1981年の国鉄コンテナは黄緑
   const WAGON = { wam: 9.15, taki: 12.3, koki: 18.3, yo: 9.15 };
-  const buildWagon = (kind, k, mixed) => {
+  const buildWagon = (kind, k, mixed, snow) => {
     const g = new T.Group(), M = rideMats(), h = hsh1(`wg${k}`), kd = kind === 'wam' ? (mixed && h > 0.45 ? (h < 0.75 ? 'wam6' : h < 0.88 ? 'tora' : 'torac') : ['wam8', 'wam8b', 'wam8c', 'wam8'][k % 4]) : kind === 'koki' ? 'koki' + Math.floor(h * 4) : kind;
-    const m = new T.Mesh(window.__SW_FRT.I.wagon(kd, false), M.vc); m.position.y = -1.05; m.castShadow = m.receiveShadow = true; g.add(m); return g; };
+    const m = new T.Mesh(window.__SW_FRT.I.wagon(kd, !!snow), M.vc); m.position.y = -1.05; m.castShadow = m.receiveShadow = true; g.add(m); return g; };
+
+  const locoFor = (la, lo, elec, region) => !elec && lo > 132.3 && lo < 134.8 && la < (lo > 133.5 ? 34.4 : 34.15) ? ['DE10'] : !elec || region === 'hokkaido' ? ['DD51'] : la < 34 && lo < 131.95 ? ['ED76', '#b8322a'] : la > 37.05 && lo > 139.95 ? ['ED75', '#b8322a'] : (la > 36.2 && lo < 139.6 && region === 'snow') || (la > 38.4 && lo < 140.3) ? ['EF81', '#d9798a'] : la > 35.3 && la < 36.7 && lo > 137.6 && lo < 139.15 ? ['EF64', '#2b4c9b'] : ['EF65', '#2b4c9b']; // v15.78f56 貨物の機関車は地域で（九州 ED76・東北 ED75・日本海側 EF81・中央線 EF64・非電化と北海道 DD51。どこでも EF65 だった）
+  // 機関車・貨車・車掌車を o.parts に並べる。off は先頭からの距離
+  const freightTrain = (o, lk, kind, n, seed, dir, night, end, snow) => {
+    const fake = { id: `kamotsu${seed}`, name: '', dest: '', car: lk[0] === 'DD51' || lk[0] === 'DE10' ? 'retro' : 'bluetrain', type: 'exp', dir, locoName: lk[0], locoCol: lk[1] }, k0 = Math.round(+String(seed).replace(/\D/g, '')) || 0;
+    o.parts.push({ g: buildTrain(fake, 2, night, end, {}), off: 9 });
+    let off = 18.5; for (let k = 0; k < n; k++) { const kd = kind === 'mix' ? ['wam', 'taki', 'wam', 'koki'][k % 4] : kind, L = WAGON[kd] + 0.6; o.parts.push({ g: buildWagon(kd, k + k0, kind === 'mix', snow), off: off + L / 2, kd, half: L / 2 - 0.4 }); off += L; }
+    if (kind !== 'koki') o.parts.push({ g: buildWagon('yo', 1, false, snow), off: off + WAGON.yo / 2 + 0.3, kd: 'yo', half: 3.68 }); };
+  K.freight = { hash: hsh1, loco: locoFor, train: freightTrain }; // v15.78f233 駅を通過する貨物列車（station_tsuuka3d.js）でも使う
 
   StationWalk.prototype._rideFunStart = function () { // 乗り始めに、この先の区間ですれ違う列車を数える
     const c = this.cine, R = c.R, tr = this.state.pick.tr; R.opp = []; R.meets = []; R.pendX = []; R.meetN = R.meetN || 0;
@@ -45,11 +54,8 @@
     const c = this.cine, R = c.R, t = this.train, ds = t.dirSign, night = skyFor(this.clock).night >= 0.5, camU = t.x + c.carX + c.lx;
     const o = { m, parts: [], how, v: how === 'arrive' ? 13 : R.mode === 'stopped' || R.mode === 'brake' ? Math.min(m.v, 16) : m.v, g: new T.Group(), built: false };
     const dir = ds > 0 ? 'up' : 'down';
-    if (m.freight) { const [la, lo] = R.envAt || window.__SW_AT || [35, 137], lk = !R.elec && lo > 132.3 && lo < 134.8 && la < (lo > 133.5 ? 34.4 : 34.15) ? ['DE10'] : !R.elec || R.region === 'hokkaido' ? ['DD51'] : la < 34 && lo < 131.95 ? ['ED76', '#b8322a'] : la > 37.05 && lo > 139.95 ? ['ED75', '#b8322a'] : (la > 36.2 && lo < 139.6 && R.region === 'snow') || (la > 38.4 && lo < 140.3) ? ['EF81', '#d9798a'] : la > 35.3 && la < 36.7 && lo > 137.6 && lo < 139.15 ? ['EF64', '#2b4c9b'] : ['EF65', '#2b4c9b']; // v15.78f56 貨物の機関車は地域で（九州 ED76・東北 ED75・日本海側 EF81・中央線 EF64・非電化と北海道 DD51。どこでも EF65 だった）
-      const fake = { id: `kamotsu${Math.round(m.t * 10)}`, name: '', dest: '', car: lk[0] === 'DD51' || lk[0] === 'DE10' ? 'retro' : 'bluetrain', type: 'exp', dir, locoName: lk[0], locoCol: lk[1] };
-      const lg = buildTrain(fake, 2, night, dir === 'up' ? 0 : 1, {}); o.parts.push({ g: lg, off: 9 });
-      let off = 18.5, n = Math.min(m.n, Q() ? 22 : 12); for (let k = 0; k < n; k++) { const kind = m.kind === 'mix' ? ['wam', 'taki', 'wam', 'koki'][k % 4] : m.kind, L = WAGON[kind] + 0.6; o.parts.push({ g: buildWagon(kind, k + Math.round(m.t), m.kind === 'mix'), off: off + L / 2 }); off += L; }
-      if (m.kind !== 'koki') o.parts.push({ g: buildWagon('yo', 1), off: off + WAGON.yo / 2 + 0.3 });
+    if (m.freight) { const [la, lo] = R.envAt || window.__SW_AT || [35, 137], lk = locoFor(la, lo, R.elec, R.region);
+      freightTrain(o, lk, m.kind, Math.min(m.n, Q() ? 22 : 12), Math.round(m.t), dir, night, dir === 'up' ? 0 : 1);
       o.label = `貨物列車（${lk[0]}＋${{ koki: 'コンテナ車', wam: '有がい車', taki: 'タンク車', mix: 'いろいろな貨車' }[m.kind]}）`; }
     else { const trP = Object.assign(Object.create(m.tr), { dir }), n = Math.min(carsFor(m.tr, { len: 400 }), Q() ? 12 : 7), sh = {};
       for (let j = 0; j < n; j++) { const cg = buildTrain(trP, n, night, j, sh); o.parts.push({ g: cg, off: (ds > 0 ? j : n - 1 - j) * CAR_LEN }); }

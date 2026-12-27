@@ -4617,7 +4617,7 @@
   // ---------- スタイル ----------
   // 見た目（CSS）は js/station_walk3d_css.js
 
-  window.__swKit = { rideShelter, ac, T, mat, canvasTex, stSteep, rideMats, putRoof, sign, signTex, person, ctxTube, seaNat, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH, lookFor, grassHex, house, tree, weed, carQ, season: () => SEASON }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
+  window.__swKit = { rideShelter, ac, T, mat, canvasTex, stSteep, rideMats, putRoof, sign, signTex, person, ctxTube, seaNat, box, cyl, sph, staticMerge, StationWalk, landRowAt, skyFor, buildTrain, Q, carsFor, CAR_LEN, noise, beep, disposeTree, matCache, shortName, esc, RIDE_CH, lookFor, grassHex, house, tree, weed, carQ, trackFor, gdir, Speech, SE, season: () => SEASON }; // v15.78f1 車窓の遊び（すれ違い・並ぶ線路）は js/ride_fun3d.js へ分けた（PLiCy の1ファイル500KB制限）
   const walk = new StationWalk();
   window.JNR_STATION_WALK = walk;
   walk._depsFor = departuresAt;

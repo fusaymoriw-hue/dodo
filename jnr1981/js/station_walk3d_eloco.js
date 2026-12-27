@@ -17,6 +17,7 @@ window.__SW_ELOCO = (K) => {
     ED76: { len: 17.0, r: 0.24, col: RED2, door: true, units: [6], band: SILVER, num: 60, bg: [-5.6, 0, 5.6], wb: 2.5, px: 5.4 },
     EF81: { len: 18.2, r: 0.28, col: ROSE, units: [8], band: '#d9dcd8', num: 50, bg: [-5.9, 0, 5.9], wb: 2.7, px: 5.6, cooler: true },
     EF65: { len: 16.5, r: 0.24, col: BLUE, units: [4, 4], num: 511, bg: [-5.4, 0, 5.4], wb: 2.7, px: 4.9, tok: true },
+    ED62: { len: 14.4, r: 0.24, col: BLUE, units: [5], num: 1, mod: 18, bg: [-4.4, 0, 4.4], wb: 2.2, px: 4.0, low: true }, // v15.78f233 飯田線の貨物
     EF64: { len: 17.4, r: 0.24, col: BLUE, door: true, units: [4, 4], num: 30, bg: [-5.6, 0, 5.6], wb: 2.7, px: 5.2, low: true },
     DF50: { len: 15.6, r: 0.26, col: '#c8452e', door: true, df: true, units: [8], num: 2, mod: 60, bg: [-4.9, 0, 4.9], wb: 2.0, px: 4.2 },
     EF58: { len: 18.6, r: 0.42, col: BLUE, units: [3, 3], num: 60, rings: R58, px: 5.0, old: true },
