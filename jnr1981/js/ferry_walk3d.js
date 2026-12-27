@@ -148,6 +148,11 @@
     if (hub === '宮島') { const tm = mat('#d1432b'); const tg = new T.Group(); box(tg, 1.4, 16, 1.4, 0, 0, -5, tm); box(tg, 1.4, 16, 1.4, 0, 0, 5, tm); box(tg, 2.2, 1.6, 17, 0, 15.6, 0, mat('#2a2522')); box(tg, 1.4, 1.0, 13, 0, 12.6, 0, tm); tg.position.set(sign * -60, -1, -240); g.add(tg); } // 大鳥居（海の中）
     return g;
   };
+  // 桟橋と、連絡船の乗り場の上屋・防波堤・灯台・大鳥居（本物の地形の上に置く。v15.78f224）
+  const buildPier = (hub, sign) => { const g = new T.Group(); box(g, 140, 3.4, 9, sign * -20, -1.4, 210, mat('#8b8a80')); cyl(g, 1.5, 1.9, 9, sign * -86, 2, 210, mat(sign > 0 ? '#c0392b' : '#f5f5f0'), 10);
+    box(g, 70, 3.6, 74, sign * 30, -1, -10, mat('#a7a397')); box(g, 24, 6, 56, sign * 22, 2.6, -10, mat('#ddd7c8')); box(g, 27, 0.5, 60, sign * 22, 8.6, -10, mat('#6b7280')); const w = []; for (let z = -34; z < 16; z += 5) w.push([0.1, 2.2, 3.4, sign * 9.95, 4.4, z]); g.add(merged(w, mat('#3b444c'))); box(g, 44, 1.2, 9, sign * -22, 1.4, -10, mat('#9ca3af'));
+    if (hub === '宮島') { const tm = mat('#d1432b'), tg = new T.Group(); box(tg, 1.4, 16, 1.4, 0, 0, -5, tm); box(tg, 1.4, 16, 1.4, 0, 0, 5, tm); box(tg, 2.2, 1.6, 23, 0, 15.6, 0, mat('#2a2522')); box(tg, 1.4, 1.0, 17, 0, 12.6, 0, tm); tg.position.set(sign * -60, -1, sign * 420); g.add(tg); }
+    return g; };
   // 瀬戸内の島（航路の両側を流れていく）
   const buildIslands = (seed, len) => { const g = new T.Group(), r = rng(seed), m1 = mat('#46624c'), m2 = mat('#5b775c'), sand = mat('#cdbf9a');
     for (let i = 0; i < 16; i++) { const u = 300 + r() * Math.max(300, len - 600), z = (r() < 0.5 ? -1 : 1) * (260 + r() * 2200), rr = 60 + r() * 320, h = 25 + r() * rr * 0.6;
@@ -206,15 +211,17 @@
     const hemi = new T.HemisphereLight('#ffffff', '#40506a', 1.2), sun = new T.DirectionalLight('#fff4e0', 1.4); sun.position.set(300, 500, 200); scene.add(hemi, sun);
     const sky0 = skyFor(clock), night = sky0.night >= 0.5;
     const ship = buildShip(R, night); scene.add(ship);
-    const sea = buildSea(); scene.add(sea);
-    const back = buildCoast(sail.from, -1, night), front = buildCoast(sail.to, 1, night); scene.add(back, front);
-    const isl = R.big ? null : buildIslands(hashStr(sail.from + sail.to), Math.min(R.vis, km * 1000)); if (isl) scene.add(isl);
+    const umi = window.__FERRY_UMI && k.sora && k.sora.q() ? window.__FERRY_UMI.create({ T, sora: k.sora, from: sail.from, to: sail.to, R, U: ship.userData, pier: (sg) => buildPier(sg < 0 ? sail.from : sail.to, sg) }) : null; // v15.78f224 本物の地形と空と海（質感版でない時は前のまま）
+    if (umi) camera.far = 600;
+    const sea = umi ? null : buildSea(); if (sea) scene.add(sea);
+    const back = umi ? null : buildCoast(sail.from, -1, night), front = umi ? null : buildCoast(sail.to, 1, night); if (!umi) scene.add(back, front);
+    const isl = umi || R.big ? null : buildIslands(hashStr(sail.from + sail.to), Math.min(R.vis, km * 1000)); if (isl) scene.add(isl);
     // 甲板の人（数人）
     const people = new T.Group(), pr = rng(hashStr(sail.tr.id)), U = ship.userData;
     for (let i = 0; i < (R.big ? 7 : 4); i++) { const p = new T.Group(), sd = pr() < 0.5 ? -1 : 1; cyl(p, 0.2, 0.24, 1.0, 0, 0.5, 0, mat(['#334155', '#6b4f3a', '#1e3a5f', '#7a2e2e', '#556b2f'][i % 5]), 8); cyl(p, 0.09, 0.1, 0.55, 0.06, 0, 0, mat('#1f2937'), 6); cyl(p, 0.09, 0.1, 0.55, -0.06, 0, 0, mat('#1f2937'), 6);
       const hd = new T.Mesh(new T.SphereGeometry(0.13, 10, 8), mat('#e2b99a')); hd.position.y = 1.62; p.add(hd); const hr = new T.Mesh(new T.SphereGeometry(0.135, 10, 8, 0, 7, 0, 1.6), mat('#1c1917')); hr.position.y = 1.64; p.add(hr);
       p.position.set(U.xs + 2 + pr() * (U.c0 - U.xs - 3), R.DH, sd * (R.B / 2 - 0.7)); p.rotation.y = sd > 0 ? 0 : Math.PI; scene.add(p); people.add(p); }
-    F = { w, sail, R, km, root, renderer, scene, camera, hemi, sun, ship, sea, back, front, isl, oni, oniFig: null,
+    F = { umi, w, sail, R, km: umi ? umi.km : km, root, renderer, scene, camera, hemi, sun, ship, sea, back, front, isl, oni, oniFig: null,
       pos: { x: U.xs + 3.5, z: R.B * 0.22 }, yaw: -Math.PI / 2, pitch: -0.05, keys: {}, go: false, t: 0, ff: null, horned: false, arrSaid: false, landed: false, skyKey: '' };
     // 鬼ごっこの知らせは船の画面へ
     w._toast = (m, ms) => toast(m, ms);
@@ -264,10 +271,14 @@
       if (okZ && okX && !inCabin) { F.pos.x = nx; F.pos.z = nz; } }
     // 港の位置（出た港は船尾の後ろ、着く港はへさきの先）
     const vis = Math.min(R.vis, F.km * 1000);
-    F.back.position.x = U.xs - 70 - P.f * vis; if (F.isl) F.isl.position.x = F.back.position.x; F.front.position.x = U.xb + R.B + 50 + (1 - P.f) * vis;
+    if (!F.umi) { F.back.position.x = U.xs - 70 - P.f * vis; if (F.isl) F.isl.position.x = F.back.position.x; F.front.position.x = U.xb + R.B + 50 + (1 - P.f) * vis; }
     F.travel = (F.travel || 0) + (P.before || P.f >= 1 ? 0 : dt * (R.hover ? 22 : 9.4));
     // 空
-    const sk = skyFor(w.clock), key = sk.sky; if (key !== F.skyKey) { F.skyKey = key; F.scene.background = new T.Color(sk.sky); F.scene.fog = new T.Fog(sk.fog, 300, sk.night >= 0.5 ? 3200 : 5200); F.hemi.intensity = sk.hemi; F.sun.intensity = sk.sun; F.sea.material.color.set(sk.sea);
+    if (F.umi) { const running = !P.before && P.f < 1; F.go01 = (F.go01 || 0) + ((running ? 1 : 0) - (F.go01 || 0)) * Math.min(1, dt * 0.5); const q = F.umi.step({ clock: w.clock, f: P.f, go: running ? Math.max(F.go01, Math.min(1, P.f * 60)) : F.go01, t: F.t }), s = q.s, nt = s.night >= 0.8, key = s.label + q.wx;
+      F.sun.position.copy(q.dir).multiplyScalar(500);
+      if (key !== F.skyKey) { F.skyKey = key; const wk = q.wx >= 2 ? 0.62 : 1; F.hemi.color.set(nt ? (s.label === '日暮れ' ? '#6d7294' : '#46598a') : new T.Color('#fff4e2').lerp(new T.Color(q.S.hor), 0.35)); F.hemi.groundColor.set(nt ? '#1c2230' : '#5a6672'); F.hemi.intensity = nt ? 1.0 : s.hemi * 1.15; F.sun.color.set(q.S.sun); F.sun.intensity = nt ? 0.25 : s.sun * 1.7 * wk; F.renderer.toneMappingExposure = q.S.exp;
+        const on = s.night >= 0.5, U2 = F.ship.userData; U2.win.color.set(on ? '#ffd98a' : '#24323f'); U2.win.emissive.set(on ? '#c89a4a' : '#000000'); U2.lamp.intensity = on ? 18 : 0; } }
+    const sk = skyFor(w.clock), key = sk.sky; if (!F.umi && key !== F.skyKey) { F.skyKey = key; F.scene.background = new T.Color(sk.sky); F.scene.fog = new T.Fog(sk.fog, 300, sk.night >= 0.5 ? 3200 : 5200); F.hemi.intensity = sk.hemi; F.sun.intensity = sk.sun; F.sea.material.color.set(sk.sea);
       const nt = sk.night >= 0.5, U2 = F.ship.userData; U2.win.color.set(nt ? '#ffd98a' : '#24323f'); U2.win.emissive.set(nt ? '#c89a4a' : '#000000'); U2.lamp.intensity = nt ? 18 : 0;
       [F.back, F.front].forEach((c) => { if (c.userData.lights) c.userData.lights.visible = nt; }); }
     // 船のゆれ
@@ -279,11 +290,12 @@
   };
 
   const render = () => { const R = F.R, cam = F.camera, eye = 1.55;
-    waveSea(F.sea, F.t, F.travel || 0, R.big ? 0.9 : 0.6); F.sea.position.set(F.pos.x, 0, F.pos.z);
+    if (!F.umi) { waveSea(F.sea, F.t, F.travel || 0, R.big ? 0.9 : 0.6); F.sea.position.set(F.pos.x, 0, F.pos.z); }
     F.ship.position.y = F.heave; F.ship.rotation.x = F.roll;
     cam.position.set(F.pos.x, R.DH + eye + F.heave, F.pos.z + F.roll * (R.DH + eye));
     cam.lookAt(F.pos.x + Math.sin(F.yaw) * Math.cos(F.pitch), R.DH + eye + F.heave + Math.sin(F.pitch), F.pos.z + Math.cos(F.yaw) * Math.cos(F.pitch));
     cam.rotateZ(F.roll);
+    if (F.umi) F.umi.render(F.renderer, cam, F.hemi, F.sun);
     F.renderer.render(F.scene, cam); };
 
   const ui = (P) => {
@@ -305,7 +317,7 @@
 
   const close = () => { if (!F) return; const f = F; F = null; cancelAnimationFrame(f.raf); Sound.stop(); window.removeEventListener('keydown', f.kd); window.removeEventListener('keyup', f.ku); window.removeEventListener('resize', f.rs);
     delete f.w._toast; const K0 = K(); if (K0 && K0.Speech) K0.Speech.stop && K0.Speech.stop();
-    f.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); Object.keys(M).forEach((kk) => { M[kk].dispose(); delete M[kk]; }); f.renderer.dispose(); f.root.remove(); return f; };
+    f.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); if (f.umi) f.umi.dispose(); Object.keys(M).forEach((kk) => { M[kk].dispose(); delete M[kk]; }); f.renderer.dispose(); f.root.remove(); return f; };
 
   // 下船：着いた港の駅に入る
   const land = () => { const f = close(); if (!f) return; const k = K(), w = f.w, s = f.sail, idx = k.hubIndex(s.to);
