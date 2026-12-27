@@ -869,6 +869,7 @@
       chimney: ch(15) < R0.chimney, windbreak: ch(17) < R0.windbreak, porch: ch(19) < R0.porch, palm: rg === 'south' && lat < 32.9 && ch(21) < 0.6, pine: rg === 'mild' && ch(23) < 0.35,
       H: 4.0 + ch(5) * 0.8, annex: ch(27) < 0.55 ? (ch(29) < 0.5 ? -1 : 1) : 0, label: R0.label, small: type === 'small' };
     if (type === 'small' && !LM && !NOROAD.has(name) && (hashName(`${name}|kamotsu`) >>> 7) % 100 < 62) lk.office = 6.4 + (h >>> 8) % 3 * 0.9; // v15.78f198 駅員のいる小さな駅：待合室のとなりに事務室がつく（どの駅かは作ったもの。貨物の荷さばき場がある駅は必ずこちら）
+    if (type === 'small' && !LM && !NOROAD.has(name) && Q() && (name === '宇美' || (lk.office && !lk.windbreak && rg !== 'hokkaido' && rg !== 'snow' && (hashName(`${name}|block`) >>> 5) % 100 < 14))) Object.assign(lk, { blk: true, blkV: name === '宇美' ? 0 : 1 + (hashName(`${name}|block`) >>> 12) % 3, office: lk.office || 7.3, wall: ['#a3a298', 'stucco'], roof: ['#5b6054', 'corrugated'], kind: 'gable', chimney: false }); // f213 ブロック造りの平たい屋根の駅舎（宇美のほかは、どの駅かは作ったもの）
     if (type === 'large') { lk.wall = pick([['#cfc8bb', 'stucco'], ['#d6d3c4', 'stucco'], ['#b8b0a2', 'stucco'], ['#e2ddd0', 'stucco'], ['#c9c2b0', 'stucco']], 3); lk.kind = 'flat'; lk.bigVar = h % 3; lk.annex = 0; lk.label = ['鉄筋コンクリートの駅ビル（民衆駅）', '時計の塔屋がある駅ビル', '3階建ての駅ビル（民衆駅）'][lk.bigVar]; }
     if (LM) { const mod = !!LM.modern, nF = LM.floors || 1;
       Object.assign(lk, { wall: LM.wall, roof: LM.roof || ['#9ca3af', 'stucco'], kind: mod ? 'flat' : LM.kind, axis: LM.axis || 'x', rise: LM.rise || 0.4, over: LM.over || 0.7, H: LM.H || (mod ? 3.6 + (nF - 1) * 3.3 + 0.6 : 4.6), chimney: false, windbreak: false, porch: !!LM.porch, annex: 0, bigVar: 0, palm: lk.palm, landmark: LM, label: LM.note }); }
@@ -1153,7 +1154,7 @@
     { const bedM = stSnow || !Q() ? mat(stSnow ? '#e4e9ef' : '#6b6255') : mat('#857c6d', 'stbal'), bz0 = (4.5 + L.zMax) / 2 - (L.zMax - 4.5 + 6) / 2, bz1 = bz0 + (L.zMax - 4.5 + 6); holed(-130, 130, bz0, bz1, (a, b, c, d) => box(scene, b - a, 0.05, d - c, (a + b) / 2, -1.0, (c + d) / 2, bedM)); }
     const plaza = L.regions.find((r) => r.tag === 'plaza');
     box(scene, plaza.x1 - plaza.x0, 1.0, plaza.z1 - plaza.z0, (plaza.x0 + plaza.x1) / 2, -1.0, (plaza.z0 + plaza.z1) / 2, mat(stSnow ? '#bfc6cf' : '#9ca3af'));
-    if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, mat(stSnow ? '#cfd5dd' : '#a8a29e'));
+    if (type === 'small') { const p = L.regions.find((r) => r.tag === 'path'); box(scene, p.x1 - p.x0, 1.0, p.z1 - p.z0, (p.x0 + p.x1) / 2, -1.0, (p.z0 + p.z1) / 2, stSnow ? mat('#cfd5dd') : mat('#a39d90', 'platsoil')); // f213 前は、うす紫の波板のような絵になっていた
       box(scene, 0.1, 2.06, 0.1, p.x1 + 0.85, 0, p.z0 - 0.4, poleM); sign(scene, signTex(['⇧ のりば'], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 80 }), 1.0, 0.32, p.x1 + 0.85, 2.12, p.z0 - 0.46, Math.PI, true); } // v15.74z/f96 ホームへの坂道の入口（ミニ地図と離す）
 
     const MST = Q() && window.__SW_MAST ? window.__SW_MAST({ T, cache: matCache, canvasTex }) : null;
@@ -1682,7 +1683,7 @@
         sign(scene, signTex([`${name}駅`], { bg: '#ffffff', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 2.4, 0.6, -12, 2.2, -5.6, Math.PI, true);
         box(scene, 0.1, 2.0, 0.1, -13.1, 0, -5.6, poleM); box(scene, 0.1, 2.0, 0.1, -10.9, 0, -5.6, poleM);
       }
-      if (lk && lk.small) buildSmallWaitingRoom(ctx, scene, L, lk, name, { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache, stSnow, EK, names: EK && nearNames(ctx.stIdx, name), cold: coldNow(lk), person });
+      if (lk && lk.small) buildSmallWaitingRoom(ctx, scene, L, lk, name, { mat, box, cyl, sign, signTex, canvasTex, glass, treeQ, FONT, matCache, stSnow, EK, names: EK && nearNames(ctx.stIdx, name), cold: coldNow(lk), person, roma: EKM && EKM.roma(name), line: ((dirs.find((q) => name === '宇美' && q.line && /勝田/.test(q.line.name)) || dirs[0] || {}).line || {}).name });
     }
 
     // 遠景
@@ -3143,7 +3144,7 @@
       { // 場面の向き（FLIP）を先に決める。上り・下りの名前と本当の進む向きがちがう列車（線のつながる駅）は、次の駅のある方へ走らせる
         const be = lineBearing(stIdx, deps), rw = allSt.all[stIdx], ST = window.JNR_1981_DATA.stations; FDIR = new Map();
         for (const d of deps) { const nx = d.next && ST[d.next.st]; if (!nx || (nx.lat === rw[1] && nx.lon === rw[2])) continue; const c = Math.cos((brgOf({ lat: rw[1], lon: rw[2] }, nx) - be) * Math.PI / 180); if (Math.abs(c) > 0.5) FDIR.set(d.tr, c > 0 ? 'down' : 'up'); } }
-      let type = prof ? 'large' : classify(stIdx, deps);
+      let type = prof ? 'large' : allSt.all[stIdx][0] === '宇美' ? 'small' : classify(stIdx, deps); // f213 宇美は写真のとおり、小さなブロック造りの駅舎
       const row = allSt.all[stIdx];
       const LMs = !prof && landmarkOf(name, row[1]); if (LMs && !LMs.modern && LMs.kind !== 'flat') type = 'medium'; // 木造の史実駅舎は木造駅舎の大きさの型で（駅ビルの型だと形がくずれる）
       const L = prof ? buildLayoutProfile(prof) : buildLayout(type);

@@ -399,7 +399,7 @@ window.__SW_BLDG = (K) => {
       box(scene, dHalf * 2 + 0.08, H.EK ? 0.1 : 0.08, fd, dx, 2.07, zw, dk);
     }
     // 外装：腰板・正面窓・左窓（中からも透けて見えるガラス＋十字さん）
-    if (H.EK) { H.EK.small(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz, office: OW }); if (OW) { H.EK.office(scene, lk, { x1, W: OW, z0, z1, h, dx, dHalf, wM, concM, glassM: glass('#94a3b8'), roofM: H.stSnow ? mat('#dfe5ec') : mat(lk.roof[0], lk.roof[1]) }); L.ticket = { x: x1 - 0.7, z: z1 - 1.35 }; } } else box(scene, dx - dHalf - x0, 0.7, 0.06, (x0 + dx - dHalf) / 2, 0, z0 - 0.09, dk);
+    if (H.EK) { H.EK.small(scene, lk, { x0, x1, z0, z1, h, dx, dHalf, wx, lwz, office: OW }); if (OW) { H.EK.office(scene, lk, { x1, W: OW, z0, z1, h, dx, dHalf, wM, concM, glassM: glass('#94a3b8'), snow: H.stSnow, roofM: H.stSnow ? mat('#dfe5ec') : mat(lk.roof[0], lk.roof[1]) }); L.ticket = { x: x1 - 0.7, z: z1 - 1.35 }; } } else box(scene, dx - dHalf - x0, 0.7, 0.06, (x0 + dx - dHalf) / 2, 0, z0 - 0.09, dk);
     if (!H.EK) box(scene, x1 - (dx + dHalf), 0.7, 0.06, (dx + dHalf + x1) / 2, 0, z0 - 0.09, dk);
     box(scene, 1.6, 0.9, 0.03, wx, 1.2, z0, wn);
     box(scene, 1.74, 0.07, 0.22 + fw, wx, 2.1, z0, dk);
@@ -501,11 +501,11 @@ window.__SW_BLDG = (K) => {
       const coal = new T.Mesh(cyl(0.12, 0.12, 0.04, 10), mat('#111315')); coal.position.set(sx - 0.62, 0.28, sz + 0.12); scene.add(coal);
     }
     // 屋根・外の煙突・駅名看板・脇の木
-    const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: Math.min(lk.rise + 0.05, 0.6) * 0.82, over: 0.27 });
+    const lkr = Object.assign({}, lk, { axis: 'x', kind: lk.kind === 'hip' ? 'hip' : 'gable', rise: lk.blk ? 0.1 : Math.min(lk.rise + 0.05, 0.6) * 0.82, over: lk.blk ? 0.5 : 0.27 });
     const rf = putRoof(scene, lkr, w + OW + 0.26, d + 0.26, x + OW / 2, h, zc, mat(lk.roof[0], lk.roof[1]), wM);
-    if (H.stSnow) putRoof(scene, Object.assign({}, lkr, { over: 0.28 }), w + OW + 0.26, d + 0.26, x + OW / 2, h + 0.05, zc, mat('#dfe5ec'), wM);
+    if (H.stSnow) putRoof(scene, Object.assign({}, lkr, { over: lkr.over + 0.01 }), w + OW + 0.26, d + 0.26, x + OW / 2, h + (lk.blk ? 0.15 : 0.05), zc, mat('#dfe5ec'), wM);
     if (lk.chimney) box(scene, 0.36, rf.top - h + 0.45, 0.36, x0 + 1.95, h, zc + 0.45, mat('#525252'));
-    if (H.EK) H.EK.smallSign(scene, lk, name, dx, z0, dHalf, mat(lk.roof[0], lk.roof[1])); else sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 1.95, 0.44, dx, 2.34, z0 - 0.11, Math.PI);
+    if (H.EK && lk.blk && OW) H.EK.blockTrim(scene, lk, { x0, x1: x1 + OW, z0, z1, h, dx, dHalf, rise: rf.rise, eave: rf.eave, over: 0.5, name, roma: H.roma, line: H.line, snow: H.stSnow }); else if (H.EK) H.EK.smallSign(scene, lk, name, dx, z0, dHalf, mat(lk.roof[0], lk.roof[1])); else sign(scene, signTex([{ text: `${name}駅`, serif: true }], { bg: '#f5f0e1', fg: '#111827', border: '#1f2937', w: 512, h: 128 }), 1.95, 0.44, dx, 2.34, z0 - 0.11, Math.PI);
     sign(scene, signTex([OW ? '改 札 口' : 'のりば'], { bg: H.EK ? '#f3f0e6' : '#1e3a8a', fg: H.EK ? '#15181c' : '#fff', w: 256, h: 80 }), 1.1, 0.34, dx, 2.38, z1 + 0.11, 0);
     if (OW) H.EK.vent(scene, lk, x + OW / 2 - 1.2, rf.top, zc); if (OW) { const tx = x1 + OW + 3.3, tz = z0 - 1.9, iM = H.EK.ishi(); for (const s of [-1, 1]) { box(scene, 1.9, 0.32, 0.22, tx, 0, tz + s * 0.84, iM); box(scene, 0.22, 0.32, 1.46, tx + s * 0.84, 0, tz, iM); } box(scene, 1.46, 0.24, 1.46, tx, 0, tz, H.stSnow ? mat('#e4e8ed') : mat('#6a5b45', 'platsoil')); treeQ(scene, tx, tz, lk); if (ctx.pools) ctx.pools.push({ x: dx, y: 0.02, z: z0 - 1.6, w: 3.6, d: 3.2 }, { x: dx, y: 0.02, z: z1 + 2.0, w: 3.6, d: 2.8 }); } else treeQ(scene, x1 + 3.2, z0 - 1.5, lk);
   };
