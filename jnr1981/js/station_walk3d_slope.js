@@ -383,7 +383,7 @@ window.__SW_SLOPE = (K) => {
       for (let q = 0; q < nL; q++) {
         const px = Math.max(x0 + 1.4, Math.min(x0 + RIDE_CH - 1.4, kx + (rnd() - 0.5) * 6.5));
         const pz = kz + s * (rnd() - 0.45) * szR;
-        if ((pz - z0) * s < 0.4 || hitRoad(px, pz, 2.4) || !onRise(px, pz)) continue;
+        if ((pz - z0) * s < 0.4 || onIwa(px, pz) || hitRoad(px, pz, 2.4) || !onRise(px, pz)) continue;
         const rx = -Math.atan2(GH(px, pz + 1.5) - GH(px, pz - 1.5), 3.0);
         const rz = Math.atan2(GH(px + 1.5, pz) - GH(px - 1.5, pz), 3.0);
         if (Math.hypot(rx, rz) < 0.08) continue;
@@ -401,7 +401,9 @@ window.__SW_SLOPE = (K) => {
     const urb = (R.urban || 0) >= 0.55 || kind === 'town';
     const cribRise = Math.max(GH(cx, zA + s * 10) - GH(cx, z0), GH(x0 + 8, zA + s * 10) - GH(x0 + 8, z0), GH(x0 + RIDE_CH - 8, zA + s * 10) - GH(x0 + RIDE_CH - 8, z0));
     const cribP = urb ? 0.52 : cribRise > 5.5 ? 0.36 : (kind === 'open' || kind === 'village') ? 0.32 : 0.26;
-    let isCrib = cribRise > 3.0 && sn < 0.75 && h1 < cribP;
+    const iwF = R._iwa && R._iwa[s], onIwa = (x, z, k) => !!iwF && iwF(x, Math.abs(z - R._iwa.zc)) > (k || 0.3); // v15.78f217 岩の面には、コンクリートの枠・葛・茂みをのせない
+    let isCrib = cribRise > 3.0 && sn < 0.75 && h1 < cribP && !iwF;
+    if (isCrib) for (let k = 0; k <= 10 && isCrib; k++) for (let t = 0; t < 5; t++) { const u = x0 + k * RIDE_CH / 10, z = zA + s * (-0.4 + t * 2.1); if (GH(u, z + s * 2.1) - GH(u, z) > 3.1) { isCrib = false; break; } } // v15.78f217 立ちすぎた斜面では、枠と板がばらばらに割れて見えたので置かない（武田尾・鎧）
     const cribMaxD = new Float32Array(16);
 
     // 1) コンクリート法枠工（急な切り通しの格子枠＋交点アンカー＋排水溝：法尻 zA-0.4m から車窓正面を覆う）
@@ -517,14 +519,14 @@ window.__SW_SLOPE = (K) => {
     for (let k = 0; k < nBushNear; k++) {
       const xt = x0 + 1.5 + ((k + 0.15 + rnd() * 0.7) / nBushNear) * (RIDE_CH - 3);
       const zt = zA + s * (1.5 + ((k * 0.382 + rnd() * 0.35) % 1) * 4.6); // v15.78f128 石垣の天端から離す（壁の前へたれて切れていた）
-      if (inBam(xt) || nearCrib(xt, zt)) continue;
+      if (inBam(xt) || nearCrib(xt, zt) || onIwa(xt, zt, 0.4)) continue;
       if (!hitRoad(xt, zt, 2.4) && onRise(xt, zt)) treeN(xt, zt, R, pick, 'bush', 0.18);
     }
     const nUpper = kind === 'grove' ? 14 : urb ? 6 : 10;
     for (let k = 0; k < nUpper; k++) {
       const xt = x0 + 2 + ((k + 0.15 + rnd() * 0.7) / nUpper) * (RIDE_CH - 4);
       const zt = zA + s * (5.2 + rnd() * Math.max(4, dz - 6.5));
-      if (nearCrib(xt, zt)) continue;
+      if (nearCrib(xt, zt) || onIwa(xt, zt, 0.4)) continue;
       if (!hitRoad(xt, zt, 2.8) && onRise(xt, zt)) treeN(xt, zt, R, pick, inBam(xt) ? 'bamboo' : (k % 2 === 0 ? 'bush' : undefined), k % 2 === 0 ? 0.2 : 0.42);
     }
   };
