@@ -1591,7 +1591,7 @@
             g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.moveTo(0, h * 0.72); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.6 + 0.08 * Math.sin(x * 0.05 + t1.length))); g.lineTo(w, h); g.lineTo(0, h); g.fill();
             g.fillStyle = fg; g.textAlign = 'center'; g.font = `bold 30px ${FONT}`; g.fillText(t1, w / 2, 52); g.font = `16px ${FONT}`; g.fillText(t2, w / 2, h - 18); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(0, 0, w, h); })); }
         if (HL) { const st = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx] || []; HL.build(scene, { hw, zf, zb, ceil: ceilH - 0.02, tracks: [...new Set(L.platforms.flatMap((q) => q.tracks))].filter((n) => /^\d+$/.test(String(n))).sort((a, b) => a - b), name: String(name).replace(/[（(].*/, ''), near: nearNames(ctx.stIdx, name, 260), posters: ctx.posterTex, stairy: st[2] < 136.6, crew: ctx.crew }); }
-        for (const sx of HL ? [1] : [-1, 1]) { const x = sx * (hw - (EKB ? 0.24 : 0.19)), d = zb - zf; (EKB ? (sx > 0 ? [0.42, 0.95] : [0.07]) : [0.32, 0.58]).forEach((f, i) => sign(scene, ctx.posterTex[(i * 2 + (sx > 0 ? 1 : 0) + (ctx.name || '').length) % 4], 0.62, 0.88, x, 1.95, zf + d * f, sx > 0 ? -Math.PI / 2 : Math.PI / 2)); }
+        for (const sx of HL ? [] : [-1, 1]) { const x = sx * (hw - (EKB ? 0.24 : 0.19)), d = zb - zf; (EKB ? (sx > 0 ? [0.42, 0.95] : [0.07]) : [0.32, 0.58]).forEach((f, i) => sign(scene, ctx.posterTex[(i * 2 + (sx > 0 ? 1 : 0) + (ctx.name || '').length) % 4], 0.62, 0.88, x, 1.95, zf + d * f, sx > 0 ? -Math.PI / 2 : Math.PI / 2)); }
         const bin = new T.Mesh(cyl(0.24, 0.22, 0.8, 14), mat('#2f6b3a')); bin.position.set(-hw + 1.2, 0.4, zb - 0.7); scene.add(bin);
         const ash = new T.Mesh(cyl(0.04, 0.04, 0.8, 8), mat('#78716c')); ash.position.set(-hw + 1.9, 0.4, zb - 0.7); scene.add(ash);
         const ashT = new T.Mesh(cyl(0.16, 0.12, 0.12, 14), mat('#c0c4c8')); ashT.position.set(-hw + 1.9, 0.86, zb - 0.7); scene.add(ashT);
@@ -1603,6 +1603,7 @@
         else if (!HL) sign(scene, signTex([{ text: 'の り ば 案 内', size: 42 }, ...P.rows.filter((r) => !r.t).map((r) => { const ts = r.i || r.s || r.e; return { text: ts.map((t) => `${t}番線 ${P.names[t] || ''}`).join('　'), size: 22 }; }).slice(0, 10)], { bg: '#fafaf9', fg: '#111827', border: '#1e3a8a', w: 1024, h: 560 }), 5.6, 3.06, hw - 0.25, 2.4, -Bd.d / 2 - 4.5, -Math.PI / 2);
         sign(scene, signTex([{ text: 'ご 案 内', size: 40 }, ...P.notices.map((n) => ({ text: n, size: 22 }))], { bg: '#1e3a8a', fg: '#fff', w: 1024, h: 300 }), 4.5, 1.14, hw - 0.25, 2.81, -Bd.d / 2 + 2.6, -Math.PI / 2);
       }
+      if (HL && Q()) HL.walls(scene, { hw, zf, zb, dl: Bd.doorW / 2, gx0, gx1, deps: ctx.deps, lab: stationLabel, name, shops: [...(L.kiosk ? [[L.kiosk.z - 1.7, L.kiosk.z + 1.7]] : []), [-5.7, -2.7]] }); // v15.78f241 発車時刻表とポスターの列
       if (L.kiosk) {
         if (!Q()) { box(scene, 2.6, 1.1, 1.4, L.kiosk.x, 0, L.kiosk.z, mat('#f97316'));
         sign(scene, signTex(['KIOSK'], { bg: '#f97316', fg: '#fff', w: 256, h: 96 }), 2.2, 0.6, L.kiosk.x, 2.3, L.kiosk.z - 0.72, Math.PI); }
