@@ -1,0 +1,27 @@
+// v15.78f218 ホームの広告の板：駅舎の壁の額入りの板、ホームに立つ角の丸い板、屋根からつり下げた箱
+//   手本：1982年9月の神戸駅（壁にならぶ、黒いわくの緑や白の板）、1971年の静岡駅（つり下げの箱）、1991年の新潟駅（ホームの角の丸い板。形だけ）。文字は業種だけで、実在の店の名は使わない。どの駅のどこに置くかは作ったもの
+window.__SW_KOUKOKU = (K) => {
+  const { T, box, mat, canvasTex, sign, cache, FONT } = K;
+  const hs = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return q - Math.floor(q); };
+  // [地, 大きな字, 字, 小さな字, 字, 帯, 並べ方]
+  const D = [['#1f7a4d', '銘菓', '#f4f1e2', 'ふるさとの味 おみやげに', '#f0d95a', '#f4f1e2', 0], ['#eeece2', '眼科', '#b3261c', '駅前通り 徒歩三分', '#1f3f74', '#1f3f74', 1], ['#1f3f74', '歯科', '#f4f1e2', '診療 午前九時より', '#f4f1e2', '#e8c935', 2], ['#efe9d6', '清酒', '#22262b', '郷土の銘酒', '#b3261c', '#b3261c', 0],
+    ['#b3261c', '家具', '#f8f4e6', '婚礼セット 大売出し', '#f0d95a', '#f8f4e6', 1], ['#e9edf0', '時計 宝石', '#1f3f74', 'めがね 補聴器', '#22262b', '#5b7f9a', 2], ['#ece6d6', '旅館', '#5a2a1e', '駅前 御会食 御宿泊', '#b3261c', '#5a2a1e', 3], ['#f1efe6', '学生服', '#1b4a3a', '入学準備は当店で', '#b3261c', '#1b4a3a', 1],
+    ['#28566e', '銀行', '#f4f1e2', '毎日の積立 定期預金', '#d8e6ee', '#d8e6ee', 2], ['#f0e6dc', '呉服', '#7a2747', '晴れ着 貸衣裳', '#7a2747', '#c78a3a', 0], ['#eef0ea', '進学塾', '#b3261c', '高校 大学受験', '#1f3f74', '#1f3f74', 1], ['#3a5f36', '観光バス', '#f4f1e2', '定期観光 貸切', '#f0d95a', '#e8c935', 2],
+    ['#eef0ee', '産婦人科', '#1f6a78', '入院設備 完備', '#22262b', '#1f6a78', 3], ['#7a2430', '結婚式場', '#f6ecd2', '御婚礼 御宴会', '#f0d95a', '#e6cf8a', 0], ['#e4ebe4', '漢方薬局', '#2b5a34', '御相談 承ります', '#b3261c', '#2b5a34', 1], ['#23395c', '自動車教習所', '#f4f1e2', '駅より送迎バス', '#f0d95a', '#b3261c', 0],
+    ['#f0ead8', '質 買入れ', '#22262b', '貴金属 カメラ', '#b3261c', '#b3261c', 1], ['#d9e6ee', '写真館', '#1f3f74', '記念写真 証明写真', '#22262b', '#1f3f74', 3], ['#8a5a22', '仏壇 仏具', '#f8efd6', '墓石 御相談', '#f0d95a', '#f0d95a', 2], ['#efe7e0', '割烹 仕出し', '#a8322a', '御宴会 五十名様', '#22262b', '#a8322a', 3]];
+  const CO = 5, RO = 4, W = 384, H = 256;
+  const atlas = () => cache.koukoku || (cache.koukoku = canvasTex(CO * W, RO * H, (g) => D.forEach(([bg, a, ac, b, bc, bar, lay], k) => { g.save(); g.translate((k % CO) * W, Math.floor(k / CO) * H); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const w = Math.min(W - 44, a.length < 3 ? 250 : 330), fs = Math.min(118, w / Math.max(2, a.replace(' ', '').length) * 0.98); g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (lay === 0) { g.fillStyle = bar; g.fillRect(0, 0, W, 16); g.fillRect(0, H - 16, W, 16); } else if (lay === 1) { g.fillStyle = bar; g.fillRect(0, H - 74, W, 74); } else { g.fillStyle = bar; g.beginPath(); g.arc(30, 30, 17, 0, 6.3); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(30, 30, 8, 0, 6.3); g.fill(); g.fillStyle = bar; g.fillRect(24, H - 82, W - 48, 5); }
+    if (lay === 3) { g.lineWidth = 6; g.strokeStyle = bar; g.strokeRect(12, 12, W - 24, H - 24); } // 細いふち
+    g.fillStyle = ac; g.font = `900 ${fs}px ${FONT}`; g.fillText(a, W / 2, lay === 1 ? 94 : lay === 3 ? 104 : 100, W - 48); g.fillStyle = lay === 1 ? (bar === '#f8f4e6' ? '#b3261c' : '#f8f4e6') : bc; g.font = `900 40px ${FONT}`; g.fillText(b, W / 2, H - (lay === 0 ? 48 : lay === 3 ? 50 : 36), W - 44);
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${i % 2 ? '60,50,34' : '255,252,240'},${(0.02 + hs(i, k) * 0.05).toFixed(3)})`; g.fillRect(hs(i, k + 20) * W, hs(i, k + 40) * H, 10 + hs(i, k + 60) * 90, 2 + hs(i, k + 80) * 22); } const e = g.createLinearGradient(0, 0, 0, H); e.addColorStop(0, 'rgba(50,40,24,.2)'); e.addColorStop(0.12, 'rgba(50,40,24,0)'); e.addColorStop(0.9, 'rgba(50,40,24,0)'); e.addColorStop(1, 'rgba(50,40,24,.14)'); g.fillStyle = e; g.fillRect(0, 0, W, H); g.restore(); })));
+  const ad = (scene, k, w, h, x, y, z, rot) => { k = ((k % D.length) + D.length) % D.length; const m = sign(scene, atlas(), w, h, x, y, z, rot), c = k % CO, r = Math.floor(k / CO), U = m.geometry.attributes.uv, e = 0.004; for (let i = 0; i < U.count; i++) U.setXY(i, (c + (U.getX(i) ? 1 - e : e)) / CO, 1 - (r + (U.getY(i) ? e : 1 - e)) / RO); (scene.userData.ads || (scene.userData.ads = [])).push([x, y, z, rot]); return m; };
+  // 壁の額：黒っぽいわく、上に小さな蛍光灯の箱
+  const wall = (scene, k, x, z, big) => { const w = big ? 2.3 : 1.72, h = big ? 1.4 : 1.15, y0 = 0.94, fr = mat('#2e3432'); box(scene, w + 0.16, h + 0.16, 0.07, x, y0 - 0.08, z + 0.035, fr); box(scene, w + 0.16, 0.1, 0.17, x, y0 + h + 0.08, z + 0.085, fr); ad(scene, k, w, h, x, y0 + h / 2, z + 0.076, 0); };
+  // ホームに立つ板：両面、角を切り落としたわく、鉄の足
+  const stand = (scene, k, x, z, snow) => { const w = 2.1, h = 1.02, y0 = 0.5, fr = mat('#3b4146'), leg = mat('#565b5e'); box(scene, w + 0.1, h - 0.1, 0.08, x, y0 + 0.05, z, fr); box(scene, w - 0.1, h + 0.1, 0.08, x, y0 - 0.05, z, fr); if (snow) { const sn = mat('#e6ebf1'); box(scene, w - 0.08, 0.07, 0.13, x, y0 + h + 0.05, z, sn); box(scene, w - 0.5, 0.05, 0.08, x - 0.06, y0 + h + 0.12, z, sn); } for (const e of [-1, 1]) { box(scene, 0.07, y0, 0.07, x + e * (w / 2 - 0.25), 0, z, leg); box(scene, 0.09, 0.05, 0.5, x + e * (w / 2 - 0.25), 0, z, leg); ad(scene, k + (e > 0 ? 0 : 5), w, h * 0.95, x, y0 + h / 2, z + e * 0.043, e > 0 ? 0 : Math.PI); } };
+  // 屋根からつり下げた箱：歩く人の正面を向く
+  const hang = (scene, k, x, z, top) => { const w = 1.3, h = 0.72, y = top - 0.32 - h / 2, fr = mat('#c9c7bd'), ir = mat('#33363a'); box(scene, 0.16, h + 0.06, w + 0.06, x, y - h / 2 - 0.03, z, fr); for (const e of [-0.45, 0.45]) box(scene, 0.03, 0.34, 0.03, x, y + h / 2, z + e, ir); for (const e of [-1, 1]) ad(scene, k + (e > 0 ? 0 : 7), w, h, x + e * 0.083, y, z, e * Math.PI / 2); };
+  return { wall, stand, hang };
+};

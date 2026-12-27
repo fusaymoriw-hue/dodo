@@ -1259,6 +1259,7 @@
     });
     const underSt = L.bridge && L.bridge.under;
     const PLT = Q() && window.__SW_PLAT ? window.__SW_PLAT({ T, box, mat, canvasTex, cache: matCache }) : null, pSeed = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 5), postM = type === 'large' ? poleM : mat('#75664f', 'postwood'); // v15.78f171 ホームの床・側面・柱
+    const KKU = PLT && type !== 'small' && window.__SW_KOUKOKU ? window.__SW_KOUKOKU({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null; // v15.78f218 ホームの広告の板
     const HK = PLT && window.__SW_HOMEKO ? window.__SW_HOMEKO({ T, box, mat, canvasTex, sign, cyl, cache: matCache, FONT }) : null; // f205 番線の札・洗面台・木箱
     if (PLT) PLT.skirt(scene, plaza, type, pSeed, String(name).replace(/[（(_].*/, '')); // f212 駅前広場の台の側面
     L.platforms.forEach((p) => {
@@ -1348,6 +1349,10 @@
           const wx = -34, wz = p.island ? zc - 0.3 : zc - 1.6; // 水飲み
           if (HK && type === 'large' && p.stair) { const word = { 神戸: '西出口', 大阪: '中央出口' }[String(name).replace(/[（(].*/, '')] || '出口', tk = (sg) => { const t = p.tracks.find((q) => p.edgeZ && p.edgeZ[q] != null && Math.sign(p.edgeZ[q] - zc) === sg); return t == null ? null : t; }, bay = (t) => { const b0 = rxa + 6; return b0 + 6 * Math.round((t - b0) / 6); };
             for (const [t, dir] of [[-9, 1], [-27, 1], [27, -1]]) { const x = bay(t); if (x < rxa + 1 || x > rxb - 1 || (x > SX0 - 2 && x < SX1 + 2)) continue; HK.guide(scene, x, zc + (p.island ? 1.5 : 0.9), dir, word, tk(-1), tk(1), 3.2, t === -9); /* すぐ横に番線の札があるので、うらは無地 */ } } // v15.78f216 黄色い出口の札
+          if (KKU) { const kA = Math.abs(hashName(`${name}|kk`)) % 97 + (parseInt(p.tracks[0], 10) || 0) * 3, b0 = rxa + 6, bay = (t) => b0 + 6 * Math.round((t - b0) / 6); // v15.78f218
+            if (p.island) { const q = type === 'large' ? [-15, 39] : [[-15, 21, 27, -27].find((t) => { const x = bay(t); return Math.abs(x - kioskX()) > 4 && x > rxa + 1 && x < rxb - 1 && !(x > SX0 - 2 && x < SX1 + 2); })].filter((t) => t != null); q.forEach((t, i) => { const x = bay(t); if (x > rxa + 1 && x < rxb - 1 && !(x > SX0 - 2 && x < SX1 + 2)) KKU.hang(scene, kA + i * 3, x, zc - 1.45, 3.2); }); }
+            const wsh = rxa + 3 + 6 * Math.round((wx - rxa - 6) / 6) + 4.1, used = [[kioskX() + 4.5, 1.2], [-16, 1.2], [34, 1.2], [-44, 1.2], [40, 0.4], [-24, 0.3], [22, 0.8], [28, 1.3], [-28, 1.3], [wsh, 0.8], [46, 3.2]]; // ベンチ・くず入れ・駅名の札・洗面台などをよける
+            for (const e of [-1, 1]) { if ((kA >> 1) % 3 === (e < 0 ? 0 : 1)) continue; let m = (e < 0 ? rxa : rxb) + e * 3.5; for (let t = 0; t < 30 && used.some(([x, w]) => Math.abs(x - m) < w + 1.7); t++) m += e * 0.5; if (Math.abs(m) < p.len / 2 - 5) KKU.stand(scene, kA + (e > 0 ? 4 : 9), m, p.island ? zc : zc - 0.9, stSnow); } }
           if (HK) { const p0 = rx - roofLen / 2 + 3, near = (t) => p0 + 6 * Math.round((t - p0 - 3) / 6) + 3; HK.wash(scene, near(wx) + 1.1, p.island ? zc : zc - 1.1);
             const posts = []; for (let x = p0; x <= rx + roofLen / 2 - 2; x += 6) if (!inStair(x, 1.6)) posts.push(x);
             for (const k of new Set([1, posts.length - 2 - (posts.length % 2 ? 0 : 1)])) if (posts[k] != null && Math.abs(posts[k] + 12) > 2.5) for (const t of p.tracks) { const e = p.edgeZ && p.edgeZ[t]; if (e == null) continue; HK.num(scene, t, posts[k], zc + Math.sign(e - zc) * 0.36); }
@@ -1437,6 +1442,7 @@
       box(scene, hw - gx1, H, 0.3, (gx1 + hw) / 2, 0, zb, wallM);
       box(scene, gx1 - gx0, H - 2.8, 0.3, (gx0 + gx1) / 2, 2.8, zb, wallM);
       if (!EKB) for (const sx of [-1, 1]) box(scene, 0.3, H, zb - zf + 0.28, sx * hw, 0, (zf + zb) / 2, wallM);
+      if (KKU && !EKB) { const sd = Math.abs(hashName(`${name}|ad`)); let k = sd % 20; const kS = [3, 7, 9, 11][(sd >>> 4) % 4], P0 = L.platforms.find((q) => !q.concourse), st0 = P0 && P0.stair; for (const [a, b] of [[-hw + 0.8, gx0 - 1.0], [Math.max(gx1 + 1.0, st0 && type === 'large' ? BX1 + 1 : 0), hw - 0.8]]) { const n = Math.min(6, Math.floor((b - a) / 2.9)); for (let i = 0; i < n; i++) if ((sd >>> i) % 5) KKU.wall(scene, k += kS, a + (b - a) * (i + 0.5) / n, zb + 0.15, false); } } // v15.78f218 壁の広告
       if (pitched) RF = putRoof(scene, Object.assign({}, LK, { over: LK.over - 0.15 }), Bd.w + 0.3, zb - zf + 0.3, 0, H, (zf + zb) / 2, mat(LK.roof[0], LK.roof[1]), wallM);
       else if (!BR) box(scene, Bd.w + 1.2, 0.4, Bd.d + 1.2, 0, H, (zf + zb) / 2, LK ? mat(['#9ca3af', '#8a8f96', '#a8a29e'][LK.seed % 3]) : mat(Bd.wood ? '#374151' : '#9ca3af'));
       if (RF && stSnow) putRoof(scene, Object.assign({}, LK, { over: LK.over - 0.14 }), Bd.w + 0.3, zb - zf + 0.3, 0, H + 0.09, (zf + zb) / 2, mat('#dfe5ec'), wallM); // v15.78f176 雪国の冬は屋根に雪
