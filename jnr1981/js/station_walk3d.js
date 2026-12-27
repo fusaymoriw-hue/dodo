@@ -1026,7 +1026,9 @@
       g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return (matCache.ripple = { t, mean: sum / n / n }); };
   // v15.78f123 川と水田の水：浅く見るほど空の色を映し、真下に近いほど水の色（灰色の舗装に見えた）。空の色はかすみの色から作るので、夕方や雨の日もついてくる
   // v15.78f144 川の水面の色。水の板だけでなく、岸の浅瀬（地面の側）も同じ色で描く（水の板のふちが、色のちがう定規の線に見えた）
+  const RVU = { value: 0 }; // v15.78f249 雪の中の川：緑を消して、暗い灰色に（雪の白のとなりで、緑のペンキの帯に見えた）
   const RV_GLSL = `
+        uniform float rvCold;
         float rvH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
         float rvN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( rvH( i ), rvH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( rvH( i + vec2( 0.0, 1.0 ) ), rvH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
         #ifdef USE_FOG
@@ -1043,9 +1045,9 @@
         vec3 rc = mix( mix( rHil, rSky, 0.42 * ( 1.0 - smoothstep( 0.015, 0.11, se ) ) ), rSky, smoothstep( hl - 0.05, hl + 0.09, e2 ) ); /* 遠くほど空の明るさがまざる */
         vec3 oc = mix( dp, rc, 0.05 + 0.95 * pow( 1.0 - min( e2, 1.0 ), 4.0 ) );
         float fl = rvN( r1 * qw / 0.95 + 5.0 ) * 0.42 + rvN( r2 * qw / 0.42 ) * 0.34 + rvN( q / 0.17 ) * 0.24, fo = rf * mix( 0.10, smoothstep( 0.54, 0.80, fl ), 1.0 - smoothstep( 0.25, 1.1, fw ) );
-        return mix( oc, fogColor * 0.80, fo * 0.5 ); }
+        vec3 rr = mix( oc, fogColor * 0.80, fo * 0.5 ); return mix( rr, dot( rr, vec3( 0.30, 0.59, 0.11 ) ) * vec3( 0.77, 0.86, 0.90 ), 0.78 * rvCold ); }
         #endif`;
-  const rvShal = (sh, per) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG
+  const rvShal = (sh, per) => { sh.uniforms.rvCold = RVU; sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG
       if ( swW > 0.0 ) outgoingLight = mix( outgoingLight, rvWater( vMapUv * ${per.toFixed(3)}, abs( dot( normalize( vViewPosition ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ) ), swW );
       #endif
       #include <opaque_fragment>`).replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); };
@@ -1059,7 +1061,7 @@
         vec2 q = vMapUv * ${size.toFixed(1)}; outgoingLight = rvWater( q, abs( dot( normalize( vViewPosition ), normal ) ) ); }` : ''}
       #endif
       #include <opaque_fragment>`);
-      if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wet${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
+      if (riff) sh.uniforms.rvCold = RVU; if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wet${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
   // v15.78f140 田植えのあとの水田：水面に、30cmおきの苗の列（水の板が一色の厚い板に見えた）。遠くでは色だけがまざる
   const seedling = (m) => { if (!m.onBeforeCompile || !m.map) return m; const o0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(), rp = (1 / m.map.repeat.x).toFixed(3); m.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         float sdH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -2019,8 +2021,10 @@
         float swW = 0.0;
         if ( vRvd < 12.0 && vWsh < 2.2 ) { vec2 q = vMapUv * ${sPer.toFixed(3)}; float n1 = shN( q / 6.0 + 2.0 ), n2 = shN( q / 2.1 + 4.0 ), n3 = shN( q / 0.7 );
           float nw = 1.0 - smoothstep( 2.0, 7.0, vRvd ), wt = vWsh - 0.10 + 0.6 * smoothstep( 0.0, 3.5, vRvd ) + ( n1 - 0.5 ) * 0.5 + ( n2 - 0.5 ) * 0.3 + ( n3 - 0.5 ) * 0.12;
-          float ed = 0.34 + 0.5 * n1 + 0.45 * ( n2 - 0.5 ), op = ( 1.0 - smoothstep( ed, ed + 0.025, vWsh + ( n3 - 0.5 ) * 0.16 + ( shN( q / 0.22 ) - 0.5 ) * 0.10 ) ) * smoothstep( 0.35, 0.5, nw );
-          float nb = shN( q / 0.30 + 5.0 ); vec3 st = ( texture2D( shoreT, q / 1.15 ).rgb * 0.5 + texture2D( shoreT, q.yx / 2.9 + 0.3 ).rgb * 0.5 ) * vec3( 0.44, 0.42, 0.40 ) * ( 0.60 + 0.35 * n3 + 0.42 * smoothstep( 0.30, 0.70, nb ) ); st *= mix( 0.45, 1.0, smoothstep( 0.05, 0.6, wt ) );
+          float fq = length( fwidth( q ) ), sf = 1.0 - smoothstep( 0.12, 0.45, fq ), ed = 0.16 + 0.34 * n1 * n1 + 0.34 * ( n2 - 0.5 ), hh = vWsh + ( n3 - 0.5 ) * 0.20 * ( 0.35 + 0.65 * sf ) + ( shN( q / 0.22 ) - 0.5 ) * 0.08 * sf, op = ( 1.0 - smoothstep( ed, ed + 0.03 + 0.12 * ( 1.0 - sf ), hh ) ) * smoothstep( 0.35, 0.5, nw );
+          /* v15.78f249 雪は水ぎわ近くまでつもり、石は頭に雪をのせる（赤茶の石の帯が、はりつけた布に見えた） */
+          float cp = shN( q / 0.85 + 11.0 ) * 0.65 + shN( q / 0.33 + 3.0 ) * 0.35; op *= 1.0 - smoothstep( 0.52 - 0.22 * ( 1.0 - sf ), 0.57 + 0.22 * ( 1.0 - sf ), cp + 0.35 * smoothstep( 0.0, 0.5, hh ) - 0.10 ); /* 遠くでは細かい点をならす（ちらつきよけ） */
+          float nb = shN( q / 0.30 + 5.0 ); vec3 st = ( texture2D( shoreT, q / 1.15 ).rgb * 0.5 + texture2D( shoreT, q.yx / 2.9 + 0.3 ).rgb * 0.5 ) * vec3( 0.33, 0.34, 0.35 ) * ( 0.60 + 0.35 * n3 + 0.42 * smoothstep( 0.30, 0.70, nb ) ); st *= mix( 0.45, 1.0, smoothstep( 0.05, 0.6, wt ) );
           diffuseColor.rgb *= 1.0 - 0.16 * nw * ( 1.0 - smoothstep( ed + 0.05, ed + 0.55, vWsh ) ); /* 雪のへりの丸みの陰 */
           diffuseColor.rgb = mix( diffuseColor.rgb, st, op ); float sw = nw * ( 1.0 - smoothstep( 0.10, 0.19, wt ) ); swW = nw * ( 1.0 - smoothstep( 0.02, 0.17, wt ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.045, 0.105, 0.130 ), st, 0.45 * smoothstep( 0.0, 0.17, wt ) ), sw ); }`); rvShal(sh, sPer); }; snowG.customProgramCacheKey = () => 'snowShore' + snow.customProgramCacheKey(); }
     // v15.78f131 山と草地をまとめて1枚で：森の絵は斜面の向きに合わせて3方向から貼り（急な斜面で縦に流れていた）、森と草地の境・杉の植林・紅葉は木1本ずつの細かさで分ける。lnd＝(森の割合, 紅葉の強さ)。模様は区画の中の位置でなく線路全体の座標(position)で決めるので、カーブの外がわでも伸びない
@@ -2148,7 +2152,7 @@
     const M = rideMats(), G = new T.Group(), x0 = i * RIDE_CH, cx = x0 + RIDE_CH / 2, zc = R.zc, V = R.view;
     let g = null; // v15.74y 曲がった線路：10mごとの線路と、区画ごとの景色を、線路の形にそって置く
     const piece = (cu, fn) => { const f = R.F(cu), pg = new T.Group(), sg = new T.Group(); pg.position.set(f.x, 0, f.z); pg.rotation.y = f.phi; sg.position.set(-cu, 0, -zc); pg.add(sg); G.add(pg); g = sg; fn(); };
-    srnd = ((R.seed * 31 + i * 7919) % 2147483000 + 2147483000) % 2147483000 + 1; rnd(); rnd();
+    RVU.value = snowAmt(R, 0); srnd = ((R.seed * 31 + i * 7919) % 2147483000 + 2147483000) % 2147483000 + 1; rnd(); rnd();
     const vb = (w, h, d, x, y, z, col, cast) => { const m = box(g, w, h, d, x, y, z, M.vc); m.userData.col = col; m.receiveShadow = true; m.castShadow = !!cast; return m; };
     const vbS = (w, h, d, x, y, z, col) => { const m = vb(w, h, d, x, y, z, col); m.material = M.soil; return m; };
     const vbG = (w, h, d, x, y, z, col) => { const m = vb(w, h, d, x, y, z, col); m.material = snowAmt(R, 0) > 0.5 ? M.snow : M.terr; return m; }; // v15.78f123 土手・河川敷は草の絵で（一色の板に見えた）
