@@ -92,7 +92,7 @@ window.__SW_KYUK = (K) => {
       for (const e of [-1, 1]) { box(g, 1.3, 0.62, 0.3, x + s * 2.35, 0.2, e * 1.27, KT.step); tube(g, [x + s * 1.7, 1.46, e * 1.21], [x + s * 5.9, 1.46, e * 1.21], 0.018, KT.rail); pipe(g, [[x + s * 1.62, 0.2, e * 1.4], [x + s * 1.62, 1.5, e * 1.44]], 0.022, KT.rail); }
       nose(g, x + s * (1.5 + LH), x + s * 9.0, s, KT, M, s === f, night);
     }
-    for (const e of [-1, 1]) { box(g, 2.5, 0.62, 0.5, x + 2.7, -0.78, e * 0.95, KT.dark); box(g, 2.5, 0.62, 0.5, x - 2.7, -0.78, e * 0.95, KT.dark); }
+    if (K.DAI) for (const s of [-1, 1]) K.DAI.fuel(g, x + s * 2.95, 2.3); else for (const e of [-1, 1]) { box(g, 2.5, 0.62, 0.5, x + 2.7, -0.78, e * 0.95, KT.dark); box(g, 2.5, 0.62, 0.5, x - 2.7, -0.78, e * 0.95, KT.dark); }
     for (const bx of [-6.0, 0, 6.0]) bogie(g, x + bx, M, { wb: 2.2, yc: -0.37, wheel: K.wheel() });
   };
   const de10 = (g, x, f, tr, night, M, sh) => {
@@ -101,7 +101,8 @@ window.__SW_KYUK = (K) => {
     box(g, 13.1, 0.3, 2.5, x, -0.14, 0, KT.dark); box(g, 13.16, 0.13, 2.9, x, 0.08, 0, KT.white); box(g, 13.0, 0.02, 2.8, x, 0.2, 0, KT.gray);
     cab(g, cx, LC, KT, cM); hood(g, cx + f * (LC / 2 + LA / 2 - 0.05), LA, f, KT, sA); hood(g, cx - f * (LC / 2 + LB / 2 - 0.05), LB, -f, KT, sB);
     stack(g, cx + f * (LC / 2 + 0.3), KT, 2.92); box(g, 1.5, 0.05, 1.5, cx + f * 6.4, 2.09, 0, KT.dark);
-    for (const e of [-1, 1]) { box(g, 1.7, 0.5, 0.26, cx + f * 2.3, 0.2, e * 1.28, KT.step); for (const d of [LC / 2 + 0.1, -LC / 2 - 0.1]) pipe(g, [[cx + d, 0.2, e * 1.4], [cx + d, 1.7, e * 1.42]], 0.022, KT.rail); box(g, 1.8, 0.6, 0.5, x - f * 0.55, -0.78, e * 0.95, KT.dark); }
+    for (const e of [-1, 1]) { box(g, 1.7, 0.5, 0.26, cx + f * 2.3, 0.2, e * 1.28, KT.step); for (const d of [LC / 2 + 0.1, -LC / 2 - 0.1]) pipe(g, [[cx + d, 0.2, e * 1.4], [cx + d, 1.7, e * 1.42]], 0.022, KT.rail); if (!K.DAI) box(g, 1.8, 0.6, 0.5, x - f * 0.55, -0.78, e * 0.95, KT.dark); }
+    if (K.DAI) K.DAI.fuel(g, x - f * 0.55, 1.8);
     nose(g, cx + f * (LC / 2 + LA - 0.05), x + f * 6.7, f, KT, M, true, night); nose(g, cx - f * (LC / 2 + LB - 0.05), x - f * 6.7, -f, KT, M, false, night);
     bogie(g, x + f * 3.6, M, { wb: 2.9, yc: -0.37, wheel: K.wheel(), ax3: true }); bogie(g, x - f * 3.9, M, { wb: 2.2, yc: -0.37, wheel: K.wheel() });
   };
@@ -151,9 +152,10 @@ window.__SW_KYUK = (K) => {
   });
   const endGeo = () => G('kyuend', () => { const g = new T.PlaneGeometry(2.78, 2.36), P = g.attributes.position, U = g.attributes.uv; g.translate(0, 1.1, 0); for (let i = 0; i < P.count; i++) U.setXY(i, (P.getX(i) + 1.45) / 2.9, (P.getY(i) + 0.55) / 3.11); return g; });
   // 屋根の通風器・はしの手すりとふみ段・台車まわりの部品
-  const parts = (g, x, look, M, sp, blen) => {
+  const parts = (g, x, look, M, sp, blen, DAI) => {
     const vM = mat('#6f7064'), dk = M.bogie, iron = mat('#4a4844');
     for (let k = 0; k < 8; k++) { const vx = x - 7.0 + k * 2.0; box(g, 0.5, 0.14, 0.42, vx, 2.74, 0, vM); box(g, 0.78, 0.06, 0.62, vx, 2.87, 0, vM); }
+    if (DAI) { DAI.steps(g, x, [-8.65, 8.65]); return; } // v15.78f221 床下は station_walk3d_dai.js
     for (const e of [-1, 1]) for (const s of [-1, 1]) { const dx = x + s * 8.65;
       box(g, 0.6, 0.03, 0.2, dx, -0.46, e * 1.3, iron); for (const q of [-0.29, 0.29]) box(g, 0.03, 0.36, 0.05, dx + q, -0.46, e * 1.36, iron); // ふみ段
       const b = x + s * 6.9; pipe(g, [[b - 1.3, -0.5, e * 0.88], [b - 0.9, -0.66, e * 0.88], [b + 0.9, -0.66, e * 0.88], [b + 1.3, -0.5, e * 0.88]], 0.045, iron); // つりあいばり

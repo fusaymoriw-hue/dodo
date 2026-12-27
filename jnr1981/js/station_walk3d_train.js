@@ -287,7 +287,9 @@ window.__SW_TRAIN = (K) => {
     for (const s of [-1, 1]) { const h = new T.Mesh(boxGeo(0.28, 0.04, 0.4), M.pan); h.position.set(px, yt - 0.02, s * 0.92); h.rotation.x = s * 0.6; g.add(h); } // ホーン
   };
   // 台車：側わく・軸箱・ばね・まくらばり＋車輪4つ（3軸台車は o.ax3）
+  const DAI = Q() && window.__SW_DAI ? window.__SW_DAI({ T, G, hashName }) : null; // v15.78f221 床下と台車は station_walk3d_dai.js
   const bogie = (g, bx, M, o = {}) => {
+    if (DAI && Q()) return DAI.bogie(g, bx, M, o);
     const wb = o.wb || 2.1, yc = o.yc != null ? o.yc : -0.42, wg = o.wheel || wheelGeo;
     const axs = o.ax3 ? [-wb * 0.6, 0, wb * 0.6] : [-wb / 2, wb / 2];
     box(g, wb + 0.9, 0.24, 0.09, bx, yc - 0.2, 0.78, M.bogie); box(g, wb + 0.9, 0.24, 0.09, bx, yc - 0.2, -0.78, M.bogie);
@@ -306,7 +308,7 @@ window.__SW_TRAIN = (K) => {
     KY[kind === 'de10' ? 'de10' : 'dd51'](g, x, f, tr, night, M, sh); // f201 ディーゼル機関車は station_walk3d_kyuk.js
   };
   const EL = window.__SW_ELOCO({ T, Q, canvasTex, FONT, mat, box, cyl, G, lamp, bogie, panto, hashName, shortName, wheelL: () => wheelGeoL });
-  const KY = window.__SW_KYUK({ T, Q, canvasTex, FONT, mat, matCache, box, boxGeo, cyl, G, lamp, bogie, prismGeo, planeGeo, outBox, hashName, wheel: () => wheelGeoM, Yf: (v) => 2.56 - 3.11 * v });
+  const KY = window.__SW_KYUK({ T, Q, DAI, canvasTex, FONT, mat, matCache, box, boxGeo, cyl, G, lamp, bogie, prismGeo, planeGeo, outBox, hashName, wheel: () => wheelGeoM, Yf: (v) => 2.56 - 3.11 * v });
   // 側面の行先札（列車名と行先）と、形式の番号（先頭の車は クハ・キハ181 など）
   const HEADN = { 'モハ105-': 'クハ104-', 'モハ484-': 'クハ481-', 'モハ489-': 'クハ489-', 'モハ183-': 'クハ183-', 'モハ381-': 'クハ381-', 'モハ181-': 'クハ181-', 'モハネ583-': 'クハネ583-', 'モハ115-': 'クハ115-', 'モハ113-1': 'クハ111-1', 'モハ415-': 'クハ411-', 'モハ455-': 'クハ455-', 'モハ103-': 'クハ103-', 'モハ101-': 'クハ101-', 'モハ117-': 'クハ117-', 'キハ180-': 'キハ181-', 'キハ80-': 'キハ82-', 'モハ164-': 'クハ165-' };
   const sideCard = (look, tr, sh, night) => sh.sideCard || (sh.sideCard = (() => { const a = shortName(tr) || '', b = tr.dest || '', ky = look.kind === 'kyu', k = `scard|${ky ? 'k' : ''}|${a}|${b}|${tr.typeLabel || ''}`; const t = texCache[k] || (texCache[k] = canvasTex(320, 72, (g, w, h) => { g.fillStyle = ky ? '#1f4a8c' : '#f2efe4'; g.fillRect(0, 0, w, h); const nm = a || tr.typeLabel || '普通', ltd = !!a; g.fillStyle = ky ? '#f4f1e6' : ltd ? '#a02c2c' : '#1d2a44'; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm.replace(/[0-9０-９]+号$/, ''), w * 0.27, h / 2 + 2, w * 0.46); g.fillStyle = ky ? '#f4f1e6' : '#17191c'; g.font = `900 48px ${FONT}`; g.fillText(b, w * 0.75, h / 2 + 2, w * 0.45); })); return night ? new T.MeshBasicMaterial({ map: t, color: '#8f8b80' }) : new T.MeshStandardMaterial({ map: t, roughness: 0.6 }); })());
@@ -328,14 +330,14 @@ window.__SW_TRAIN = (K) => {
     const sideM = S0 ? S0.sideM : Q() ? new T.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.25 }) : new T.MeshLambertMaterial({ map: tex });
     if (night && !S0) { sideM.emissive = new T.Color('#ffffff'); sideM.emissiveMap = tex; sideM.emissiveIntensity = Q() ? 0.22 : 0.35; }
     const bodyM = Q() ? (matCache[`car|${look.body}`] || (matCache[`car|${look.body}`] = new T.MeshStandardMaterial({ color: look.body, roughness: 0.38, metalness: 0.25 }))) : mat(look.body);
-    const roofM = Q() && kind !== 'kyu' ? mat(look.roof, 'corrugated') : mat(look.roof), underM = mat('#262626');
+    const roofM = Q() && kind !== 'kyu' ? mat(look.roof, 'corrugated') : mat(look.roof), underM = mat(DAI ? '#34312e' : '#262626');
     const hlM = S0 ? S0.hlM : new T.MeshBasicMaterial({ color: night ? '#fff7c2' : '#e5e7eb' });
     const faced = FACE.faceOf(look), frontM = S0 ? S0.frontM : faced ? bodyM : Q() ? new T.MeshStandardMaterial(kyu ? { map: KY.endTex(look, night), roughness: 0.55, metalness: 0.1 } : { map: frontTex(look, tr, night), roughness: 0.4, metalness: 0.2 }) : null;
     if (kyu && night && !S0 && frontM) { frontM.emissive = new T.Color('#ffffff'); frontM.emissiveMap = frontM.map; frontM.emissiveIntensity = 0.22; }
     if (shared && !S0) Object.assign(shared, { tex, sideM, hlM, frontM });
     const elec = tr.car === 'shonan' || tr.car === 'limited' || tr.m583;
     const M = {
-      under: underM, bogie: mat('#1c1c1c'), pan: mat('#2a2a2a'), ins: mat('#d9d3c4'), spring: mat('#3a3a38'),
+      under: underM, bogie: mat(DAI ? '#2f2c29' : '#1c1c1c'), pan: mat('#2a2a2a'), ins: mat('#d9d3c4'), spring: mat('#3a3a38'),
       wheel: Q() ? (matCache.wheel || (matCache.wheel = new T.MeshStandardMaterial({ color: '#3a3836', roughness: 0.45, metalness: 0.8 }))) : underM,
       metal: Q() ? (matCache.rack || (matCache.rack = new T.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.3, metalness: 0.8 }))) : mat('#c8ccd0'),
       glass: Q() ? (matCache.cabGlass || (matCache.cabGlass = new T.MeshStandardMaterial({ color: '#1b2430', roughness: 0.08, metalness: 0.6 }))) : mat('#1b2430'),
@@ -410,11 +412,12 @@ window.__SW_TRAIN = (K) => {
         }
         // 床下の機器（大きさのちがう箱をならべる）と台車
         seed(500 + i * 37 + (hashName(kind) % 97));
-        for (let ux = -4.6; ux < 4.6;) { const lw = 0.8 + rnd() * 1.6, hh = 0.28 + rnd() * 0.24; if (rnd() < 0.8) box(g, lw, hh, 1.4 + rnd() * 0.8, x + ux + lw / 2, -0.1 - hh, (rnd() - 0.5) * 0.4, underM); ux += lw + 0.15 + rnd() * 0.4; }
-        if ((kind === 'kiha' && !look.emu) || look.dsl) { box(g, 2.4, 0.5, 1.9, x - 2.5, -0.6, 0, M.bogie); const tk = new T.Mesh(cyl(0.3, 0.3, 1.8, 12), M.bogie); tk.rotation.z = Math.PI / 2; tk.position.set(x + 2.6, -0.42, 0.55); g.add(tk); } // エンジンと燃料タンク
-        box(g, 19.4, 0.1, 0.05, x, -0.18, 1.36, M.bogie); box(g, 19.4, 0.1, 0.05, x, -0.18, -1.36, M.bogie); // すその台わく
-        for (const b of [-6.9, 6.9]) bogie(g, x + b, M);
-        if (kyu) KY.parts(g, x, look, M, sp, blen);
+        for (let ux = -4.6; ux < 4.6;) { const lw = 0.8 + rnd() * 1.6, hh = 0.28 + rnd() * 0.24; if (rnd() < 0.8) { const bw = 1.4 + rnd() * 0.8, bz = (rnd() - 0.5) * 0.4; if (!DAI) box(g, lw, hh, bw, x + ux + lw / 2, -0.1 - hh, bz, underM); } ux += lw + 0.15 + rnd() * 0.4; }
+        const dmu = (kind === 'kiha' && !look.emu) || look.dsl; if (DAI) DAI.gear(g, x, kyu ? 'kyu' : dmu ? 'dmu' : /k24|k50/.test(kind) || i === 0 || i === cars - 1 ? 'tra' : 'emu', `${kind}|${i}`); // v15.78f221
+        if (!DAI && dmu) { box(g, 2.4, 0.5, 1.9, x - 2.5, -0.6, 0, M.bogie); const tk = new T.Mesh(cyl(0.3, 0.3, 1.8, 12), M.bogie); tk.rotation.z = Math.PI / 2; tk.position.set(x + 2.6, -0.42, 0.55); g.add(tk); } // エンジンと燃料タンク
+        if (!DAI || !kyu) for (const e of [1, -1]) box(g, 19.4, DAI ? 0.07 : 0.1, 0.05, x, DAI ? -0.15 : -0.18, e * 1.36, DAI ? mat('#38332e') : M.bogie); // すその台わく
+        for (const b of [-6.9, 6.9]) bogie(g, x + b, M, DAI ? { type: kyu ? 'old' : /k485|k24|k117/.test(kind) ? 'air' : 'coil', wb: kyu ? 2.45 : 2.1, gen: kyu && b < 0 ? 1 : 0 } : {});
+        if (kyu) KY.parts(g, x, look, M, sp, blen, DAI);
         if (i < cars - 1 && i + 1 !== locoAt) { if (kyu) box(g, 0.5, 2.05, 1.06, x + 10.25, 0.0, 0, underM); for (const dx of [10.08, 10.25, 10.42]) box(g, 0.1, 2.0, 1.18, x + dx, 0.0, 0, M.bogie); box(g, 0.6, 0.22, 0.3, x + 10.25, -0.35, 0, underM); } // ほろ・連結器
         if (i + 1 === locoAt || i - 1 === locoAt) box(g, 1.2, 0.22, 0.3, x + (i + 1 === locoAt ? 10.4 : -10.4), -0.35, 0, underM); // 機関車との連結器
         const pc = elec && (i === Math.min(1, cars - 1) || (cars > 5 && i === cars - 2)); if (pc) panto(g, x + 3, M);

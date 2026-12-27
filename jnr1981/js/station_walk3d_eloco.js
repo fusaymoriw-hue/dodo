@@ -119,7 +119,7 @@ window.__SW_ELOCO = (K) => {
     { const c = new T.Mesh(cyl(0.16, 0.16, 0.36, 12), L.gray); c.position.set(x + f * (H - 1.7), 3.0, -0.75); g.add(c); }
     if (S.old) { for (const b of [-3.35, 3.35]) bogie(g, x + b, M, { wb: 3.1, yc: -0.24, wheel: K.wheelL(), ax3: true }); for (const b of [-7.7, 7.7]) bogie(g, x + b, M, { wb: 1.7, yc: -0.42 }); }
     else for (const b of S.bg) { bogie(g, x + b, M, { wb: S.wb, yc: -0.24, wheel: K.wheelL() }); for (const e of [-1, 1]) for (const q of [-0.42, 0.42]) { const c = new T.Mesh(cyl(0.13, 0.13, 0.42, 12), L.spr); c.position.set(x + b + q, -0.16, e * 1.12); g.add(c); } }
-    for (let i = 0; i < 2; i++) for (const e of [-1, 1]) box(g, 1.3, 0.5, 0.45, x + (i ? 1 : -1) * (S.bg && S.bg.length === 3 ? S.bg[2] / 2 : 0.8), -0.62, e * 1.0, L.dark);
+    for (let i = 0; i < 2; i++) for (const e of [-1, 1]) box(g, 1.3, 0.5, 0.45, x + (i ? 1 : -1) * (S.bg && S.bg.length === 3 ? S.bg[2] / 2 : 0.8), -0.62, e * 1.0, mat('#4b5051')), box(g, 1.34, 0.03, 0.47, x + (i ? 1 : -1) * (S.bg && S.bg.length === 3 ? S.bg[2] / 2 : 0.8), -0.4, e * 1.0, mat('#3a3835')), box(g, 0.03, 0.44, 0.46, x + (i ? 1 : -1) * (S.bg && S.bg.length === 3 ? S.bg[2] / 2 : 0.8), -0.59, e * 1.005, mat('#3a3835')); // v15.78f221 まん中の箱につぎめ
   };
   return { build, half: (n) => (SPEC[n] || SPEC.EF65).len / 2 + (SPEC[n] && SPEC[n].old ? 0.5 : 0) };
 };
