@@ -67,11 +67,18 @@ window.__SW_SLOPE = (K) => {
       L.sort((p, q) => p[1] - q[1] + (rnd() - 0.5) * 60); for (const [x, y, r] of L) tuft(g, x, y, r * 1.35, r * 0.78, '#4f7a3a', 84, 0.6 + 0.42 * (1 - y / (h * 0.76)) - 0.12 * (x - cx) / (w * 0.4), 1.35);
     },
     // v15.78f126 やし（フェニックス・しゅろ）：棒の上に平たい円盤で、黒い傘に見えていた。海の近くだけに
-    palm(g, w, h) {
-      g.clearRect(0, 0, w, h); g.lineCap = 'round'; const cx = w / 2, cy = h * 0.36;
-      for (let y = h; y > cy; y -= 5) { const q = (h - y) / (h - cy), r = 9 - q * 2.5; g.fillStyle = shade('#7a6a52', 0.7 + 0.35 * rnd()); g.beginPath(); g.moveTo(cx - r - 1.5, y - 5); g.lineTo(cx + r + 1.5, y - 5); g.lineTo(cx + r - 1, y); g.lineTo(cx - r + 1, y); g.fill(); }
-      const F = []; for (let k = 0; k < 26; k++) F.push(-Math.PI / 2 + (k / 25 - 0.5) * 4.3 + (rnd() - 0.5) * 0.12); F.sort((a, b) => Math.abs(b + 1.57) - Math.abs(a + 1.57));
-      for (const a of F) { const L = w * (0.38 + rnd() * 0.07), dr = 0.4 + 0.5 * Math.abs(Math.cos(a)), br = 0.62 + 0.45 * Math.max(0, -Math.sin(a)); let px = cx, py = cy; for (let i = 1; i <= 30; i++) { const q = i / 30, x = Math.max(5, Math.min(w - 5, cx + Math.cos(a) * L * q)), y = Math.max(5, cy + Math.sin(a) * L * q * 0.85 + dr * L * q * q * 0.8), an = Math.atan2(y - py, x - px); g.strokeStyle = shade('#6d7a3c', br); g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); g.lineWidth = 1.7; for (const sd of [-1, 1]) { const l = 19 * Math.sin(Math.min(1, q * 1.15 + 0.12) * 2.9) + 3; g.strokeStyle = shade('#4f7a38', br * (0.8 + rnd() * 0.35)); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an + sd * 0.95) * l, y + Math.sin(an + sd * 0.95) * l + 2); g.stroke(); } px = x; py = y; } }
+    palm(g, w, h, v = 0) { // v15.78f257 手本は鹿児島のカナリーやし（フェニックス）の写真：太い幹のひし形のあと、こみあった羽の葉、下は枯れて垂れる。v=1 は細く高いワシントンやし
+      g.clearRect(0, 0, w, h); g.lineCap = 'round'; const cx = w / 2;
+      if (v) { const cy = h * 0.2; for (let y = h; y > cy; y -= 3) { const q = (h - y) / (h - cy), r = 4.2 - q * 1.8 + 1.6 * Math.max(0, 1 - q / 0.08), x = cx + Math.sin(q * 2.2) * 5; for (let k = -1; k < 1; k += 0.25) { g.fillStyle = shade('#8d8170', (0.98 - Math.abs(k + 0.3) * 0.5) * (0.8 + 0.3 * rnd())); g.fillRect(x + k * r, y - 3, r * 0.27, 3.2); } }
+        const tx = cx + Math.sin(2.2) * 5; for (let k = 0; k < 60; k++) { const x = tx + (rnd() - 0.5) * 24, y = cy + 4 + rnd() * 20; g.strokeStyle = shade('#75634a', 0.55 + rnd() * 0.5); g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx + (x - tx) * 0.5, y - 6); g.lineTo(x, y + 12 + rnd() * 10); g.stroke(); } // 枯れ葉のみの
+        const A = []; for (let k = 0; k < 58; k++) A.push([-1.57 + (rnd() - 0.5) * 4.9, k < 20 ? 0.12 + rnd() * 0.35 : 0.5 + rnd() * 0.5]); A.sort((a, b) => b[1] - a[1] + (Math.abs(b[0] + 1.57) - Math.abs(a[0] + 1.57)) * 0.3);
+        for (const [a, l] of A) { const L = w * 0.12 * l, x = tx + Math.cos(a) * L, y = cy + Math.sin(a) * L * 0.9, br = (0.5 + 0.4 * Math.max(0, -Math.sin(a))) * (0.72 + 0.4 * l); g.strokeStyle = shade('#58663a', br); g.lineWidth = 1.2; g.beginPath(); g.moveTo(tx, cy); g.lineTo(x, y); g.stroke(); const tl = 0.45 + rnd() * 0.55; // 扇の葉は、向きがまちまち（全部正面を向くと風車に見えた）
+          for (let q = -9; q <= 9; q++) { const b = a + q * 0.15, f = w * 0.075 * (1 - Math.abs(q) * 0.03) * (0.8 + rnd() * 0.4); g.strokeStyle = shade(Math.sin(a) > 0.5 ? '#6b663c' : '#44662f', br * (0.7 + rnd() * 0.5)); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(b) * f * 0.7, y + Math.sin(b) * f * 0.7 * tl, x + Math.cos(b) * f, y + Math.sin(b) * f * tl + 4 + rnd() * 5); g.stroke(); } }
+        return; }
+      const cy = h * 0.36; for (let y = h; y > cy; y -= 1) { const q = (h - y) / (h - cy), r = 9.5 + (q > 0.55 ? Math.min(1, (q - 0.55) / 0.2) * 6 : 0) + (q < 0.05 ? 2 : 0); for (let x = -r; x < r; x += 1.5) { const n = x / r, sh = Math.sqrt(1 - n * n * 0.85), a = Math.asin(Math.max(-1, Math.min(1, n))) * 3.2, d = Math.abs(((a + y * 0.42) % 2 + 2) % 2 - 1) + Math.abs(((a - y * 0.42) % 2 + 2) % 2 - 1); g.fillStyle = shade(q > 0.55 ? '#5f4a34' : '#7b6b58', (0.4 + 0.62 * sh * (n < 0 ? 1 : 0.88)) * (0.6 + 0.35 * d) * (0.88 + rnd() * 0.24)); g.fillRect(cx + x, y - 1, 1.8, 1.5); } }
+      const F = []; for (let k = 0; k < 74; k++) { const ring = rnd(); F.push([-1.57 + (rnd() < 0.5 ? -1 : 1) * Math.pow(rnd(), 0.8) * 2.75, 0.55 + 0.45 * ring, ring]); } F.sort((a, b) => (Math.abs(b[0] + 1.57) * 0.5 + b[1]) - (Math.abs(a[0] + 1.57) * 0.5 + a[1]));
+      for (const [a, l] of F) { const L = w * 0.47 * l, dn = Math.sin(a) > 0.35, up = Math.max(0, -Math.sin(a)), br = (0.6 + 0.42 * up) * (0.72 + 0.42 * (1.35 - l)), dr = 0.16 + 0.34 * Math.abs(Math.cos(a)), dead = dn && rnd() < 0.6; let px = cx, py = cy;
+        for (let i = 1; i <= 34; i++) { const q = i / 34, x = Math.max(4, Math.min(w - 4, cx + Math.cos(a) * L * q)), y = Math.max(4, cy + Math.sin(a) * L * q * 0.76 + dr * L * q * q), an = Math.atan2(y - py, x - px); g.strokeStyle = shade(dead ? '#74623f' : '#727f42', br); g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); if (q > 0.16) for (const sd of [-1, 1]) { const f = (14 * Math.pow(Math.sin(Math.min(1, 0.22 + q * 0.74) * Math.PI), 0.7) + 2.5) * (0.85 + rnd() * 0.3), b = an + sd * (0.62 + rnd() * 0.12); g.strokeStyle = shade(dead ? '#6a583d' : '#44662f', br * (sd < 0 ? 1.12 : 0.8) * (0.85 + rnd() * 0.3)); g.lineWidth = 1.35; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * f, y + Math.sin(b) * f + 1.5); g.stroke(); } px = x; py = y; } }
     },
     cedar(g, w, h) { conifer(g, w, h, false); },
     cedarS(g, w, h) { conifer(g, w, h, true); },
@@ -213,7 +220,7 @@ window.__SW_SLOPE = (K) => {
       for (const [cx, cy, r] of lobes) {
         for (let i = 0; i < 42; i++) {
           const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r * 0.88;
-          g.fillStyle = shade('#898f82', 0.46 + 0.24 * rnd());
+          g.fillStyle = shade('#898f82', 0.24 + 0.24 * rnd());
           g.beginPath(); g.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 6 + rnd() * 4.5, 4.5 + rnd() * 3.5, rnd() * 3.14, 0, 7); g.fill();
         }
       }
@@ -221,15 +228,17 @@ window.__SW_SLOPE = (K) => {
         const a0 = rnd() * 6.283, flip = rnd() < 0.14;
         for (let j = 0; j < 3; j++) {
           const a = a0 + j * 2.09 + (rnd() - 0.5) * 0.35, d = (3.6 + rnd() * 2.2) * sc;
-          g.fillStyle = shade(flip ? '#c4cabd' : '#afb5a7', brt * (0.86 + 0.26 * rnd()));
-          g.beginPath(); g.ellipse(px + Math.cos(a) * d, py + Math.sin(a) * d, (4.8 + rnd() * 3.2) * sc, (3.6 + rnd() * 2.4) * sc, a, 0, 7); g.fill();
+          const b0 = brt * (0.66 + 0.62 * rnd()), ex = px + Math.cos(a) * d, ey = py + Math.sin(a) * d, ra = (4.4 + rnd() * 2.6) * sc, rb = (3.4 + rnd() * 2) * sc;
+          g.fillStyle = shade('#898f82', b0 * 0.7); g.beginPath(); g.ellipse(ex + 0.7, ey + 1.5, ra, rb, a, 0, 7); g.fill(); // 葉の下のかげ
+          g.fillStyle = shade(flip ? '#c4cabd' : '#afb5a7', b0); g.beginPath(); g.ellipse(ex, ey, ra, rb, a, 0, 7); g.fill();
+          g.fillStyle = shade('#c0c6b6', b0 * 1.12); g.beginPath(); g.ellipse(ex, ey, ra, rb, a, 3.3, 6.1); g.fill();
         }
       };
       for (const [cx, cy, r] of lobes) {
-        const n = Math.round(r * 1.15);
+        const n = Math.round(r * 2.1);
         for (let i = 0; i < n; i++) {
           const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * r, px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
-          triLeaf(px, py, 0.78 + rnd() * 0.38, 0.72 + 0.26 * rnd() + (128 - py) / 360);
+          triLeaf(px, py, 0.52 + rnd() * 0.3, 0.72 + 0.26 * rnd() + (128 - py) / 360);
         }
       }
       for (const [xm, ym, x1, y1] of vines) {
@@ -284,19 +293,15 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f90 斜面に沿う葛（くず）の波打つ曲面シート（表裏とも上向き法線にして逆光や稜線で黒つぶれしないようにする）
   const kudzuGeo = () => G('kudzu', () => {
-    const P = [], N = [], U = [], I = [], YH = [[-0.14, -0.12, -0.11, -0.12, -0.14], [-0.12, 0.09, 0.13, 0.08, -0.12], [-0.11, 0.12, 0.16, 0.11, -0.11], [-0.12, 0.08, 0.12, 0.09, -0.12], [-0.14, -0.12, -0.11, -0.12, -0.14]];
+    const P = [], N = [], U = [], I = [], K = 10; // v15.78f257 手本は葛が一面をおおう写真：平らな敷物でなく、もこもこ盛り上がる（貼ったしみに見えた）
+    const Y = (x, z) => { const q = Math.max(0, 1 - Math.hypot(x, z) / 0.47); return -0.16 + Math.pow(q, 0.55) * (0.34 + 0.13 * Math.sin(x * 15 + 1.3) * Math.cos(z * 13 + 0.7) + 0.09 * Math.sin((x + z) * 24 + 2) + 0.07 * Math.cos((x - z) * 31)); };
     for (const f of [1, -1]) {
       const b = P.length / 3;
-      for (let iz = 0; iz <= 4; iz++) for (let ix = 0; ix <= 4; ix++) {
-        const u = ix / 4, v = iz / 4, x = u - 0.5, z = v - 0.5;
-        P.push(x, YH[iz][ix], z);
-        N.push(-x * 0.22 * f, 0.95, -z * 0.22 * f);
-        U.push(u, 1 - v);
+      for (let iz = 0; iz <= K; iz++) for (let ix = 0; ix <= K; ix++) {
+        const u = ix / K, v = iz / K, x = u - 0.5, z = v - 0.5, e = 0.04, gx = (Y(x + e, z) - Y(x - e, z)) / (2 * e), gz = (Y(x, z + e) - Y(x, z - e)) / (2 * e), nx = -gx * 0.3, nz = -gz * 0.3, l = Math.hypot(nx, 0.95, nz);
+        P.push(x, Y(x, z), z); N.push(nx / l, 0.95 / l, nz / l); U.push(u, 1 - v);
       }
-      for (let iz = 0; iz < 4; iz++) for (let ix = 0; ix < 4; ix++) {
-        const a = b + iz * 5 + ix, c = a + 5;
-        if (f > 0) I.push(a, c, a + 1, a + 1, c, c + 1); else I.push(a, a + 1, c, a + 1, c + 1, c);
-      }
+      for (let iz = 0; iz < K; iz++) for (let ix = 0; ix < K; ix++) { const a = b + iz * (K + 1) + ix, c = a + K + 1; if (f > 0) I.push(a, c, a + 1, a + 1, c, c + 1); else I.push(a, a + 1, c, a + 1, c + 1, c); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g;
   });
@@ -343,6 +348,9 @@ window.__SW_SLOPE = (K) => {
       if (q < (twn ? 0.8 : 0.45)) { W2 = 7.6 - q * 2; H2 = 8.6 - q * 2.4; if (S === 'winter') { m.material = snowy && M.trees.bareS || M.trees.bare; m.userData.col = ['#f2eae0', '#e4dcd2', '#d8d0c8'][c]; } else { m.material = S === 'autumn' && M.trees.leafA ? M.trees.leafA : M.trees.broad; m.userData.col = (S === 'autumn' ? ['#cfae4c', '#c4903f', '#b0683c'] : S === 'spring' ? ['#d2e6ac', '#c4daa0', '#dcecb8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[c]; } }
       else { W2 = twn ? 4.6 : 5.4; H2 = twn ? 9 : 12.5; } }
     if (kind === 'cedar' && !force && snowy && twn && R.region !== 'hokkaido' && Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1 < 0.75) { m.material = M.trees.bareS || M.trees.bare; W2 = 7; H2 = 8; m.userData.col = '#e4dcd2'; } // 雪国の町も、冬は葉の落ちた庭木を多く
+    if (kind === 'cedar' && !force && la < 32.3 && R.region === 'south' && m.material === M.trees.broad) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < 0.13) { m.material = M.trees.palm; m.userData.col = '#f4f2e8'; if (Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4) & 1) { W2 = 7; H2 = 11; } else { W2 = 7.4; H2 = 7.8; } } } // 宮崎南部・鹿児島の庭と道ばたにも少し
+    if (kind === 'palm' && !force) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < (la < 32.9 ? 0.35 : 0.8)) { m.material = M.trees.broad; W2 = 7.6 - q * 2; H2 = 8 - q * 2.4; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; }
+      else if (Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4) & 1) { W2 = 7; H2 = 11; } else { W2 = 7.4; H2 = 7.8; } } // v15.78f257 やしは宮崎・鹿児島のあたりに多く、ほかの南の海ぞいでは少し。残りは庭のくすのき
     const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.26 : 0) + (kind === 'bamboo' ? 0.7 : 0) + (bmS ? 0.35 : kind === 'bush' && snowy ? 0.32 : 0);
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
@@ -387,7 +395,7 @@ window.__SW_SLOPE = (K) => {
     const kCols = S === 'summer' ? ['#4a7a30', '#568638', '#406f2a', '#60903e']
       : S === 'spring' ? ['#6e9942', '#7ca54c', '#628d3a', '#87ae55']
       : S === 'autumn' ? (la >= 40 ? ['#94824b', '#887745', '#9e8c52', '#7d6e40'] : ['#66773f', '#737d43', '#808147', '#5c6f3b', '#8b844b'])
-      : ['#e6c79c', '#d8b98e', '#f0d4a8', '#cdb088']; // v15.78f253 冬枯れの葛は、枯れ葉の茶（緑の絵に暗い茶をかけて、黒いしみに見えた）
+      : ['#b79f7e', '#a68f70', '#c0a987', '#9a8465']; // v15.78f253 冬枯れの葛は、枯れ葉の茶（緑の絵に暗い茶をかけて、黒いしみに見えた）
     const onCrib = (x, z) => { if (!isCrib) return false; const c = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s; for (let k = c - 1; k <= c + 1; k++) if (k >= 0 && k < 16 && cribMaxD[k] > 0 && d >= -2.2 && d <= cribMaxD[k] + 2) return true; return false; };
     const putKudzu = (kx, kz, nL, cols, spZ) => {
       if (sn > 0.45) return;
@@ -501,7 +509,7 @@ window.__SW_SLOPE = (K) => {
         cm.rotation.set(s * (0.03 + rnd() * 0.1), 0, (rnd() - 0.5) * 0.16);
         cm.castShadow = false; cm.receiveShadow = true; g.add(cm);
       }
-      for (let k = 0; k < 3; k++) putKudzu(bx0 + (k + 0.5) / 3 * (bx1 - bx0), zA + s * (1.2 + rnd() * 3.5), 4, S === 'winter' ? ['#586f37', '#4e6531', '#62783d'] : ['#507530', '#5d8138', '#476b2b'], 2.4);
+      for (let k = 0; k < 3; k++) putKudzu(bx0 + (k + 0.5) / 3 * (bx1 - bx0), zA + s * (1.2 + rnd() * 3.5), 4, S === 'winter' ? ['#586f37', '#4e6531', '#62783d'] : S === 'autumn' ? ['#8f9a58', '#a09c5e', '#7f8c4e'] : ['#507530', '#5d8138', '#476b2b'], 2.4);
     }
 
     // 3) 斜面全体（法枠・竹やぶ以外）：車窓に大きく映る手前（zA-0.2..6.8m）へ重点的にくず群落と季節の茂みを置き、その上（6..22m）に雑木と茂みを重ねる
