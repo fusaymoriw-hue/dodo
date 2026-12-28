@@ -78,7 +78,7 @@ window.__SW_TERI = (T) => {
     // 昼夜で外の明るさを変える。c＝空のすその色、k＝外の明るさ
     const sky = (c, k) => { const q = new T.Color(c).lerp(new T.Color('#eef0f0'), 0.5); day.set(q.r, q.g, q.b).multiplyScalar(k); home.copy(day).multiplyScalar(0.62); home.set(Math.max(home.x, 0.24), Math.max(home.y, 0.24), Math.max(home.z, 0.22)); /* 夜もホームの灯りがあるので、改札の向こうは真っ暗にならない */ };
     // 歩いている人の足もと
-    const step = (L) => { let n = 0; for (const q of L || []) { const p = q.g && q.g.position; if (!p || p.z < z0 - 0.3 || p.z > z1 + 0.3 || Math.abs(p.x) > o.hw || p.y > 0.3 || n >= NW) continue; who[n++].set(p.x, p.z, 1); } for (; n < NW; n++) who[n].z = 0; };
+    const step = (L) => { let n = 0; for (const q of L || []) { const p = q.g && q.g.position; if (!p || p.z < z0 - 0.3 || p.z > z1 + 0.3 || Math.abs(p.x) > o.hw || p.y > 0.3 || p.y < -0.2 /* 座っている人は、腰掛けの陰に入る */ || n >= NW) continue; who[n++].set(p.x, p.z, 1); } for (; n < NW; n++) who[n].z = 0; };
     return { sky, step, dispose: () => ao.dispose() };
   };
   return { build };

@@ -532,7 +532,7 @@
   const LOOKP = {
     salary: () => ({ top: ['#3a4250', '#2b2f36', '#4a4a48', '#2f3a4a', '#5a5246'][(Math.random() * 5) | 0], leg: null, shirt: '#f2f0ea', tie: ['#7a1f24', '#1f3a6a', '#4a3a20'][(Math.random() * 3) | 0], shoe: '#1a1714', bag: Math.random() < 0.6 ? 'brief' : Math.random() < 0.5 ? 'paper' : null, paper: Math.random() < 0.25 }),
     ol: () => ({ top: ['#e8d8c0', '#c9d6e0', '#d8c0c8', '#f0ece0'][(Math.random() * 4) | 0], skirt: ['#3a3a52', '#6a5040', '#2a3a3a', '#7a6a5a'][(Math.random() * 4) | 0], shoe: '#3a2a20', bag: 'shoulder', longHair: true }),
-    gakuran: () => ({ top: '#16181c', leg: '#16181c', shoe: '#111', cap: 'gakusei', bag: 'school', buttons: true }),
+    gakuran: () => ({ top: '#1f2228', leg: '#1f2228', shoe: '#111', cap: 'gakusei', bag: 'school', buttons: true }),
     sailor: () => ({ top: '#1c2438', skirt: '#1c2438', collar: '#1c2438', scarf: '#9a1c24', shoe: '#1a1410', bag: 'school', longHair: Math.random() < 0.6 }),
     worker: () => ({ top: ['#4a5a3a', '#3a4a5a', '#6a6050'][(Math.random() * 3) | 0], leg: null, shoe: '#2a2420', cap: Math.random() < 0.6 ? 'work' : null, bag: Math.random() < 0.4 ? 'paper' : null }),
     elder: () => ({ top: ['#8a7a60', '#6a6a60', '#7a6a58'][(Math.random() * 3) | 0], leg: '#4a4640', shoe: '#2a2420', cap: Math.random() < 0.5 ? 'hat' : null, gray: true, bend: 0.12 }),
@@ -627,20 +627,24 @@
     const capM = (c) => mat(c);
     if (P.cap === 'staff') { M(cyl(0.12, 0.115, 0.07, 14), capM('#1b2a44'), 0, 0.1, 0, head); M(cyl(0.13, 0.13, 0.02, 14), capM(P.capW ? '#eeeee8' : '#1b2a44'), 0, 0.14, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); M(G('badge', () => new T.BoxGeometry(0.035, 0.03, 0.01)), mat('#d4a640'), 0, 0.11, 0.12, head); }
     if (P.cap === 'gakusei') { M(cyl(0.122, 0.118, 0.08, 14), capM('#101010'), 0, 0.1, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); }
-    if (P.cap === 'work') { M(sph(0.12, 12, 6, Math.PI / 2), capM('#4a5a3a'), 0, 0.03, 0, head); M(G('visor2', () => new T.BoxGeometry(0.18, 0.01, 0.1)), capM('#3a4a2a'), 0, 0.04, 0.11, head); }
-    if (P.cap === 'knit') { const c = capM(P.gray ? '#5a4a44' : '#7a3a34'); M(sph(0.126, 12, 6, Math.PI / 2), c, 0, 0.03, 0, head); M(cyl(0.128, 0.126, 0.045, 14), c, 0, 0.035, 0, head); }
+    if (P.cap === 'work') { M(sph(0.137, 14, 7, Math.PI / 2), capM('#4a5a3a'), 0, 0.03, -0.008, head); M(G('visor2', () => new T.BoxGeometry(0.18, 0.01, 0.1)), capM('#3a4a2a'), 0, 0.04, 0.11, head); }
+    if (P.cap === 'knit') { const c = capM(P.gray ? '#5a4a44' : '#7a3a34'); M(sph(0.139, 14, 7, Math.PI / 2), c, 0, 0.03, -0.008, head); M(cyl(0.142, 0.139, 0.05, 14), c, 0, 0.032, -0.008, head); /* v15.78f267 髪が帽子の外へ出て、黒いまだらに見えた */ }
     if (P.cap === 'straw') { M(cyl(0.1, 0.115, 0.085, 14), capM('#d8c48c'), 0, 0.11, 0, head); M(cyl(0.19, 0.19, 0.01, 16), capM('#d8c48c'), 0, 0.07, 0, head); }
     if (P.cap === 'hat') { M(cyl(0.1, 0.11, 0.08, 14), capM('#5a5040'), 0, 0.11, 0, head); M(cyl(0.17, 0.17, 0.01, 16), capM('#5a5040'), 0, 0.07, 0, head); }
     // 持ち物（右手）
     const rh = limbs.fr;
-    if (!opt.sit && !opt.still) {
+    if (!opt.sit && !opt.still && !opt.empty) {
       if (P.bag === 'brief') M(G('brief', () => new T.BoxGeometry(0.08, 0.28, 0.4)), mat('#2a1a10', 'wood'), 0, -0.44, 0.04, rh);
       if (P.bag === 'paper') M(G('paperbag', () => new T.BoxGeometry(0.12, 0.3, 0.26)), mat('#c8a878'), 0, -0.46, 0.02, rh);
       if (P.bag === 'school') M(G('school', () => new T.BoxGeometry(0.09, 0.26, 0.36)), mat('#1a1410'), 0, -0.42, 0.04, rh);
       if (P.bag === 'furoshiki') { const u = Math.random(); if (u < 0.5) { const c = mat(['#c9a86a', '#b5915a', '#8a5a3a'][(Math.random() * 3) | 0]); M(G('kago', () => new T.BoxGeometry(0.15, 0.2, 0.32)), c, 0, -0.56, 0.02, rh); M(G('kagoF', () => new T.BoxGeometry(0.16, 0.025, 0.33)), mat('#7a5a34'), 0, -0.455, 0.02, rh); for (const z of [-0.1, 0.14]) M(G('kagoH', () => new T.BoxGeometry(0.02, 0.17, 0.02)), mat('#7a5a34'), 0, -0.385, z * 0.55 + 0.02, rh); }
         else { const c = mat(['#5b4a78', '#3f5f55', '#7a3f3a', '#3d5878'][(Math.random() * 4) | 0]); M(G('furo', () => new T.BoxGeometry(0.17, 0.17, 0.27)), c, 0, -0.53, 0.02, rh); const t = M(G('furoT', () => new T.CylinderGeometry(0.025, 0.13, 0.08, 4)), c, 0, -0.41, 0.02, rh); t.rotation.y = 0.785; for (const e of [-1, 1]) { const k = M(G('furoK', () => new T.BoxGeometry(0.03, 0.03, 0.09)), c, 0, -0.36, 0.02 + e * 0.05, rh); k.rotation.x = e * 0.6; } } } // v15.78f182 買い物かごと、四角い物を包んだふろしき（赤い玉に見えた）
     }
-    if (P.bag === 'shoulder') { const b = M(G('shbag', () => new T.BoxGeometry(0.08, 0.2, 0.24)), mat('#5a3a20'), -0.26, 0.22, 0, torso); void b; }
+    if (P.bag === 'shoulder') { // v15.78f267 肩かけかばん：ひもを付けて腰の横に下げ、座った人はひざの上に置く（二の腕の横に茶色い箱が浮いていた）
+      const bm = mat('#5a3a20'), st = mat('#3f2816'), bg = G('shbag', () => new T.BoxGeometry(0.08, 0.2, 0.24)), sg = G('shstr', () => new T.BoxGeometry(0.012, 0.46, 0.02));
+      if (opt.sit) { const b = M(bg, bm, 0, 0.075, 0.27, torso); b.rotation.y = Math.PI / 2; b.scale.set(1, 0.85, 1); const f = M(G('shflap', () => new T.BoxGeometry(0.25, 0.07, 0.012)), st, 0, 0.12, 0.313, torso); void f; }
+      else { M(bg, bm, -0.335, 0.0, 0, torso); M(G('shflap2', () => new T.BoxGeometry(0.012, 0.08, 0.246)), st, -0.378, 0.06, 0, torso); for (const e of [-1, 1]) { const s = M(sg, st, -0.302, 0.32, e * 0.055, torso); s.rotation.x = -e * 0.2; } M(G('shtop', () => new T.BoxGeometry(0.17, 0.014, 0.05)), st, -0.225, 0.545, 0, torso).rotation.z = 0.16; }
+    }
     if (P.paper && opt.sit) { // 座って手元の文庫本・折りたたみ新聞を読む（大きな白い板に見えないよう膝の上で斜め開きに）
       limbs.sl.rotation.x = limbs.sr.rotation.x = -0.52; limbs.fl.rotation.x = limbs.fr.rotation.x = -0.82;
       limbs.sl.rotation.z = 0.14; limbs.sr.rotation.z = -0.14;
@@ -1586,7 +1590,7 @@
       }
       if (Q()) { // v15.74s 待合：背中合わせの木の長いす、コインロッカー、伝言板、くず入れと灰皿
         const wdM = mat('#7c5a3a'), irM = mat('#2a2a2a');
-        if (HL) { for (const bx of [hw - 3.6, hw - 7.2]) for (const [bz, f] of [[zf + 2.3, -1], [zf + 2.95, 1]]) HL.seats(scene, bx, bz, f, 6); }
+        if (HL) { for (const bx of [hw - 3.6, hw - 7.2]) for (const [bz, f] of [[zf + 2.3, -1], [zf + 2.95, 1]]) HL.seats(scene, bx, bz, f, 6); ctx.hallWait = HL.machi(scene, { zf, late: ctx.lateHall }); }
         else for (const [bz, f] of [[zf + 2.3, 1], [zf + 3.0, -1]]) { const bx = hw - 3.6;
           for (const lx of [-1.4, 0, 1.4]) box(scene, 0.06, 0.42, 0.4, bx + lx, 0, bz, irM);
           for (let k = 0; k < 3; k++) box(scene, 3.2, 0.035, 0.12, bx, 0.42, bz - 0.14 + k * 0.14, wdM);
@@ -3369,6 +3373,7 @@
       this.ctx = { stIdx, name, dirs, deps, type, L, electrified, onlyHS: !deps.length && deps.excluded > 0 };
       this.clock = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
       const arv = opt && opt.arrive; if (arv && arv.clock != null) this.clock = arv.clock; else if (opt && opt.clock != null) this.clock = ((opt.clock % 1440) + 1440) % 1440; // v15.74z 地図の24hダイヤの時刻のまま入る // v15.74x 列車で着いた駅：その時刻のまま
+      { const h = this.clock / 60; this.ctx.lateHall = h >= 22.5 || h < 5.5; } // v15.78f267 夜ふけは広間の人と荷物を少なく
       this.timeRate = 1 / 60;
       this.train = null; this.cine = null; this.auto = false; this.route = null; this.yawTarget = null; this._walkT = 0; this._bob = 0; this._ffTarget = null; this._boardMin = null; this._skyLabel = null;
       this.runMode = false; this._goRun = false; this._vx = 0; this._vz = 0; this._spd = 0; this._vNow = 0; this._vyaw = 0; this._vpitch = 0; this._keyTurn = 0; this._bobAmp = 0; this._lastTapT = 0; this._lastLookDrag = 0;
@@ -3846,8 +3851,9 @@
         const sf = type === 'large' ? Math.PI : 0; // 大きな駅のいすは背中合わせ
         addP(bx - 0.7, zf + 2.34 - (sf ? 0.06 : 0), sf, { sit: true }, 0.54);
         if (!late) addP(bx + 0.65, zf + 2.96, Math.PI - sf, { sit: true }, 0.54);
-        if (type === 'large' && !late) { const gx0 = Math.min(...L.gate.lanes) - 1.2; addP(-2.6, zb - 7.9, 0.25, { bag: true }); addP(-1.7, zb - 8.5, 0.12, { bag: true }); addP(-6.2, zf + 6.2, 2.2, { bag: true }); addP(-5.5, zf + 6.5, -1.3, {}); addP(5.6, zb - 4.9, -0.6, { bag: true }); } // 発車の案内を見上げる人、待ち合わせの人
+        if (type === 'large' && !late) { const gx0 = Math.min(...L.gate.lanes) - 1.2; addP(-2.6, zb - 7.9, 0.25, { bag: true }); addP(-1.7, zb - 8.5, 0.12, { bag: true }); addP(-9.4, zf + 10.6, 2.2, { bag: true }); addP(-8.25, zf + 10.15, -1.2, {}); addP(5.6, zb - 4.9, -0.6, { bag: true }); } // 発車の案内を見上げる人、待ち合わせの人
         if (type === 'large') { addP(bx - 4.4, zf + 2.28, Math.PI, { sit: true }, 0.54); if (!late) { addP(bx - 3.33, zf + 2.97, 0, { sit: true }, 0.54); addP(bx - 2.25, zf + 2.97, 0, { sit: true }, 0.54); } }
+        if (this.ctx.hallWait) { const W = this.ctx.hallWait; for (const [x, z, r] of W.sit) addP(x, z, r, { sit: true }, 0.54); for (const [x, z, r] of W.stand) addP(x, z, r, { empty: true }); } // v15.78f267 広間の腰掛けで待つ人と、荷物を床に置いて立つ人
         if (this.ctx.isu) { let n = 0; for (const [x, z, two] of this.ctx.isu) { if (n >= (type === 'large' ? 9 : 4)) break; for (const q of late ? [0.55] : [-0.75, 0.55]) if (Math.random() < 0.5) { const s = two && Math.random() < 0.5 ? -1 : 1; addP(x + q, z + (two ? s * 0.3 : 0.02), s > 0 ? 0 : Math.PI, { sit: true }, 0.52); n++; } } } // v15.78f220 ホームの長いすで待つ人
         if (!late && L.soba) addP(L.soba.x - 0.28, L.soba.z, Math.PI / 2, { bag: true });
         if (!late && L.gate) { const gx1 = Math.max(...L.gate.lanes) + 1.2; addP(Math.min(hw - 1.6, gx1 + 3.4), zb - 1.15, 0, {}); }
