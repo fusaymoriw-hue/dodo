@@ -20,7 +20,7 @@ window.__SW_TERI = (T) => {
       vec3 w = mix( uTile * 0.5, uWall * 0.5, smoothstep( 1.2 - s, 1.2 + s, H.y ) );
       if ( tz < tx ) { float o = R.z > 0.0 ? win( H.x, uGate.x, uGate.y, s ) : win( H.x, -uDoor, uDoor, s ); w = mix( w, ( R.z > 0.0 ? uHome : uDay ), o * ( 1.0 - smoothstep( 2.8 - s, 2.8 + s, H.y ) ) ); }
       vec3 C = P + R * tc, c = uWall * 0.42; vec2 D = normalize( R.xz + 1e-5 ); float k = 0.0, sp = 0.10 + 0.045 * tc, sl = sp * 2.6;
-      for ( int i = 0; i < ${NL}; i++ ) { if ( float( i ) >= uNl ) break; vec2 d = uLamp[i] - C.xz; d.x -= clamp( d.x, -0.7, 0.7 ); float a = dot( d, D ) / sl, b = ( d.x * D.y - d.y * D.x ) / sp; k += exp( -a * a - b * b ); }
+      for ( int i = 0; i < ${NL}; i++ ) { if ( float( i ) >= uNl ) break; vec2 d = uLamp[i] - C.xz; d.x -= clamp( d.x, -1.3, 1.3 ); float a = dot( d, D ) / sl, b = ( d.x * D.y - d.y * D.x ) / sp; k += exp( -a * a - b * b ); }
       c += vec3( 1.0, 0.99, 0.9 ) * k * 1.5 * ( 1.0 - 0.8 * smoothstep( 0.42, 0.75, R.y ) ) * min( 1.0, 0.24 / sp );
       vec3 r = mix( c, w, smoothstep( -0.6, 0.6, ( tc - tw ) / ( 0.3 + 0.2 * t ) ) );
       for ( int i = 0; i < 4; i++ ) { vec3 q = uCol[i]; if ( q.z <= 0.0 ) continue; float u = dot( q.xy - P.xz, D ), v = abs( ( q.x - P.x ) * D.y - ( q.y - P.z ) * D.x ); if ( u < 0.2 ) continue; float tq = u / max( 1e-3, length( R.xz ) ), bl = 0.03 + 0.05 * u; if ( tq > t ) continue; float y = P.y + R.y * tq; r = mix( r, mix( uTile * 0.42, uWall * 0.4, smoothstep( 1.5 - bl, 1.5 + bl, y ) ), 1.0 - smoothstep( 0.3 - bl, 0.3 + bl, v ) ); }
@@ -31,7 +31,7 @@ window.__SW_TERI = (T) => {
     void main(){
       vec3 add = vec3( 0.0 ); float a = 0.0; vec3 V = normalize( vW - cameraPosition );
       float edge = min( min( uHw - vW.x, vW.x + uHw - 1.15 ), min( uZ1 - vW.z, vW.z - uZ0 ) );
-      float li = 0.0; for ( int i = 0; i < ${NL}; i++ ) { if ( float( i ) >= uNl ) break; vec2 d = uLamp[i] - vW.xz; d.x -= clamp( d.x, -0.7, 0.7 ); float y = uM < 0.5 ? 9.0 : uM < 1.5 ? 0.05 : 0.6 + ( uCeil - vW.y ) * ( uCeil - vW.y ); li += 1.0 / ( 1.0 + ( dot( d, d ) + y ) * ( uM > 0.5 && uM < 1.5 ? 5.0 : 1.2 ) ); }
+      float li = 0.0; for ( int i = 0; i < ${NL}; i++ ) { if ( float( i ) >= uNl ) break; vec2 d = uLamp[i] - vW.xz; d.x -= clamp( d.x, -1.3, 1.3 ); float y = uM < 0.5 ? 9.0 : uM < 1.5 ? 0.05 : 0.6 + ( uCeil - vW.y ) * ( uCeil - vW.y ); li += 1.0 / ( 1.0 + ( dot( d, d ) + y ) * ( uM > 0.5 && uM < 1.5 ? 5.0 : 1.2 ) ); }
       if ( uM < 0.5 ) {
         float cw = 1.0 - smoothstep( 1.2, 5.0, abs( vW.x ) ), wear = fb( vW.xz * 0.55 ), fine = fb( vW.xz * 3.1 );
         float ao = texture2D( tAo, vec2( ( vW.x + uHw ) / ( 2.0 * uHw ), ( vW.z - uZ0 ) / ( uZ1 - uZ0 ) ) ).r;

@@ -1543,7 +1543,7 @@
       if (!Bd.wood && !BR && !nmG && !(LMk && LMk.modern)) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
       const ceilH = Math.min(H, 4.2) - 0.1;
       box(scene, Bd.w, 0.1, zb - zf, 0, ceilH, (zf + zb) / 2, EKB ? EKB.lit(EKB.tenjo(), 0.42) : Q() ? (matCache.ceil || (matCache.ceil = new T.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.85, emissive: '#4a4740', emissiveIntensity: 0.6 }))) : mat('#f5f5f4'));
-      for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) { if (NLL && type === 'large' && !EKB) { ntube(x, ceilH - 0.03, zz, 1.4, 3.2); if (HL && !LIGHT()) (ctx.teriL || (ctx.teriL = [])).push([x, zz]); ctx.nlZ = zf - (BR ? 15 : 0.1); } else tube(x, ceilH - (EKB ? 0.12 : 0.08), zz, 1.4); } // v15.78f187 大きな駅の待合室も、夜は蛍光灯で明るく
+      for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) { if (NLL && type === 'large' && !EKB) { if (HL) { NLL.push({ x0: x - 1.3, x1: x + 1.3, y: ceilH - 0.16, z: zz, p: 3.2 }); HL.lamp(scene, x, ceilH - 0.03, zz); } else ntube(x, ceilH - 0.03, zz, 1.4, 3.2); if (HL && !LIGHT()) (ctx.teriL || (ctx.teriL = [])).push([x, zz]); ctx.nlZ = zf - (BR ? 15 : 0.1); } else tube(x, ceilH - (EKB ? 0.12 : 0.08), zz, 1.4); } // v15.78f187 大きな駅の待合室も、夜は蛍光灯で明るく
       const tk = L.ticket;
       if (HL) { } else if (tk.machines) {
         const scr = new T.MeshBasicMaterial({ color: '#0f766e' });
@@ -1562,7 +1562,7 @@
       const latchXs = new Set(); L.gate.lanes.forEach((x) => { latchXs.add((x - 0.75).toFixed(2)); latchXs.add((x + 0.75).toFixed(2)); });
       if (HL) HL.latches(scene, [...latchXs].map(Number)); else if (!EKB) [...latchXs].map(Number).forEach((x) => box(scene, 0.55, 1.0, 1.4, x, 0, -1.3, latchM));
       L.gate.lanes.forEach((x) => { const g = person(scene, x + 0.75, -0.6, Math.PI, { body: '#1e3a5f', cap: '#1e3a5f' }); if (ctx.crew) ctx.crew.push(g); });
-      if (!EKB) sign(scene, signTex(['改 札 口'], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 2.2, 0.55, (gx0 + gx1) / 2, 3.15, zb - 0.2, Math.PI);
+      if (!EKB) for (const dx of HL ? [-4.15, 4.15] /* v15.78f264 真ん中は発車案内のかげになる */ : [0]) sign(scene, signTex(['改 札 口'], { bg: '#1e3a8a', fg: '#fff', w: 384, h: 96 }), 2.2, 0.55, (gx0 + gx1) / 2 + dx, 3.15, zb - 0.2, Math.PI);
       ctx.clockTex = canvasTex(256, 256, () => {}); ctx.clockTex.userData.lit = true;
       if (BR) BR.front(scene, { Bd, M: BS.M, nF: BS.f, name: String(name).replace(/[（(].*/, ''), zf, zb, H, wallM, winM, season: SEASON, snowy: stSnow, clock: ctx.clockTex, tallGap: LMk && LMk.tallWins ? (LMk.tallWins === true ? 6 : LMk.tallWins) * 1.25 + 0.4 : 0, depth: type === 'large' ? 4.0 : 2.5 });
       if (BRP) (BR || window.__SW_BIRU({ T, cache: matCache, box, mat, cyl, sph, sign, signTex, canvasTex, tube: ntube, clockDisc, seed: hashName(name) })).plaza(scene, plaza, { denwa: window.__SW_DENWA({ T, cache: matCache, canvasTex, box, mat, cyl, sign, signTex, glassMats: ctx.glassMats }), EP, carQ, treeQ, person, crew: ctx.crew, look: L.look, snowy: stSnow, name, clock: ctx.clockTex, lampM, pools: ctx.pools,
@@ -1570,7 +1570,7 @@
       if (HL) box(scene, 0.88, 0.88, 0.07, gx1 + 1.2, 2.66, zb - 0.16, mat('#3a3c3c'));
       sign(scene, ctx.clockTex, 0.8, 0.8, gx1 + 1.2, 3.1, zb - (EKB ? 0.26 : 0.2), Math.PI);
       ctx.hallBoardTex = canvasTex(1024, 384, () => {}); ctx.hallBoardTex.userData.lit = type === 'large';
-      sign(scene, ctx.hallBoardTex, type === 'large' ? 5.6 : 4.2, type === 'large' ? 2.1 : 1.58, gx0 - (type === 'large' ? 3.2 : 2.4), 2.75, zb - (EKB ? 0.3 : 0.2), Math.PI); if (EKB) box(scene, 4.32, 1.7, 0.05, gx0 - 2.4, 1.9, zb - 0.265, mat('#3b2a1c'));
+      if (!HL) sign(scene, ctx.hallBoardTex, type === 'large' ? 5.6 : 4.2, type === 'large' ? 2.1 : 1.58, gx0 - (type === 'large' ? 3.2 : 2.4), 2.75, zb - (EKB ? 0.3 : 0.2), Math.PI); if (EKB) box(scene, 4.32, 1.7, 0.05, gx0 - 2.4, 1.9, zb - 0.265, mat('#3b2a1c'));
       if (!Q()) box(scene, 3.2, 0.45, 0.6, hw - 3, 0, -Bd.d / 2 - 1, mat('#7c5a3a'));
       if (!Bd.wood && !Q()) box(scene, 0.8, 0.8, 0.8, hw - 1.5, 0, -Bd.d / 2 + 2, mat('#78716c'));
       if (EKB) box(scene, 0.94, 0.94, 0.05, gx1 + 1.2, 2.63, zb - 0.225, mat('#3b2a1c')); // 時計の木のわく
@@ -1606,7 +1606,7 @@
           ctx.posterTex = PT.map(([t1, t2, cs, fg]) => canvasTex(192, 272, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, cs[0]); gr.addColorStop(0.62, cs[1]); gr.addColorStop(1, cs[2]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
             g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.moveTo(0, h * 0.72); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.6 + 0.08 * Math.sin(x * 0.05 + t1.length))); g.lineTo(w, h); g.lineTo(0, h); g.fill();
             g.fillStyle = fg; g.textAlign = 'center'; g.font = `bold 30px ${FONT}`; g.fillText(t1, w / 2, 52); g.font = `16px ${FONT}`; g.fillText(t2, w / 2, h - 18); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(0, 0, w, h); })); }
-        if (HL) { const st = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx] || []; HL.build(scene, { hw, zf, zb, ceil: ceilH - 0.02, tracks: [...new Set(L.platforms.flatMap((q) => q.tracks))].filter((n) => /^\d+$/.test(String(n))).sort((a, b) => a - b), name: String(name).replace(/[（(].*/, ''), near: nearNames(ctx.stIdx, name, 260), posters: ctx.posterTex, stairy: st[2] < 136.6, crew: ctx.crew }); if (ctx.teriL) ctx.teriO = { hw, zf, zb, ceil: ceilH - 0.02, dl: Bd.doorW / 2, gx0, gx1, lamps: ctx.teriL, pz: [zf + 5.1, zf + 10.3], tile: HL.tile, wall: HL.wall }; }
+        if (HL) { const st = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx] || []; HL.build(scene, { hw, zf, zb, ceil: ceilH - 0.02, tracks: [...new Set(L.platforms.flatMap((q) => q.tracks))].filter((n) => /^\d+$/.test(String(n))).sort((a, b) => a - b), name: String(name).replace(/[（(].*/, ''), near: nearNames(ctx.stIdx, name, 260), posters: ctx.posterTex, board: ctx.hallBoardTex, leaf: (P, x, y, z, k, r) => { const q = new T.Mesh(cardAt(x * 7.7 + z, z, true), rideMats().trees.bush); q.scale.setScalar(k); q.position.set(x, y, z); q.rotation.y = r; q.userData.col = ['#8fa878', '#7f9a6c', '#9aae7c'][Math.floor(r * 7) % 3]; P.add(q); }, stairy: st[2] < 136.6, crew: ctx.crew }); if (ctx.teriL) ctx.teriO = { hw, zf, zb, ceil: ceilH - 0.02, dl: Bd.doorW / 2, gx0, gx1, lamps: ctx.teriL, pz: [zf + 5.1, zf + 10.3], tile: HL.tile, wall: HL.wall }; }
         for (const sx of HL ? [] : [-1, 1]) { const x = sx * (hw - (EKB ? 0.24 : 0.19)), d = zb - zf; (EKB ? (sx > 0 ? [0.42, 0.95] : [0.07]) : [0.32, 0.58]).forEach((f, i) => sign(scene, ctx.posterTex[(i * 2 + (sx > 0 ? 1 : 0) + (ctx.name || '').length) % 4], 0.62, 0.88, x, 1.95, zf + d * f, sx > 0 ? -Math.PI / 2 : Math.PI / 2)); }
         const bin = new T.Mesh(cyl(0.24, 0.22, 0.8, 14), mat('#2f6b3a')); bin.position.set(-hw + 1.2, 0.4, zb - 0.7); scene.add(bin);
         const ash = new T.Mesh(cyl(0.04, 0.04, 0.8, 8), mat('#78716c')); ash.position.set(-hw + 1.9, 0.4, zb - 0.7); scene.add(ash);
@@ -3822,7 +3822,7 @@
         const sf = type === 'large' ? Math.PI : 0; // 大きな駅のいすは背中合わせ
         addP(bx - 0.7, zf + 2.34 - (sf ? 0.06 : 0), sf, { sit: true }, 0.54);
         if (!late) addP(bx + 0.65, zf + 2.96, Math.PI - sf, { sit: true }, 0.54);
-        if (type === 'large' && !late) { const gx0 = Math.min(...L.gate.lanes) - 1.2; addP(gx0 - 2.3, zb - 3.2, 0.15, { bag: true }); addP(gx0 - 3.5, zb - 4.1, 0.1, { bag: true }); addP(-6.2, zf + 6.2, 2.2, { bag: true }); addP(-5.5, zf + 6.5, -1.3, {}); addP(5.6, zb - 4.9, -0.6, { bag: true }); } // 発車の案内を見上げる人、待ち合わせの人
+        if (type === 'large' && !late) { const gx0 = Math.min(...L.gate.lanes) - 1.2; addP(-2.6, zb - 7.9, 0.25, { bag: true }); addP(-1.7, zb - 8.5, 0.12, { bag: true }); addP(-6.2, zf + 6.2, 2.2, { bag: true }); addP(-5.5, zf + 6.5, -1.3, {}); addP(5.6, zb - 4.9, -0.6, { bag: true }); } // 発車の案内を見上げる人、待ち合わせの人
         if (type === 'large') { addP(bx - 4.4, zf + 2.28, Math.PI, { sit: true }, 0.54); if (!late) { addP(bx - 3.33, zf + 2.97, 0, { sit: true }, 0.54); addP(bx - 2.25, zf + 2.97, 0, { sit: true }, 0.54); } }
         if (this.ctx.isu) { let n = 0; for (const [x, z, two] of this.ctx.isu) { if (n >= (type === 'large' ? 9 : 4)) break; for (const q of late ? [0.55] : [-0.75, 0.55]) if (Math.random() < 0.5) { const s = two && Math.random() < 0.5 ? -1 : 1; addP(x + q, z + (two ? s * 0.3 : 0.02), s > 0 ? 0 : Math.PI, { sit: true }, 0.52); n++; } } } // v15.78f220 ホームの長いすで待つ人
         if (!late && L.soba) addP(L.soba.x - 0.28, L.soba.z, Math.PI / 2, { bag: true });
