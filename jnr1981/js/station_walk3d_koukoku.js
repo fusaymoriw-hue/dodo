@@ -23,5 +23,5 @@ window.__SW_KOUKOKU = (K) => {
   const stand = (scene, k, x, z, snow) => { const w = 2.1, h = 1.02, y0 = 0.5, fr = mat('#3b4146'), leg = mat('#565b5e'); box(scene, w + 0.1, h - 0.1, 0.08, x, y0 + 0.05, z, fr); box(scene, w - 0.1, h + 0.1, 0.08, x, y0 - 0.05, z, fr); if (snow) { const sn = mat('#e6ebf1'); box(scene, w - 0.08, 0.07, 0.13, x, y0 + h + 0.05, z, sn); box(scene, w - 0.5, 0.05, 0.08, x - 0.06, y0 + h + 0.12, z, sn); } for (const e of [-1, 1]) { box(scene, 0.07, y0, 0.07, x + e * (w / 2 - 0.25), 0, z, leg); box(scene, 0.09, 0.05, 0.5, x + e * (w / 2 - 0.25), 0, z, leg); ad(scene, k + (e > 0 ? 0 : 5), w, h * 0.95, x, y0 + h / 2, z + e * 0.043, e > 0 ? 0 : Math.PI); } };
   // 屋根からつり下げた箱：歩く人の正面を向く
   const hang = (scene, k, x, z, top) => { const w = 1.3, h = 0.72, y = top - 0.32 - h / 2, fr = mat('#c9c7bd'), ir = mat('#33363a'); box(scene, 0.16, h + 0.06, w + 0.06, x, y - h / 2 - 0.03, z, fr); for (const e of [-0.45, 0.45]) box(scene, 0.03, 0.34, 0.03, x, y + h / 2, z + e, ir); for (const e of [-1, 1]) ad(scene, k + (e > 0 ? 0 : 7), w, h, x + e * 0.083, y, z, e * Math.PI / 2); };
-  return { wall, stand, hang };
+  return { wall, stand, hang, ad };
 };

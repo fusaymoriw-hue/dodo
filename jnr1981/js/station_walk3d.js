@@ -1307,7 +1307,7 @@
     const PLT = Q() && window.__SW_PLAT ? window.__SW_PLAT({ T, box, mat, canvasTex, cache: matCache }) : null, pSeed = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 5), postM = type === 'large' ? poleM : mat('#75664f', 'postwood'); // v15.78f171 ホームの床・側面・柱
     const KKU = PLT && type !== 'small' && window.__SW_KOUKOKU ? window.__SW_KOUKOKU({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null; // v15.78f218 ホームの広告の板
     const HK = PLT && window.__SW_HOMEKO ? window.__SW_HOMEKO({ T, box, mat, canvasTex, sign, cyl, cache: matCache, FONT }) : null; // f205 番線の札・洗面台・木箱
-    const UW = PLT && type === 'medium' && window.__SW_UWAYA ? window.__SW_UWAYA({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null, uwS = Math.abs(hashName(`${name}|uw`)), imab = /^今治/.test(name), uwP = UW && (imab || uwS % 5 < 3), KD = PLT && L.bridge && !L.bridge.under && window.__SW_KAIDAN ? window.__SW_KAIDAN({ T, mat, cache: matCache }) : null, kdOpen = imab || uwS % 4 === 0; /* v15.78f259 跨線橋のかべと階段の屋根 */ // v15.78f227 三角の上屋・白い柱・わたり板
+    const UW = PLT && type === 'medium' && window.__SW_UWAYA ? window.__SW_UWAYA({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null, uwS = Math.abs(hashName(`${name}|uw`)), imab = /^今治/.test(name), uwP = UW && (imab || uwS % 5 < 3), KD0 = PLT && L.bridge && window.__SW_KAIDAN ? window.__SW_KAIDAN({ T, mat, canvasTex, cache: matCache }) : null, KD = KD0 && !L.bridge.under ? KD0 : null, KU = KD0 && L.bridge.under ? KD0 : null, kdOpen = imab || uwS % 4 === 0; /* v15.78f259 跨線橋のかべと階段の屋根 */ // v15.78f227 三角の上屋・白い柱・わたり板
     if (PLT) PLT.skirt(scene, plaza, type, pSeed, String(name).replace(/[（(_].*/, '')); // f212 駅前広場の台の側面
     L.platforms.forEach((p) => {
       const zc = (p.z0 + p.z1) / 2;
@@ -1429,13 +1429,14 @@
     if (L.bridge && L.bridge.under) {
       const B = L.bridge, DH = L.deckH, wallM = mat('#cbd5e1'), stepM = mat('#a8a29e'), tileM = mat('#9ca3af', 'tile');
       const zc0 = B.z0 - 1.5, zc1 = B.z1 + 1.5;
+      if (KU) KU.under(scene, { L, SX0, SX1, BX1, seed: uwS >>> 3, tube: ntube, ad: KKU && KKU.ad && ((...a) => KKU.ad(scene, ...a)) }); else {
       box(scene, BX1 - SX1 + 0.8, 0.3, zc1 - zc0, (SX1 + BX1) / 2, DH - 0.3, (zc0 + zc1) / 2, tileM);
       box(scene, 0.3, 3.2, zc1 - zc0, BX1 + 0.4, DH, (zc0 + zc1) / 2, wallM);
       box(scene, BX1 - SX1 + 4, 0.3, zc1 - zc0, (SX1 - 3 + BX1 + 0.6) / 2, DH + 3.0, (zc0 + zc1) / 2, mat('#e5e7eb'));
       box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc0, wallM);
-      box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc1, wallM);
+      box(scene, BX1 - SX1 + 0.8, 3.2, 0.3, (SX1 + BX1) / 2, DH, zc1, wallM); }
       for (let zz = zc0 + 1.5; zz < zc1; zz += 3) ntube((SX1 + BX1) / 2, DH + 2.85, zz, 1.4, 1.6);
-      { // v15.74z4 通路のホーム側の壁（階段の口だけあける）。前は横がぬけて外が見えていた
+      if (!KU) { // v15.74z4 通路のホーム側の壁（階段の口だけあける）。前は横がぬけて外が見えていた
         const gaps = L.platforms.map((q) => [q.stair.z0, q.stair.z1]).sort((a, b) => a[0] - b[0]); let z = zc0;
         for (const [g0, g1] of gaps) { if (g0 - z > 0.05) box(scene, 0.3, 3.3, g0 - z, SX1 - 0.15, DH, (z + g0) / 2, wallM); z = Math.max(z, g1); }
         if (zc1 - z > 0.05) box(scene, 0.3, 3.3, zc1 - z, SX1 - 0.15, DH, (z + zc1) / 2, wallM);
@@ -1445,13 +1446,13 @@
       for (let zz = zc0 + 8; zz < zc1 - 4; zz += 24) sign(scene, signTex([nm, { text: '各ホームへ', size: 30 }], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 384, h: 140 }), 1.8, 0.66, BX1 + 0.2, DH + 2.0, zz, -Math.PI / 2);
       L.platforms.forEach((p) => {
         const n = 16, dx = (SX1 - SX0) / n, zc = (p.stair.z0 + p.stair.z1) / 2, wz = p.stair.z1 - p.stair.z0;
-        for (let i = 0; i < n; i++) { const top = DH * ((i + 0.5) / n); box(scene, dx + 0.02, top - DH + 0.2, wz, SX0 + dx * (i + 0.5), DH - 0.2, zc, stepM); }
+        if (!KU) { for (let i = 0; i < n; i++) { const top = DH * ((i + 0.5) / n); box(scene, dx + 0.02, top - DH + 0.2, wz, SX0 + dx * (i + 0.5), DH - 0.2, zc, stepM); }
         box(scene, SX1 - SX0, -DH + 1.0, 0.12, (SX0 + SX1) / 2, DH, p.stair.z0, wallM);
         box(scene, SX1 - SX0, -DH + 1.0, 0.12, (SX0 + SX1) / 2, DH, p.stair.z1, wallM);
-        box(scene, 0.12, 1.0, wz, SX1 + 0.12, 0, zc, mat('#e7e5e4'));
+        box(scene, 0.12, 1.0, wz, SX1 + 0.12, 0, zc, mat('#e7e5e4')); }
         const lbl = p.concourse ? '⇩ 各ホームへ' : `⇩ ${p.tracks.join('・')}番線 → 出口`;
         sign(scene, signTex([lbl], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2, true);
-        if (!p.concourse) sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DH + 2.3, zc, Math.PI / 2);
+        if (!p.concourse) sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DH + 2.3, zc, Math.PI / 2, !!KU);
       });
     } else if (L.bridge) {
       const B = L.bridge, wallM = mat('#d6d3d1'), stepM = mat('#a8a29e');
