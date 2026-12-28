@@ -96,20 +96,13 @@ window.__SW_SLOPE = (K) => {
     pine(g, w, h) { pineTree(g, w, h, false); },
     pineS(g, w, h) { pineTree(g, w, h, true); },
     // v15.78f90 茂みの絵は無彩色寄りの明暗で描き、季節ごとの頂点色（秋の枯れ草色・紅葉・夏草・若葉）がそのまま出るように（前は夏の緑で描いていたので秋の枯れ色の中で緑が浮き、急斜面で裾が欠けて見えた）
-    bush(g, w, h) {
-      g.clearRect(0, 0, w, h);
-      g.strokeStyle = '#756b5d'; g.lineCap = 'round';
-      for (let k = 0; k < 18; k++) {
-        const x0 = 38 + rnd() * (w - 76), a = -Math.PI / 2 + (x0 - w / 2) / w * 0.75 + (rnd() - 0.5) * 0.4, l = 68 + rnd() * 92;
-        g.lineWidth = 1.6 + rnd() * 1.4; g.beginPath(); g.moveTo(x0, h); g.quadraticCurveTo(x0 + Math.cos(a) * l * 0.5, h + Math.sin(a) * l * 0.5, x0 + Math.cos(a) * l, h + Math.sin(a) * l); g.stroke();
-      }
-      // v15.78f119 きれいな半円の干し草の山に見えていたので、こぶの高さと位置をばらし、上へ飛び出す枝先を足す
-      const L = [], top = [0, 1, 2].map(() => 0.62 + rnd() * 0.42); // 3つの株の高さ
-      for (let k = 0; k < 46; k++) { const u = 0.08 + 0.84 * ((k * 0.618) % 1), hi = 0.86 * Math.pow(Math.sin(u * 3.14), 1.15) * (0.75 * top[Math.min(2, Math.floor(u * 3))] + 0.25), up = hi * (k < 12 ? 0 : (k - 11) / 34) * (0.88 + rnd() * 0.24), r = 22 + rnd() * 15; L.push([Math.max(r * 1.15 + 4, Math.min(w - r * 1.15 - 4, (0.5 + (u - 0.5) * (k < 12 ? 0.74 : 1)) * w + (rnd() - 0.5) * 20)), Math.max(r + 6, h - (k < 12 ? 18 : 30) - up * h), r]); }
-      L.sort((p, q) => p[1] - q[1]);
-      for (const [x, y, r] of L) { tuft(g, x, y + 5, r * 1.1, r, '#949a8a', 90, 0.66, 3); tuft(g, x, y, r * 1.15, r * 0.82, '#acb2a4', 130, 0.68 + 0.26 * (1 - y / h), 1.8); }
-      for (let k = 0; k < 16; k++) { const x = 34 + rnd() * (w - 68), y = h * (0.62 - 0.4 * Math.sin(x / w * 3.14) * rnd()), a = -1.57 + (x - w / 2) / w + (rnd() - 0.5) * 0.7; for (let j = 0; j < 9; j++) { g.fillStyle = shade('#acb2a4', 0.7 + rnd() * 0.35); g.beginPath(); g.ellipse(x + Math.cos(a) * j * 4.2 + (rnd() - 0.5) * 5, y + Math.sin(a) * j * 4.2, 3.6, 1.7, a + (j % 2 ? 0.7 : -0.7), 0, 7); g.fill(); } }
-      g.save(); g.globalCompositeOperation = 'destination-out'; const lp = rnd() * 6; for (let k = 0; k <= 60; k++) { const a = Math.PI * (k / 60), rr = 1 + 0.07 * Math.sin(a * 7 + lp) + 0.05 * Math.sin(a * 13 + lp * 2) + (rnd() - 0.5) * 0.05, r = 15 + rnd() * 5; for (let q = 0; q < 7; q++) { g.beginPath(); g.arc(w / 2 + Math.cos(a) * (w * 0.485 * rr + r + q * r), h * 1.02 - Math.sin(a) * (h * 0.9 * rr + r + q * r), r + (q ? 4 : 0), 0, 7); g.fill(); } } for (let k = 0; k < 90; k++) { const u = rnd() * 2 - 1, x = w / 2 + u * w * 0.5, y = h - (13 + 24 * Math.pow(Math.abs(u), 1.6)) * (0.3 + rnd() * 0.95); g.beginPath(); g.moveTo(x - 3 - rnd() * 4, h + 1); g.lineTo(x + (rnd() - 0.5) * 7, y); g.lineTo(x + 3 + rnd() * 4, h + 1); g.fill(); } /* v15.78f253 すそを、草の間へまばらに消す（下がまっすぐ切れてテントに見えた） */ g.restore(); // v15.78f126 角を落として丸い株に（遠くで四角いかたまりに見えた）
+    // v15.78f262 茂みの葉の房ひとつぶん（bushGeo が、これを十数枚、株の形にそって向きを変えてつける）。v=0 まるい房、v=1 若い枝が飛び出す房
+    bush(g, w, h, v) {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round'; const C = '#bec4b4', cx = w / 2, cy = h * 0.54;
+      const leaf = (x, y, a, l, br) => { g.fillStyle = shade(C, Math.max(0.42, br)); g.beginPath(); g.ellipse(x, y, l, l * 0.5, a, 0, 7); g.fill(); g.strokeStyle = shade(C, Math.max(0.4, br * 0.9)); g.lineWidth = 0.7; g.beginPath(); g.moveTo(x - Math.cos(a) * l * 0.8, y - Math.sin(a) * l * 0.8); g.lineTo(x + Math.cos(a) * l * 0.8, y + Math.sin(a) * l * 0.8); g.stroke(); };
+      const E = [0, 1, 2, 3, 4, 5, 6].map(() => rnd() * 6.283), rim = (a) => 0.8 + 0.11 * Math.sin(a * 3 + E[0]) + 0.08 * Math.sin(a * 5 + E[1]) + 0.06 * Math.sin(a * 9 + E[2]);
+      for (let k = 0; k < (v ? 17 : 11); k++) { const a = v ? -1.57 + (rnd() - 0.5) * 2.9 : rnd() * 6.283, r = w * 0.5 * (0.86 + rnd() * 0.12), x1 = cx + Math.cos(a) * r, y1 = cy + Math.sin(a) * r * 0.98; g.strokeStyle = '#7b7263'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.stroke(); for (let j = 0; j < 7; j++) { const t = 0.66 + j * 0.05; leaf(cx + (x1 - cx) * t + Math.sin(a) * (j % 2 ? 4 : -4), cy + (y1 - cy) * t - Math.cos(a) * (j % 2 ? 4 : -4), a + (j % 2 ? 0.7 : -0.7), 4.6 - j * 0.2, 0.78 + rnd() * 0.26); } } // 飛び出す枝先
+      for (const [n, k0, k1] of [[330, 0.98, 0.66], [470, 0.95, 0.78], [340, 0.86, 0.96]]) for (let i = 0; i < n; i++) { const a = rnd() * 6.283, q = Math.pow(rnd(), 0.56) * rim(a) * k0, x = cx + Math.cos(a) * q * w * 0.46, y = cy + Math.sin(a) * q * h * 0.42 - (k1 > 0.9 ? 8 : 0), up = (cy - y) / (h * 0.42); leaf(x, y, a + (rnd() - 0.5) * 2.2, 3.3 + rnd() * 2.4, k1 + 0.16 * up + (rnd() - 0.5) * 0.24); }
     },
     // v15.78f138 背の高い草の株（よし・おぎ）と、穂の出たすすき。1枚の葉を根もとから弓なりに描く。色は置く時に季節で付ける
     reed(g, w, h, plume) {
@@ -260,14 +253,17 @@ window.__SW_SLOPE = (K) => {
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g;
   });
-  // v15.78f125 茂み：板3枚（60度ずつ）と、すき間をうめる低い葉の丸み（板2枚だと十字に見え、板と板のあいだから地面が三角に見えた）
+  // v15.78f262 茂み：葉の房の板を、2〜3本の株の頭にそって十数枚、外向きにつける（3枚の板を立てた形は、斜面を見おろすと平たい葉1枚に、横から見ると丸い玉に見えた）。面の数は前とほぼ同じ
   const bushGeo = (v = 0) => G('bushcard' + v, () => {
-    const P = [], N = [], U = [], I = [], uOf = (u) => ((v & 1) + (v > 1 ? 1 - u : u)) / 2;
-    for (let c = 0; c < 3; c++) { const ax = Math.cos(c * 1.0472), az = Math.sin(c * 1.0472), sc = 1 - c * 0.07;
-      for (const f of [1, -1]) { const b = P.length / 3; for (const [u0, h] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const u = c === 1 ? 1 - u0 : u0, d = (u0 - 0.5) * 0.9; P.push((u0 - 0.5) * ax * sc, h * sc, (u0 - 0.5) * az * sc); N.push(d * ax, 0.89, d * az); U.push(uOf(u), h); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); } }
-    const b = P.length / 3, SG = 10; for (const [rr, h] of [[0.43, -0.06], [0.38, 0.12], [0.24, 0.25], [0.02, 0.3]]) for (let k = 0; k <= SG; k++) { const a = k / SG * 6.2832, j = 1 + 0.12 * Math.sin(k * 2.7 + v * 1.9) * (k % SG ? 1 : 0), x = Math.cos(a) * rr * j, z = Math.sin(a) * rr * j; P.push(x, h, z); N.push(x * 1.1, 0.8, z * 1.1); { const t = k / SG; U.push(uOf(0.08 + 0.84 * (t < 0.5 ? t * 2 : 2 - t * 2)), h < 0 ? 0.004 : h < 0.2 ? 0.2 : h < 0.28 ? 0.36 : 0.5); } } // v15.78f253 すそに、絵の下のぎざぎざが来るように貼る（下のふちがまっすぐ切れていた）
-    for (let q = 0; q < 3; q++) for (let k = 0; k < SG; k++) { const a = b + q * (SG + 1) + k, c = a + SG + 1; I.push(a, c, a + 1, a + 1, c, c + 1); }
-    const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); return g;
+    const P = [], N = [], U = [], I = [], hq = (k) => { const q = Math.sin((k + v * 53.7) * 91.345) * 43758.5453; return q - Math.floor(q); };
+    // 株の頭 [x, 高さ, z, 横の半径, 縦の半径]：高い株と、低く横に広いやぶ
+    const L = [[[-0.1, 0.54, 0.05, 0.25, 0.3], [0.2, 0.42, -0.08, 0.22, 0.26], [0.02, 0.26, 0.16, 0.3, 0.24]], [[-0.2, 0.42, 0.02, 0.2, 0.24], [0.06, 0.52, -0.05, 0.22, 0.26], [0.24, 0.34, 0.07, 0.2, 0.22]], [[0.08, 0.56, 0, 0.23, 0.28], [-0.16, 0.38, -0.06, 0.25, 0.28], [0.12, 0.28, 0.12, 0.28, 0.24]], [[0.18, 0.46, 0.04, 0.22, 0.27], [-0.08, 0.38, 0.08, 0.25, 0.24], [-0.24, 0.52, -0.06, 0.17, 0.25]]][v].concat([[0, 0.2, 0, 0.36, 0.1]]);
+    L.forEach((l, i) => { for (let k = i === 3 ? 1 : 0; k < 5; k++) { // 上に1枚、まわりに4枚。最後の組は株もと
+      const s0 = i * 5 + k, a = k * 1.571 + i * 0.9 + (hq(s0) - 0.5) * 0.8, e = i === 3 ? 0.1 : k ? 0.12 + hq(s0 + 20) * 0.5 : 1.25, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], c = [l[0] + d[0] * l[3] * 0.72, l[1] + d[1] * l[4] * 0.72, l[2] + d[2] * l[3] * 0.72];
+      const nx = d[0] + (hq(s0 + 40) - 0.5) * 0.5, ny = d[1] * 0.9 + 0.1, nz = d[2] + (hq(s0 + 60) - 0.5) * 0.5, nl = Math.hypot(nx, ny, nz), n = [nx / nl, ny / nl, nz / nl], hl = Math.hypot(n[0], n[2]) || 1, r = [-n[2] / hl, 0, n[0] / hl], u = [r[1] * n[2] - r[2] * n[1], r[2] * n[0] - r[0] * n[2], r[0] * n[1] - r[1] * n[0]], z0 = 0.27 + hq(s0 + 80) * 0.07, q = hq(s0 + 100) < 0.5 ? 0 : 0.5, fl = hq(s0 + 120) < 0.5, up = u[1] < 0 ? -1 : 1; c[1] = Math.max(c[1], z0 * 1.15 * Math.abs(u[1]) - (i === 3 ? 0.15 : 0.1)); // 株もとの葉は、地面にちょうど着く高さに
+      for (const f of [1, -1]) { const b = P.length / 3; for (const [ku, kv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 1, 2].map((j) => c[j] + (r[j] * ku + u[j] * kv * up) * z0 * (j === 1 ? 1.15 : 1)); P.push(...p); const m = [p[0] - l[0] * 0.6, (i === 3 ? 0.02 : 0.1) + 0.72 * Math.max(0, p[1]), p[2] - l[2] * 0.6], ml = Math.hypot(...m) || 1; N.push(m[0] / ml, m[1] / ml, m[2] / ml); U.push(q + ((fl ? -ku : ku) * 0.5 + 0.5) * 0.5, kv * 0.5 + 0.5); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+    } });
+    const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); g.userData.vol = 1; return g;
   });
   const cardAt = (x, z, bush) => (bush ? bushGeo : cardGeo)(Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4)); // 位置で選ぶ（乱数の順を変えない）
 
