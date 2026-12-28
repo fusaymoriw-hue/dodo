@@ -522,7 +522,7 @@
   const G = (k, mk) => (geoCache[k] || ((geoCache[k] = mk()).userData.cached = true, geoCache[k]));
   const cyl = (rt, rb, h, s) => G(`c|${rt}|${rb}|${h}|${s || 8}`, () => new T.CylinderGeometry(rt, rb, h, s || 8));
   const sph = (r, ws, hs, ph) => G(`s|${r}|${ws}|${hs}|${ph || 0}`, () => (ph ? new T.SphereGeometry(r, ws, hs, 0, Math.PI * 2, 0, ph) : new T.SphereGeometry(r, ws, hs)));
-  const SKIN = ['#e8b98a', '#dca77a', '#f0c49a', '#c99068'];
+  const SKIN = ['#ecc39a', '#e4b48a', '#f0c9a4', '#dba980'];
   const HAIR = ['#141414', '#1c1a18', '#2a2420', '#5a5550', '#8a8680'];
   const ROLES = [ // [役, 出る割合]
     ['salary', 34], ['ol', 16], ['gakuran', 10], ['sailor', 8], ['worker', 8], ['elder', 10], ['elderW', 8], ['casual', 6],
@@ -566,6 +566,7 @@
     return P;
   };
   let personM = null; const PERSON_M = () => personM || (personM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
+  let hitoK = null; const HITO = () => hitoK || (hitoK = window.__SW_HITO({ T, G }));
   const person = (parent, x, z, rotY, opt) => {
     opt = opt || {};
     if (!Q()) { // 前の見た目
@@ -582,55 +583,8 @@
     const skin = mat(SKIN[(Math.random() * SKIN.length) | 0]), hair = mat(P.gray ? HAIR[3 + ((Math.random() * 2) | 0)] : HAIR[(Math.random() * 3) | 0]);
     const g = new T.Group(), body = new T.Group(); g.add(body); body.scale.setScalar(k);
     const M = (geo, m, px, py, pz, par) => { const ms = new T.Mesh(geo, PERSON_M()); ms.userData.col = m.userData.base || `#${m.color.getHexString()}`; ms.position.set(px, py, pz); (par || body).add(ms); return ms; };
-    const legM = P.leg ? cloth(P.leg) : cloth(P.top), shoeM = mat(P.shoe);
     const limbs = {};
-    // 脚（腰を軸に振る）。スカートの人は脚が細く、ひざから下が見える
-    for (const s of [-1, 1]) {
-      const hip = new T.Group(); hip.position.set(s * 0.1, 0.86, 0); body.add(hip);
-      if (opt.sit) { // 座っている人：ももを前へ、すねは下へ（v15.74x 車内の乗客）
-        M(cyl(0.08, 0.07, 0.44), P.skirt ? cloth(P.skirt) : legM, 0, 0, 0.2, hip).rotation.x = Math.PI / 2;
-        M(cyl(0.065, 0.055, 0.42), P.skirt ? (role === 'sailor' ? mat('#1a1a1a') : P.tights ? mat(P.tights) : skin) : legM, 0, -0.21, 0.42, hip);
-        M(G('shoe', () => new T.BoxGeometry(0.1, 0.07, 0.24)), shoeM, 0, -0.42, 0.48, hip); limbs[s < 0 ? 'hl' : 'hr'] = hip; continue;
-      }
-      if (P.skirt) { M(cyl(0.055, 0.045, 0.5), P.tights ? mat(P.tights) : skin, 0, -0.55, 0, hip); M(cyl(0.065, 0.06, 0.32), mat(role === 'sailor' ? '#1a1a1a' : P.tights || '#c8a890'), 0, -0.62, 0, hip); }
-      else { M(cyl(0.08, 0.07, 0.44), legM, 0, -0.22, 0, hip); M(cyl(0.07, 0.06, 0.42), legM, 0, -0.62, 0, hip); }
-      const sh = M(G('shoe', () => new T.BoxGeometry(0.1, 0.07, 0.24)), shoeM, 0, -0.83, 0.04, hip);
-      limbs[s < 0 ? 'hl' : 'hr'] = hip; void sh;
-    }
-    // 胴（上着）とスカート
-    if (P.skirt && opt.sit) { const sk = M(cyl(0.17, 0.2, 0.2, 12), cloth(P.skirt), 0, 0.88, 0.04); sk.scale.z = 0.9; const lap = M(G('skLap', () => new T.CylinderGeometry(0.115, 0.1, 0.44, 12)), cloth(P.skirt), 0, 0.868, 0.225); lap.rotation.x = Math.PI / 2; lap.scale.set(1.72, 1, 0.86); } // v15.78f220 座った時のスカートは、両ももをまとめておおう（半ズボンに見えた）
-    else if (P.skirt) { const sk = M(cyl(0.16, 0.26, 0.48, 12), cloth(P.skirt), 0, 0.72, 0); sk.scale.z = 0.8; }
-    else M(cyl(0.17, 0.16, 0.18, 10), legM, 0, 0.9, 0).scale.z = 0.72;
-    if (P.coat) { if (opt.sit) M(cyl(0.18, 0.21, 0.19, 12), cloth(P.coat), 0, 0.89, 0.05).scale.z = 0.95; else M(cyl(0.185, P.skirt ? 0.285 : 0.255, 0.56, 12), cloth(P.coat), 0, 0.72, 0).scale.z = 0.8; } // 外套のすそ
-    const torso = new T.Group(); torso.position.y = 0.98; torso.rotation.x = P.bend || 0; body.add(torso);
-    const tM = cloth(P.top);
-    M(cyl(0.2, 0.165, 0.52, 12), tM, 0, 0.26, 0, torso).scale.z = 0.66;
-    M(sph(0.2, 12, 6, Math.PI / 2), tM, 0, 0.5, 0, torso).scale.set(1, 0.35, 0.66); // 肩の丸み
-    if (P.shirt) { M(cyl(0.07, 0.004, 0.22, 3), mat(P.shirt), 0, 0.41, 0.118, torso).scale.z = 0.3; if (P.tie) M(G('tie', () => new T.BoxGeometry(0.035, 0.2, 0.02)), mat(P.tie), 0, 0.4, 0.142, torso); }
-    if (P.buttons) for (let i = 0; i < 4; i++) M(sph(0.012, 6, 4), mat('#c8a040'), 0, 0.12 + i * 0.1, 0.135, torso);
-    if (P.collar) { M(G('collar', () => new T.BoxGeometry(0.36, 0.02, 0.2)), mat(P.collar), 0, 0.5, -0.06, torso); M(G('scarf', () => new T.BoxGeometry(0.08, 0.1, 0.03)), mat(P.scarf), 0, 0.38, 0.135, torso); M(G('collarW', () => new T.BoxGeometry(0.34, 0.012, 0.004)), mat('#f0f0f0'), 0, 0.485, 0.04, torso); }
-    if (P.muff) { M(cyl(0.082, 0.1, 0.085, 12), cloth(P.muff), 0, 0.555, 0.005, torso); M(G('muffE', () => new T.BoxGeometry(0.058, 0.17, 0.03)), cloth(P.muff), 0.045, 0.45, 0.135, torso).rotation.x = -0.04; } // えりまき
-    // 腕（肩を軸に振る）
-    for (const s of [-1, 1]) {
-      const sh = new T.Group(); sh.position.set(s * 0.23, 0.46, 0); torso.add(sh);
-      M(cyl(0.055, 0.05, 0.3), tM, 0, -0.15, 0, sh); M(sph(0.062, 8, 6), tM, 0, 0, 0, sh); M(sph(0.05, 8, 5), P.bare ? skin : tM, 0, -0.3, 0, sh); /* v15.78f171 肩とひじの丸み（腕を上げると筒の切り口が見えた） */ const fore = new T.Group(); fore.position.y = -0.3; sh.add(fore);
-      M(cyl(0.05, 0.045, 0.26), P.bare ? skin : tM, 0, -0.13, 0, fore); M(sph(0.045, 8, 6), skin, 0, -0.29, 0, fore);
-      fore.rotation.x = -0.12; limbs[s < 0 ? 'sl' : 'sr'] = sh; limbs[s < 0 ? 'fl' : 'fr'] = fore;
-    }
-    // 首と頭
-    M(cyl(0.05, 0.055, 0.1), skin, 0, 0.56, 0, torso);
-    const head = new T.Group(); head.position.y = 0.72; torso.add(head);
-    M(sph(0.11, 14, 10), skin, 0, 0, 0, head).scale.set(0.92, 1.12, 1);
-    M(sph(0.022, 6, 4), skin, -0.1, 0, 0, head); M(sph(0.022, 6, 4), skin, 0.1, 0, 0, head); // 耳
-    const hm = M(sph(0.118, 14, 8, Math.PI * 0.55), hair, 0, 0.012, -0.01, head); hm.scale.set(0.95, 1.08, 1.04); hm.rotation.x = -0.25;
-    if (P.longHair) M(G('longhair', () => new T.BoxGeometry(0.22, 0.26, 0.06)), hair, 0, -0.1, -0.09, head);
-    const capM = (c) => mat(c);
-    if (P.cap === 'staff') { M(cyl(0.12, 0.115, 0.07, 14), capM('#1b2a44'), 0, 0.1, 0, head); M(cyl(0.13, 0.13, 0.02, 14), capM(P.capW ? '#eeeee8' : '#1b2a44'), 0, 0.14, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); M(G('badge', () => new T.BoxGeometry(0.035, 0.03, 0.01)), mat('#d4a640'), 0, 0.11, 0.12, head); }
-    if (P.cap === 'gakusei') { M(cyl(0.122, 0.118, 0.08, 14), capM('#101010'), 0, 0.1, 0, head); M(G('visor', () => new T.BoxGeometry(0.2, 0.012, 0.09)), capM('#0c0c0c'), 0, 0.07, 0.1, head); }
-    if (P.cap === 'work') { M(sph(0.137, 14, 7, Math.PI / 2), capM('#4a5a3a'), 0, 0.03, -0.008, head); M(G('visor2', () => new T.BoxGeometry(0.18, 0.01, 0.1)), capM('#3a4a2a'), 0, 0.04, 0.11, head); }
-    if (P.cap === 'knit') { const c = capM(P.gray ? '#5a4a44' : '#7a3a34'); M(sph(0.139, 14, 7, Math.PI / 2), c, 0, 0.03, -0.008, head); M(cyl(0.142, 0.139, 0.05, 14), c, 0, 0.032, -0.008, head); /* v15.78f267 髪が帽子の外へ出て、黒いまだらに見えた */ }
-    if (P.cap === 'straw') { M(cyl(0.1, 0.115, 0.085, 14), capM('#d8c48c'), 0, 0.11, 0, head); M(cyl(0.19, 0.19, 0.01, 16), capM('#d8c48c'), 0, 0.07, 0, head); }
-    if (P.cap === 'hat') { M(cyl(0.1, 0.11, 0.08, 14), capM('#5a5040'), 0, 0.11, 0, head); M(cyl(0.17, 0.17, 0.01, 16), capM('#5a5040'), 0, 0.07, 0, head); }
+    const { torso, head } = HITO().build({ M, P, role, body, limbs, skin, hairM: hair, mat, cloth, opt }); // v15.78f271 体・服・顔・髪・帽子の形（筒と玉の人形から、輪切りをつないだ形へ）
     // 持ち物（右手）
     const rh = limbs.fr;
     if (!opt.sit && !opt.still && !opt.empty) {
@@ -643,7 +597,7 @@
     if (P.bag === 'shoulder') { // v15.78f267 肩かけかばん：ひもを付けて腰の横に下げ、座った人はひざの上に置く（二の腕の横に茶色い箱が浮いていた）
       const bm = mat('#5a3a20'), st = mat('#3f2816'), bg = G('shbag', () => new T.BoxGeometry(0.08, 0.2, 0.24)), sg = G('shstr', () => new T.BoxGeometry(0.012, 0.46, 0.02));
       if (opt.sit) { const b = M(bg, bm, 0, 0.075, 0.27, torso); b.rotation.y = Math.PI / 2; b.scale.set(1, 0.85, 1); const f = M(G('shflap', () => new T.BoxGeometry(0.25, 0.07, 0.012)), st, 0, 0.12, 0.313, torso); void f; }
-      else { M(bg, bm, -0.335, 0.0, 0, torso); M(G('shflap2', () => new T.BoxGeometry(0.012, 0.08, 0.246)), st, -0.378, 0.06, 0, torso); for (const e of [-1, 1]) { const s = M(sg, st, -0.302, 0.32, e * 0.055, torso); s.rotation.x = -e * 0.2; } M(G('shtop', () => new T.BoxGeometry(0.17, 0.014, 0.05)), st, -0.225, 0.545, 0, torso).rotation.z = 0.16; }
+      else { M(bg, bm, -0.245, 0.0, -0.11, torso); M(G('shflap2', () => new T.BoxGeometry(0.012, 0.08, 0.246)), st, -0.288, 0.06, -0.11, torso); for (const e of [-1, 1]) { const s = M(sg, st, -0.196, 0.292, e > 0 ? 0.03 : -0.135, torso); s.rotation.set(e > 0 ? 0.28 : 0.12, 0, -0.26); } M(G('shtop', () => new T.BoxGeometry(0.02, 0.012, 0.17)), st, -0.137, 0.5, -0.01, torso).rotation.z = 0.5; }
     }
     if (P.paper && opt.sit) { // 座って手元の文庫本・折りたたみ新聞を読む（大きな白い板に見えないよう膝の上で斜め開きに）
       limbs.sl.rotation.x = limbs.sr.rotation.x = -0.52; limbs.fl.rotation.x = limbs.fr.rotation.x = -0.82;
@@ -658,7 +612,7 @@
       limbs.news = true;
     }
     if (opt.sit && !limbs.news) { // 座った人の手はひざの上か、居眠り
-      limbs.sl.rotation.x = limbs.sr.rotation.x = -0.28; limbs.fl.rotation.x = limbs.fr.rotation.x = -0.78; limbs.sl.rotation.z = 0.12; limbs.sr.rotation.z = -0.12;
+      limbs.sl.rotation.x = limbs.sr.rotation.x = -0.28; const lb = P.bag === 'shoulder'; limbs.fl.rotation.x = limbs.fr.rotation.x = lb || P.coat ? -0.93 : -0.86; limbs.sl.rotation.z = lb ? -0.1 : 0.12; limbs.sr.rotation.z = lb ? 0.1 : -0.12;
       if (Math.random() < 0.3) { head.rotation.x = 0.45; head.rotation.z = (Math.random() - 0.5) * 0.5; } else head.rotation.y = (Math.random() - 0.5) * 1.2;
     } else if (!opt.walk && !opt.still && !limbs.news) { // 立ち方に個性：体重をかける脚・ポケットに手・腕時計を見る・腕を組む・よそ見
       const r = Math.random(), sd = Math.random() < 0.5 ? -1 : 1;
@@ -666,16 +620,11 @@
       head.rotation.y = (Math.random() - 0.5) * 0.9; head.rotation.x = (Math.random() - 0.4) * 0.25;
       const free = P.bag && P.bag !== 'shoulder' ? ['l'] : ['l', 'r'];
       if (r < 0.3) { const a = free[(Math.random() * free.length) | 0]; limbs['s' + a].rotation.x = 0.22; limbs['s' + a].rotation.z = (a === 'l' ? -1 : 1) * 0.12; limbs['f' + a].rotation.x = -0.55; }
-      else if (r < 0.45) { limbs.sl.rotation.x = -0.75; limbs.sl.rotation.z = 0.35; limbs.fl.rotation.x = -1.55; head.rotation.x = 0.4; head.rotation.y = 0.15; }
-      else if (r < 0.6 && free.length === 2) { for (const a of ['l', 'r']) { const s2 = a === 'l' ? 1 : -1; limbs['s' + a].rotation.x = -0.35; limbs['s' + a].rotation.z = s2 * 0.32; limbs['f' + a].rotation.x = -1.7; limbs['f' + a].rotation.y = s2 * 0.9; } }
+      else if (r < 0.45) { limbs.sl.rotation.x = -0.52; limbs.sl.rotation.z = -0.1; limbs.fl.rotation.set(-0.6, 0, 1.3); head.rotation.x = 0.4; head.rotation.y = 0.15; }
+      else if (r < 0.6 && free.length === 2) { for (const a of ['l', 'r']) { const s2 = a === 'l' ? 1 : -1; limbs['s' + a].rotation.x = -0.5; limbs['s' + a].rotation.z = -s2 * 0.1; limbs['f' + a].rotation.set(a === 'l' ? -0.62 : -0.4, 0, s2 * (a === 'l' ? 1.42 : 1.5)); } } // 腕を組む
     }
     g.userData.limbs = limbs; g.userData.k = k;
     g.position.set(x, 0, z); g.rotation.y = rotY || 0; parent.add(g);
-    // 顔：目とまゆ（遠くからでも「人」に見える）
-    const eyeM = mat('#1a1410');
-    for (const sx of [-0.036, 0.036]) { M(sph(0.011, 6, 4), eyeM, sx, -0.01, 0.1, head).scale.set(1.25, 1, 1); M(G('brow', () => new T.BoxGeometry(0.034, 0.006, 0.012)), hair, sx, 0.015, 0.103, head).rotation.z = sx > 0 ? -0.04 : 0.04; } // v15.78f106 まゆは前髪の下に・目は少し下で横長に（前はまゆが前髪に隠れて顔がのっぺりしていた）
-    M(sph(0.014, 8, 6), skin, 0, -0.036, 0.097, head).scale.set(0.75, 0.95, 0.9); // 鼻（顔と同じ材質＝描く回数は増えない）
-    M(G('mouth', () => new T.BoxGeometry(0.034, 0.007, 0.01)), mat('#8a4a3a'), 0, -0.064, 0.096, head);
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     // 色は頂点に焼いて材質を1つにし、動く部分（腰・肩・ひじ・胴）ごとに1つの形へ。立っているだけの人はまるごと1つに
     g.updateMatrixWorld(true);
@@ -3904,7 +3853,7 @@
         const go = Math.min(d, pp.speed * dt); pp.g.position.x += (dx / d) * go; pp.g.position.z += (dz / d) * go; // v15.78f175 こまが遅いと行きすぎて、ホームの先の宙に立っていた
         pp.g.rotation.y = Math.atan2(dx, dz);
         pp.phase += dt * 6.2 * pp.speed; pp.g.position.y = Math.abs(Math.sin(pp.phase)) * 0.025 + (pp.yAt ? pp.yAt(pp.g.position.z) : 0);
-        const lm = pp.g.userData.limbs; if (lm && lm.hl) { const a = Math.sin(pp.phase) * 0.5; lm.hl.rotation.x = a; lm.hr.rotation.x = -a; if (!lm.news) { lm.sl.rotation.x = -a * 0.7; lm.sr.rotation.x = a * 0.7; } }
+        const lm = pp.g.userData.limbs; if (lm && lm.hl) { const a = Math.sin(pp.phase) * (lm.amp || 0.5); lm.hl.rotation.x = a; lm.hr.rotation.x = -a; if (!lm.news) { lm.sl.rotation.x = -a * 0.7; lm.sr.rotation.x = a * 0.7; } }
       }
     }
 
