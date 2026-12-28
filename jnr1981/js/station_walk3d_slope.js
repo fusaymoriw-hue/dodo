@@ -289,20 +289,20 @@ window.__SW_SLOPE = (K) => {
       g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = 1000; t.anisotropy = 4; return t; });
   };
 
-  // v15.78f90 斜面に沿う葛（くず）の波打つ曲面シート（表裏とも上向き法線にして逆光や稜線で黒つぶれしないようにする）
-  const kudzuGeo = () => G('kudzu', () => {
-    const P = [], N = [], U = [], I = [], K = 10; // v15.78f257 手本は葛が一面をおおう写真：平らな敷物でなく、もこもこ盛り上がる（貼ったしみに見えた）
-    const Y = (x, z) => { const q = Math.max(0, 1 - Math.hypot(x, z) / 0.47); return -0.16 + Math.pow(q, 0.55) * (0.34 + 0.13 * Math.sin(x * 15 + 1.3) * Math.cos(z * 13 + 0.7) + 0.09 * Math.sin((x + z) * 24 + 2) + 0.07 * Math.cos((x - z) * 31)); };
-    for (const f of [1, -1]) {
-      const b = P.length / 3;
-      for (let iz = 0; iz <= K; iz++) for (let ix = 0; ix <= K; ix++) {
-        const u = ix / K, v = iz / K, x = u - 0.5, z = v - 0.5, e = 0.04, gx = (Y(x + e, z) - Y(x - e, z)) / (2 * e), gz = (Y(x, z + e) - Y(x, z - e)) / (2 * e), nx = -gx * 0.3, nz = -gz * 0.3, l = Math.hypot(nx, 0.95, nz);
-        P.push(x, Y(x, z), z); N.push(nx / l, 0.95 / l, nz / l); U.push(u, 1 - v);
-      }
-      for (let iz = 0; iz < K; iz++) for (let ix = 0; ix < K; ix++) { const a = b + iz * (K + 1) + ix, c = a + K + 1; if (f > 0) I.push(a, c, a + 1, a + 1, c, c + 1); else I.push(a, a + 1, c, a + 1, c + 1, c); }
-    }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g;
-  });
+  // v15.78f284 葛（くず）：地面のでこぼこにそって、もこもこ盛り上がる葉の面。dy(x,z)＝まん中から見た地面の高さ
+  //   （前は平たい1枚を斜面に合わせて傾けただけで、地面が曲がる所で片がわが浮き、濃い板を立てたように見えた）
+  const kudzuGeo = (w, d, h, rot, dy, cut) => {
+    const P = [], N = [], U = [], I = [], K = 8, KG = 4, c = Math.cos(rot), n = Math.sin(rot), gy = [];
+    const Y = (x, z) => { const q = Math.max(0, 1 - Math.hypot(x, z) / 0.47); return -0.12 + Math.pow(q, 0.55) * (0.3 + 0.13 * Math.sin(x * 15 + 1.3 + rot) * Math.cos(z * 13 + 0.7) + 0.09 * Math.sin((x + z) * 24 + 2 + rot) + 0.07 * Math.cos((x - z) * 31)); };
+    const s0 = [(dy(0.7, 0) - dy(-0.7, 0)) / 1.4, (dy(0, 0.7) - dy(0, -0.7)) / 1.4], sl = Math.hypot(...s0), kc = sl > 0.05 ? (1 / Math.sqrt(1 + sl * sl) - 1) / (sl * sl) : 0;
+    const at = (x, z) => { const X = (x * c + z * n) * w, Z = (z * c - x * n) * d, q = (X * s0[0] + Z * s0[1]) * kc; return [X + s0[0] * q, Z + s0[1] * q]; }; // 急な斜面では、斜面にそった長さで大きさを決める（葉が縦にのびないように）
+    for (let j = 0; j <= KG; j++) for (let i = 0; i <= KG; i++) gy.push(dy(...at(i / KG - 0.5, j / KG - 0.5)));
+    const G0 = (u, v) => { const a = Math.min(KG - 1, Math.floor(u * KG)), b = Math.min(KG - 1, Math.floor(v * KG)), f = u * KG - a, e = v * KG - b, q = b * (KG + 1) + a; return (gy[q] * (1 - f) + gy[q + 1] * f) * (1 - e) + (gy[q + KG + 1] * (1 - f) + gy[q + KG + 2] * f) * e; };
+    for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) { const u = i / K, v = j / K, [x, z] = at(u - 0.5, v - 0.5); P.push(x, G0(u, v) + Y(u - 0.5, v - 0.5) * h, z); U.push(u, 1 - v); }
+    for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) { const q = (a, b) => (Math.min(K, Math.max(0, b)) * (K + 1) + Math.min(K, Math.max(0, a))) * 3, a = q(i - 1, j), b = q(i + 1, j), e = q(i, j - 1), f = q(i, j + 1), ax = P[b] - P[a], ay = P[b + 1] - P[a + 1], az = P[b + 2] - P[a + 2], bx = P[f] - P[e], by = P[f + 1] - P[e + 1], bz = P[f + 2] - P[e + 2]; let nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax; const l = Math.hypot(nx, ny, nz) * (ny < 0 ? -1 : 1) || 1; nx = nx / l * 0.6; ny = ny / l + 0.35; nz = nz / l * 0.6; const m = Math.hypot(nx, ny, nz); N.push(nx / m, ny / m, nz / m); }
+    for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = j * (K + 1) + i, b = a + K + 1; if (cut && cut((P[a * 3] + P[b * 3 + 3]) / 2, (P[a * 3 + 2] + P[b * 3 + 5]) / 2)) continue; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new T.BufferGeometry(); for (const [k, A, q] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(A), q)); g.setIndex(I); return g;
+  };
 
   const tree = (g, vb, x, z, R, pick, force, slopeDrop) => {
     const M = rideMats(), S = season(), la = snowLat() || 36, snowy = S === 'winter' && snowAmt(R, 0) > 0.45;
@@ -397,7 +397,7 @@ window.__SW_SLOPE = (K) => {
     const onCrib = (x, z) => { if (!isCrib) return false; const c = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s; for (let k = c - 1; k <= c + 1; k++) if (k >= 0 && k < 16 && cribMaxD[k] > 0 && d >= -2.2 && d <= cribMaxD[k] + 2) return true; return false; };
     const putKudzu = (kx, kz, nL, cols, spZ) => {
       if (sn > 0.45) return;
-      const pal = cols || kCols, geo = kudzuGeo(), matK = M.trees.kudzu || M.trees.bush, szR = spZ || 3.2;
+      const pal = cols || kCols, matK = M.trees.kudzu || M.trees.bush, szR = spZ || 3.2;
       for (let q = 0; q < nL; q++) {
         const px = Math.max(x0 + 1.4, Math.min(x0 + RIDE_CH - 1.4, kx + (rnd() - 0.5) * 6.5));
         const pz = kz + s * (rnd() - 0.45) * szR;
@@ -405,12 +405,10 @@ window.__SW_SLOPE = (K) => {
         const rx = -Math.atan2(GH(px, pz + 1.5) - GH(px, pz - 1.5), 3.0);
         const rz = Math.atan2(GH(px + 1.5, pz) - GH(px - 1.5, pz), 3.0);
         if (Math.hypot(rx, rz) < 0.08) continue;
-        const m = new T.Mesh(geo, matK);
-        m.userData.col = pick(pal);
+        const col = pick(pal), w = 2.8 + rnd() * 1.9, h = 0.9 + rnd() * 0.4, d = 2.4 + rnd() * 1.6, y0 = GH(px, pz), m = new T.Mesh(kudzuGeo(w, d, h, rnd() * 6.283, (a, b) => Math.max(-2.6, Math.min(2.6, GH(px + a, pz + b) - y0)), (a, b) => hitRoad(px + a, pz + b, 0.3)), matK);
+        m.userData.col = col;
         m.userData.noLift = true;
-        m.scale.set(2.8 + rnd() * 1.9, 0.9 + rnd() * 0.4, 2.4 + rnd() * 1.6);
         m.position.set(px, yS(px, pz) + 0.07, pz);
-        m.rotation.set(rx, rnd() * 6.283, rz, 'ZXY');
         m.castShadow = false; m.receiveShadow = false;
         if (!onCrib(px, pz)) g.add(m); // v15.78f130 法枠とコンクリートの面には葛を重ねない（平たい葉の切れ端が枠の上に浮いて見えた）
       }
