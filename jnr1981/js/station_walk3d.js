@@ -1002,12 +1002,13 @@
   // v15.78f123 川と水田の水：浅く見るほど空の色を映し、真下に近いほど水の色（灰色の舗装に見えた）。空の色はかすみの色から作るので、夕方や雨の日もついてくる
   // v15.78f144 川の水面の色。水の板だけでなく、岸の浅瀬（地面の側）も同じ色で描く（水の板のふちが、色のちがう定規の線に見えた）
   const RVU = { value: 0 }; // v15.78f249 雪の中の川：緑を消して、暗い灰色に（雪の白のとなりで、緑のペンキの帯に見えた）
+  const NTU = { value: 1 }; // v15.78f288 水の明るさ：昼1、夜は下げる
   const RV_GLSL = `
-        uniform float rvCold;
+        uniform float rvCold; uniform float rvNt;
         float rvH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
         float rvN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( rvH( i ), rvH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( rvH( i + vec2( 0.0, 1.0 ) ), rvH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
         #ifdef USE_FOG
-        vec3 rvWater( vec2 q, float se ) {
+        vec3 rvWater( vec2 q, float se ) { vec3 fgC = fogColor * mix( 1.0, rvNt, 0.8 );
         mat2 r1 = mat2( 0.80, 0.60, -0.60, 0.80 ), r2 = mat2( 0.28, 0.96, -0.96, 0.28 ); float fw = length( fwidth( q ) ), rf = smoothstep( 0.60, 0.84, rvN( q / 41.0 + 7.0 ) );
         vec2 qw = q + 1.6 * vec2( rvN( r2 * q / 4.3 ), rvN( r1 * q / 4.3 + 9.0 ) );
         float f1 = 1.0 - smoothstep( 0.5, 2.0, fw / 1.3 ), f2 = 1.0 - smoothstep( 0.5, 2.0, fw / 0.55 ), f0 = 1.0 - smoothstep( 0.5, 2.0, fw / 4.6 );
@@ -1016,27 +1017,28 @@
         float hl = 0.12 + 0.08 * rvN( q / 67.0 + 2.0 ), big = 0.86 + 0.28 * rvN( r2 * q / 27.0 );
         /* v15.78f237 川の色：青緑一色をやめ、灰色がかった緑に。深い淵は少し暗く。川底の透ける浅い所は岸ぎわだけ（ride_tani.js）（手本は1983年の武田尾の写真） */
         float dv = smoothstep( 0.30, 0.76, rvN( r1 * q / 24.0 + 4.0 ) * 0.7 + rvN( r2 * q / 9.0 ) * 0.3 );
-        vec3 rSky = fogColor * vec3( 0.405, 0.465, 0.485 ), rHil = fogColor * vec3( 0.090, 0.128, 0.104 ), dp = fogColor * mix( vec3( 0.038, 0.074, 0.069 ), vec3( 0.066, 0.100, 0.084 ), dv ) * big;
+        vec3 rSky = fgC * vec3( 0.405, 0.465, 0.485 ), rHil = fgC * vec3( 0.090, 0.128, 0.104 ), dp = fgC * mix( vec3( 0.038, 0.074, 0.069 ), vec3( 0.066, 0.100, 0.084 ), dv ) * big;
         vec3 rc = mix( mix( rHil, rSky, 0.42 * ( 1.0 - smoothstep( 0.015, 0.11, se ) ) ), rSky, smoothstep( hl - 0.05, hl + 0.09, e2 ) ); /* 遠くほど空の明るさがまざる */
         vec3 oc = mix( dp, rc, 0.05 + 0.95 * pow( 1.0 - min( e2, 1.0 ), 4.0 ) );
         float fl = rvN( r1 * qw / 0.95 + 5.0 ) * 0.42 + rvN( r2 * qw / 0.42 ) * 0.34 + rvN( q / 0.17 ) * 0.24, fo = rf * mix( 0.10, smoothstep( 0.54, 0.80, fl ), 1.0 - smoothstep( 0.25, 1.1, fw ) );
-        vec3 rr = mix( oc, fogColor * 0.80, fo * 0.5 ); return mix( rr, dot( rr, vec3( 0.30, 0.59, 0.11 ) ) * vec3( 0.77, 0.86, 0.90 ), 0.78 * rvCold ); }
+        vec3 rr = mix( oc, fgC * 0.80, fo * 0.5 ); return mix( rr, dot( rr, vec3( 0.30, 0.59, 0.11 ) ) * vec3( 0.77, 0.86, 0.90 ), 0.78 * rvCold ); }
         #endif`;
-  const rvShal = (sh, per) => { sh.uniforms.rvCold = RVU; sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG
+  const rvShal = (sh, per) => { sh.uniforms.rvCold = RVU; sh.uniforms.rvNt = NTU; sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG
       if ( swW > 0.0 ) outgoingLight = mix( outgoingLight, rvWater( vMapUv * ${per.toFixed(3)}, abs( dot( normalize( vViewPosition ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ) ), swW );
       #endif
       #include <opaque_fragment>`).replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); };
+  // v15.78f288 水を張った田と、その苗の明るさ：夜は、かすみの色のまま塗ると白く光って見えたので、空の暗さに合わせて下げる
   const wetMat = (deep, wave, size, lo, hi, riff) => { if (!Q()) return mat(deep); const { t: t0, mean } = rippleTex(), t = t0.clone(); t.repeat.set(1 / size, 1 / size); t.needsUpdate = true; const m = new T.MeshStandardMaterial({ color: deep, map: t, roughness: 0.4 });
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG
+    m.onBeforeCompile = (sh) => { sh.uniforms.uNt = NTU; sh.fragmentShader = 'uniform float uNt;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG
       float wv = ( texture2D( map, vMapUv ).r + texture2D( map, vMapUv.yx * 0.43 + 0.2 ).r ) / ${(2 * mean).toFixed(3)} - 1.0;
       float wc = clamp( abs( dot( normalize( vViewPosition ), normal ) ) + wv * ${wave.toFixed(2)}, 0.0, 1.0 );
-      vec3 wsky = fogColor * mix( vec3( ${lo} ), vec3( ${hi} ), clamp( wc * 2.2, 0.0, 1.0 ) );
+      vec3 wsky = fogColor * uNt * mix( vec3( ${lo} ), vec3( ${hi} ), clamp( wc * 2.2, 0.0, 1.0 ) );
       outgoingLight = mix( outgoingLight, wsky, 0.06 + 0.9 * pow( 1.0 - wc, 3.0 ) );
       ${riff ? `{ /* v15.78f134 川の水面：さざ波の傾きで、向こうの山の映りこみと空の明るさがまざる。波は向きのないノイズ（線路と直角の筋が放射状に見えていた） */
         vec2 q = vMapUv * ${size.toFixed(1)}; outgoingLight = rvWater( q, abs( dot( normalize( vViewPosition ), normal ) ) ); }` : ''}
       #endif
       #include <opaque_fragment>`);
-      if (riff) sh.uniforms.rvCold = RVU; if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wet${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
+      if (riff) { sh.uniforms.rvCold = RVU; sh.uniforms.rvNt = NTU; } if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wt2${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
   // v15.78f140 田植えのあとの水田：水面に、30cmおきの苗の列（水の板が一色の厚い板に見えた）。遠くでは色だけがまざる
   const seedling = (m) => { if (!m.onBeforeCompile || !m.map) return m; const o0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(), rp = (1 / m.map.repeat.x).toFixed(3); m.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         float sdH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -1050,8 +1052,8 @@
             float o = ( 1.0 - smoothstep( 0.004, 0.005 + sx, bl ) ) * step( al, ( k < 7 ? 0.012 : 0.025 ) * ct + 0.008 ) * step( ah, hh ) * step( 0.06, sdH( id + 9.0 ) ); if ( k < 7 ) { if ( o > hit ) { hit = o; tip = h / hh; } } else sh = max( sh, o ); }
           hit *= mix( 1.0, 0.72, smoothstep( 0.004, 0.03, sx ) ); outgoingLight *= 1.0 - 0.38 * sh * n1 * ( 1.0 - hit );
           float a = mix( mix( cov, row * cov * 2.2, n2 ), hit, n1 );
-          outgoingLight = mix( outgoingLight, fogColor * mix( vec3( 0.20, 0.32, 0.085 ), vec3( 0.12, 0.22, 0.06 ) + vec3( 0.11, 0.15, 0.04 ) * tip, n1 ) * ( 0.85 + 0.3 * sdN( q / 3.0 + 3.0 ) ), clamp( a, 0.0, 0.92 ) ); if ( abs( inverseTransformDirection( normal, viewMatrix ).y ) < 0.5 ) outgoingLight = fogColor * vec3( 0.115, 0.130, 0.062 ) * ( 0.7 + 0.6 * sdN( vMapUv * 9.0 / 0.35 ) ); /* 横の面は土手の色 */ }
-        #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'sd' + k0; return m; };
+          outgoingLight = mix( outgoingLight, fogColor * uNt * mix( vec3( 0.20, 0.32, 0.085 ), vec3( 0.12, 0.22, 0.06 ) + vec3( 0.11, 0.15, 0.04 ) * tip, n1 ) * ( 0.85 + 0.3 * sdN( q / 3.0 + 3.0 ) ), clamp( a, 0.0, 0.92 ) ); if ( abs( inverseTransformDirection( normal, viewMatrix ).y ) < 0.5 ) outgoingLight = fogColor * uNt * vec3( 0.115, 0.130, 0.062 ) * ( 0.7 + 0.6 * sdN( vMapUv * 9.0 / 0.35 ) ); /* 横の面は土手の色 */ }
+        #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'sd2' + k0; return m; };
   // v15.78f140 稲と刈りあとの面：まっすぐなしまを弱め、場所ごとの濃淡（倒れ・むら）を足す（板張りの床に見えた）
   const cropFx = (m, k, tall, cut) => { if (!m || !m.map) return m; const rp = (1 / m.map.repeat.x).toFixed(3); m.onBeforeCompile = (sh) => { if (cut) sh.uniforms.uHk = { get value() { return SEASON === 'autumn' ? 1 : 0.15; } }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq;').replace('#include <project_vertex>', '#include <project_vertex>\nvWq = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -1145,7 +1147,7 @@
       const dome = new T.Mesh(new T.CylinderGeometry(240, 240, 260, 32, 1, true), new T.MeshBasicMaterial({ side: T.BackSide || 1, fog: false, toneMapped: false, depthWrite: false }));
       dome.position.y = 40; dome.renderOrder = -2; dome.userData.keep = true; scene.add(dome);
       const stars = new T.Mesh(new T.CylinderGeometry(235, 235, 120, 32, 1, true), new T.MeshBasicMaterial({ side: T.BackSide || 1, fog: false, toneMapped: false, depthWrite: false, transparent: true, map: starTex(), opacity: 0 }));
-      stars.position.y = 110; stars.renderOrder = -1; stars.userData.keep = true; scene.add(stars);
+      stars.position.y = 126.5; stars.scale.setScalar(1.15); stars.renderOrder = -1; stars.userData.keep = true; scene.add(stars);
       const gc = cv(128, 128), gg = gc.getContext('2d'), gr = gg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.08, 'rgba(255,255,255,.9)'); gr.addColorStop(0.25, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 128, 128);
       const glowT = new T.CanvasTexture(gc); glowT.colorSpace = T.SRGBColorSpace; // 太陽のまわりの光のにじみ（朝夕は大きく橙色）
       const glow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowT, transparent: true, blending: 2, depthWrite: false, fog: false, toneMapped: false, opacity: 0 }));
@@ -2026,7 +2028,8 @@
             float h = sdHt( q ), hx = sdHt( q + qx ) - h, hy = sdHt( q + qy ) - h; vec3 dx = dFdx( - vViewPosition ), dy = dFdy( - vViewPosition ), r1 = cross( dy, normal ), r2 = cross( normal, dx ); float dt = dot( dx, r1 ) * faceDirection; fa *= step( 0.7, abs( dot( normalize( cross( dx, dy ) ), normal ) ) ); /* 区画のつなぎ目をかくす縦の板には、かけない（細い線が出た） */
             normal = normalize( abs( dt ) * normal - sign( dt ) * ( hx * r1 + hy * r2 ) * fa * 0.45 * step( 0.2, up ) );
             diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.74, 0.80, 0.89 ), vec3( 1.02 ), smoothstep( 0.10, 0.50, h ) ), fa * step( 0.2, up ) ); } }`); };
-      snow.customProgramCacheKey = () => ck + 'une'; }
+      const ob2 = snow.onBeforeCompile; snow.onBeforeCompile = (sh) => { ob2(sh); sh.uniforms.sNt = NTU; sh.fragmentShader = 'uniform float sNt;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, dot( outgoingLight, vec3( 0.30, 0.59, 0.11 ) ) * vec3( 0.88, 0.98, 1.22 ), 0.95 * ( 1.0 - sNt ) );\n#include <opaque_fragment>'); }; // v15.78f288 夜の雪が、あざやかな青に見えた
+      snow.customProgramCacheKey = () => ck + 'une2'; }
     const snowG = !terrG || !snow.map ? null : new T.MeshStandardMaterial({ vertexColors: true, map: snow.map, roughness: 0.95 }), sPer = snow.map ? 1 / snow.map.repeat.x : 1;
     if (snowG) { snowG.onBeforeCompile = (sh) => { snow.onBeforeCompile(sh); sh.uniforms.shoreT = { value: shoreT };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float rvd; attribute float wsh; varying float vRvd; varying float vWsh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRvd = rvd; vWsh = 10.0 - wsh;');
@@ -3825,7 +3828,7 @@
     // 質感版の空と光：太陽は時刻で東→南→西へ回り、低い時は影が長くなる。空から映り込みの絵（PMREM）を作る
     _applySkyQ(s) {
       const { lights, sky } = this.ctx, S = SKY[s.label] || SKY.昼, r = this.renderer;
-      if (sky) { if (sky.dome.material.map) sky.dome.material.map.dispose(); sky.dome.material.map = skyTex(s.label, s.wx); sky.dome.material.map.repeat.x = sky.rideV ? 4 : 3; /* v15.78f117 駅でも雲が横に3倍のびないように */ sky.dome.material.needsUpdate = true; sky.stars.material.opacity = s.night >= 1 ? 0.9 : s.night >= 0.8 ? 0.4 : 0; }
+      if (sky) { if (sky.dome.material.map) sky.dome.material.map.dispose(); sky.dome.material.map = skyTex(s.label, s.wx); sky.dome.material.map.repeat.x = sky.rideV ? 4 : 3; /* v15.78f117 駅でも雲が横に3倍のびないように */ sky.dome.material.needsUpdate = true; sky.stars.material.opacity = (s.night >= 1 ? 0.9 : s.night >= 0.8 ? 0.4 : 0) * (s.wx >= 3 ? 0 : s.wx >= 2 ? 0.25 : 1); /* v15.78f288 くもりの夜は星を出さない */ }
       this.scene.background = new T.Color(sky && sky.dome.material.map ? sky.dome.material.map.userData.top : wxMix(S.top, s.wx)); /* v15.78f189 春の空だけ、真上に色のちがう丸が見えていた */ this.scene.fog.color = new T.Color(wxMix(S.hor, s.wx));
       const h = (this.clock / 60) % 24, sn = sunNow(), day = Math.max(0, Math.min(1, (h - sn.rise) / (sn.set - sn.rise)));
       const el = Math.max(0.12, Math.sin(day * Math.PI) * Math.max(0.62, Math.min(1.15, sn.top))), az = (day - 0.5) * Math.PI * 0.95;
@@ -3852,8 +3855,9 @@
         if (this._envRT) this._envRT.dispose(); this._envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = nt ? 0.3 : 0.45;
         d.geometry.dispose(); d.material.dispose(); gnd.geometry.dispose(); gnd.material.dispose();
       }
-      { const lit = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 薄暮: 0.42, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
-        if (this.ctx.floor) this.ctx.floor.material.color.set('#ffffff').multiplyScalar(lit); for (const e of this.ctx.ridges || []) if (e.m.userData.fd) e.m.userData.fd.value.set(this.ctx.snowSt ? '#c3ccd8' : { spring: '#5f7448', summer: '#4f7a34', autumn: '#8f8048', winter: '#7d7556' }[SEASON] || '#5f7448').multiplyScalar(lit); /* v15.78f265 山のすその手前の田の色 */ if (matCache.seaFlat && (this.cine && this.cine.R || this.ctx.seaSt)) seaMat(this.cine && this.cine.R || this.ctx.seaSt); (this.ctx.ridges || []).forEach((e) => { const { m, k, near } = e; m.material.color.set(SEASON === 'winter' ? (this.ctx.snowSt ? (near ? '#5f6a62' : '#737f7a') : near ? '#4a5040' : '#4c5446') : SEASON === 'autumn' ? (near ? '#4a5a30' : '#475838') : near ? '#456f2c' : '#4a6438') /* v15.78f265 夏の山が青緑に寄っていた */ /* v15.78f49 冬の山は落葉で灰茶色まじり、秋は少し黄ばむ */.multiplyScalar(lit).lerp(haze, k); e.snowT = new T.Color('#f6f9fc').multiplyScalar(lit * 1.1).lerp(haze, k * 0.38); e.haze = haze.clone(); if (e.H0) setRidge(e, e.H0); if (e.band === 2) { e.lit = lit; e.dusk = s.label === '夕方' || s.label === '明け方' ? 1 : 0; const st0 = window.JNR_1981_ALL_STATIONS.all[this.ctx.stIdx]; if (!(this.cine && this.cine.R) && st0) FUJI.update(e, st0[1], st0[2], (this.ctx.land || {}).elev, this.ctx.beta, s.wx); FUJI.paint(e); } }); }
+      { const lit0 = { 昼: 0.85, 明け方: 0.5, 夕方: 0.5, 薄暮: 0.42, 日暮れ: 0.28, 夜: 0.1 }[s.label] ?? 0.85, haze = new T.Color(S.top).lerp(new T.Color(S.hor), s.label === '昼' ? 0.45 : 0.25).multiplyScalar(s.label === '昼' ? 1 : 0.62); // 山は空より暗い影絵、遠いほど空気の色
+        const nk = { 薄暮: 0.35, 日暮れ: 0.72, 夜: 0.8 }[s.label] || 0, lit = lit0 * (1 - 0.45 * nk), dkM = haze.clone().multiplyScalar(0.4); NTU.value = { 明け方: 0.7, 夕方: 0.7, 薄暮: 0.5, 日暮れ: 0.3, 夜: 0.28 }[s.label] ?? 1; // v15.78f288 夜の遠い山は、緑でなく、空より暗い青黒い影に
+        if (this.ctx.floor) this.ctx.floor.material.color.set('#ffffff').multiplyScalar(lit); for (const e of this.ctx.ridges || []) if (e.m.userData.fd) e.m.userData.fd.value.set(this.ctx.snowSt ? '#c3ccd8' : { spring: '#5f7448', summer: '#4f7a34', autumn: '#8f8048', winter: '#7d7556' }[SEASON] || '#5f7448').multiplyScalar(lit); /* v15.78f265 山のすその手前の田の色 */ if (matCache.seaFlat && (this.cine && this.cine.R || this.ctx.seaSt)) seaMat(this.cine && this.cine.R || this.ctx.seaSt); (this.ctx.ridges || []).forEach((e) => { const { m, k, near } = e; m.material.color.set(SEASON === 'winter' ? (this.ctx.snowSt ? (near ? '#5f6a62' : '#737f7a') : near ? '#4a5040' : '#4c5446') : SEASON === 'autumn' ? (near ? '#4a5a30' : '#475838') : near ? '#456f2c' : '#4a6438') /* v15.78f265 夏の山が青緑に寄っていた */ /* v15.78f49 冬の山は落葉で灰茶色まじり、秋は少し黄ばむ */.multiplyScalar(lit).lerp(dkM, nk).lerp(haze, k * (1 - 0.35 * nk)); e.snowT = new T.Color('#f6f9fc').multiplyScalar(lit * 1.1).lerp(haze, k * 0.38); e.haze = haze.clone(); if (e.H0) setRidge(e, e.H0); if (e.band === 2) { e.lit = lit; e.dusk = s.label === '夕方' || s.label === '明け方' ? 1 : 0; const st0 = window.JNR_1981_ALL_STATIONS.all[this.ctx.stIdx]; if (!(this.cine && this.cine.R) && st0) FUJI.update(e, st0[1], st0[2], (this.ctx.land || {}).elev, this.ctx.beta, s.wx); FUJI.paint(e); } }); }
       this._nightLamps(s); if (this.ctx.SGO) this.ctx.SGO.paint(s.night); if (this.ctx.litMats) this.ctx.litMats.forEach((m) => { m.emissiveIntensity = 0.17 * s.night; }); this.ctx.tubeMat.toneMapped = false; this.ctx.nightMats.forEach((m) => { m.toneMapped = s.night < 0.4; });
     }
 
@@ -4779,7 +4783,7 @@
         else this.ctx.lights.lamp.position.set(p.x, p.h + 3.0, p.z);
         if (this.cine && this.cine.R && this.ctx.ridges) { this.ctx.ridges.forEach(({ m }) => { m.position.x = p.x; m.position.z = p.z; }); const fl = this.ctx.floor, Rr = this.cine.R; if (fl) { fl.position.x = p.x; fl.position.z = p.z; fl.visible = !Rr.show; } } // 遠い山なみはいっしょに動く
         { const rideV = !!(this.cine && this.cine.R && this.cine.R.hidden), F = this.scene.fog; // v15.74z14 走っている間は遠くまで見通す（空気のかすみはゆるやかに）
-          const far = rideV ? 1500 : 260, near = rideV ? 90 : 30; if (F && (F.far !== far || F.near !== near)) { F.far = far; F.near = near; this.camera.far = rideV ? 1100 : 500; this.camera.updateProjectionMatrix(); if (this.ctx.sky) { this.ctx.sky.dome.scale.set(rideV ? 3.8 : 1, rideV ? 2.6 : 1, rideV ? 3.8 : 1); this.ctx.sky.dome.position.y = rideV ? 70 : 40; const mp = this.ctx.sky.dome.material.map; if (mp) mp.repeat.x = rideV ? 4 : 3; this.ctx.sky.rideV = !!rideV; } /* v15.78f56 乗車中の空：雲が横に引きのばされないように */ (this.ctx.ridges || []).forEach(({ m }) => { m.scale.setScalar(rideV ? 4.2 : this.ctx.rgS || 1); if (!rideV) { m.position.x = 0; m.position.z = this.ctx.rgZ || 0; } }); if (this.ctx.floor) { this.ctx.floor.scale.setScalar(rideV ? 4.2 : 1); this.ctx.floor.visible = !!rideV; } }
+          const far = rideV ? 1500 : 260, near = rideV ? 90 : 30; if (F && (F.far !== far || F.near !== near)) { F.far = far; F.near = near; this.camera.far = rideV ? 1100 : 500; this.camera.updateProjectionMatrix(); if (this.ctx.sky) { this.ctx.sky.dome.scale.set(rideV ? 3.8 : 1, rideV ? 2.6 : 1, rideV ? 3.8 : 1); this.ctx.sky.dome.position.y = rideV ? 70 : 40; const sS = rideV ? 3.8 : 1.15; this.ctx.sky.stars.scale.setScalar(sS); this.ctx.sky.stars.position.y = 110 * sS; /* v15.78f288 星が山の手前に見えた */ const mp = this.ctx.sky.dome.material.map; if (mp) mp.repeat.x = rideV ? 4 : 3; this.ctx.sky.rideV = !!rideV; } /* v15.78f56 乗車中の空：雲が横に引きのばされないように */ (this.ctx.ridges || []).forEach(({ m }) => { m.scale.setScalar(rideV ? 4.2 : this.ctx.rgS || 1); if (!rideV) { m.position.x = 0; m.position.z = this.ctx.rgZ || 0; } }); if (this.ctx.floor) { this.ctx.floor.scale.setScalar(rideV ? 4.2 : 1); this.ctx.floor.visible = !!rideV; } }
           if (this.cine && this.cine.R && this.cine.R.show) this.cine.R.show.frame(this); } // 山なみも地形(〜470m)の外へ
         if (this.ctx.sky) { this.ctx.sky.dome.position.x = p.x; this.ctx.sky.dome.position.z = p.z; this.ctx.sky.stars.position.x = p.x; this.ctx.sky.stars.position.z = p.z; }
         if (this._sunDir && this.ctx.sky && this.ctx.sky.glow) { const gl = this.ctx.sky.glow; gl.position.copy(this.camera.position).addScaledVector(this._sunDir, 220); gl.lookAt(this.camera.position); }
