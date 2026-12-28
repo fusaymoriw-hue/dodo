@@ -376,13 +376,13 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f90 線路わきの切り通し斜面（upS > 3）：コンクリートの法枠・竹やぶ・斜面をはう葛（くず）・季節の茂みと雑木
   const cutSlope = (ctx) => {
-    const { g, vb, R, x0, cx, zA, dz, s, i, kind, upS, GH, sOf, onRoad, pick, fldB } = ctx;
+    const { g, vb, R, x0, cx, zA, dz, s, i, kind, upS, GH, sOf, onRoad, pick, fldB, crX = null } = ctx;
     const M = rideMats(), S = season(), la = snowLat() || 36, sn = snowAmt(R, 0), gy = g.position.y;
     const yS = (x, z) => -1.07 + GH(x, z) - gy;
     const z0 = zA - s * 0.9; // 切り通しの法尻（道床のすぐわき d≒4.6m）
     const onRise = (x, z) => GH(x, z) - GH(x, z0) > 0.28 || GH(x, z + s * 2.5) - GH(x, z - s * 0.8) > 0.35;
     // v15.78f75 で横に急な斜面（>0.12rad）には道を描かないため、そこでは onRoad で植生や法枠を消さない
-    const hitRoad = (x, z, pad) => onRoad(z, pad) && Math.abs(GH(x, z + 2) - GH(x, z - 2)) <= 0.52;
+    const hitRoad = (x, z, pad) => (crX && Math.abs(x - crX[0]) < 2.6 + (pad || 2) && Math.abs(z - crX[2]) < crX[1]) /* v15.78f266 踏切の道の上に茂みが生えていた（富良野） */ || onRoad(z, pad) && Math.abs(GH(x, z + 2) - GH(x, z - 2)) <= 0.52;
     const sec = Math.floor(sOf(cx) / 60);
     const h1 = Math.abs(Math.sin(sec * 127.1 + s * 31.7 + (R.seed % 97) * 7.3) * 43758.5453) % 1;
     const h2 = Math.abs(Math.sin(i * 73.1 + s * 19.3 + (R.seed % 53) * 3.1) * 15731.73) % 1;
@@ -603,7 +603,7 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
   const roadRibbon = (ctx) => {
-    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0 } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0, footCol = null } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
     const n = pts.length; if (n < 2) return { drawn: 0, ok: [], up: [] };
     const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
     const nrm = [], cum = [0];
@@ -629,6 +629,13 @@ window.__SW_SLOPE = (K) => {
     // v15.78f255 道の終わりは、13m（舗装は8m）かけて細くし、色も草に近づける（end＝[はじめ, おわり] が本当の終わりか。急な斜面で切れる所も同じ）
     const tp = new Array(n).fill(1); if (end) { const E = []; for (let k = 0; k < n; k++) { const a = k > 0 && ok[k - 1], b = k < n - 1 && ok[k]; if (a !== b && (k === 0 ? end[0] : k === n - 1 ? end[1] : true)) E.push(cum[k]); } for (let k = 0; k < n; k++) for (const e of E) { const q = Math.min(1, Math.abs(cum[k] - e) / (endCol ? 8 : 13)); tp[k] = Math.min(tp[k], q * q * (3 - 2 * q)); } }
     const tpd = tp.some((v) => v < 1), CC = [], cA = new T.Color(col), cB = new T.Color(endCol || shCol || col), cG = new T.Color(shCol || col).multiplyScalar(0.9), wk = (k) => (endCol ? 0.2 + 0.8 * tp[k] : 0.3 + 0.7 * tp[k]) * (tp[k] < 1 ? 1 + 0.1 * Math.sin(cum[k] * 2.3 + pts[k][0]) : 1);
+    // v15.78f266 高い土手は、5mおきの平らな板1枚だと、すそが大きな三角にとがって見えた（直方）→こまかく分け、面とすそをゆるく波打たせ、すその色をまわりの地面へ寄せる
+    const SC = [], cS = new T.Color(shCol || col), cF = new T.Color(footCol || shCol || col), bq = (x, z) => 0.5 * Math.sin(x * 1.9 + z * 0.7) + 0.5 * Math.sin(x * 0.83 - z * 1.7 + 2), dropAt = (j) => { if (lvY[j] == null) return 0; const [x, z] = pts[j], [nx, nz] = nrm[j], o = hw + sw; return lvY[j] - Math.min(GH(x + nx * o, z + nz * o), GH(x - nx * o, z - nz * o)); };
+    const fine = shCol && sw > 0.05 ? Array.from({ length: n - 1 }, (_, k) => lvY[k] != null && lvY[k + 1] != null && Math.max(dropAt(k), dropAt(k + 1)) > 0.9) : [], anyF = fine.some((v) => v);
+    const bank = (k, sd) => { const NA = 4, NT = 4, sb = SP.length / 3, mix = (a, b, f) => a + (b - a) * f; for (let i = 0; i <= NA; i++) { const f = i / NA, x = mix(pts[k][0], pts[k + 1][0], f), z = mix(pts[k][1], pts[k + 1][1], f), nx = mix(nrm[k][0], nrm[k + 1][0], f), nz = mix(nrm[k][1], nrm[k + 1][1], f), u = mix(cum[k], cum[k + 1], f), h = hw * mix(wk(k), wk(k + 1), f), lv = mix(lvY[k], lvY[k + 1], f);
+        const xi = x + nx * h * sd, zi = z + nz * h * sd, yi = mix(ex[k], ex[k + 1], f) - 1.07 + lv - gy + yOff - 0.004, o1 = h + sw, dr = Math.max(0, lv - GH(x + nx * o1 * sd, z + nz * o1 * sd)), wo = o1 + Math.min(fall ? 6 : 3, dr * 1.1) + Math.min(0.9, dr * 0.3) * bq(x + nx * o1 * sd, z + nz * o1 * sd), xo = x + nx * wo * sd, zo = z + nz * wo * sd, yo = yAt(xo, zo, -0.13);
+        for (let t = 0; t <= NT; t++) { const q = t / NT, X = mix(xi, xo, q), Z = mix(zi, zo, q), w2 = bq(X * 1.7 + 3, Z * 1.7); SP.push(X, mix(yi, yo, q) + Math.sin(q * Math.PI) * Math.min(0.35, dr * 0.12) * (0.5 + 0.9 * w2), Z); SN.push(nx * sd * 0.22 + w2 * 0.1, 0.95, nz * sd * 0.22 + w2 * 0.08); SU.push(u, q * Math.hypot(wo - h, yi - yo)); const c = Math.max(0, Math.min(1, (q - 0.3) / 0.6 + w2 * 0.35 * Math.sin(q * Math.PI))), v = 0.94 + 0.1 * w2; SC.push(mix(cS.r, cF.r, c) * v, mix(cS.g, cF.g, c) * v, mix(cS.b, cF.b, c) * v); } }
+      for (let i = 0; i < NA; i++) for (let t = 0; t < NT; t++) { const a = sb + i * (NT + 1) + t, b = a + NT + 1; if (sd > 0) SI.push(a, a + 1, b, a + 1, b + 1, b); else SI.push(a, b, a + 1, a + 1, b, b + 1); } };
     for (let k = 0; k < n - 1; k++) {
       if (!ok[k]) continue;
       const b0 = P.length / 3;
@@ -643,11 +650,13 @@ window.__SW_SLOPE = (K) => {
       I.push(b0, b0 + 1, b0 + 3, b0 + 1, b0 + 4, b0 + 3, b0 + 1, b0 + 2, b0 + 4, b0 + 2, b0 + 5, b0 + 4);
       if (sw > 0.05 && shCol && !(noSh && noSh(pts[k][0]) && noSh(pts[k + 1][0]))) {
         for (const sd of [-1, 1]) {
+          if (fine[k]) { bank(k, sd); continue; }
           const sb = SP.length / 3;
           for (const j of [k, k + 1]) {
             const [x, z] = pts[j], [nx, nz] = nrm[j], u = cum[j], hw = w * 0.5 * wk(j);
             const xi = x + nx * hw * sd, zi = z + nz * hw * sd, wo = hw + sw + (lvY[j] != null ? Math.min(fall ? 6 : 3, Math.max(0, lvY[j] - GH(x + nx * (hw + sw) * sd, z + nz * (hw + sw) * sd)) * 1.1) : 0), xo = x + nx * wo * sd, zo = z + nz * wo * sd; // 平らにならした所は草の土手
             SP.push(xi, ex[j] + (lvY[j] != null ? -1.07 + lvY[j] - gy + yOff - 0.004 : yAt(xi, zi, yOff - 0.004)), zi, xo, yAt(xo, zo, -0.13), zo);
+            if (anyF) SC.push(cS.r, cS.g, cS.b, cS.r, cS.g, cS.b);
             SN.push(nx * sd * 0.22, 0.97, nz * sd * 0.22, nx * sd * 0.22, 0.97, nz * sd * 0.22);
             SU.push(u, 0, u, Math.hypot(wo - hw, SP[SP.length - 5] - SP[SP.length - 2]));
           }
@@ -668,7 +677,7 @@ window.__SW_SLOPE = (K) => {
       const m = new T.Mesh(geo, mt); if (!(vcol && vcol.length)) m.userData.col = cHex; m.userData.noLift = true; m.receiveShadow = true; m.castShadow = false; g.add(m); return m;
     };
     mk(P, N, U, I, matR || M.vc, col, CC);
-    mk(SP, SN, SU, SI, matS || M.vc, shCol);
+    mk(SP, SN, SU, SI, matS || M.vc, shCol, SC);
     return { drawn, ok, up: lvY.map((y, k) => ex[k] + (y == null ? 0 : y - GH(pts[k][0], pts[k][1]))) };
   };
 
