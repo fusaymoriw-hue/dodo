@@ -1543,7 +1543,7 @@
       if (!Bd.wood && !BR && !nmG && !(LMk && LMk.modern)) sign(scene, signTex(['日本国有鉄道'], { bg: '#1d4ed8', fg: '#fff', w: 512, h: 96 }), 4, 0.75, 0, H - 2.3, zf - 0.2, Math.PI);
       const ceilH = Math.min(H, 4.2) - 0.1;
       box(scene, Bd.w, 0.1, zb - zf, 0, ceilH, (zf + zb) / 2, EKB ? EKB.lit(EKB.tenjo(), 0.42) : Q() ? (matCache.ceil || (matCache.ceil = new T.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.85, emissive: '#4a4740', emissiveIntensity: 0.6 }))) : mat('#f5f5f4'));
-      for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) { if (NLL && type === 'large' && !EKB) { ntube(x, ceilH - 0.03, zz, 1.4, 3.2); ctx.nlZ = zf - (BR ? 15 : 0.1); } else tube(x, ceilH - (EKB ? 0.12 : 0.08), zz, 1.4); } // v15.78f187 大きな駅の待合室も、夜は蛍光灯で明るく
+      for (let x = -hw + 3; x < hw - 2; x += 5) for (let zz = zf + 3; zz < zb - 1; zz += 4) { if (NLL && type === 'large' && !EKB) { ntube(x, ceilH - 0.03, zz, 1.4, 3.2); if (HL && !LIGHT()) (ctx.teriL || (ctx.teriL = [])).push([x, zz]); ctx.nlZ = zf - (BR ? 15 : 0.1); } else tube(x, ceilH - (EKB ? 0.12 : 0.08), zz, 1.4); } // v15.78f187 大きな駅の待合室も、夜は蛍光灯で明るく
       const tk = L.ticket;
       if (HL) { } else if (tk.machines) {
         const scr = new T.MeshBasicMaterial({ color: '#0f766e' });
@@ -1606,7 +1606,7 @@
           ctx.posterTex = PT.map(([t1, t2, cs, fg]) => canvasTex(192, 272, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, cs[0]); gr.addColorStop(0.62, cs[1]); gr.addColorStop(1, cs[2]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
             g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.moveTo(0, h * 0.72); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.6 + 0.08 * Math.sin(x * 0.05 + t1.length))); g.lineTo(w, h); g.lineTo(0, h); g.fill();
             g.fillStyle = fg; g.textAlign = 'center'; g.font = `bold 30px ${FONT}`; g.fillText(t1, w / 2, 52); g.font = `16px ${FONT}`; g.fillText(t2, w / 2, h - 18); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(0, 0, w, h); })); }
-        if (HL) { const st = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx] || []; HL.build(scene, { hw, zf, zb, ceil: ceilH - 0.02, tracks: [...new Set(L.platforms.flatMap((q) => q.tracks))].filter((n) => /^\d+$/.test(String(n))).sort((a, b) => a - b), name: String(name).replace(/[（(].*/, ''), near: nearNames(ctx.stIdx, name, 260), posters: ctx.posterTex, stairy: st[2] < 136.6, crew: ctx.crew }); }
+        if (HL) { const st = window.JNR_1981_ALL_STATIONS.all[ctx.stIdx] || []; HL.build(scene, { hw, zf, zb, ceil: ceilH - 0.02, tracks: [...new Set(L.platforms.flatMap((q) => q.tracks))].filter((n) => /^\d+$/.test(String(n))).sort((a, b) => a - b), name: String(name).replace(/[（(].*/, ''), near: nearNames(ctx.stIdx, name, 260), posters: ctx.posterTex, stairy: st[2] < 136.6, crew: ctx.crew }); if (ctx.teriL) ctx.teriO = { hw, zf, zb, ceil: ceilH - 0.02, dl: Bd.doorW / 2, gx0, gx1, lamps: ctx.teriL, pz: [zf + 5.1, zf + 10.3], tile: HL.tile, wall: HL.wall }; }
         for (const sx of HL ? [] : [-1, 1]) { const x = sx * (hw - (EKB ? 0.24 : 0.19)), d = zb - zf; (EKB ? (sx > 0 ? [0.42, 0.95] : [0.07]) : [0.32, 0.58]).forEach((f, i) => sign(scene, ctx.posterTex[(i * 2 + (sx > 0 ? 1 : 0) + (ctx.name || '').length) % 4], 0.62, 0.88, x, 1.95, zf + d * f, sx > 0 ? -Math.PI / 2 : Math.PI / 2)); }
         const bin = new T.Mesh(cyl(0.24, 0.22, 0.8, 14), mat('#2f6b3a')); bin.position.set(-hw + 1.2, 0.4, zb - 0.7); scene.add(bin);
         const ash = new T.Mesh(cyl(0.04, 0.04, 0.8, 8), mat('#78716c')); ash.position.set(-hw + 1.9, 0.4, zb - 0.7); scene.add(ash);
@@ -1886,6 +1886,7 @@
           const ao = new T.Mesh(quadsGeo(qs), aoM); ao.renderOrder = 0; ao.userData.keep = true; scene.add(ao); ctx.aoMat = aoM; }
       }
       if (ctx.pools.length) { const pm = new T.MeshBasicMaterial({ map: poolTex(), transparent: true, opacity: 0, depthWrite: false, blending: 2, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }); const pool = new T.Mesh(quadsGeo(ctx.pools), pm); pool.renderOrder = 1; pool.userData.keep = true; scene.add(pool); ctx.poolMat = pm; }
+      if (ctx.teriO && window.__SW_TERI) ctx.teri = (matCache.teriK || (matCache.teriK = window.__SW_TERI(T))).build(scene, ctx.teriO); // v15.78f263 大きな駅の広間の光
       if (window.__swAudit) { scene.updateMatrixWorld(true); ctx.auditBoxes = []; // 確かめ用：まとめる前の置いた物の箱（scripts/layout_audit.js）
         scene.children.forEach((o) => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
           const c = o.material && !Array.isArray(o.material) && o.material.color ? '#' + o.material.color.getHexString() : '?'; ctx.auditBoxes.push({ a: bb.min.toArray(), b: bb.max.toArray(), c, t: o.geometry.type, sign: !!(o.material && o.material.map) }); }); }
@@ -3749,6 +3750,7 @@
       if (sky && sky.glow && (s.wx || 1) >= 2) sky.glow.material.opacity *= 0.3;
       lights.lamp.intensity = s.night * 16; lights.lamp.distance = 26; lights.lamp.decay = 1.5;
       r.toneMappingExposure = S.exp;
+      if (this.ctx.teri) this.ctx.teri.sky(nt ? '#8a94b0' : S.hor, nt ? 0.10 : s.night >= 0.5 ? 0.4 : [1.05, 1, 0.85, 0.7][s.wx || 1]);
       if (this.ctx.aoMat) this.ctx.aoMat.opacity = nt ? 0.45 : 0.62;
       if (this.ctx.poolMat) this.ctx.poolMat.opacity = nt ? 0.95 : s.night >= 0.5 ? 0.5 : 0;
       (this.ctx.glassMats || []).forEach((m) => { m.emissive.set(s.night > 0.4 ? m.userData.yoru || '#f6c766' : '#000000'); m.emissiveIntensity = s.night > 0.4 ? 1.3 : 0; });
@@ -3843,6 +3845,7 @@
       }
     }
     _stepPeople(dt) {
+      if (this.ctx.teri) this.ctx.teri.step(this.people);
       for (const pp of this.people) {
         if (!pp.path) continue;
         const t = pp.path[pp.seg], dx = t.x - pp.g.position.x, dz = t.z - pp.g.position.z, d = Math.hypot(dx, dz);
@@ -4697,6 +4700,7 @@
         ms.forEach((m) => { if (keepMat.has(m)) { inUse.add(m); return; } if (done.has(m)) return; done.add(m); if (m.map) m.map.dispose(); m.dispose(); });
         if (o.isLight && o.shadow) o.dispose();
       });
+      if (this.ctx && this.ctx.teri) { this.ctx.teri.dispose(); this.ctx.teri = null; }
       if (this._envRT) { this._envRT.dispose(); this._envRT = null; } this._pm = null; if (this._inAb) { this._inAb.abort(); this._inAb = null; }
       { const keepT = new Set(); inUse.forEach((m) => { for (const k in m) if (m[k] && m[k].isTexture) keepT.add(m[k]); }); sweepGPU(keepGeo, keepT); } // いまの駅で使った共通の素材だけ GPU に残す
       this.renderer.renderLists.dispose(); clearTimeout(keepTimer); keepTimer = setTimeout(() => { if (!this.open) dropKeep(); }, KEEP_MS);
