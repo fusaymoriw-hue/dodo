@@ -291,17 +291,32 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f284 葛（くず）：地面のでこぼこにそって、もこもこ盛り上がる葉の面。dy(x,z)＝まん中から見た地面の高さ
   //   （前は平たい1枚を斜面に合わせて傾けただけで、地面が曲がる所で片がわが浮き、濃い板を立てたように見えた）
+  // v15.78f293 斜面の線にそって測りながら置く（がけの急な所で、葉がたてにのびて布の模様に見えた）。色も、もり上がりと場所で変える
   const kudzuGeo = (w, d, h, rot, dy, cut) => {
-    const P = [], N = [], U = [], I = [], K = 8, KG = 4, c = Math.cos(rot), n = Math.sin(rot), gy = [];
+    const P = [], N = [], U = [], C = [], I = [], K = 8, KA = 4, c = Math.cos(rot), n = Math.sin(rot);
     const Y = (x, z) => { const q = Math.max(0, 1 - Math.hypot(x, z) / 0.47); return -0.12 + Math.pow(q, 0.55) * (0.3 + 0.13 * Math.sin(x * 15 + 1.3 + rot) * Math.cos(z * 13 + 0.7) + 0.09 * Math.sin((x + z) * 24 + 2 + rot) + 0.07 * Math.cos((x - z) * 31)); };
-    const s0 = [(dy(0.7, 0) - dy(-0.7, 0)) / 1.4, (dy(0, 0.7) - dy(0, -0.7)) / 1.4], sl = Math.hypot(...s0), kc = sl > 0.05 ? (1 / Math.sqrt(1 + sl * sl) - 1) / (sl * sl) : 0;
-    const at = (x, z) => { const X = (x * c + z * n) * w, Z = (z * c - x * n) * d, q = (X * s0[0] + Z * s0[1]) * kc; return [X + s0[0] * q, Z + s0[1] * q]; }; // 急な斜面では、斜面にそった長さで大きさを決める（葉が縦にのびないように）
-    for (let j = 0; j <= KG; j++) for (let i = 0; i <= KG; i++) gy.push(dy(...at(i / KG - 0.5, j / KG - 0.5)));
-    const G0 = (u, v) => { const a = Math.min(KG - 1, Math.floor(u * KG)), b = Math.min(KG - 1, Math.floor(v * KG)), f = u * KG - a, e = v * KG - b, q = b * (KG + 1) + a; return (gy[q] * (1 - f) + gy[q + 1] * f) * (1 - e) + (gy[q + KG + 1] * (1 - f) + gy[q + KG + 2] * f) * e; };
-    for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) { const u = i / K, v = j / K, [x, z] = at(u - 0.5, v - 0.5); P.push(x, G0(u, v) + Y(u - 0.5, v - 0.5) * h, z); U.push(u, 1 - v); }
+    const gx = (dy(0.7, 0) - dy(-0.7, 0)) / 1.4, gz = (dy(0, 0.7) - dy(0, -0.7)) / 1.4, gl = Math.hypot(gx, gz), ex = gl > 0.02 ? gx / gl : 0, ez = gl > 0.02 ? gz / gl : 1; // (ex,ez)＝のぼる向き
+    const col = []; // 横 KA+1 本の線を、まん中から上と下へ、面にそった長さが同じになるように進む
+    for (let i = 0; i <= KA; i++) {
+      const a = (i / KA - 0.5) * w, R = new Array(K + 1), y0 = dy(-ez * a, ex * a), st = d / K, M = 7, dt = d / 2 / M; R[K / 2] = [0, y0];
+      for (const sg of [-1, 1]) {
+        let j = 1, m = 0, L = 0, yA = y0, yB = dy(-ez * a + ex * sg * dt, ex * a + ez * sg * dt), l = Math.hypot(dt, yB - yA);
+        while (j <= K / 2) {
+          if (L + l >= j * st - 1e-6 || m > M + 1) { const f = Math.min(1, (j * st - L) / l); R[K / 2 + sg * j] = [sg * (m + f) * dt, yA + (yB - yA) * f]; j++; continue; }
+          L += l; m++; yA = yB; yB = dy(-ez * a + ex * sg * (m + 1) * dt, ex * a + ez * sg * (m + 1) * dt); l = Math.hypot(dt, yB - yA);
+        }
+      }
+      col.push(R);
+    }
+    for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) {
+      const u = i / K - 0.5, v = j / K - 0.5, q = Math.min(KA - 1, Math.floor(i / K * KA)), f = i / K * KA - q, A = col[q][j], B = col[q + 1][j], t = A[0] * (1 - f) + B[0] * f, y = A[1] * (1 - f) + B[1] * f, a = u * w, r = [u * c + v * n, v * c - u * n], b = Y(r[0], r[1]), nl = 1 / Math.sqrt(1 + gl * gl), b1 = b * h;
+      P.push(-ez * a + ex * (t - b1 * gl * nl), y + b1 * nl, ex * a + ez * (t - b1 * gl * nl)); U.push(Math.max(0, Math.min(1, r[0] + 0.5)), Math.max(0, Math.min(1, 0.5 - r[1])));
+      const e = Math.max(0.7, Math.min(1.28, 0.8 + b * 1.15 + 0.1 * Math.sin(u * 9 + rot * 3) * Math.cos(v * 8 + rot))), ye = 0.07 * Math.sin(u * 7 - v * 5 + rot * 2); C.push(e * (1 + ye), e, e * (0.95 - ye));
+    }
     for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) { const q = (a, b) => (Math.min(K, Math.max(0, b)) * (K + 1) + Math.min(K, Math.max(0, a))) * 3, a = q(i - 1, j), b = q(i + 1, j), e = q(i, j - 1), f = q(i, j + 1), ax = P[b] - P[a], ay = P[b + 1] - P[a + 1], az = P[b + 2] - P[a + 2], bx = P[f] - P[e], by = P[f + 1] - P[e + 1], bz = P[f + 2] - P[e + 2]; let nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax; const l = Math.hypot(nx, ny, nz) * (ny < 0 ? -1 : 1) || 1; nx = nx / l * 0.6; ny = ny / l + 0.35; nz = nz / l * 0.6; const m = Math.hypot(nx, ny, nz); N.push(nx / m, ny / m, nz / m); }
-    for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = j * (K + 1) + i, b = a + K + 1; if (cut && cut((P[a * 3] + P[b * 3 + 3]) / 2, (P[a * 3 + 2] + P[b * 3 + 5]) / 2)) continue; I.push(a, b, a + 1, a + 1, b, b + 1); }
-    const g = new T.BufferGeometry(); for (const [k, A, q] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(A), q)); g.setIndex(I); return g;
+    const up = (() => { const o = K / 2 * (K + 1) + K / 2, p = o * 3, a = p + 3, b = p + (K + 1) * 3; return (P[b + 2] - P[p + 2]) * (P[a] - P[p]) - (P[b] - P[p]) * (P[a + 2] - P[p + 2]) > 0; })(); // 表がわを上に
+    for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = j * (K + 1) + i, b = a + K + 1; if (cut && cut((P[a * 3] + P[b * 3 + 3]) / 2, (P[a * 3 + 2] + P[b * 3 + 5]) / 2)) continue; if (up) I.push(a, b, a + 1, a + 1, b, b + 1); else I.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new T.BufferGeometry(); for (const [k, A, q] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['tint', C, 3]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(A), q)); g.setIndex(I); return g;
   };
 
   const tree = (g, vb, x, z, R, pick, force, slopeDrop) => {
@@ -405,7 +420,7 @@ window.__SW_SLOPE = (K) => {
         const rx = -Math.atan2(GH(px, pz + 1.5) - GH(px, pz - 1.5), 3.0);
         const rz = Math.atan2(GH(px + 1.5, pz) - GH(px - 1.5, pz), 3.0);
         if (Math.hypot(rx, rz) < 0.08) continue;
-        const col = pick(pal), w = 2.8 + rnd() * 1.9, h = 0.9 + rnd() * 0.4, d = 2.4 + rnd() * 1.6, y0 = GH(px, pz), m = new T.Mesh(kudzuGeo(w, d, h, rnd() * 6.283, (a, b) => Math.max(-2.6, Math.min(2.6, GH(px + a, pz + b) - y0)), (a, b) => hitRoad(px + a, pz + b, 0.3)), matK);
+        const col = pick(pal), w = 2.8 + rnd() * 1.9, h = 0.9 + rnd() * 0.4, d = 2.4 + rnd() * 1.6, y0 = GH(px, pz), m = new T.Mesh(kudzuGeo(w, d, h, rnd() * 6.283, (a, b) => Math.max(-3.2, Math.min(3.2, GH(px + a, pz + b) - y0)), (a, b) => hitRoad(px + a, pz + b, 0.3)), matK);
         m.userData.col = col;
         m.userData.noLift = true;
         m.position.set(px, yS(px, pz) + 0.07, pz);
