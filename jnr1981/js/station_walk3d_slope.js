@@ -496,7 +496,7 @@ window.__SW_SLOPE = (K) => {
       for (let k = 0; k < nCard; k++) {
         const xt = bx0 + (k + 0.15 + rnd() * 0.7) / nCard * (bx1 - bx0);
         const zt = zA + s * (k % 3 === 0 ? 5.5 + rnd() * Math.min(13, dz - 7) : 0.6 + rnd() * 6.5);
-        if (!hitRoad(xt, zt, 2.6) && onRise(xt, zt)) tree(g, vb, xt, zt, R, pick, 'bamboo', 0.38);
+        if (!hitRoad(xt, zt, 2.6) && onRise(xt, zt) && ![-1.4, 0, 1.4].some((q) => onIwa(xt + q, zt, 0.25)) /* v15.78f258 岩から竹は生えない */) tree(g, vb, xt, zt, R, pick, 'bamboo', 0.38);
       }
       const snowy9 = S === 'winter' && snowAmt(R, 0) > 0.45, nCulm = Math.round(bw * 0.36);
       for (let k = 0; k < nCulm; k++) {
