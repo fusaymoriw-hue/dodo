@@ -102,7 +102,7 @@ window.__SW_SLOPE = (K) => {
       L.sort((p, q) => p[1] - q[1]);
       for (const [x, y, r] of L) { tuft(g, x, y + 5, r * 1.1, r, '#949a8a', 90, 0.66, 3); tuft(g, x, y, r * 1.15, r * 0.82, '#acb2a4', 130, 0.68 + 0.26 * (1 - y / h), 1.8); }
       for (let k = 0; k < 16; k++) { const x = 34 + rnd() * (w - 68), y = h * (0.62 - 0.4 * Math.sin(x / w * 3.14) * rnd()), a = -1.57 + (x - w / 2) / w + (rnd() - 0.5) * 0.7; for (let j = 0; j < 9; j++) { g.fillStyle = shade('#acb2a4', 0.7 + rnd() * 0.35); g.beginPath(); g.ellipse(x + Math.cos(a) * j * 4.2 + (rnd() - 0.5) * 5, y + Math.sin(a) * j * 4.2, 3.6, 1.7, a + (j % 2 ? 0.7 : -0.7), 0, 7); g.fill(); } }
-      g.save(); g.globalCompositeOperation = 'destination-out'; const lp = rnd() * 6; for (let k = 0; k <= 60; k++) { const a = Math.PI * (k / 60), rr = 1 + 0.07 * Math.sin(a * 7 + lp) + 0.05 * Math.sin(a * 13 + lp * 2) + (rnd() - 0.5) * 0.05, r = 15 + rnd() * 5; for (let q = 0; q < 7; q++) { g.beginPath(); g.arc(w / 2 + Math.cos(a) * (w * 0.485 * rr + r + q * r), h * 1.02 - Math.sin(a) * (h * 0.9 * rr + r + q * r), r + (q ? 4 : 0), 0, 7); g.fill(); } } g.restore(); // v15.78f126 角を落として丸い株に（遠くで四角いかたまりに見えた）
+      g.save(); g.globalCompositeOperation = 'destination-out'; const lp = rnd() * 6; for (let k = 0; k <= 60; k++) { const a = Math.PI * (k / 60), rr = 1 + 0.07 * Math.sin(a * 7 + lp) + 0.05 * Math.sin(a * 13 + lp * 2) + (rnd() - 0.5) * 0.05, r = 15 + rnd() * 5; for (let q = 0; q < 7; q++) { g.beginPath(); g.arc(w / 2 + Math.cos(a) * (w * 0.485 * rr + r + q * r), h * 1.02 - Math.sin(a) * (h * 0.9 * rr + r + q * r), r + (q ? 4 : 0), 0, 7); g.fill(); } } for (let k = 0; k < 90; k++) { const u = rnd() * 2 - 1, x = w / 2 + u * w * 0.5, y = h - (13 + 24 * Math.pow(Math.abs(u), 1.6)) * (0.3 + rnd() * 0.95); g.beginPath(); g.moveTo(x - 3 - rnd() * 4, h + 1); g.lineTo(x + (rnd() - 0.5) * 7, y); g.lineTo(x + 3 + rnd() * 4, h + 1); g.fill(); } /* v15.78f253 すそを、草の間へまばらに消す（下がまっすぐ切れてテントに見えた） */ g.restore(); // v15.78f126 角を落として丸い株に（遠くで四角いかたまりに見えた）
     },
     // v15.78f138 背の高い草の株（よし・おぎ）と、穂の出たすすき。1枚の葉を根もとから弓なりに描く。色は置く時に季節で付ける
     reed(g, w, h, plume) {
@@ -256,7 +256,7 @@ window.__SW_SLOPE = (K) => {
     const P = [], N = [], U = [], I = [], uOf = (u) => ((v & 1) + (v > 1 ? 1 - u : u)) / 2;
     for (let c = 0; c < 3; c++) { const ax = Math.cos(c * 1.0472), az = Math.sin(c * 1.0472), sc = 1 - c * 0.07;
       for (const f of [1, -1]) { const b = P.length / 3; for (const [u0, h] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const u = c === 1 ? 1 - u0 : u0, d = (u0 - 0.5) * 0.9; P.push((u0 - 0.5) * ax * sc, h * sc, (u0 - 0.5) * az * sc); N.push(d * ax, 0.89, d * az); U.push(uOf(u), h); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); } }
-    const b = P.length / 3, SG = 10; for (const [rr, h] of [[0.43, -0.06], [0.38, 0.12], [0.24, 0.25], [0.02, 0.3]]) for (let k = 0; k <= SG; k++) { const a = k / SG * 6.2832, j = 1 + 0.12 * Math.sin(k * 2.7 + v * 1.9) * (k % SG ? 1 : 0), x = Math.cos(a) * rr * j, z = Math.sin(a) * rr * j; P.push(x, h, z); N.push(x * 1.1, 0.8, z * 1.1); U.push(uOf(0.5 + x * 0.85), 0.32 + z * 0.55); }
+    const b = P.length / 3, SG = 10; for (const [rr, h] of [[0.43, -0.06], [0.38, 0.12], [0.24, 0.25], [0.02, 0.3]]) for (let k = 0; k <= SG; k++) { const a = k / SG * 6.2832, j = 1 + 0.12 * Math.sin(k * 2.7 + v * 1.9) * (k % SG ? 1 : 0), x = Math.cos(a) * rr * j, z = Math.sin(a) * rr * j; P.push(x, h, z); N.push(x * 1.1, 0.8, z * 1.1); { const t = k / SG; U.push(uOf(0.08 + 0.84 * (t < 0.5 ? t * 2 : 2 - t * 2)), h < 0 ? 0.004 : h < 0.2 ? 0.2 : h < 0.28 ? 0.36 : 0.5); } } // v15.78f253 すそに、絵の下のぎざぎざが来るように貼る（下のふちがまっすぐ切れていた）
     for (let q = 0; q < 3; q++) for (let k = 0; k < SG; k++) { const a = b + q * (SG + 1) + k, c = a + SG + 1; I.push(a, c, a + 1, a + 1, c, c + 1); }
     const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); return g;
   });
@@ -343,7 +343,7 @@ window.__SW_SLOPE = (K) => {
       if (q < (twn ? 0.8 : 0.45)) { W2 = 7.6 - q * 2; H2 = 8.6 - q * 2.4; if (S === 'winter') { m.material = snowy && M.trees.bareS || M.trees.bare; m.userData.col = ['#f2eae0', '#e4dcd2', '#d8d0c8'][c]; } else { m.material = S === 'autumn' && M.trees.leafA ? M.trees.leafA : M.trees.broad; m.userData.col = (S === 'autumn' ? ['#cfae4c', '#c4903f', '#b0683c'] : S === 'spring' ? ['#d2e6ac', '#c4daa0', '#dcecb8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[c]; } }
       else { W2 = twn ? 4.6 : 5.4; H2 = twn ? 9 : 12.5; } }
     if (kind === 'cedar' && !force && snowy && twn && R.region !== 'hokkaido' && Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1 < 0.75) { m.material = M.trees.bareS || M.trees.bare; W2 = 7; H2 = 8; m.userData.col = '#e4dcd2'; } // 雪国の町も、冬は葉の落ちた庭木を多く
-    const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0) + (bmS ? 0.35 : kind === 'bush' && snowy ? 0.32 : 0);
+    const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.26 : 0) + (kind === 'bamboo' ? 0.7 : 0) + (bmS ? 0.35 : kind === 'bush' && snowy ? 0.32 : 0);
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
 
@@ -387,7 +387,7 @@ window.__SW_SLOPE = (K) => {
     const kCols = S === 'summer' ? ['#4a7a30', '#568638', '#406f2a', '#60903e']
       : S === 'spring' ? ['#6e9942', '#7ca54c', '#628d3a', '#87ae55']
       : S === 'autumn' ? (la >= 40 ? ['#94824b', '#887745', '#9e8c52', '#7d6e40'] : ['#66773f', '#737d43', '#808147', '#5c6f3b', '#8b844b'])
-      : ['#867960', '#7b6f57', '#908368', '#726751'];
+      : ['#e6c79c', '#d8b98e', '#f0d4a8', '#cdb088']; // v15.78f253 冬枯れの葛は、枯れ葉の茶（緑の絵に暗い茶をかけて、黒いしみに見えた）
     const onCrib = (x, z) => { if (!isCrib) return false; const c = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s; for (let k = c - 1; k <= c + 1; k++) if (k >= 0 && k < 16 && cribMaxD[k] > 0 && d >= -2.2 && d <= cribMaxD[k] + 2) return true; return false; };
     const putKudzu = (kx, kz, nL, cols, spZ) => {
       if (sn > 0.45) return;
