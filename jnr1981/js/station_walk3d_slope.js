@@ -278,16 +278,16 @@ window.__SW_SLOPE = (K) => {
       const hs = (x, y, o) => { let n = Math.imul(x + 57 * o, 374761393) ^ Math.imul(y + 131 * o, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
       const vn = (x, y, per, o) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = ((ix % per) + per) % per, b = (a + 1) % per; return (hs(a, iy, o) * (1 - u) + hs(b, iy, o) * u) * (1 - v) + (hs(a, iy + 1, o) * (1 - u) + hs(b, iy + 1, o) * u) * v; };
       const ro = window.JNR_RIDGE ? atob(window.JNR_RIDGE) : null; // v15.78f133 雨水がけずった地形の陰（前の計算の模様は大理石のように見えた）
-      const roAt = (x, y) => { const fx = x / 2, fy = Math.min(254.99, y / 2), x0 = Math.floor(fx) % 512, y0 = Math.floor(fy), u = fx - Math.floor(fx), v = fy - y0, x1 = (x0 + 1) % 512, c = (a, b) => ro.charCodeAt(b * 512 + a); return ((c(x0, y0) * (1 - u) + c(x1, y0) * u) * (1 - v) + (c(x0, y0 + 1) * (1 - u) + c(x1, y0 + 1) * u) * v - 128) / 135; };
+      const roAt = (x, y) => (ro.charCodeAt(y * RW + x) - 128) / 127;
       const H = new Float32Array(RW * RH);
       if (!ro) for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const X = x / RW, Y = y / RW, w = (vn(X * 24, Y * 24, 24, 9) - 0.5) * 0.02; let h = 0, a = 1; for (let o = 0, f = 16; o < 3; o++, f *= 2, a *= 0.55) { const n1 = vn((X + w + Y * 0.625) * f, Y * f * 0.35, f, o + 1), n2 = vn((X + w - Y * 0.625) * f, Y * f * 0.35 + 40, f, o + 11); h += a * (1 - Math.abs(2 * Math.max(n1, n2) - 1.15)); } H[y * RW + x] = h; }
       ridgeV = new Float32Array(RW * RH);
       for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const k = y * RW + x, dx = H[y * RW + (x + 2) % RW] - H[y * RW + (x + RW - 2) % RW], y1 = Math.min(RH - 1, y + 2), y0 = Math.max(0, y - 2), dy = H[y1 * RW + x] - H[y0 * RW + x];
-        const cr = vn(x / RW * 256, y / RW * 300, 256, 31), c2 = vn(x / RW * 512, y / RW * 560, 512, 32), rel = ro ? roAt(x, y) : Math.max(-0.8, Math.min(0.8, dx * 1.5 + dy * 0.5 + (H[k] - 0.9) * 0.35)); ridgeV[k] = Math.max(-1, Math.min(1, rel * 1.15 + (cr - 0.5) * 0.7 + (c2 - 0.5) * 0.6 + (hs(x, y, 22) - 0.5) * 0.2)); /* こずえの丸み＋起伏の陰 */ }
+        const cr = vn(x / RW * 256, y / RW * 300, 256, 31), c2 = vn(x / RW * 512, y / RW * 560, 512, 32), rel = ro ? roAt(x, y) : Math.max(-0.8, Math.min(0.8, dx * 1.5 + dy * 0.5 + (H[k] - 0.9) * 0.35)); ridgeV[k] = Math.max(-1, Math.min(1, rel * 1.05 + (ro ? 0.45 : 1) * ((cr - 0.5) * 0.7 + (c2 - 0.5) * 0.6) + (hs(x, y, 22) - 0.5) * 0.16)); /* こずえの丸み＋起伏の陰 */ }
     }
-    return G('ridgeTex' + band, () => { const con = [0.47, 0.28, 0.13][band] || 0.2, c = document.createElement('canvas'); c.width = RW; c.height = RH; const g = c.getContext('2d'), im = g.createImageData(RW, RH);
+    return G('ridgeTex' + band, () => { const con = [0.40, 0.32, 0.26][band] || 0.2, c = document.createElement('canvas'); c.width = RW; c.height = RH; const g = c.getContext('2d'), im = g.createImageData(RW, RH);
       for (let k = 0; k < RW * RH; k++) { const v = Math.round(255 * Math.max(0.3, Math.min(1, 0.7 * (1 + ridgeV[k] * con)))); im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = v; im.data[k * 4 + 3] = 255; }
-      for (let q = 0; q < 8; q++) for (let r = 0; r < 8; r++) { const k = ((RH - 1 - r) * RW + q) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 178; }
+      for (let q = 0; q < 24; q++) for (let r = 0; r < 14; r++) { const k = ((RH - 1 - r) * RW + q) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 178; }
       g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = 1000; t.anisotropy = 4; return t; });
   };
 
