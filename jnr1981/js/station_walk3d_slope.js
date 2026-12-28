@@ -77,11 +77,11 @@ window.__SW_SLOPE = (K) => {
     cedarS(g, w, h) { conifer(g, w, h, true); },
     // v15.78f250 雪の竹やぶ：笹の葉の房の上に雪がのり、重みで外がわがたれる（雪の山の中で、竹だけ夏の緑のままだった）
     bambooS(g, w, h) {
-      this.bamboo(g, w, h); const m = g.getTransform(), W = Math.round(w * m.a), H = Math.round(h * m.d), ox = Math.round(m.e), c0 = document.createElement('canvas'); c0.width = W; c0.height = H; const q = c0.getContext('2d'); q.drawImage(g.canvas, ox, 0, W, H, 0, 0, W, H);
+      this.bamboo(g, w, h, 0, true); const m = g.getTransform(), W = Math.round(w * m.a), H = Math.round(h * m.d), ox = Math.round(m.e), c0 = document.createElement('canvas'); c0.width = W; c0.height = H; const q = c0.getContext('2d'); q.drawImage(g.canvas, ox, 0, W, H, 0, 0, W, H);
       g.save(); g.setTransform(1, 0, 0, 1, ox, 0); g.clearRect(0, 0, W, H); for (let x = 0; x < W; x += 2) { const e = Math.abs(x / W - 0.5) * 2, o = Math.round(H * (0.035 + 0.17 * Math.pow(e, 1.7) + 0.022 * Math.sin(x * 0.047 + ox) + 0.012 * Math.sin(x * 0.12))); g.drawImage(c0, x, 0, 2, H, x, o, 2, H - o); } g.restore();
       const im = g.getImageData(ox, 0, W, H), d = im.data, hs = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + ox) * 43758.5453; return v - Math.floor(v); }, nz = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, u = f * f * (3 - 2 * f), v = k * k * (3 - 2 * k); return (hs(i, j) * (1 - u) + hs(i + 1, j) * u) * (1 - v) + (hs(i, j + 1) * (1 - u) + hs(i + 1, j + 1) * u) * v; };
       const cl = (x, y) => nz(x / 34, y / 21) * 0.65 + nz(x / 13 + 7, y / 10) * 0.35;
-      for (let x = 0; x < W; x++) { let gap = 99, run = 99; for (let y = 0; y < H; y++) { const k = (y * W + x) * 4; if (d[k + 3] < 90) { gap++; continue; } if (gap > 6) run = 0; gap = 0; run++; if (y > H * 0.80) { if (y > H * (0.955 - 0.03 * nz(x / 15, 5) - 0.02 * hs(x >> 1, y >> 1))) { d[k] = 214; d[k + 1] = 222; d[k + 2] = 231; } continue; } // 稈には、のせない。根元は雪にうまる
+      for (let x = 0; x < W; x++) { let gap = 99, run = 99; for (let y = 0; y < H; y++) { const k = (y * W + x) * 4; if (d[k + 3] < 90) { gap++; continue; } if (gap > 6) run = 0; gap = 0; run++; if (y > H * 0.80) continue; // 稈には、のせない。根元の笹は雪の下
           const rag = (hs(x >> 1, y >> 1) - 0.5) * 0.09, up = cl(x, y) - cl(x, y - 11) + rag, a = Math.max(run < 5 + 17 * nz(x / 9, 3) ? 1 : 0, up > 0.075 ? 1 : 0) * (y < H * 0.62 ? 1 : 1 - (y / H - 0.62) / 0.18 > hs(x >> 2, y >> 2) ? 1 : 0);
           if (a) { const l = 0.86 + 0.14 * hs(x >> 1, y) - (up > 0.075 ? 0 : 0.03) - 0.10 * Math.max(0, 0.16 - up); d[k] = 226 * l; d[k + 1] = 233 * l; d[k + 2] = 240 * l; } else { d[k] *= 0.70; d[k + 1] *= 0.72; d[k + 2] *= 0.78; } } }
       g.putImageData(im, ox, 0);
@@ -166,7 +166,7 @@ window.__SW_SLOPE = (K) => {
       br(w / 2, h - 2, -Math.PI / 2 + (rnd() - 0.5) * 0.08, 55, 10.5, 0);
     },
     // v15.78f90 竹やぶ：節のある細い青竹の稈と、しだれる笹葉の房
-    bamboo(g, w, h) {
+    bamboo(g, w, h, v, sn) {
       g.clearRect(0, 0, w, h); g.lineCap = 'round';
       const culms = [];
       for (let k = 0; k < 8; k++) {
@@ -190,7 +190,7 @@ window.__SW_SLOPE = (K) => {
           for (let j = 0; j < 17; j++) { const u = rnd(), px = bx + side * l0 * u * 1.15, py = by - 5 * u + 13 * u * u + (rnd() - 0.35) * 9; leaf(px, py, 3 + rnd() * 3.2, 0.8 + rnd() * 0.7, side * (0.55 + rnd() * 0.75), shade(rnd() < 0.26 ? '#87935a' : '#667a48', bl * (0.8 + 0.4 * rnd()))); } } }
       // v15.78f128 根元：稈の下を暗くし、落ち葉と細い笹の株で地面につなぐ（稈が宙で切れて見えた）
       g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h - 46, 0, h); gr.addColorStop(0, 'rgba(38,40,20,0)'); gr.addColorStop(1, 'rgba(38,40,20,.72)'); g.fillStyle = gr; g.fillRect(0, h - 46, w, 46); g.restore();
-      for (const [x0] of culms) for (let c = 0; c < 2; c++) { const bx = x0 + (rnd() - 0.5) * 20, n = 16 + Math.floor(rnd() * 12), hh = 6 + rnd() * 13; for (let k = 0; k < n; k++) { const a = -1.57 + (rnd() - 0.5) * 2.3, l = hh * (0.55 + rnd() * 0.6), ex = bx + Math.cos(a) * l * 1.3, ey = h + Math.sin(a) * l; g.strokeStyle = shade(rnd() < 0.22 ? '#6a6440' : '#4f6838', 0.42 + rnd() * 0.4); const rx = bx + (rnd() - 0.5) * 12, wd = 0.7 + rnd() * 0.7; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(rx - wd, h); g.lineTo(ex, ey); g.lineTo(rx + wd, h); g.fill(); } }
+      if (!sn) for (const [x0] of culms) for (let c = 0; c < 2; c++) { const bx = x0 + (rnd() - 0.5) * 20, n = 16 + Math.floor(rnd() * 12), hh = 6 + rnd() * 13; for (let k = 0; k < n; k++) { const a = -1.57 + (rnd() - 0.5) * 2.3, l = hh * (0.55 + rnd() * 0.6), ex = bx + Math.cos(a) * l * 1.3, ey = h + Math.sin(a) * l; g.strokeStyle = shade(rnd() < 0.22 ? '#6a6440' : '#4f6838', 0.42 + rnd() * 0.4); const rx = bx + (rnd() - 0.5) * 12, wd = 0.7 + rnd() * 0.7; g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(rx - wd, h); g.lineTo(ex, ey); g.lineTo(rx + wd, h); g.fill(); } }
     },
     // v15.78f90 斜面をはう葛（くず）：外周をちぎれた三出複葉とつる先で透過させ、四角い板の縁が出ないようにする
     kudzu(g, w, h) {
@@ -338,7 +338,7 @@ window.__SW_SLOPE = (K) => {
       if (q < (twn ? 0.8 : 0.45)) { W2 = 7.6 - q * 2; H2 = 8.6 - q * 2.4; if (S === 'winter') { m.material = M.trees.bare; m.userData.col = ['#f2eae0', '#e4dcd2', '#d8d0c8'][c]; } else { m.material = S === 'autumn' && M.trees.leafA ? M.trees.leafA : M.trees.broad; m.userData.col = (S === 'autumn' ? ['#cfae4c', '#c4903f', '#b0683c'] : S === 'spring' ? ['#d2e6ac', '#c4daa0', '#dcecb8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[c]; } }
       else { W2 = twn ? 4.6 : 5.4; H2 = twn ? 9 : 12.5; } }
     if (kind === 'cedar' && !force && snowy && twn && R.region !== 'hokkaido' && Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1 < 0.75) { m.material = M.trees.bare; W2 = 7; H2 = 8; m.userData.col = '#e4dcd2'; } // 雪国の町も、冬は葉の落ちた庭木を多く
-    const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0);
+    const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.12 : 0) + (kind === 'bamboo' ? 0.7 : 0) + (bmS ? 0.35 : 0);
     m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
   };
 
