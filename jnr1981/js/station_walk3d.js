@@ -1307,7 +1307,7 @@
     const PLT = Q() && window.__SW_PLAT ? window.__SW_PLAT({ T, box, mat, canvasTex, cache: matCache }) : null, pSeed = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 5), postM = type === 'large' ? poleM : mat('#75664f', 'postwood'); // v15.78f171 ホームの床・側面・柱
     const KKU = PLT && type !== 'small' && window.__SW_KOUKOKU ? window.__SW_KOUKOKU({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null; // v15.78f218 ホームの広告の板
     const HK = PLT && window.__SW_HOMEKO ? window.__SW_HOMEKO({ T, box, mat, canvasTex, sign, cyl, cache: matCache, FONT }) : null; // f205 番線の札・洗面台・木箱
-    const UW = PLT && type === 'medium' && window.__SW_UWAYA ? window.__SW_UWAYA({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null, uwS = Math.abs(hashName(`${name}|uw`)), imab = /^今治/.test(name), uwP = UW && (imab || uwS % 5 < 3); // v15.78f227 三角の上屋・白い柱・わたり板
+    const UW = PLT && type === 'medium' && window.__SW_UWAYA ? window.__SW_UWAYA({ T, box, mat, canvasTex, sign, cache: matCache, FONT }) : null, uwS = Math.abs(hashName(`${name}|uw`)), imab = /^今治/.test(name), uwP = UW && (imab || uwS % 5 < 3), KD = PLT && L.bridge && !L.bridge.under && window.__SW_KAIDAN ? window.__SW_KAIDAN({ T, mat, cache: matCache }) : null, kdOpen = imab || uwS % 4 === 0; /* v15.78f259 跨線橋のかべと階段の屋根 */ // v15.78f227 三角の上屋・白い柱・わたり板
     if (PLT) PLT.skirt(scene, plaza, type, pSeed, String(name).replace(/[（(_].*/, '')); // f212 駅前広場の台の側面
     L.platforms.forEach((p) => {
       const zc = (p.z0 + p.z1) / 2;
@@ -1424,7 +1424,7 @@
     });
 
     if (stSnow && Q() && window.__SW_SNOW) { const SN = window.__SW_SNOW({ T, box, mat }), M = rideMats(), o = { L, M: M.snow || M.terr, heavy: regS === 'snow' ? 1 : 0.7, type, yard: !!(ARP && ARP.y[1]) }; SN.tracks(scene, o); SN.platforms(scene, o); } // v15.78f169 雪国の冬：線路とホームの雪
-    if (UW && !L.profile) { const Ps = L.platforms.filter((q) => !q.concourse); for (let i = 0; i + 1 < Ps.length; i++) if (imab || uwS % 4 < 3) UW.cross(scene, Ps[i], Ps[i + 1], L.tracks.filter((t) => t.zc > Ps[i].z1 && t.zc < Ps[i + 1].z0), -(L.len / 2 - 5), stSnow); if (L.bridge && !L.bridge.under && Ps[1]) for (const x of [SX1 - 0.03, BX1]) UW.lattice(scene, x, DECK_H + 1.1, Ps[0].z1 + 0.05, Ps[1].z0 - 0.05); if (L.bridge && !L.bridge.under && Ps[1] && (imab || uwS % 3 === 0)) for (const e of [-1, 1]) UW.anzen(scene, e > 0 ? BX1 + 0.09 : SX1 - 0.03, DECK_H + 0.55, (Ps[0].z1 + Ps[1].z0) / 2, e * Math.PI / 2); }
+    if (UW && !L.profile) { const Ps = L.platforms.filter((q) => !q.concourse); for (let i = 0; i + 1 < Ps.length; i++) if (imab || uwS % 4 < 3) UW.cross(scene, Ps[i], Ps[i + 1], L.tracks.filter((t) => t.zc > Ps[i].z1 && t.zc < Ps[i + 1].z0), -(L.len / 2 - 5), stSnow); if (L.bridge && !L.bridge.under && Ps[1] && (!KD || kdOpen)) for (const x of [SX1 - 0.03, BX1]) UW.lattice(scene, x, DECK_H + 1.1, Ps[0].z1 + 0.05, Ps[1].z0 - 0.05); if (L.bridge && !L.bridge.under && Ps[1] && (imab || uwS % 3 === 0)) for (const e of [-1, 1]) UW.anzen(scene, e > 0 ? BX1 + 0.09 : SX1 - 0.03, DECK_H + 0.55, (Ps[0].z1 + Ps[1].z0) / 2, e * Math.PI / 2); }
     // 跨線橋
     if (L.bridge && L.bridge.under) {
       const B = L.bridge, DH = L.deckH, wallM = mat('#cbd5e1'), stepM = mat('#a8a29e'), tileM = mat('#9ca3af', 'tile');
@@ -1455,22 +1455,23 @@
       });
     } else if (L.bridge) {
       const B = L.bridge, wallM = mat('#d6d3d1'), stepM = mat('#a8a29e');
+      if (KD) KD.build(scene, { L, SX0, SX1, BX1, DECK_H, seed: uwS >>> 3, open: kdOpen, roofM, snow: stSnow, glassMats: ctx.glassMats }); else {
       box(scene, BX1 - SX1, 0.3, B.z1 - B.z0, (SX1 + BX1) / 2, DECK_H - 0.3, (B.z0 + B.z1) / 2, stepM);
       box(scene, BX1 - SX1, 1.1, 0.15, (SX1 + BX1) / 2, DECK_H, B.z0, wallM);
       box(scene, BX1 - SX1, 1.1, 0.15, (SX1 + BX1) / 2, DECK_H, B.z1, wallM);
       box(scene, 0.15, 1.1, B.z1 - B.z0, BX1, DECK_H, (B.z0 + B.z1) / 2, wallM);
-      for (let zz = B.z0; zz <= B.z1; zz += 3) { box(scene, 0.15, 1.6, 0.15, BX1, DECK_H + 1.1, zz, poleM); }
+      for (let zz = B.z0; zz <= B.z1; zz += 3) { box(scene, 0.15, 1.6, 0.15, BX1, DECK_H + 1.1, zz, poleM); } }
       box(scene, BX1 - SX1 + 0.6, 0.2, B.z1 - B.z0 + 0.6, (SX1 + BX1) / 2, DECK_H + 2.7, (B.z0 + B.z1) / 2, roofM);
-      for (let zz = B.z0 + 1; zz < B.z1; zz += 3) ntube((SX1 + BX1) / 2, DECK_H + 2.55, zz, 1.4, 1.6);
+      for (let zz = B.z0 + 1; zz < B.z1; zz += 3) ntube((SX1 + BX1) / 2, DECK_H + (KD ? 2.34 : 2.55), zz, 1.4, 1.6);
       L.platforms.forEach((p) => {
         const n = 16, dx = (SX1 - SX0) / n, zc = (p.stair.z0 + p.stair.z1) / 2, span = SX1 - SX0, railLen = Math.hypot(span, DECK_H), railAng = Math.atan2(DECK_H, span);
-        for (let i = 0; i < n; i++) box(scene, dx + 0.02, ((i + 1) / n) * DECK_H, p.stair.z1 - p.stair.z0, SX0 + dx * (i + 0.5), 0, zc, stepM);
-        for (const zSide of [p.stair.z0, p.stair.z1]) {
+        if (KD) ntube(SX0 + 7.2, 7.2 / span * DECK_H + 2.5, zc, 1.2, 1.6); else for (let i = 0; i < n; i++) box(scene, dx + 0.02, ((i + 1) / n) * DECK_H, p.stair.z1 - p.stair.z0, SX0 + dx * (i + 0.5), 0, zc, stepM);
+        if (!KD) for (const zSide of [p.stair.z0, p.stair.z1]) {
           const pw = new T.Mesh(boxGeo(railLen, 1.04, 0.1), wallM); pw.position.set((SX0 + SX1) / 2, DECK_H / 2 + 0.42, zSide); pw.rotation.z = railAng; scene.add(pw);
           const hr = new T.Mesh(boxGeo(railLen, 0.07, 0.08), poleM); hr.position.set((SX0 + SX1) / 2, DECK_H / 2 + 0.96, zSide); hr.rotation.z = railAng; scene.add(hr);
         }
-        sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線 のりば`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2);
-        sign(scene, signTex([`${p.tracks.join('・')}番線 ⇩`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DECK_H + 2.35, zc, Math.PI / 2);
+        sign(scene, signTex([`⇧ ${p.tracks.join('・')}番線 のりば`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 384, h: 96 }), 1.8, 0.45, SX0 - 0.3, 2.4, zc, -Math.PI / 2, true);
+        sign(scene, signTex([`${p.tracks.join('・')}番線 ⇩`], { bg: '#f3f1e6', fg: '#1b1f24', border: '#3a3f45', w: 256, h: 96 }), 1.2, 0.45, SX1 + 0.4, DECK_H + 2.35, zc, Math.PI / 2, true);
       });
     }
 
@@ -3767,7 +3768,7 @@
     // v15.78f186 夜のホームの明かり。はじめて暗くなった時に1度だけ計算する
     _nightLamps(s) {
       const c = this.ctx; if (!c.nlLines || !c.nlLines.length) return; const NK = c.nlKit || (c.nlKit = window.__SW_NIGHT({ T, cache: matCache, canvasTex })); NK.uNL.value = s ? s.night : NK.uNL.value;
-      if (NK.uNL.value > 0.1 && !c.nl) { const L = c.L, len = Math.max(...L.platforms.map((p) => p.len || 0)), z1 = Math.max(...L.platforms.map((p) => p.z1)); c.nl = NK.dress(this.scene, c.nlLines, { x0: -len / 2 - 3, x1: len / 2 + 3, y0: -1.3, y1: 9, z0: c.nlZ != null ? c.nlZ : -0.6, z1: z1 + 5 }, new Set([...(c.glassMats || []), ...(c.litMats || [])])); }
+      if (NK.uNL.value > 0.1 && !c.nl) { const L = c.L, len = Math.max(...L.platforms.map((p) => p.len || 0)), z1 = Math.max(...L.platforms.map((p) => p.z1)); c.nl = NK.dress(this.scene, c.nlLines, { x0: -len / 2 - 3, x1: len / 2 + 3, y0: -1.3, y1: 9.6 /* 跨線橋の天じょうまで */, z0: c.nlZ != null ? c.nlZ : -0.6, z1: z1 + 5 }, new Set([...(c.glassMats || []), ...(c.litMats || [])])); }
       if (c.nl && this.people) for (const q of this.people) NK.dressPerson(q.g, c.nl.P); if (c.nl && c.crew) for (const g of c.crew) NK.dressPerson(g, c.nl.P); if (c.nl && this.crowd && this.crowd.parent === this.scene) NK.dressCrowd(this.crowd, c.nl.P);
     }
 
