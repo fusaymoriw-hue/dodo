@@ -44,6 +44,6 @@
     // 並ぶ道の坑門の壁に張る面
     const panel = (g, kind, o) => { const { xe, k, za, zb, y0, y1 } = o, P = [], N = [], U = [], C = [], I = [], nz = Math.ceil((zb - za) / 2), ny = Math.ceil((y1 - y0) / 1.5); for (let i = 0; i <= nz; i++) for (let j = 0; j <= ny; j++) { const z = za + (zb - za) * i / nz, y = y0 + (y1 - y0) * j / ny, c = (1 - 0.2 * hs(i, j, 3)) * (1 - 0.24 * sm(1.2, -1.2, y)); P.push(xe, y, z); N.push(k, 0, 0); U.push(z / TX, y / TX); C.push(c, c, c * 0.98); if (i < nz && j < ny) { const a = i * (ny + 1) + j, b = a + ny + 1; I.push(...(k > 0 ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1])); } }
       const q = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) q.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); q.setIndex(I); const m = new T.Mesh(q, matOf(kind)); m.receiveShadow = true; m.userData.keep = true; g.add(m); };
-    return { kindOf, face, panel, BASE };
+    return { kindOf, texOf: (kind) => matOf(kind).map, face, panel, BASE };
   };
 })();

@@ -90,9 +90,9 @@
   StationWalk.prototype._rideFun = function (dt) {
     const c = this.cine, R = c && c.R; if (!R || !this.rw) return; if (!R.meets) this._rideFunStart();
     const t = this.train, ds = t.dirSign, camU = t.x + c.carX + c.lx, now = this.clock;
-    { const row = landRowAt(R, (camU - R.uDep) * ds), inT = !!(row && row[7] === 1) && R.mode !== 'stopped', m = matCache.winRefl; if (m) m.opacity += ((inT ? 0.12 : 0) - m.opacity) * Math.min(1, dt * 3); } // v15.78f1 トンネルでは窓に車内が映る
+    { const inT = !!R._tun && R.mode !== 'stopped', m = matCache.winRefl; if (m) m.opacity += ((inT ? 0.12 : 0) - m.opacity) * Math.min(1, dt * (inT ? 3 : 12)); } // v15.78f1 トンネルでは窓に車内が映る
     if (matCache.surf) matCache.surf.opacity = 0.42 + 0.24 * Math.max(0, Math.sin(performance.now() / 1300)); if (matCache.brk) matCache.brk.map.offset.x = (performance.now() / 1000 * 0.0012) % 1; // v15.78f3 波が寄せては返す、f214 くずれる所がゆっくり横へ移る
-    { const m = motor(); if (m) { const ptr = (this.state && this.state.pick && this.state.pick.tr) || {}, car = ptr.car, emu = car === 'shonan' || car === 'limited' || !!ptr.m583, dsl = car === 'kiha', kmh = R.v * 3.6, pwr = R.mode === 'run' && !R.coast && !R.cbrk && R.v > 0.3, brk = R.mode === 'brake' || R.cbrk, tun = (landRowAt(R, (camU - R.uDep) * ds) || [])[7] === 1;
+    { const m = motor(); if (m) { const ptr = (this.state && this.state.pick && this.state.pick.tr) || {}, car = ptr.car, emu = car === 'shonan' || car === 'limited' || !!ptr.m583, dsl = car === 'kiha', kmh = R.v * 3.6, pwr = R.mode === 'run' && !R.coast && !R.cbrk && R.v > 0.3, brk = R.mode === 'brake' || R.cbrk, tun = !!R._tun;
       const roll = R.v < 0.3 ? 0 : Math.min(0.09, 0.012 + R.v * 0.0035) * (tun ? 1.8 : 1);
       if (emu) m.set(pwr ? 0.028 : brk && kmh > 8 ? 0.012 : 0, kmh * 13 + 40, roll, 'emu'); else if (dsl) m.set(R.mode === 'stopped' ? 0.02 : pwr ? 0.05 : 0.018, pwr ? 40 + kmh : 20, roll, 'diesel'); else m.set(0, 0, roll, 'loco'); } }
     { let el = this.root && this.root.querySelector('.sw-speed'); if (this.root && !el) { el = document.createElement('div'); el.className = 'sw-speed'; el.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:12px;background:rgba(15,23,42,.72);color:#e2e8f0;font:700 13px/1.2 system-ui,sans-serif;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:5'; this.root.appendChild(el); }

@@ -1,7 +1,7 @@
 // v15.78f90 駅ウォーク3Dの車両・機関車（station_walk3d.js が PLiCy の 480KB 上限を超えたため分割）
 // v15.78f94 車内の組み立て（buildInterior）を移し、側面の立体窓わく・ドア枠・サボ受け・地域別機関車・車内小物を追加
 window.__SW_TRAIN = (K) => {
-  const { T, CAR_LEN, shortName, FONT, canvasTex, Q, seed, rnd, matCache, mat, geoCache, boxGeo, meterUV, staticMerge, box, G, cyl, sph, hashName, person, sign, signTex, ctxTube, texCache, season, where } = K;
+  const { T, CAR_LEN, shortName, FONT, canvasTex, Q, seed, rnd, matCache, mat, geoCache, boxGeo, meterUV, staticMerge, box, G, cyl, sph, hashName, person, sign, signTex, ctxTube, texCache, season, where, tonneru } = K;
   // ---------- 列車 ----------
   // v15.74z6 車種(kind)ごとの顔と形：k103=103/101系、k113=113/115系、k117=117系、kiha=気動車、k485=485系ボンネット、k24=24系、kyu=旧型客車。loco=先頭の機関車
   const LOOK = {
@@ -470,6 +470,7 @@ window.__SW_TRAIN = (K) => {
     return (texCache[k] = canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.font = `bold 40px ${FONT}`; g.fillText(a, w / 2, h * 0.4, w - 20); g.fillStyle = '#222'; g.font = `bold 26px ${FONT}`; g.fillText(b, w / 2, h * 0.72, w - 20); })); };
   const buildInterior = (tr, night) => {
+    const TNR = Q() && tonneru ? tonneru() : null; // v15.78f273
     const look = lookFor(tr), style = seatStyle(tr), k50 = look.kind === 'k50', retro = tr.car === 'retro' && !k50, g = new T.Group(), doorsG = new T.Group(), seats = [];
     const wallM = retro ? mat('#7a5232', 'wood') : mat(isLtd(tr) ? '#e8e2d0' : '#cdd6c2');
     const floorM = retro ? mat('#5b4030', 'wood') : mat('#76786a'), ceilM = matCache.carCeil || (matCache.carCeil = new T.MeshStandardMaterial({ color: '#efeee6', roughness: 0.8, emissive: '#efeee6', emissiveIntensity: 0.42 })); // v15.78f173 天井がこげ茶に沈んでいた
@@ -489,7 +490,7 @@ window.__SW_TRAIN = (K) => {
           for (const sx of [-1, 1]) box(g, 0.03, WY1 - WY0, 0.036, wx + sx * (WH - 0.015), WY0, z - sz * 0.01, sashInM);
           if (style !== 'recl') box(g, WW, 0.016, 0.02, wx, 1.52, z, sashInM); // v15.78f15/f95 2段窓の合わせ目はさらに細く高く（景色を横切らない）
           if (!retro && style !== 'recl') box(g, WW, 0.1, 0.03, wx, WY1 - 0.1, z - sz * 0.02, mat('#d8d2bc')); // 巻き上げ式の日よけ（v15.78f85 窓の上の枠にぴったり付ける）
-          box(g, WW, WY1 - WY0, 0.01, wx, WY0, z + sz * 0.01, matCache.winRefl || (matCache.winRefl = new T.MeshBasicMaterial({ color: '#cfc6ae', transparent: true, opacity: 0, depthWrite: false }))); } // v15.78f1 トンネルの中で窓ガラスに車内の明かりが映る
+          box(g, WW, WY1 - WY0, 0.01, wx, WY0, z + sz * 0.01, TNR ? TNR.paneM() : matCache.winRefl || (matCache.winRefl = new T.MeshBasicMaterial({ color: '#cfc6ae', transparent: true, opacity: 0, depthWrite: false }))); } // v15.78f1 トンネルの中で窓ガラスに車内の明かりが映る
         if (b > x) box(g, b - x, WY1 - WY0, 0.04, (x + b) / 2, WY0, z, wallM);
       }
       for (const dx of DOORS) {
@@ -606,7 +607,7 @@ window.__SW_TRAIN = (K) => {
     return { g, seats, doorsG, style, doors: DOORS, wins };
   };
   const seatedPeople = (g, seats, mine, frac) => { const ppl = new T.Group();
-    for (const s of seats) { if (s === mine || Math.random() > frac) continue; s.taken = true; const p = person(ppl, s.x, s.z, s.face, { sit: true }); p.position.y = 0.6 - 0.86 * (p.userData.k || 1); }
+    for (const s of seats) { if (s === mine || Math.random() > frac) continue; s.taken = true; const p = person(ppl, s.x, s.z, s.face, { sit: true, role: s.role }); p.position.y = 0.6 - 0.86 * (p.userData.k || 1); }
     ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); return ppl; };
   const standingPeople = (g, n, freeX, doorX = -6, out) => { const ppl = new T.Group(), placed = [];
     for (let i = 0; i < n; i++) { const x = -9 + Math.random() * 18, z = (Math.random() < 0.5 ? -1 : 1) * (0.48 + Math.random() * 0.24); if (Math.abs(x - doorX) < 1.2 || (freeX != null && Math.abs(x - freeX) < 3.4) || placed.some((q) => Math.hypot(q.x - x, q.z - z) < 0.85)) continue; placed.push({ x, z }); if (out) out.push({ x, z }); person(ppl, x, z, Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2, {}).position.y = 0.15; }
