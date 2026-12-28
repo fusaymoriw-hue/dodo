@@ -599,7 +599,7 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
   const roadRibbon = (ctx) => {
-    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0 } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
     const n = pts.length; if (n < 2) return { drawn: 0, ok: [], up: [] };
     const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
     const nrm = [], cum = [0];
@@ -633,7 +633,7 @@ window.__SW_SLOPE = (K) => {
         for (const t0 of [-1, 0, 1]) {
           const t = t0 * wk(j), px = x + nx * hw * t, pz = z + nz * hw * t; if (tpd) { const f = (endCol ? Math.pow(1 - tp[j], 0.8) : Math.pow(1 - tp[j], 2) * 0.8); const h = endCol ? Math.max(0, 1 - tp[j] / 0.45) : 0, mx = (c) => { const v = cA[c] + (cB[c] - cA[c]) * f; return v + (cG[c] - v) * h; }; CC.push(mx('r'), mx('g'), mx('b')); }
           P.push(px, ex[j] + (lvY[j] != null ? -1.07 + lvY[j] - gy + yOff : yAt(px, pz, yOff + (t === 0 ? 0.012 : 0))), pz);
-          N.push(0, 1, 0); U.push(u, (t + 1) * hw);
+          N.push(0, 1, 0); U.push(u, (t + 1) * (uvW ? uvW / 2 : hw));
         }
       }
       I.push(b0, b0 + 1, b0 + 3, b0 + 1, b0 + 4, b0 + 3, b0 + 1, b0 + 2, b0 + 4, b0 + 2, b0 + 5, b0 + 4);
