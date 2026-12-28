@@ -111,6 +111,8 @@ window.__SW_SLOPE = (K) => {
       // 根もとはまん中に集まり、上へ扇のように開く（根もとまで四角く葉がつまると、箱に見えた）
       const N = plume ? 300 : 330, gs = () => (rnd() + rnd() + rnd()) / 1.5 - 1, st = [0.36, 0.5, 0.64].map((x) => [x + (rnd() - 0.5) * 0.06, 0.82 + rnd() * 0.2]);
       for (let k = 0; k < N; k++) { const f = k / N, [sx, sh] = st[Math.floor(rnd() * 3)], o = gs(), x0 = w * (sx + (0.5 - sx) * 0.35 + o * 0.09), sp = (x0 / w - 0.5) * 1.5 + gs() * 0.62, a = -1.571 + sp, l = h * sh * (0.98 - 0.5 * f) * (0.72 + rnd() * 0.28) * (1 - 0.34 * Math.min(1, Math.abs(sp))); blade(x0, a, l, 1.7 + rnd() * 1.9, 0.5 + 0.46 * f + rnd() * 0.26); }
+      // v15.78f283 株のすその、横にはう短い葉（下が一点にすぼまり、斜面や川原で株が宙に浮いて見えた）
+      for (let k = 0; k < 130; k++) { const o = gs(), x0 = w * (0.5 + o * 0.42), a = -1.571 + o * 0.9 + gs() * 0.7, l = h * (0.07 + 0.2 * rnd()) * (1 - 0.6 * Math.abs(o)); blade(x0, a, l, 1.6 + rnd() * 1.8, 0.6 + rnd() * 0.4); }
       // すすきの穂：茎の先の3割に、上へ細くなる綿毛を付け、先だけ少したれる（横に寝た棒の束に見え、わらの山のようだった）
       if (plume) for (let k = 0; k < 17; k++) { const [sx, sh] = st[k % 3], x0 = w * (sx + (rnd() - 0.5) * 0.12), a = -1.571 + (x0 / w - 0.5) * 0.9 + gs() * 0.3, l = h * Math.min(0.9, sh * (0.78 + rnd() * 0.16)), sg = Math.cos(a) < 0 ? -1 : 1, P = (q) => [x0 + Math.cos(a) * l * q + sg * 9 * Math.pow(q, 5), h + Math.sin(a) * l * q + 3 * Math.pow(q, 6)];
         g.strokeStyle = shade('#a69c78', 0.8); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, h); for (let q = 0.1; q <= 1; q += 0.1) g.lineTo(...P(q)); g.stroke();
