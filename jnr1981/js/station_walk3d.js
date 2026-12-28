@@ -595,9 +595,9 @@
         else { const c = mat(['#5b4a78', '#3f5f55', '#7a3f3a', '#3d5878'][(Math.random() * 4) | 0]); M(G('furo', () => new T.BoxGeometry(0.17, 0.17, 0.27)), c, 0, -0.53, 0.02, rh); const t = M(G('furoT', () => new T.CylinderGeometry(0.025, 0.13, 0.08, 4)), c, 0, -0.41, 0.02, rh); t.rotation.y = 0.785; for (const e of [-1, 1]) { const k = M(G('furoK', () => new T.BoxGeometry(0.03, 0.03, 0.09)), c, 0, -0.36, 0.02 + e * 0.05, rh); k.rotation.x = e * 0.6; } } } // v15.78f182 買い物かごと、四角い物を包んだふろしき（赤い玉に見えた）
     }
     if (P.bag === 'shoulder') { // v15.78f267 肩かけかばん：ひもを付けて腰の横に下げ、座った人はひざの上に置く（二の腕の横に茶色い箱が浮いていた）
-      const bm = mat('#5a3a20'), st = mat('#3f2816'), bg = G('shbag', () => new T.BoxGeometry(0.08, 0.2, 0.24)), sg = G('shstr', () => new T.BoxGeometry(0.012, 0.46, 0.02));
+      const bm = mat('#5a3a20'), st = mat('#3f2816'), bg = G('shbag', () => new T.BoxGeometry(0.08, 0.2, 0.24)), sg = G('shstr', () => new T.BoxGeometry(0.007, 0.46, 0.015));
       if (opt.sit) { const b = M(bg, bm, 0, 0.075, 0.27, torso); b.rotation.y = Math.PI / 2; b.scale.set(1, 0.85, 1); const f = M(G('shflap', () => new T.BoxGeometry(0.25, 0.07, 0.012)), st, 0, 0.12, 0.313, torso); void f; }
-      else { M(bg, bm, -0.245, 0.0, -0.11, torso); M(G('shflap2', () => new T.BoxGeometry(0.012, 0.08, 0.246)), st, -0.288, 0.06, -0.11, torso); for (const e of [-1, 1]) { const s = M(sg, st, -0.196, 0.292, e > 0 ? 0.03 : -0.135, torso); s.rotation.set(e > 0 ? 0.28 : 0.12, 0, -0.26); } M(G('shtop', () => new T.BoxGeometry(0.02, 0.012, 0.17)), st, -0.137, 0.5, -0.01, torso).rotation.z = 0.5; }
+      else { M(bg, bm, -0.245, 0.0, -0.11, torso); M(G('shflap2', () => new T.BoxGeometry(0.012, 0.08, 0.246)), st, -0.288, 0.06, -0.11, torso); for (const e of [-1, 1]) { const s = M(sg, st, -0.196, 0.292, e > 0 ? 0.03 : -0.135, torso); s.rotation.set(e > 0 ? 0.28 : 0.12, 0, -0.26); } M(G('shtop', () => new T.BoxGeometry(0.015, 0.008, 0.166)), st, -0.137, 0.5, -0.01, torso).rotation.z = 0.5; }
     }
     if (P.paper && opt.sit) { // 座って手元の文庫本・折りたたみ新聞を読む（大きな白い板に見えないよう膝の上で斜め開きに）
       limbs.sl.rotation.x = limbs.sr.rotation.x = -0.52; limbs.fl.rotation.x = limbs.fr.rotation.x = -0.82;
@@ -3779,29 +3779,30 @@
       const { L, type } = this.ctx;
       this.people = [];
       const hr = (this.clock / 60) % 24, rush = (hr >= 7 && hr < 9.5) || (hr >= 17 && hr < 19.5), late = hr >= 22.5 || hr < 5.5;
-      const n = late ? (type === 'large' ? 10 : type === 'medium' ? 4 : 1) : type === 'large' ? 26 : type === 'medium' ? 9 : 2;
+      const n = late ? (type === 'large' ? 10 : type === 'medium' ? 4 : 1) : type === 'large' ? 29 : type === 'medium' ? 11 : 2;
       for (let i = 0; i < n; i++) {
         const pls = L.platforms.filter((q) => q.tracks.length); const p = pls[i % pls.length];
         const walker = type !== 'small' && Math.random() < (type === 'large' ? 0.32 : 0.45); // 歩く人は手足ごとに描くので大きな駅は少なめ
-        let x, z, path = null;
+        let x, z, path = null, zr = null;
         if (walker && L.building && i % 2 === 0) {
           const B = L.building;
-          path = [{ x: -B.doorW / 3, z: -B.d - 4 }, { x: (Math.random() - 0.5) * 6, z: -B.d / 2 }, { x: L.gate.lanes[i % L.gate.lanes.length], z: -2.4 }];
-          if (Math.random() < 0.5) path.reverse();
+          const gx = L.gate.lanes[(i >> 1) % L.gate.lanes.length], P0 = L.platforms[0], zw = P0 && P0.tracks.length && !P0.concourse && P0.z0 < 0.5 && P0.z1 < 6 ? P0.z1 - (rush ? 0.62 : 1.6) : null;
+          path = [{ x: -B.doorW / 3, z: -B.d - 4 }, { x: (Math.random() - 0.5) * 6, z: -B.d / 2 }, { x: gx, z: -2.8 }, ...(zw != null ? [{ x: Math.min(gx, 3.3), z: zw, g: 1 }, { x: -P0.len / 2 + 7 + (i % 5) * 2.5, z: zw, p: 1 }] : [])]; // v15.78f272 改札を通ってホームの端まで行く。前は改札の手前でくるりと向きを変えていた
+          if (zw != null) zr = [P0.z1 - 1.75, P0.z1 - 0.45]; if (Math.random() < 0.5) path.reverse();
           x = path[0].x; z = path[0].z;
         } else if (walker) {
-          const zz = (p.z0 + p.z1) / 2 + (p.island ? (Math.random() - 0.5) * 1.5 : -0.8);
-          path = [{ x: -p.len / 2 + 6, z: zz }, { x: SX0 - 2, z: zz }];
+          const mid = (p.z0 + p.z1) / 2, sd = p.island && Math.random() < 0.5 ? -1 : 1 /* 片側のホームは、柱と長いすがいつも手前（z の小さい側）にある */, hf = (p.z1 - p.z0) / 2, zz = mid + sd * (rush ? hf - 0.62 : p.island ? 1.6 : hf - 1.6); // v15.78f272 柱・長いす・売店の列と、待つ人の列のあいだ（朝夕は列の前）を歩く。前はまん中を歩いて柱をつきぬけていた
+          path = [{ x: -p.len / 2 + 6 + (i % 4) * 2, z: zz, p: 1 }, { x: SX0 - 2 - (i % 3) * 1.3, z: zz, p: 1 }]; zr = [mid + sd * (p.island ? 1.35 : hf - 1.75), mid + sd * (hf - 0.45)].sort((a, b) => a - b);
           if (Math.random() < 0.5) path.reverse();
           x = path[0].x; z = zz;
         } else {
           const tno = p.tracks[Math.floor(Math.random() * p.tracks.length)], e = p.edgeZ[tno];
           for (let tries = 0; tries < 8; tries++) { x = -p.len / 2 + 8 + Math.random() * (p.len / 2 - 14); if (!this.people.some((q) => !q.path && Math.abs(q.g.position.x - x) < 1.4)) break; } // 人どうしが重ならないように
-          z = e > (p.z0 + p.z1) / 2 ? e - 1.3 : e + 1.3;
+          { const q = p.island ? 1.2 : 0.95; z = e > (p.z0 + p.z1) / 2 ? e - q : e + q; }
         }
         const g = person(this.scene, x, z, 0, { bag: Math.random() < 0.4, skirt: Math.random() < 0.3, walk: !!path });
         if (!path) { const e = z > (p.z0 + p.z1) / 2 ? 0 : Math.PI; g.rotation.y = e; }
-        this.people.push({ g, path, seg: 1, speed: 1.0 + Math.random() * 0.6, phase: Math.random() * 6 });
+        { const pp = { g, path, zr, seg: 1, speed: 1.0 + Math.random() * 0.45, phase: Math.random() * 6 }; if (path) this._spread(pp); this.people.push(pp); }
       }
       if (Q() && rush && type !== 'small') { // v15.74s / f95 朝夕のラッシュ：全ホームの各番線に2列の整列乗車を配る（東京の山手線ホームなどが空っぽにならないように）
         const activeTracks = L.platforms.reduce((s, p) => s + (p.concourse ? 0 : p.tracks.length), 0);
@@ -3836,7 +3837,7 @@
       }
       const ST = this.ctx.ST; if (Q() && ST) { // v15.78f182 駅前からの道の人：左はしを歩く人と、店の前で立ち話をする人
         const Lh = ST.z0 - ST.z1, sd = -1, wx = ST.x + sd * (ST.w / 2 + (ST.w > 5 ? 0.25 : -0.4)), nW = late ? 0 : type === 'large' ? 4 : type === 'medium' ? 3 : 1, nT = late ? 0 : type === 'small' ? 1 : 3, day = hr >= 8.5 && hr < 16, rl = () => (day ? ['elderW', 'casual', 'elder', 'elderW', 'ol', 'worker'][(Math.random() * 6) | 0] : undefined);
-        for (let i = 0; i < nW; i++) { const z = ST.z0 - 4 - Math.random() * (Lh - 12), path = [{ x: wx, z: ST.z0 - 2 }, { x: wx, z: ST.z1 + 5 }]; if (i % 2) path.reverse(); const g = person(this.scene, wx, z, 0, { bag: Math.random() < 0.5, walk: true, role: rl() }); g.position.y = ST.yAt(z); this.people.push({ g, path, seg: 1, speed: 0.9 + Math.random() * 0.5, phase: Math.random() * 6, yAt: ST.yAt }); }
+        for (let i = 0; i < nW; i++) { const z = ST.z0 - 4 - Math.random() * (Lh - 12), path = [{ x: wx, z: ST.z0 - 2 }, { x: wx, z: ST.z1 + 5 }]; if (i % 2) path.reverse(); const g = person(this.scene, wx, z, 0, { bag: Math.random() < 0.5, walk: true, role: rl() }); g.position.y = ST.yAt(z); { const pp = { g, path, seg: 1, speed: 0.9 + Math.random() * 0.5, phase: Math.random() * 6, yAt: ST.yAt, bz: z, bx: wx }; g.rotation.y = path[1].z > path[0].z ? 0 : Math.PI; this.people.push(pp); } }
         for (let i = 0; i < nT; i++) { const e = i % 2 ? -1 : 1, z = ST.z0 - 11 - 27 * i - 9 - Math.random() * 9, x = ST.x + e * (ST.w / 2 + 0.75); if (z < ST.z1 + 6) break; for (const q of [-1, 1]) { const g = person(this.scene, x + e * q * 0.16, z + q * 0.54, q > 0 ? Math.PI : 0, { bag: Math.random() < 0.6, role: rl() }); g.position.y = ST.yAt(z); this.people.push({ g, path: null }); if (Math.random() < 0.25) break; } } }
       if (Q()) { // 立っている人は動かないので、全員を1つの形にまとめて1回で描く
         const crowd = new T.Group(); this.scene.add(crowd); this.scene.updateMatrixWorld(true);
@@ -3844,16 +3845,42 @@
         staticMerge(crowd); this.crowd = crowd; crowd.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
       }
     }
+    // 歩く人を、道の途中のばらばらな所から始める（前は全員が道のはしから同時に出て、かたまって重なった）
+    _spread(pp) {
+      const P = pp.path; let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
+      let s = (0.04 + Math.random() * 0.92) * L; for (let i = 1; i < P.length; i++) { const dx = P[i].x - P[i - 1].x, dz = P[i].z - P[i - 1].z, d = Math.hypot(dx, dz); if (s <= d || i === P.length - 1) { const k = Math.min(1, s / (d || 1)); pp.seg = i; pp.bx = P[i - 1].x + dx * k; pp.bz = P[i - 1].z + dz * k; pp.g.position.set(pp.bx, 0, pp.bz); pp.g.rotation.y = Math.atan2(dx, dz); return; } s -= d; }
+    }
+    // v15.78f272 歩く人：道すじの点（bx, bz）を進み、前に人がいれば横へよける（off）。よけられなければ歩みをゆるめる。道のはしでは少し立ち止まってから、体を回して戻る
     _stepPeople(dt) {
       if (this.ctx.teri) this.ctx.teri.step(this.people);
-      for (const pp of this.people) {
-        if (!pp.path) continue;
-        const t = pp.path[pp.seg], dx = t.x - pp.g.position.x, dz = t.z - pp.g.position.z, d = Math.hypot(dx, dz);
-        if (d < 0.3) { pp.seg++; if (pp.seg >= pp.path.length) { pp.path.reverse(); pp.seg = 1; } continue; }
-        const go = Math.min(d, pp.speed * dt); pp.g.position.x += (dx / d) * go; pp.g.position.z += (dz / d) * go; // v15.78f175 こまが遅いと行きすぎて、ホームの先の宙に立っていた
-        pp.g.rotation.y = Math.atan2(dx, dz);
-        pp.phase += dt * 6.2 * pp.speed; pp.g.position.y = Math.abs(Math.sin(pp.phase)) * 0.025 + (pp.yAt ? pp.yAt(pp.g.position.z) : 0);
-        const lm = pp.g.userData.limbs; if (lm && lm.hl) { const a = Math.sin(pp.phase) * (lm.amp || 0.5); lm.hl.rotation.x = a; lm.hr.rotation.x = -a; if (!lm.news) { lm.sl.rotation.x = -a * 0.7; lm.sr.rotation.x = a * 0.7; } }
+      const W = this._walkers && this._wkOf === this.people && this._wkN === this.people.length ? this._walkers : (this._wkOf = this.people, this._wkN = this.people.length, this._still = this.people.filter((q) => !q.path), this._walkers = this.people.filter((q) => q.path));
+      const me = this.pos && !(this.state && this.state.boarded) && Math.abs(this.pos.h || 0) < 0.6 ? this.pos : null;
+      for (const pp of W) {
+        const gp = pp.g.position; if (pp.bx == null) { pp.bx = gp.x; pp.bz = gp.z; } if (pp.off == null) { pp.off = 0; pp.go = 1; }
+        const t = pp.path[pp.seg], dx = t.x - pp.bx, dz = t.z - pp.bz, d = Math.hypot(dx, dz);
+        if (pp.wait > 0) pp.wait -= dt;
+        else if (d < 0.05 || (d < 0.3 && pp.seg < pp.path.length - 1)) { pp.seg++; if (pp.seg >= pp.path.length) { pp.wait = t.p ? 3 + Math.random() * 9 : 0.8 + Math.random() * 1.5; pp.path.reverse(); pp.seg = 1; } }
+        const ux = d > 1e-4 ? dx / d : pp.ux || 0, uz = d > 1e-4 ? dz / d : pp.uz || 1; pp.ux = ux; pp.uz = uz; // 進む向き。右手は (-uz, ux)
+        let want = 0, stop = 1;
+        if (!(pp.wait > 0)) {
+          const A = pp.path[pp.seg - 1], B = pp.path[pp.seg], onP = A.p || B.p, zr = onP && pp.zr, lim = !onP && (A.g || B.g) ? 0.2 : onP ? 1.0 : pp.yAt ? 0.6 : 0.8, near = [];
+          const see = (q, x, z, vx, vz) => { const ax = x - pp.bx, az = z - pp.bz, f = ax * ux + az * uz, s = -ax * uz + az * ux; if (f < -0.35 || f > 2.8 || Math.abs(s) > 1.6) return; near.push([f, s, vx * ux + vz * uz, q]); };
+          for (const q of this._still) { const c = q.g.position; if (Math.abs(c.x - pp.bx) < 3 && Math.abs(c.z - pp.bz) < 3) see(q, c.x, c.z, 0, 0); }
+          for (const q of W) if (q !== pp) { const c = q.g.position; if (Math.abs(c.x - pp.bx) < 3 && Math.abs(c.z - pp.bz) < 3) { const m = q.wait > 0 ? 0 : q.speed; see(q, c.x, c.z, (q.ux || 0) * m, (q.uz || 0) * m); } }
+          if (me) see(null, me.x, me.z, 0, 0);
+          if (near.length) {
+            let best = 1e9; for (let k = -4; k <= 4; k++) { const o = k / 4 * lim; let c = Math.abs(o) * 0.5 + Math.abs(o - pp.off) * 0.35 + (o > 0 ? 0.06 : 0); if (zr) { const z = pp.bz + ux * o; if (z < zr[0] || z > zr[1]) c += 20; } // 左へよけるのを少し好む
+              for (const [f, s, v] of near) { const g = Math.abs(s - o); if (g < 0.62 && !(v > pp.speed * 0.9 && f > 0.7)) c += (0.62 - g) * 6 / (0.6 + Math.max(0, f)); } if (c < best) { best = c; want = o; } }
+            for (const [f, s, v] of near) if (f > 0 && f < 1.0 && Math.abs(s - pp.off) < 0.46) stop = Math.min(stop, v > 0.2 ? Math.min(1, v / pp.speed) * 0.85 : Math.max(0.12, (f - 0.35) * 1.1));
+          }
+        } else stop = 0;
+        pp.go += (stop - pp.go) * Math.min(1, dt * 5); if (pp.wait > 0) want = pp.off; pp.off += Math.max(-dt * 0.75, Math.min(dt * 0.75, want - pp.off));
+        const go = pp.wait > 0 ? 0 : Math.min(d, pp.speed * pp.go * dt); pp.bx += ux * go; pp.bz += uz * go; // v15.78f175 こまが遅いと行きすぎて、ホームの先の宙に立っていた
+        const nx = pp.bx - uz * pp.off, nz = pp.bz + ux * pp.off, ex = Math.hypot(nx - gp.x, nz - gp.z), k = Math.min(1, dt * 4, dt * 2 / (ex || 1)); gp.x += (nx - gp.x) * k; gp.z += (nz - gp.z) * k; // 角を曲がる時も、横の位置がとばない
+        if (me && !this.cine) { const nr = Math.hypot(gp.x - me.x, gp.z - me.z) < 0.5; if (nr !== !!pp.hid) { pp.hid = nr; pp.g.visible = !nr; } } // 目の前でぶつかった人は消す（体の中が見えないように）
+        const ry = Math.atan2(ux, uz); let da = ry - pp.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); if (!(pp.wait > 0.7)) pp.g.rotation.y += Math.max(-dt * 3.6, Math.min(dt * 3.6, da));
+        pp.wk = (pp.wk == null ? 1 : pp.wk) + ((pp.wait > 0 ? 0 : Math.max(0.25, pp.go)) - (pp.wk == null ? 1 : pp.wk)) * Math.min(1, dt * 6); pp.phase += dt * 6.2 * pp.speed * Math.max(0.2, pp.wk); gp.y = Math.abs(Math.sin(pp.phase)) * 0.025 * pp.wk + (pp.yAt ? pp.yAt(gp.z) : 0);
+        const lm = pp.g.userData.limbs; if (lm && lm.hl) { const a = Math.sin(pp.phase) * (lm.amp || 0.5) * pp.wk; lm.hl.rotation.x = a; lm.hr.rotation.x = -a; if (!lm.news) { lm.sl.rotation.x = -a * 0.7; lm.sr.rotation.x = a * 0.7; } }
       }
     }
 
