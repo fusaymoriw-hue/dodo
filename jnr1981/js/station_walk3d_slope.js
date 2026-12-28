@@ -75,6 +75,17 @@ window.__SW_SLOPE = (K) => {
     },
     cedar(g, w, h) { conifer(g, w, h, false); },
     cedarS(g, w, h) { conifer(g, w, h, true); },
+    // v15.78f250 雪の竹やぶ：笹の葉の房の上に雪がのり、重みで外がわがたれる（雪の山の中で、竹だけ夏の緑のままだった）
+    bambooS(g, w, h) {
+      this.bamboo(g, w, h); const m = g.getTransform(), W = Math.round(w * m.a), H = Math.round(h * m.d), ox = Math.round(m.e), c0 = document.createElement('canvas'); c0.width = W; c0.height = H; const q = c0.getContext('2d'); q.drawImage(g.canvas, ox, 0, W, H, 0, 0, W, H);
+      g.save(); g.setTransform(1, 0, 0, 1, ox, 0); g.clearRect(0, 0, W, H); for (let x = 0; x < W; x += 2) { const e = Math.abs(x / W - 0.5) * 2, o = Math.round(H * (0.035 + 0.17 * Math.pow(e, 1.7) + 0.022 * Math.sin(x * 0.047 + ox) + 0.012 * Math.sin(x * 0.12))); g.drawImage(c0, x, 0, 2, H, x, o, 2, H - o); } g.restore();
+      const im = g.getImageData(ox, 0, W, H), d = im.data, hs = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + ox) * 43758.5453; return v - Math.floor(v); }, nz = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, u = f * f * (3 - 2 * f), v = k * k * (3 - 2 * k); return (hs(i, j) * (1 - u) + hs(i + 1, j) * u) * (1 - v) + (hs(i, j + 1) * (1 - u) + hs(i + 1, j + 1) * u) * v; };
+      const cl = (x, y) => nz(x / 34, y / 21) * 0.65 + nz(x / 13 + 7, y / 10) * 0.35;
+      for (let x = 0; x < W; x++) { let gap = 99, run = 99; for (let y = 0; y < H; y++) { const k = (y * W + x) * 4; if (d[k + 3] < 90) { gap++; continue; } if (gap > 6) run = 0; gap = 0; run++; if (y > H * 0.80) { if (y > H * (0.955 - 0.03 * nz(x / 15, 5) - 0.02 * hs(x >> 1, y >> 1))) { d[k] = 214; d[k + 1] = 222; d[k + 2] = 231; } continue; } // 稈には、のせない。根元は雪にうまる
+          const rag = (hs(x >> 1, y >> 1) - 0.5) * 0.09, up = cl(x, y) - cl(x, y - 11) + rag, a = Math.max(run < 5 + 17 * nz(x / 9, 3) ? 1 : 0, up > 0.075 ? 1 : 0) * (y < H * 0.62 ? 1 : 1 - (y / H - 0.62) / 0.18 > hs(x >> 2, y >> 2) ? 1 : 0);
+          if (a) { const l = 0.86 + 0.14 * hs(x >> 1, y) - (up > 0.075 ? 0 : 0.03) - 0.10 * Math.max(0, 0.16 - up); d[k] = 226 * l; d[k + 1] = 233 * l; d[k + 2] = 240 * l; } else { d[k] *= 0.70; d[k + 1] *= 0.72; d[k + 2] *= 0.78; } } }
+      g.putImageData(im, ox, 0);
+    },
     pine(g, w, h) { pineTree(g, w, h, false); },
     pineS(g, w, h) { pineTree(g, w, h, true); },
     // v15.78f90 茂みの絵は無彩色寄りの明暗で描き、季節ごとの頂点色（秋の枯れ草色・紅葉・夏草・若葉）がそのまま出るように（前は夏の緑で描いていたので秋の枯れ色の中で緑が浮き、急斜面で裾が欠けて見えた）
@@ -290,13 +301,13 @@ window.__SW_SLOPE = (K) => {
     const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && R.sea && (R.sea[1] || R.sea[-1]) && rnd() < 0.2 ? 'palm' : rnd() < (snowy ? 0.06 : 0.22) ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
     const s = kind === 'cedar' ? (rnd() < 0.22 ? 0.45 + rnd() * 0.25 : 0.82 + rnd() * 0.45) : kind === 'bamboo' ? 0.78 + rnd() * 0.42 : 0.75 + rnd() * 0.55;
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'palm' ? [5.6, 6.4] : kind === 'fruit' || kind === 'apple' || kind === 'mikan' ? [4.3, 3.9] : kind === 'bare' ? [4.6, 4.4] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
-    const tMat = snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && (kind === 'bush' || kind === 'broad') && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
+    const bmS = kind === 'bamboo' && snowy && M.trees.bambooS, tMat = bmS ? bmS : snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && (kind === 'bush' || kind === 'broad') && M.trees.bare ? M.trees.bare : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
     const m = new T.Mesh(cardAt(x, z, kind === 'bush' && tMat === M.trees.bush), tMat);
     const k = 0.86 + rnd() * 0.22;
     m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
     if ((kind === 'cedar' || kind === 'pine') && snowy) m.userData.col = pick(['#e8eff2', '#dfe8ec', '#eef4f6']);
     if (kind === 'bamboo') { // v15.78f90 竹は年中青緑〜黄緑（春は竹の秋で少し黄み、秋冬も常緑）
-      m.userData.col = S === 'spring' ? pick(['#f0f2c4', '#e6ecc0', '#f4eebe']) : S === 'autumn' ? pick(['#e2e8c0', '#d8e0b6', '#eaeec8']) : S === 'winter' ? pick(['#d4dcc0', '#cad2b4', '#dce2c6']) : pick(['#e4f0d2', '#daebc8', '#ecf6dc']);
+      m.userData.col = S === 'spring' ? pick(['#f0f2c4', '#e6ecc0', '#f4eebe']) : S === 'autumn' ? pick(['#e2e8c0', '#d8e0b6', '#eaeec8']) : S === 'winter' ? pick(['#d4dcc0', '#cad2b4', '#dce2c6']) : pick(['#e4f0d2', '#daebc8', '#ecf6dc']); if (bmS) m.userData.col = `#${new T.Color(m.userData.col).lerp(new T.Color('#eef3f7'), 0.8).getHexString()}`;
     } else if (kind === 'bush') { // v15.78f90 茂みの色を季節と緯度に合わせる（秋の枯れ草の中で夏の緑が浮いていた）
       const sv = rnd();
       if (S === 'autumn') {
@@ -474,10 +485,10 @@ window.__SW_SLOPE = (K) => {
         const zt = zA + s * (k % 3 === 0 ? 5.5 + rnd() * Math.min(13, dz - 7) : 0.6 + rnd() * 6.5);
         if (!hitRoad(xt, zt, 2.6) && onRise(xt, zt)) tree(g, vb, xt, zt, R, pick, 'bamboo', 0.38);
       }
-      const nCulm = Math.round(bw * 0.36);
+      const snowy9 = S === 'winter' && snowAmt(R, 0) > 0.45, nCulm = Math.round(bw * 0.36);
       for (let k = 0; k < nCulm; k++) {
         const xt = bx0 + 1 + rnd() * Math.max(1, bx1 - bx0 - 2), zt = zA + s * (0.2 + rnd() * 4.8);
-        if (hitRoad(xt, zt, 2.2) || !onRise(xt, zt)) continue;
+        if (hitRoad(xt, zt, 2.2) || !onRise(xt, zt) || snowy9) continue; // 雪の日は、葉のない棒が雪にささって見えた
         const ch = 5.5 + rnd() * 3.5, cm = new T.Mesh(cyl(0.045, 0.068, ch, 5), M.vc);
         cm.userData.col = pick(['#728c44', '#647e3c', '#80984c', '#5b7536']);
         cm.userData.noLift = true;
