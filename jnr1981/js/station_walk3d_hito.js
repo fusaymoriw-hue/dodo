@@ -95,7 +95,7 @@
     // 髪：頭の面から少しうかせ、向きごとに下のはしの高さを変える（前・横・うしろ）
     const HS = { short: { f: 0.066, s: 0.002, b: -0.084, t: 0.011 }, crop: { f: 0.074, s: 0.012, b: -0.072, t: 0.006 }, bob: { f: 0.045, s: -0.095, b: -0.125, t: 0.018 }, long: { f: 0.045, s: -0.125, b: -0.2, t: 0.016 }, perm: { f: 0.052, s: -0.05, b: -0.08, t: 0.02 }, under: { f: 0.05, s: -0.06, b: -0.085, t: 0.008 }, bald: { f: 0.115, s: 0.012, b: -0.055, t: 0.006 } };
     const hair = (kind) => G(`hHr|${kind}`, () => {
-      const S = HS[kind], n = 48, m = 10, pos = [], idx = [], LL = HD;
+      const S = HS[kind], n = 32, m = 9, pos = [], idx = [], LL = HD;
       for (let i = 0; i <= m; i++) for (let j = 0; j < n; j++) {
         const t = j / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); // s=1 が顔の側
         const fr = Math.max(0, Math.min(1, (s - (kind === 'bob' || kind === 'long' ? 0.16 : 0.42)) / 0.3)), bk = Math.max(0, Math.min(1, (-s + 0.1) / 0.5)); let yb = S.s + (S.b - S.s) * bk + (S.f - S.s) * fr * fr * (3 - 2 * fr);
@@ -104,7 +104,7 @@
         if (kind === 'long' || kind === 'bob') yb += bk * (kind === 'long' ? 0.045 : 0.012) * (Math.min(1, Math.abs(c)) ** 2 - 0.5) + (1 - fr) * (Math.sin(t * 8) * 0.005 + Math.sin(t * 5 + 1) * 0.004); // すそ：まん中が長く、毛先は少しふぞろい
         const top = 0.123, k = i / m, ym = Math.max(yb, 0.03), y = k <= 0.5 ? top + (ym - top) * k * k * 4 : ym + (yb - ym) * (k * 2 - 1), yy = Math.min(y, 0.1225);
         const h = at(LL, Math.max(yy, -0.02)), dn = yy < -0.02 ? Math.min(1, (-0.02 - yy) / 0.2) : 0; let rx = h[1], rz = h[2]; if (dn) { const q = kind === 'long' ? 0.24 : 0.06; rx *= 1 - dn * dn * q; rz *= 1 - dn * 0.1; }
-        const lift2 = kind === 'perm' ? 1 + 0.22 * Math.sin(j * 1.3) * Math.cos(i * 1.3 + j * 0.5) : 1 + (0.16 * Math.sin(t * 10 + i * 0.2) + 0.12 * Math.sin(t * 7 + 1.7 - i * 0.15)) * (i > m - 2 ? 0.4 : 1) /* 毛の束 */, th = i === m ? 0.003 : S.t * lift2 * (0.75 + 0.25 * Math.min(1, k * 3));
+        const lift2 = kind === 'perm' ? 1 + 0.22 * Math.sin(j * 1.3) * Math.cos(i * 1.3 + j * 0.5) : 1 + (0.16 * Math.sin(t * 8 + i * 0.2) + 0.12 * Math.sin(t * 5 + 1.7 - i * 0.15)) * (i > m - 2 ? 0.4 : 1) /* 毛の束 */, th = i === m ? 0.003 : S.t * lift2 * (0.75 + 0.25 * Math.min(1, k * 3));
         const u2 = Math.max(0, Math.min(1, (yy - 0.05) / 0.073)), vy = u2 * (th + (kind === 'bald' ? 0 : 0.011) * u2); /* てっぺんは丸く盛り上げる */ pos.push(cr(c, HP) * (rx + th), yy + vy, h[3] + cr(s, HP) * (rz + th) * 1);
       }
       for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, b, c, b, d, c); }
