@@ -76,7 +76,7 @@
     const coatSit = () => G('hCz', () => tube([[0.03, -0.12, 0.13, 0.09], [0.024, -0.05, 0.197, 0.118], [0.01, 0.1, 0.202, 0.102], [0.006, 0.27, 0.186, 0.09], [-0.002, 0.39, 0.172, 0.082], [-0.03, 0.458, 0.16, 0.07], [-0.05, 0.468, 0.135, 0.05]], { seg: 18, p: 2.6 }));
 
     // ---- 首もと・えり・前立て ----
-    const neck = (sx) => G(`hNe|${sx}`, () => { const k = sx === 'f' ? 0.86 : 1; return tube(V([[0.5, 0.055 * k, 0.056 * k, -0.006], [0.54, 0.045 * k, 0.047 * k, -0.003], [0.59, 0.042 * k, 0.046 * k, 0.002], [0.64, 0.045 * k, 0.05 * k, 0.006]]), { seg: 18, p: PT }); });
+    const neck = (sx) => G(`hNe|${sx}`, () => { const k = sx === 'f' ? 0.86 : 1; return tube(V([[0.5, 0.055 * k, 0.056 * k, -0.006], [0.54, 0.043 * k, 0.045 * k, -0.003], [0.59, 0.039 * k, 0.044 * k, 0.002], [0.64, 0.042 * k, 0.048 * k, 0.006]]), { seg: 18, p: PT }); });
     const colR = (h) => G(`hCr|${h}`, () => tube(V([[0.49, 0.07, 0.066, -0.006], [0.522, 0.067, 0.066, -0.006], [0.53 + h, 0.058, 0.061, -0.002], [0.533 + h, 0.051, 0.054, -0.002]]), { seg: 18, p: PT }));
     const lerp = (a, b, k) => a + (b - a) * k;
     const VS = 14, VN = (y0) => Array.from({ length: VS + 1 }, (_, i) => y0 + (0.522 - y0) * i / VS), pl5 = (o, k) => { const q = k * (o.length - 1), i = Math.min(o.length - 2, Math.floor(q)); return lerp(o[i], o[i + 1], q - i); }; // こまかく刻む（粗いと、丸い胸に帯が沈んで切れ切れに見える）
@@ -99,6 +99,7 @@
         const t = j / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); // s=1 が顔の側
         const fr = Math.max(0, Math.min(1, (s - (kind === 'bob' || kind === 'long' ? 0.16 : 0.42)) / 0.3)), bk = Math.max(0, Math.min(1, (-s + 0.1) / 0.5)); let yb = S.s + (S.b - S.s) * bk + (S.f - S.s) * fr * fr * (3 - 2 * fr);
         if (fr > 0.5) yb += Math.sin(t * 9 + 1) * 0.004 + (kind === 'short' ? c * 0.012 : 0); // 前髪のみだれと分け目
+        if (kind === 'short' || kind === 'crop' || kind === 'bald') yb += bk * (0.024 * Math.min(1, Math.abs(c) / 0.6) - 0.02 + Math.sin(t * 13) * 0.003); // えり足：まん中が下がり、耳のうしろへ上がる
         const top = 0.123, k = i / m, ym = Math.max(yb, 0.03), y = k <= 0.5 ? top + (ym - top) * k * k * 4 : ym + (yb - ym) * (k * 2 - 1), yy = Math.min(y, 0.1225);
         const h = at(LL, Math.max(yy, -0.02)), dn = yy < -0.02 ? Math.min(1, (-0.02 - yy) / 0.2) : 0; let rx = h[1], rz = h[2]; if (dn) { rx *= 1 - dn * 0.04; rz *= 1 - dn * 0.1; }
         const lift2 = kind === 'perm' ? 1 + 0.22 * Math.sin(j * 2.6) * Math.cos(i * 1.3 + j) : 1 + 0.12 * Math.sin(j * 1.9 + i * 0.4), th = i === m ? 0.002 : S.t * lift2 * (0.75 + 0.25 * Math.min(1, k * 3));
@@ -166,7 +167,7 @@
       if (jk === 'b' && !P.skirt && !P.coat) A(G(`hHm|${sx}`, () => { const r = BODY[sx][0]; return tube(V([[-0.045, r[1] * 1.0, r[2] * 1.0], [-0.04, r[1] * 1.045, r[2] * 1.05], [-0.005, r[1] * 1.03, r[2] * 1.035], [0.0, r[1] * 0.97, r[2] * 0.97]]), { seg: 18, p: PT }); }), SHT ? mat('#2a2018') : lp); // すその折り返し。ワイシャツの人は革のベルト
       if (P.muff) { A(muff(), cloth(P.muff)); A(S('mf', 0.3, 0.52, 0.05, 0.035, 0.03, 0.03, 0.022), cloth(P.muff)); A(S('mf2', 0.36, 0.52, 0.022, 0.012, 0.028, 0.028, 0.016), dk(P.muff, 0.8)); }
       for (const s of [-1, 1]) {
-        const sh = new T.Group(), fo = new T.Group(); sh.position.set(s * (sx === 'f' ? 0.158 : 0.186) * (P.coat ? 1.05 : 1), 0.428, -0.004); torsoG.add(sh); fo.position.y = -0.3; sh.add(fo); const wd = P.coat ? 1.12 : jk === 'j' ? 1.05 : 1;
+        const sh = new T.Group(), fo = new T.Group(); sh.position.set(s * (sx === 'f' ? 0.148 : 0.173) * (P.coat ? 1.05 : 1), 0.428, -0.004); torsoG.add(sh); fo.position.y = -0.3; sh.add(fo); const wd = P.coat ? 1.12 : jk === 'j' ? 1.05 : 1;
         M(sleeve(sx, !!P.bare), tM, 0, 0, 0, sh).scale.set(wd, 1, wd); if (P.bare) M(armUp(sx), skin, 0, 0, 0, sh); M(fore(sx, !!P.bare), P.bare ? skin : tM, 0, 0, 0, fo).scale.set(wd, 1, wd);
         if (P.shirt && !P.bare) M(cuff(), mat(P.shirt), 0, 0, 0, fo); const h = M(hand(s), skin, 0, 0, 0, fo); if (sx === 'f') h.scale.set(0.9, 1, 0.88); if (sit && !P.paper) h.rotation.y = -s * 1.25; // 座った手はひざに伏せる
         sh.rotation.z = s * 0.085; fo.rotation.x = -0.16; fo.rotation.z = -s * 0.05; limbs[s < 0 ? 'sl' : 'sr'] = sh; limbs[s < 0 ? 'fl' : 'fr'] = fo;

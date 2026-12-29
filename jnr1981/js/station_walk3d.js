@@ -612,7 +612,7 @@
       limbs.news = true;
     }
     if (opt.sit && !limbs.news) { // 座った人の手はひざの上か、居眠り
-      limbs.sl.rotation.x = limbs.sr.rotation.x = -0.28; const lb = P.bag === 'shoulder'; limbs.fl.rotation.x = limbs.fr.rotation.x = lb || P.coat ? -1.2 : -1.12; limbs.sl.rotation.z = lb ? -0.1 : 0.12; limbs.sr.rotation.z = lb ? 0.1 : -0.12;
+      const lb = P.bag === 'shoulder'; limbs.sl.rotation.x = limbs.sr.rotation.x = lb ? 0.2 : 0.15; limbs.fl.rotation.x = limbs.fr.rotation.x = lb ? -1.84 : P.coat ? -1.62 : -1.55; /* ひじを引いて、手のひらをももの上へ */ limbs.sl.rotation.z = lb ? -0.1 : 0.12; limbs.sr.rotation.z = lb ? 0.1 : -0.12;
       if (Math.random() < 0.3) { const lh = P.longHair ? 0.35 : 1; /* 長い髪は頭といっしょに板のように傾くので、うつむきを浅く */ head.rotation.x = 0.45 * lh; head.rotation.z = (Math.random() - 0.5) * 0.5 * lh; } else head.rotation.y = (Math.random() - 0.5) * 1.2;
     } else if (!opt.walk && !opt.still && !limbs.news) { // 立ち方に個性：体重をかける脚・ポケットに手・腕時計を見る・腕を組む・よそ見
       const r = Math.random(), sd = Math.random() < 0.5 ? -1 : 1;
