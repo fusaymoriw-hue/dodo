@@ -698,6 +698,8 @@ window.__SW_SLOPE = (K) => {
   };
 
   // v15.78f92 電柱と電線を必ず対にして柱から柱へたるませて張る（区画の境や急斜面・川の中で電線だけが宙に浮いて見えていたのを解消）
+  // v15.78f296 電線だけ別の材料に（水の映りこみでは細すぎて点々になるので、写す時に隠す）
+  const wireMat = (m) => { if (!window.__SW_MIZU || !m || m.userData.isWire) return m; let w = m.userData.wireM; if (!w) { w = m.clone(); w.userData = { isWire: true }; w.onBeforeCompile = m.onBeforeCompile; w.customProgramCacheKey = m.customProgramCacheKey; Object.defineProperty(m.userData, 'wireM', { value: w, enumerable: false, configurable: true }); (window.__SW_WIREM = window.__SW_WIREM || new Set()).add(w); } return w; };
   const poleWires = (ctx) => {
     const { g, vb, poles, GH, gy = 0, poleCol = '#8a857a', armCol = '#4a4036', wireCol = '#2b2b2b', xfm = false, hPole = 7.9, alongZ = false } = ctx;
     if (!poles || !poles.length) return;
@@ -723,7 +725,7 @@ window.__SW_SLOPE = (K) => {
         for (const [u, v] of [[pA, pM], [pM, pB]]) {
           const dx = v[0] - u[0], dy = v[1] - u[1], dz = v[2] - u[2], L = Math.hypot(dx, dy, dz), hL = Math.hypot(dx, dz) || 1e-4;
           const w = vb(0.03, 0.03, L + 0.04, (u[0] + v[0]) * 0.5, (u[1] + v[1]) * 0.5 - 0.015, (u[2] + v[2]) * 0.5, wireCol);
-          w.rotation.set(-Math.atan2(dy, hL), yaw, 0, 'YXZ');
+          w.material = wireMat(w.material); w.rotation.set(-Math.atan2(dy, hL), yaw, 0, 'YXZ');
           w.userData.noLift = true;
         }
       }
