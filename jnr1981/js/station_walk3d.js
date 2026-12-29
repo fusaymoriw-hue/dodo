@@ -566,7 +566,7 @@
     return P;
   };
   let personM = null; const PERSON_M = () => personM || (personM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
-  let hitoK = null; const HITO = () => hitoK || (hitoK = window.__SW_HITO({ T, G }));
+  let hitoK = null; const HITO = () => hitoK || (hitoK = window.__SW_HITO({ T, G, light: LIGHT }));
   const person = (parent, x, z, rotY, opt) => {
     opt = opt || {};
     if (!Q()) { // 前の見た目
@@ -1238,7 +1238,7 @@
       if (electrified && !MST) boxL(scene, 260, 0.03, 0.03, 0, 4.6, t.zc, mat('#292524'));
       if (electrified && Q() && !MST) { boxL(scene, 260, 0.025, 0.025, 0, 5.45, t.zc, mat('#292524')); for (let x = -118; x <= 118; x += 5) box(scene, 0.015, 0.85, 0.015, x, 4.6, t.zc, mat('#292524')); } // ちょう架線とハンガー
     });
-    ctx.sigs = MST && window.__SW_SIDE ? window.__SW_SIDE({ T, cache: matCache, MST }).build(scene, { L, type, snowy: stSnow, season: SEASON, code: hashName(name) % 997, wire: electrified, ramp: mat(stSnow ? '#dfe4ea' : type === 'small' ? '#a39c8c' : '#8f8b82', type === 'small' ? 'platsoil' : 'asphalt2') }) : null; // v15.78f175 線路わきの物
+    ctx.sigs = MST && window.__SW_SIDE ? window.__SW_SIDE({ T, cache: matCache, MST, light: LIGHT }).build(scene, { L, type, snowy: stSnow, season: SEASON, code: hashName(name) % 997, wire: electrified, ramp: mat(stSnow ? '#dfe4ea' : type === 'small' ? '#a39c8c' : '#8f8b82', type === 'small' ? 'platsoil' : 'asphalt2') }) : null; // v15.78f175 線路わきの物
     if (electrified && MST) MST.build(scene, { tracks: L.tracks.map((t) => t.zc), zs: [L.platforms.length && L.platforms[0].z0 < 0.1 ? -0.42 : L.tracks[0].zc - 2.4, L.zMax + 0.6], xs: [-100, -60, -20, BX1 + 2.4, 60, 100], base: () => -1.0, big: type === 'large' || (type === 'medium' && hashName(name) % 2 === 0), no0: 101 + hashName(name) % 380 }); // v15.78f174
     else if (electrified) {
       const zs = [L.tracks[0].zc - 2.4, L.zMax + 0.6];
@@ -1922,7 +1922,7 @@
   const snowSt = new Map(), stSnow = (st) => { if (!snowSt.has(st)) { const n = String(stationLabel(st) || '').replace(/[（(].*/, ''), q = ((window.JNR_1981_ALL_STATIONS || {}).all || []).find((r) => r[0] === n); snowSt.set(st, !!q && /hokkaido|snow/.test(regionOf(q[1], q[2]))); } return snowSt.get(st); };
   const trainSnow = (tr) => { if (SEASON !== 'winter') return 0; const R = walk && walk.cine && walk.cine.R, at = R ? [SNOW_LAT, SNOW_LON] : TRAIN_AT; if (!at) return 0; if (/hokkaido|snow/.test(regionOf(at[0], at[1]))) return 1; if (R) return 0;
     return (tr.stops || []).some((q) => stSnow(q.st)) ? 2 : 0; }; /* 終点で折り返す車両も、雪国から来た車両として扱う */
-  const { doorsOf, nearDoor, lookFor, lamp, buildTrain, carsFor, seatStyle, carPlan, buildInterior, seatedPeople, standingPeople } = window.__SW_TRAIN({ T, CAR_LEN, shortName, FONT, canvasTex, Q, seed: (v) => { srnd = v; }, rnd: () => rnd(), matCache, mat, geoCache, boxGeo, meterUV, staticMerge, box, G, cyl, sph, hashName, person, sign, signTex, ctxTube, texCache, season: () => SEASON, where: () => TRAIN_AT, snowOn: (tr) => trainSnow(tr), tonneru: () => TONNERU }); // v15.78f94 車両・機関車・車内は station_walk3d_train.js へ分割
+  const { doorsOf, nearDoor, lookFor, lamp, buildTrain, carsFor, seatStyle, carPlan, buildInterior, seatedPeople, standingPeople } = window.__SW_TRAIN({ T, light: LIGHT, CAR_LEN, shortName, FONT, canvasTex, Q, seed: (v) => { srnd = v; }, rnd: () => rnd(), matCache, mat, geoCache, boxGeo, meterUV, staticMerge, box, G, cyl, sph, hashName, person, sign, signTex, ctxTube, texCache, season: () => SEASON, where: () => TRAIN_AT, snowOn: (tr) => trainSnow(tr), tonneru: () => TONNERU }); // v15.78f94 車両・機関車・車内は station_walk3d_train.js へ分割
 
   // ---------- v15.74x 車窓の景色：線路にそって 50m ごとの区画を前に作り、後ろを捨てる（同じ番号は同じ景色） ----------
   const RIDE_CH = 50;
@@ -3197,7 +3197,7 @@
   const WORKS = window.__SW_WORKS({ T, rideMats: (...a) => rideMats(...a) }, PORT.mesher); // v15.78f163 工業地帯の工場
   const RAIL = window.__SW_RAIL({ T, mesher: PORT.mesher, G });
   const FRT = window.__SW_FRT({ T, rideMats: (...a) => rideMats(...a), canvasTex: (...a) => canvasTex(...a), mesher: PORT.mesher, season: () => SEASON, photo: photoImg, photoWait: (k, f) => { if (PHOTO[k]) PHOTO[k].addEventListener('load', f); } }); // v15.78f165 貨物ヤード・機関区
-  const ARD = window.__SW_ARD({ SAKU: window.__SW_SAKU ? window.__SW_SAKU({ T, canvasTex, mesher: PORT.mesher, rideMats: (...a) => rideMats(...a), FONT }) : null, FRT, mesher: PORT.mesher, rideMats: (...a) => rideMats(...a), brgOf, demH: (q) => demH(q), landRoute: (...a) => landRoute(...a) }); window.__ARD = ARD; // v15.78f166 駅のまわり
+  const ARD = window.__SW_ARD({ light: LIGHT, SAKU: window.__SW_SAKU ? window.__SW_SAKU({ T, canvasTex, mesher: PORT.mesher, rideMats: (...a) => rideMats(...a), FONT }) : null, FRT, mesher: PORT.mesher, rideMats: (...a) => rideMats(...a), brgOf, demH: (q) => demH(q), landRoute: (...a) => landRoute(...a) }); window.__ARD = ARD; // v15.78f166 駅のまわり
   const YARD = window.__SW_YARD({ T, box: (...a) => box(...a), cyl: (...a) => cyl(...a), carQ: (...a) => carQ(...a), weed, tree, rideMats: (...a) => rideMats(...a), matCache }), cv0Lots = (R, x) => [R.stX, R.arriveX, ...(R.platX || [])].some((q) => q != null && Math.abs(x - q) < 130); // v15.78f148 駅の前後はホームと駅前にまかせる
   const LM_CLEAR = []; // v15.78f46 町の建物は station_walk3d_bldg.js へ
   const { bigPlace, landmark, house, houseIn, buildTachisoba, buildSmallWaitingRoom } = window.__SW_BLDG({ fine: () => !((walk && walk._skyWx) >= 3) /* 雨や雪でない */, KAYA: window.__SW_KAYA ? window.__SW_KAYA({ T, mesher: () => PORT.mesher(), G: (...a) => G(...a), box: (...a) => box(...a), canvasTex: (...a) => canvasTex(...a) }) : null, PAGODA_RE: () => PAGODA_RE, REGION_LOOK, roofsAt, T, G: (...a) => G(...a), box: (...a) => box(...a), boxGeo: (...a) => boxGeo(...a), cyl: (...a) => cyl(...a), sph: (...a) => sph(...a), cardAt: (...a) => cardAt(...a), winterSnow: (R) => snowAmt(R, 0) > 0.45, snowDeep: (R) => snowAmt(R, 0) > 0.72, season: () => SEASON, putRoof: (...a) => putRoof(...a), rideMats: (...a) => rideMats(...a), tree: (...a) => tree(...a), rnd: (...a) => rnd(...a), LM_CLEAR, aged }); // v15.78f94 立ちそば・小さな待合室を追加

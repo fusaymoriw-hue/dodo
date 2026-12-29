@@ -5,7 +5,12 @@
 (function () {
   'use strict';
   window.__SW_HITO = (K) => {
-    const T = K.T, G = K.G;
+    const T = K.T;
+    // 「かるく」の時は、同じ形を粗い刻みで作る（輪切りの角の数・布の横の刻み・ボタンの玉）。形の覚えは別の名前で持つ
+    const LT = () => !!(K.light && K.light()), G = (k, mk) => K.G(LT() ? `lt|${k}` : k, mk), LSEG = { 6: 5, 7: 5, 8: 6, 10: 6, 12: 8, 14: 8, 16: 10, 18: 12, 20: 12, 22: 12, 48: 24 };
+    // 前後の輪をまっすぐつないだ面から4mmとはなれていない輪をぬく（布を貼る胴＝18角は、布が沈むのでそのまま）
+    const thin = (R) => { const Q = [R[0]]; let a = 0; for (let i = 1; i < R.length - 1; i++) { const p = R[a], q = R[i + 1], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; let ok = true; for (let j = a + 1; j <= i && ok; j++) { const r = R[j], t = ((r[0] - p[0]) * (q[0] - p[0]) + (r[1] - p[1]) * (q[1] - p[1])) / (d * d); ok = t > 0 && t < 1 && [0, 1, 2, 3, 4].every((k) => Math.abs((r[k] || 0) - (p[k] || 0) - ((q[k] || 0) - (p[k] || 0)) * t) < 0.004); } if (!ok) { Q.push(R[i]); a = i; } } Q.push(R[R.length - 1]); return Q; };
+    const btn = (r) => (LT() ? new T.SphereGeometry(r, 4, 2) : new T.SphereGeometry(r, 6, 4));
     const cr = (c, p) => Math.sign(c) * Math.pow(Math.abs(c), 2 / p);
     const geo = (pos, idx) => {
       const g = new T.BufferGeometry();
@@ -15,7 +20,7 @@
     };
     // 輪切り R = [y, z, 横の半径, 前後の半径, x] を順につなぐ。o.p = 角ばり、o.floor = これより下へ出ない、o.f = 半径の変化
     const tube = (R, o) => {
-      o = o || {}; const n = o.seg || 12, p = o.p || 2, pos = [], idx = [], N = R.length;
+      o = o || {}; const n0 = o.seg || 12, n = LT() ? LSEG[n0] || n0 : n0, p = o.p || 2, pos = [], idx = []; if (LT() && !o.f && n0 !== 18) R = thin(R); const N = R.length;
       for (let i = 0; i < N; i++) {
         const a = R[Math.max(0, i - 1)], b = R[Math.min(N - 1, i + 1)], r = R[i]; let ty = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(ty, tz) || 1; ty /= l; tz /= l;
         for (let j = 0; j < n; j++) {
@@ -31,8 +36,8 @@
     const at = (L, y) => { let i = 0; while (i < L.length - 2 && L[i + 1][0] < y) i++; const a = L[i], b = L[i + 1], k = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))); return [y, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (a[3] || 0) * (1 - k) + (b[3] || 0) * k]; };
     const zAt = (L, x, y, p, back) => { const r = at(L, y), q = Math.min(0.995, Math.abs(x) / r[1]); return r[3] + (back ? -1 : 1) * r[2] * Math.pow(1 - Math.pow(q, p), 1 / p); };
     // 体の面にそって貼る布：Y の各高さで、左はし xa から右はし xb まで
-    const patch = (L, p, Y, xa, xb, off, back, nx) => {
-      nx = nx || 3; const pos = [], idx = [];
+    const patch = (L, p, Y, xa, xb, off, back, nx, fine) => {
+      nx = nx || 3; if (LT() && !fine && nx > 2) nx = Math.ceil(nx / 2); const pos = [], idx = [];
       Y.forEach((y, i) => { for (let j = 0; j <= nx; j++) { const x = xa(i, y) + (xb(i, y) - xa(i, y)) * j / nx; pos.push(x, y, zAt(L, x, y, p, back) + (back ? -off : off)); } });
       for (let i = 0; i < Y.length - 1; i++) for (let j = 0; j < nx; j++) { const a = i * (nx + 1) + j, b = a + 1, c = a + nx + 1, d = c + 1, up = (Y[1] > Y[0]) !== !!back; if (up) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
       return geo(pos, idx);
@@ -90,18 +95,18 @@
     const head = () => G('hHd', () => tube(V(HD), { seg: 16, p: HP }));
     const ear = () => G('hEa', () => tube([[-0.034, 0.006, 0.006, 0.006], [-0.02, 0.0, 0.01, 0.014], [0.006, -0.004, 0.012, 0.02], [0.024, -0.006, 0.01, 0.016], [0.031, -0.006, 0.004, 0.006]], { seg: 7 }));
     const nose = () => G('hNo', () => { const z = zAt(HD, 0, -0.03, HP), y = 0.012; return geo([-0.007, y, z - 0.004, 0.007, y, z - 0.004, 0, y, z + 0.003, -0.0155, -0.044, z - 0.006, 0.0155, -0.044, z - 0.006, 0, -0.036, z + 0.0165, 0, -0.049, z + 0.002], [0, 3, 5, 0, 5, 2, 1, 5, 4, 1, 2, 5, 3, 6, 5, 6, 4, 5]); });
-    const fp = (key, y0, y1, x, wd, off) => G(`hFp|${key}|${x}`, () => patch(HD, HP, [y0, y1], () => x - wd, () => x + wd, off, false, 4));
+    const fp = (key, y0, y1, x, wd, off) => G(`hFp|${key}|${x}`, () => patch(HD, HP, [y0, y1], () => x - wd, () => x + wd, off, false, 4, true));
     const eye = (s) => fp('ey', -0.0105, 0.0015, s * 0.033, 0.0135, 0.0012), iris = (s) => fp('ir', -0.0105, 0.0012, s * 0.033, 0.0058, 0.0022), lid = (s) => fp('li', 0.0, 0.0042, s * 0.0335, 0.0155, 0.003), brow = (s) => fp('br', 0.021, 0.0285, s * 0.0345, 0.0185, 0.003), mouth = () => fp('mo', -0.0765, -0.0705, 0, 0.0195, 0.0016), lip = () => fp('lp', -0.083, -0.0765, 0, 0.0135, 0.0014);
     // 髪：頭の面から少しうかせ、向きごとに下のはしの高さを変える（前・横・うしろ）
     const HS = { short: { f: 0.066, s: 0.002, b: -0.084, t: 0.011 }, crop: { f: 0.074, s: 0.012, b: -0.072, t: 0.006 }, bob: { f: 0.045, s: -0.095, b: -0.125, t: 0.018 }, long: { f: 0.045, s: -0.125, b: -0.2, t: 0.016 }, perm: { f: 0.052, s: -0.05, b: -0.08, t: 0.02 }, under: { f: 0.05, s: -0.06, b: -0.085, t: 0.008 }, bald: { f: 0.115, s: 0.012, b: -0.055, t: 0.006 } };
     const hair = (kind) => G(`hHr|${kind}`, () => {
-      const S = HS[kind], n = 32, m = 9, pos = [], idx = [], LL = HD;
+      const S = HS[kind], lt = LT(), n = lt ? 24 : 32, m = lt ? 6 : 9, pos = [], idx = [], LL = HD;
       for (let i = 0; i <= m; i++) for (let j = 0; j < n; j++) {
         const t = j / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); // s=1 が顔の側
         const fr = Math.max(0, Math.min(1, (s - (kind === 'bob' || kind === 'long' ? 0.16 : 0.42)) / 0.3)), bk = Math.max(0, Math.min(1, (-s + 0.1) / 0.5)); let yb = S.s + (S.b - S.s) * bk + (S.f - S.s) * fr * fr * (3 - 2 * fr);
         if (fr > 0.5) yb += Math.sin(t * 9 + 1) * 0.004 + (kind === 'short' ? c * 0.012 : 0); // 前髪のみだれと分け目
         if (kind === 'short' || kind === 'crop' || kind === 'bald') yb += bk * (0.024 * Math.min(1, Math.abs(c) / 0.6) - 0.02); // えり足：まん中が下がり、耳のうしろへ上がる
-        if (kind === 'long' || kind === 'bob') yb += bk * (kind === 'long' ? 0.045 : 0.012) * (Math.min(1, Math.abs(c)) ** 2 - 0.5) + (1 - fr) * (Math.sin(t * 8) * 0.005 + Math.sin(t * 5 + 1) * 0.004); // すそ：まん中が長く、毛先は少しふぞろい
+        if (kind === 'long' || kind === 'bob') yb += bk * (kind === 'long' ? 0.045 : 0.012) * (Math.min(1, Math.abs(c)) ** 2 - 0.5) + (1 - fr) * (Math.sin(t * 8) * (lt ? 0 : 0.005) + Math.sin(t * 5 + 1) * 0.004); // すそ：まん中が長く、毛先は少しふぞろい
         const top = 0.123, k = i / m, ym = Math.max(yb, 0.03), y = k <= 0.5 ? top + (ym - top) * k * k * 4 : ym + (yb - ym) * (k * 2 - 1), yy = Math.min(y, 0.1225);
         const h = at(LL, Math.max(yy, -0.02)), dn = yy < -0.02 ? Math.min(1, (-0.02 - yy) / 0.2) : 0; let rx = h[1], rz = h[2]; if (dn) { const q = kind === 'long' ? 0.24 : 0.06; rx *= 1 - dn * dn * q; rz *= 1 - dn * 0.1; }
         const lift2 = kind === 'perm' ? 1 + 0.22 * Math.sin(j * 1.3) * Math.cos(i * 1.3 + j * 0.5) : 1 + (0.16 * Math.sin(t * 8 + i * 0.2) + 0.12 * Math.sin(t * 5 + 1.7 - i * 0.15)) * (i > m - 2 ? 0.4 : 1) /* 毛の束 */, th = i === m ? 0.003 : S.t * lift2 * (0.75 + 0.25 * Math.min(1, k * 3));
@@ -158,14 +163,14 @@
       } else if (P.shirt) {
         const y0 = P.coat ? 0.36 : 0.23; A(vee(sx, jk, sit, y0, 0.046), mat(P.shirt)); for (const s of [-1, 1]) A(lapel(sx, jk, sit, y0, 0.042, s), lp); A(colR(0.016), mat(P.shirt));
         if (P.tie) { A(S('ti', y0 + 0.01, 0.485, 0, 0, P.coat ? 0.013 : 0.022, 0.012, 0.0115), mat(P.tie)); A(S('tk', 0.483, 0.512, 0, 0, 0.013, 0.017, 0.0165), mat(P.tie)); }
-        A(S(`fr${y0}`, sit ? bt : jk === 'c' ? -0.45 : bt - 0.13, y0 + 0.004, 0.004, 0.004, 0.0018, 0.0018, 0.003), line); for (let i = 0; i < 2; i++) M(G('hBt', () => new T.SphereGeometry(0.0085, 6, 4)), dk(P.top, 0.45), 0.004, y0 - 0.04 - i * 0.1, zAt(prof(sx, jk, sit), 0, y0 - 0.04 - i * 0.1, PT) + 0.003, torsoG);
+        A(S(`fr${y0}`, sit ? bt : jk === 'c' ? -0.45 : bt - 0.13, y0 + 0.004, 0.004, 0.004, 0.0018, 0.0018, 0.003), line); for (let i = 0; i < 2; i++) M(G('hBt', () => btn(0.0085)), dk(P.top, 0.45), 0.004, y0 - 0.04 - i * 0.1, zAt(prof(sx, jk, sit), 0, y0 - 0.04 - i * 0.1, PT) + 0.003, torsoG);
       } else {
         if (P.buttons) { A(colR(0.026), tM); } else if (!P.muff) { A(colR(role === 'casual' ? 0.004 : 0.014), role === 'casual' ? lp : tM); if (role !== 'casual' && !P.coat) for (const s of [-1, 1]) A(S(`cl${s}`, 0.468, 0.518, s * 0.044, s * 0.022, 0.022, 0.018, 0.008), lp); }
         if (role !== 'casual') A(S('fl', jk === 'c' && !sit ? -0.45 : sit || jk === 'b' ? bt : bt - 0.13, 0.505, 0, 0, P.bare || role === 'ol' ? 0.012 : 0.0018, P.bare || role === 'ol' ? 0.012 : 0.0018, 0.003), P.bare || role === 'ol' ? lp : line);
         if (role === 'worker' || (P.bare && !P.skirt)) A(S('pk', 0.265, 0.345, 0.088, 0.088, 0.036, 0.036, 0.0035), lp);
-        if (role === 'elderW' || role === 'ol' || role === 'elder' || P.bare) for (let i = 0; i < 4; i++) M(G('hBt2', () => new T.SphereGeometry(0.0062, 6, 4)), mat(role === 'ol' || P.bare ? '#d9d4c8' : '#3a2c22'), 0, 0.09 + i * 0.105, zAt(prof(sx, jk, sit), 0, 0.09 + i * 0.105, PT) + 0.004, torsoG);
+        if (role === 'elderW' || role === 'ol' || role === 'elder' || P.bare) for (let i = 0; i < 4; i++) M(G('hBt2', () => btn(0.0062)), mat(role === 'ol' || P.bare ? '#d9d4c8' : '#3a2c22'), 0, 0.09 + i * 0.105, zAt(prof(sx, jk, sit), 0, 0.09 + i * 0.105, PT) + 0.004, torsoG);
       }
-      if (P.buttons) for (let i = 0; i < 5; i++) M(G('hBg', () => new T.SphereGeometry(0.0105, 6, 4)), mat('#c8a040'), 0, 0.06 + i * 0.1, zAt(prof(sx, jk, sit), 0, 0.06 + i * 0.1, PT) + 0.004, torsoG);
+      if (P.buttons) for (let i = 0; i < 5; i++) M(G('hBg', () => btn(0.0105)), mat('#c8a040'), 0, 0.06 + i * 0.1, zAt(prof(sx, jk, sit), 0, 0.06 + i * 0.1, PT) + 0.004, torsoG);
       if (jk === 'b' && !P.skirt && !P.coat) A(G(`hHm|${sx}`, () => { const r = BODY[sx][0]; return tube(V([[-0.045, r[1] * 1.0, r[2] * 1.0], [-0.04, r[1] * 1.045, r[2] * 1.05], [-0.005, r[1] * 1.03, r[2] * 1.035], [0.0, r[1] * 0.97, r[2] * 0.97]]), { seg: 18, p: PT }); }), SHT ? mat('#2a2018') : lp); // すその折り返し。ワイシャツの人は革のベルト
       if (P.muff) { A(muff(), cloth(P.muff)); A(S('mf', 0.3, 0.52, 0.05, 0.035, 0.03, 0.03, 0.022), cloth(P.muff)); A(S('mf2', 0.36, 0.52, 0.022, 0.012, 0.028, 0.028, 0.016), dk(P.muff, 0.8)); }
       for (const s of [-1, 1]) {

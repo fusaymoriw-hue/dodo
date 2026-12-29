@@ -287,7 +287,7 @@ window.__SW_TRAIN = (K) => {
     for (const s of [-1, 1]) { const h = new T.Mesh(boxGeo(0.28, 0.04, 0.4), M.pan); h.position.set(px, yt - 0.02, s * 0.92); h.rotation.x = s * 0.6; g.add(h); } // ホーン
   };
   // 台車：側わく・軸箱・ばね・まくらばり＋車輪4つ（3軸台車は o.ax3）
-  const DAI = Q() && window.__SW_DAI ? window.__SW_DAI({ T, G, hashName }) : null; // v15.78f221 床下と台車は station_walk3d_dai.js
+  const DAI = Q() && window.__SW_DAI ? window.__SW_DAI({ T, G, hashName, light: K.light }) : null; // v15.78f221 床下と台車は station_walk3d_dai.js
   const bogie = (g, bx, M, o = {}) => {
     if (DAI && Q()) return DAI.bogie(g, bx, M, o);
     const wb = o.wb || 2.1, yc = o.yc != null ? o.yc : -0.42, wg = o.wheel || wheelGeo;
