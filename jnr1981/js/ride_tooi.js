@@ -42,13 +42,25 @@ window.__SW_TOOI = (K) => {
     naya: (v, rc) => { const Q = mesher(), W = 7 + hs(v, 11) * 2.5, D = 4.8, H = 3.1 + (v % 2) * 1.2, wd = ['#77634f', '#8a7c68', '#665443', '#9a8e78'][v % 4]; Q.bx(0, -1.7, 0, W + 0.1, 1.85, D + 0.1, '#8d887c'); walls(Q, W, D, 0.1, H, wd, v % 2 ? 2.4 : 0, shiro[v % 4]); roof(Q, W, D, H, 1.55, 0, rc, wd, v, 0.5);
       for (const s of [1, -1]) { zf(Q, -W * 0.2, 0.1, s * D / 2 + s * 0.05, W * 0.42, 2.1, '#2e2925', s); zf(Q, W * 0.26, 0.1, s * D / 2 + s * 0.05, W * 0.2, 1.9, mix(wd, '#2e2925', 0.4), s); if (v % 2) zf(Q, W * 0.05, 2.9, s * D / 2 + s * 0.05, 1.4, 0.8, '#3a332d', s); } return Q.done(); },
     kura: (v, rc) => { const Q = mesher(), W = 5.4 + hs(v, 13) * 1.2, D = 4.4, H = 4.7, sw = ['#c4c0b4', '#b8b2a3', '#cbc8be'][v % 3]; Q.bx(0, -1.7, 0, W + 0.2, 2.0, D + 0.2, '#87827a'); walls(Q, W, D, 0.3, H, v % 2 ? '#4a463f' : '#77634f', 2.0, sw); roof(Q, W, D, H, 1.5, 0, rc, sw, v, 0.55); zf(Q, 0, 0.3, D / 2 + 0.05, 1.5, 2.1, '#5b4a3c', 1); for (const s of [1, -1]) { xf(Q, s * (W / 2 + 0.05), 3.1, 0, 0.8, 0.8, '#3f3b36', s); zf(Q, 0, 3.2, s * D / 2 + s * 0.05, 0.8, 0.7, '#3f3b36', s); } return Q.done(); },
+    // v15.78f299 遠くの町の家（152〜230m先）：小さな2階家・平屋。面の数を少なく（1軒100面ほど）。c＝屋根の色|壁の色
+    machi: (v, c) => { const Q = mesher(), [rc, wc] = c.split('|'), two = v < 5, W = MW[v], D = MD[v], H = two ? 5.4 : 3.0, g = v % 3 === 1 ? 1 : 0, ov = 0.55, X = W / 2 + ov, Z = D / 2 + ov, r0 = Z * 0.46, yE = H - 0.15, yR = H + r0, rx = g ? X - Z * 0.8 : X, dk = mix(rc, '#1e1b19', 0.45), lo = v % 4 === 0 ? mix(wc, '#5d4c3e', 0.6) : wc, fr = mix(wc, '#e8e4d8', 0.35);
+      for (const s of [1, -1]) { zf(Q, 0, -1.5, s * D / 2, W, 4.1, lo, s); xf(Q, s * W / 2, -1.5, 0, D, 4.1, lo, s); zf(Q, 0, 2.6, s * D / 2, W, H - 2.6, wc, s); xf(Q, s * W / 2, 2.6, 0, D, H - 2.6, wc, s);
+        for (let k = 0; k < 2; k++) face(Q, [[-X + X * k, yE, s * Z], [X * k, yE, s * Z], [k ? rx : 0, yR, 0], [k ? 0 : -rx, yR, 0]], [0, 1, s], mix(rc, '#d8d4c8', hs(v + k, s + 2) * 0.09));
+        if (g) face(Q, [[s * X, yE, Z], [s * X, yE, -Z], [s * rx, yR, 0], [s * rx, yR, 0.01]], [s, 1, 0], mix(rc, '#d8d4c8', 0.07)); else face(Q, [[s * W / 2, H - 0.2, D / 2], [s * W / 2, H - 0.2, -D / 2], [s * W / 2, yR - 0.3, 0], [s * W / 2, yR - 0.3, 0.01]], [s, 0, 0], wc);
+        zf(Q, 0, yE - 0.18, s * Z, 2 * X, 0.18, dk, s); xf(Q, s * X, yE - 0.18, 0, g ? 2 * Z : 0.3, 0.18, dk, s);
+        const w2 = (x, y, w, h) => { zf(Q, x, y - 0.07, s * (D / 2 + 0.05), w + 0.2, h + 0.14, fr, s); zf(Q, x, y, s * (D / 2 + 0.1), w, h, '#3b454c', s); };
+        w2(-W * 0.2, 0.45, s > 0 ? 2.5 : 1.3, s > 0 ? 1.7 : 0.9); w2(W * 0.27, s > 0 ? 0.1 : 1.0, s > 0 ? 1.2 : 0.9, s > 0 ? 2.0 : 0.8); if (two) { w2(-W * 0.22, 3.4, s > 0 ? 2.3 : 1.4, 1.15); w2(W * 0.24, 3.4, 1.5, 1.1); }
+        xf(Q, s * (W / 2 + 0.05), 1.0, D * 0.12, 1.5, 0.95, '#3b454c', s); if (two) xf(Q, s * (W / 2 + 0.05), 3.5, -D * 0.14, 1.3, 0.95, '#3b454c', s); }
+      if (two) for (const s of v % 2 ? [1] : [1, -1]) { slope(Q, [-W / 2 - 0.3, 2.55, s * (D / 2 + 1.1)], [W / 2 + 0.3, 2.55, s * (D / 2 + 1.1)], [W / 2 + 0.3, 2.95, s * D / 2], [-W / 2 - 0.3, 2.95, s * D / 2], [0, 1, s], rc, v); zf(Q, 0, 2.42, s * (D / 2 + 1.1), W + 0.6, 0.13, dk, s); } // ひさし
+      return Q.done(); },
     niwa: (v, c) => { const Q = mesher(), n = 5 + v % 3; for (let i = 0; i < n; i++) { const x = -9 + 18 * (i + hs(v, i) * 0.8) / n, r = 0.8 + hs(v + 3, i) * 1.0; blob(Q, x, (hs(v + 5, i) - 0.5) * 2.4, r, 1.1 + hs(v + 7, i) * 1.9, c, i + v * 11); } return Q.done(); } };
-  const dull = (c) => mix(mix(c, '#5a5650', 0.32), '#1c1a18', 0.12), col = (k, c) => (k === 'niwa' ? c : dull(c)); // 遠くで色だけが明るく浮くので、屋根の色をしずめる
+  const dull = (c) => mix(mix(c, '#5a5650', 0.32), '#1c1a18', 0.12), col = (k, c) => (k === 'niwa' ? c : k === 'machi' ? c.split('|').map(dull).join('|') : dull(c)); // 遠くで色だけが明るく浮くので、屋根の色をしずめる
   const geo = (k, v, c) => G(`tooi_${k}${v}${c}`, () => KINDS[k](v, col(k, c)));
   const yuki = (k, v, c) => G(`tooi_yuki_${k}${v}${c}`, () => { const g = KINDS[k](v, col(k, c)), n = g.attributes.normal, q = g.attributes.color; for (let i = 0; i < q.count; i++) { const y = n.getY(i), t = y > 0.55 ? 0.94 : y > 0.25 && k === 'niwa' ? 0.6 : 0; if (t) q.setXYZ(i, q.getX(i) * (1 - t) + 0.8 * t, q.getY(i) * (1 - t) + 0.84 * t, q.getZ(i) * (1 - t) + 0.9 * t); } return g; });
   // 線路の向き beta（x の正の向きの方位、度）から、南に近い向き（家の表）
   const face4 = (beta) => { const a = (180 - (beta || 0)) * Math.PI / 180, x = Math.cos(a), z = Math.sin(a); return Math.abs(x) >= Math.abs(z) ? (x > 0 ? Math.PI / 2 : -Math.PI / 2) : z > 0 ? 0 : Math.PI; };
   // 1軒のならび：[種類, 形, x, z, 向き]（表が +z）。n＝付属の建物の数
   const plan = (q, n) => { const v = Math.floor(q * 9973), h = (i) => hs(v * 0.37, i), e = h(1) < 0.5 ? 1 : -1, o = [['omo', v % 6, 0, 0, 0]]; if (n > 0) o.push(['naya', v % 4, e * (13.2 + h(2)), 3 + h(3) * 2, h(4) < 0.6 ? -e * 1.5708 : 0]); if (n > 1) o.push([h(5) < 0.55 ? 'kura' : 'naya', (v >> 2) % 4, -e * (12 + h(6)), -3 - h(7) * 2, 0]); o.push(['niwa', v % 5, e * -2, 8.2 + h(8) * 1.5, 0]); return o; };
-  return { geo, yuki, plan, face4 };
+  const MW = [7.4, 6.6, 8.2, 6.2, 7.8, 8.6, 7.6, 9.2], MD = [6.4, 6.8, 6.2, 7.0, 7.2, 6.4, 7.0, 6.6]; // 町の家のはばと奥行き
+  return { geo, yuki, plan, face4, MW, MD };
 };
