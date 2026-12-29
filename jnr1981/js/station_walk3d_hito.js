@@ -76,7 +76,7 @@
     const coatSit = () => G('hCz', () => tube([[0.03, -0.12, 0.13, 0.09], [0.024, -0.05, 0.197, 0.118], [0.01, 0.1, 0.202, 0.102], [0.006, 0.27, 0.186, 0.09], [-0.002, 0.39, 0.172, 0.082], [-0.03, 0.458, 0.16, 0.07], [-0.05, 0.468, 0.135, 0.05]], { seg: 18, p: 2.6 }));
 
     // ---- 首もと・えり・前立て ----
-    const neck = (sx) => G(`hNe|${sx}`, () => { const k = sx === 'f' ? 0.86 : 1; return tube(V([[0.5, 0.055 * k, 0.056 * k, -0.006], [0.54, 0.049 * k, 0.051 * k, -0.003], [0.59, 0.047 * k, 0.05 * k, 0.002], [0.64, 0.05 * k, 0.054 * k, 0.006]]), { seg: 18, p: PT }); });
+    const neck = (sx) => G(`hNe|${sx}`, () => { const k = sx === 'f' ? 0.86 : 1; return tube(V([[0.5, 0.055 * k, 0.056 * k, -0.006], [0.54, 0.045 * k, 0.047 * k, -0.003], [0.59, 0.042 * k, 0.046 * k, 0.002], [0.64, 0.045 * k, 0.05 * k, 0.006]]), { seg: 18, p: PT }); });
     const colR = (h) => G(`hCr|${h}`, () => tube(V([[0.49, 0.07, 0.066, -0.006], [0.522, 0.067, 0.066, -0.006], [0.53 + h, 0.058, 0.061, -0.002], [0.533 + h, 0.051, 0.054, -0.002]]), { seg: 18, p: PT }));
     const lerp = (a, b, k) => a + (b - a) * k;
     const VS = 14, VN = (y0) => Array.from({ length: VS + 1 }, (_, i) => y0 + (0.522 - y0) * i / VS), pl5 = (o, k) => { const q = k * (o.length - 1), i = Math.min(o.length - 2, Math.floor(q)); return lerp(o[i], o[i + 1], q - i); }; // こまかく刻む（粗いと、丸い胸に帯が沈んで切れ切れに見える）
@@ -92,7 +92,7 @@
     const fp = (key, y0, y1, x, wd, off) => G(`hFp|${key}|${x}`, () => patch(HD, HP, [y0, y1], () => x - wd, () => x + wd, off, false, 4));
     const eye = (s) => fp('ey', -0.0105, 0.0015, s * 0.033, 0.0135, 0.0012), iris = (s) => fp('ir', -0.0105, 0.0012, s * 0.033, 0.0058, 0.0022), lid = (s) => fp('li', 0.0, 0.0042, s * 0.0335, 0.0155, 0.003), brow = (s) => fp('br', 0.021, 0.0285, s * 0.0345, 0.0185, 0.003), mouth = () => fp('mo', -0.0765, -0.0705, 0, 0.0195, 0.0016), lip = () => fp('lp', -0.083, -0.0765, 0, 0.0135, 0.0014);
     // 髪：頭の面から少しうかせ、向きごとに下のはしの高さを変える（前・横・うしろ）
-    const HS = { short: { f: 0.066, s: 0.002, b: -0.066, t: 0.011 }, crop: { f: 0.074, s: 0.012, b: -0.055, t: 0.006 }, bob: { f: 0.036, s: -0.095, b: -0.125, t: 0.018 }, long: { f: 0.036, s: -0.14, b: -0.235, t: 0.016 }, perm: { f: 0.052, s: -0.05, b: -0.08, t: 0.02 }, under: { f: 0.05, s: -0.06, b: -0.085, t: 0.008 }, bald: { f: 0.115, s: 0.012, b: -0.055, t: 0.006 } };
+    const HS = { short: { f: 0.066, s: 0.002, b: -0.084, t: 0.011 }, crop: { f: 0.074, s: 0.012, b: -0.072, t: 0.006 }, bob: { f: 0.036, s: -0.095, b: -0.125, t: 0.018 }, long: { f: 0.036, s: -0.125, b: -0.2, t: 0.016 }, perm: { f: 0.052, s: -0.05, b: -0.08, t: 0.02 }, under: { f: 0.05, s: -0.06, b: -0.085, t: 0.008 }, bald: { f: 0.115, s: 0.012, b: -0.055, t: 0.006 } };
     const hair = (kind) => G(`hHr|${kind}`, () => {
       const S = HS[kind], n = 24, m = 10, pos = [], idx = [], LL = HD;
       for (let i = 0; i <= m; i++) for (let j = 0; j < n; j++) {
@@ -142,7 +142,7 @@
       }
       if (P.skirt) { if (sit) M(skirtSit(), cloth(P.skirt), 0, 0.875, 0.0); else if (!P.coat) M(skirt(role === 'sailor' ? 'pleat' : 'flare'), cloth(P.skirt), 0, 0.92, 0); } else if (!sit) M(pelvis(), legM, 0, 0.94, 0); else M(pelSit(), legM, 0, 0.87, 0);
       if (P.coat && sit) M(coatSit(), tM, 0, 0.88, 0);
-      const torsoG = new T.Group(); torsoG.position.y = 0.98; torsoG.rotation.x = P.bend || 0; body.add(torsoG);
+      const torsoG = new T.Group(); torsoG.position.y = sit ? 0.895 : 0.98; /* 座った人の座高を90cmほどに（前は1mをこえ、背もたれから肩ごと出た） */ torsoG.rotation.x = P.bend || 0; body.add(torsoG);
       const A = (g, m) => M(g, m, 0, 0, 0, torsoG), S = (key, y0, y1, x0, x1, a, b, off, back, nx) => strip(key, sx, jk, sit, y0, y1, x0, x1, a, b, off, back, nx);
       A(torso(sx, jk, sit), tM);
       // 前の開き・えり・前立て。色は上着より少し暗い線で
@@ -172,7 +172,7 @@
         sh.rotation.z = s * 0.085; fo.rotation.x = -0.16; fo.rotation.z = -s * 0.05; limbs[s < 0 ? 'sl' : 'sr'] = sh; limbs[s < 0 ? 'fl' : 'fr'] = fo;
       }
       A(neck(sx), skin);
-      const hd = new T.Group(); hd.position.set(0, 0.71, 0.004); hd.scale.setScalar(1.05); limbs.amp = P.skirt || P.coat ? 0.34 : 0.5; torsoG.add(hd); const H = (g, m) => M(g, m, 0, 0, 0, hd);
+      const hd = new T.Group(); hd.position.set(0, 0.693, 0.004); hd.scale.setScalar(1.05); limbs.amp = P.skirt || P.coat ? 0.34 : 0.5; torsoG.add(hd); const H = (g, m) => M(g, m, 0, 0, 0, hd);
       H(head(), skin); H(nose(), skin); const sc = `#${skin.color.getHexString()}`;
       for (const s of [-1, 1]) { const e = M(ear(), skin, s * 0.08, -0.012, -0.006, hd); e.rotation.y = s * 0.35; H(eye(s), mat('#d9d2c6')); H(iris(s), mat('#1a120d')); H(lid(s), mat('#1c1511')); H(brow(s), P.gray ? mat('#6a645c') : hairM); }
       H(mouth(), dk(sc, 0.52)); H(lip(), P.skirt && role !== 'sailor' ? mat('#a8564c') : dk(sc, 0.84));

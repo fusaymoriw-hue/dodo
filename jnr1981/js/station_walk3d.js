@@ -596,7 +596,7 @@
     }
     if (P.bag === 'shoulder') { // v15.78f267 肩かけかばん：ひもを付けて腰の横に下げ、座った人はひざの上に置く（二の腕の横に茶色い箱が浮いていた）
       const bm = mat('#5a3a20'), st = mat('#3f2816'), bg = G('shbag', () => new T.BoxGeometry(0.08, 0.2, 0.24)), sg = G('shstr', () => new T.BoxGeometry(0.007, 0.46, 0.015));
-      if (opt.sit) { const b = M(bg, bm, 0, 0.075, 0.27, torso); b.rotation.y = Math.PI / 2; b.scale.set(1, 0.85, 1); const f = M(G('shflap', () => new T.BoxGeometry(0.25, 0.07, 0.012)), st, 0, 0.12, 0.313, torso); void f; }
+      if (opt.sit) { const b = M(bg, bm, 0, 0.155, 0.27, torso); b.rotation.y = Math.PI / 2; b.scale.set(1, 0.85, 1); const f = M(G('shflap', () => new T.BoxGeometry(0.25, 0.07, 0.012)), st, 0, 0.2, 0.313, torso); void f; }
       else { M(bg, bm, -0.245, 0.0, -0.11, torso); M(G('shflap2', () => new T.BoxGeometry(0.012, 0.08, 0.246)), st, -0.288, 0.06, -0.11, torso); for (const e of [-1, 1]) { const s = M(sg, st, -0.196, 0.292, e > 0 ? 0.03 : -0.135, torso); s.rotation.set(e > 0 ? 0.28 : 0.12, 0, -0.26); } M(G('shtop', () => new T.BoxGeometry(0.015, 0.008, 0.166)), st, -0.137, 0.5, -0.01, torso).rotation.z = 0.5; }
     }
     if (P.paper && opt.sit) { // 座って手元の文庫本・折りたたみ新聞を読む（大きな白い板に見えないよう膝の上で斜め開きに）
@@ -612,8 +612,8 @@
       limbs.news = true;
     }
     if (opt.sit && !limbs.news) { // 座った人の手はひざの上か、居眠り
-      limbs.sl.rotation.x = limbs.sr.rotation.x = -0.28; const lb = P.bag === 'shoulder'; limbs.fl.rotation.x = limbs.fr.rotation.x = lb || P.coat ? -0.93 : -0.86; limbs.sl.rotation.z = lb ? -0.1 : 0.12; limbs.sr.rotation.z = lb ? 0.1 : -0.12;
-      if (Math.random() < 0.3) { head.rotation.x = 0.45; head.rotation.z = (Math.random() - 0.5) * 0.5; } else head.rotation.y = (Math.random() - 0.5) * 1.2;
+      limbs.sl.rotation.x = limbs.sr.rotation.x = -0.28; const lb = P.bag === 'shoulder'; limbs.fl.rotation.x = limbs.fr.rotation.x = lb || P.coat ? -1.2 : -1.12; limbs.sl.rotation.z = lb ? -0.1 : 0.12; limbs.sr.rotation.z = lb ? 0.1 : -0.12;
+      if (Math.random() < 0.3) { const lh = P.longHair ? 0.35 : 1; /* 長い髪は頭といっしょに板のように傾くので、うつむきを浅く */ head.rotation.x = 0.45 * lh; head.rotation.z = (Math.random() - 0.5) * 0.5 * lh; } else head.rotation.y = (Math.random() - 0.5) * 1.2;
     } else if (!opt.walk && !opt.still && !limbs.news) { // 立ち方に個性：体重をかける脚・ポケットに手・腕時計を見る・腕を組む・よそ見
       const r = Math.random(), sd = Math.random() < 0.5 ? -1 : 1;
       body.rotation.z = sd * 0.035; limbs[sd < 0 ? 'hl' : 'hr'].rotation.z = -sd * 0.05; limbs[sd < 0 ? 'hr' : 'hl'].rotation.z = -sd * 0.09;

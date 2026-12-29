@@ -8,19 +8,19 @@ window.__SW_CABIN = (K) => {
   const ceilY = (z) => { const a = Math.abs(z); for (let i = 1; i < CEIL.length; i++) if (a >= CEIL[i][0]) { const p = CEIL[i - 1], q = CEIL[i], t = Math.min(1, (a - q[0]) / (p[0] - q[0])); return q[1] + (p[1] - q[1]) * t; } return 2.386; };
   // ---------- 車種ごとの色と造り（1981年の国鉄の標準的な内装。号車ごとの細かい違いは作ったもの） ----------
   const SPEC = (look, tr, style) => {
-    const kd = look.kind, lb = look.label || '', o = { wall: '#c5cbb8', low: '#b3baa8', ceil: '#f0eee4', seat: '#27508c', frame: '#c9cbc4', arm: '#d8d6cc', door: '#b4b8b4', floor: '#7f827a', pole: '#d3d6d8', sash: '#c6cac9', grip: 'arc', fan: true, lamp: 'tube', net: true, strap: 'door' };
-    if (style === 'recl') return Object.assign(o, { wall: '#e4dcc6', low: '#d3cab2', ceil: '#f2eee2', seat: /583/.test(lb) ? '#2b5a94' : '#214a90', door: '#cfc4a6', floor: '#6e7068', arm: '#cfd2d0', fan: false, ac: true, net: false, strap: '', curtain: /181|80系/.test(lb) ? '#a08a58' : '#8f8a78' });
+    const kd = look.kind, lb = look.label || '', o = { wall: '#c5cbb8', low: '#b3baa8', ceil: '#f0eee4', seat: '#3b66a4', frame: '#c9cbc4', arm: '#d8d6cc', door: '#b4b8b4', floor: '#7f827a', pole: '#d3d6d8', sash: '#c6cac9', grip: 'arc', fan: true, lamp: 'tube', net: true, strap: 'door' };
+    if (style === 'recl') return Object.assign(o, { wall: '#e4dcc6', low: '#d3cab2', ceil: '#f2eee2', seat: /583/.test(lb) ? '#345f9f' : '#345f9f', door: '#cfc4a6', floor: '#6e7068', arm: '#cfd2d0', fan: false, ac: true, net: false, strap: '', curtain: /181|80系/.test(lb) ? '#a08a58' : '#8f8a78' });
     if (/583/.test(lb)) return Object.assign(o, { wall: '#e4dcc6', low: '#d3cab2', ceil: '#f2eee2', seat: '#2b5a94', frame: '#cfc6b0', door: '#cfc4a6', floor: '#6e7068', fan: false, ac: true, strap: '', cover: true, hi: 1, grip: 'none', noad: 1 });
-    if (kd === 'k103') return Object.assign(o, /101/.test(lb) ? { wall: '#b4c6ae', low: '#a3b69e', door: '#a9bca4', seat: '#1f62a0' } : { wall: '#c0ccb6', low: '#aebba5', seat: '#235d9b' }, { strap: 'all' });
+    if (kd === 'k103') return Object.assign(o, /101/.test(lb) ? { wall: '#b4c6ae', low: '#a3b69e', door: '#a9bca4', seat: '#2f72b0' } : { wall: '#c0ccb6', low: '#aebba5', seat: '#326cab' }, { strap: 'all' });
     if (kd === 'k113') return Object.assign(o, /105/.test(lb) ? { wall: '#ddd6c2', low: '#ccc4ae', ac: false, strap: 'all' } : { strap: 'door' });
     if (kd === 'k117') return Object.assign(o, { wall: '#e2d5b8', low: '#8a5f3e', wood: 1, seat: '#9a5f3a', frame: '#8a5f3e', arm: '#6d4630', door: '#c9bda0', floor: '#857a6a', fan: false, ac: true, strap: '', cover: true, grip: 'none' });
-    if (kd === 'k50') return Object.assign(o, { wall: '#ddd5bd', low: '#cbc2a8', seat: '#2a4c88', floor: '#7b7d76', strap: '' });
+    if (kd === 'k50') return Object.assign(o, { wall: '#ddd5bd', low: '#cbc2a8', seat: '#3a5f9e', floor: '#7b7d76', strap: '' });
     if (kd === 'k24') return Object.assign(o, { wall: '#dfd8c4', low: '#cbc3ad', seat: '#2c5590', fan: false, ac: true, strap: '', curtain: '#cbb489', net: false });
     if (kd === 'kyu') { const br = /ぶどう/.test(lb); return Object.assign(o, { wall: '#8a5535', low: '#794728', varnish: 1, ceil: br ? '#e9e4d4' : '#eceade', seat: br ? '#37765f' : '#2f5b86', frame: '#7a4629', arm: '#8a5230', door: '#84502f', floor: '#75604c', plank: 1, sash: '#7a4a2a', lamp: 'globe', grip: 'none', strap: '' }); }
     if (look.emu) return Object.assign(o, { wall: '#dccfb4', low: '#cbbd9f', ceil: '#efe8d6', frame: '#c9c0ac', fan: false, ac: true, strap: '', door: '#cbbd9f' }); // 急行形の電車
     if (/58系/.test(lb)) return Object.assign(o, { wall: '#d6ccb2', low: '#c4b99c', frame: '#c6bda8', strap: '', door: '#bfb494' });
     if (/20系/.test(lb)) return Object.assign(o, { wall: '#aebd99', low: '#9cac88', ceil: '#e6e8d6', seat: '#3b7389', frame: '#d7d6ca', arm: '#e2e0d4', door: '#a3b28f', floor: '#75695c', strap: '' });
-    return Object.assign(o, { wall: '#dcd8c6', low: '#cac6b2', seat: '#2a478e', frame: '#d5d3c6', strap: 'door' }); // キハ40・47
+    return Object.assign(o, { wall: '#dcd8c6', low: '#cac6b2', seat: '#3a5ba2', frame: '#d5d3c6', strap: 'door' }); // キハ40・47
   };
   // ---------- 絵（どれも灰色の濃淡。色は頂点の色でつける） ----------
   const tex = (k, w, h, f) => texCache[k] || (texCache[k] = (() => { const t = canvasTex(w, h, f); t.wrapS = t.wrapT = 1000; t.anisotropy = 8; return t; })());
@@ -54,7 +54,7 @@ window.__SW_CABIN = (K) => {
       #endif
     }
     // つや：反射の先が、窓か、壁か、天井の灯りか
-    vec3 cbEnv( vec3 p, vec3 r, float ro ) { float tz = abs( r.z ) < 0.001 ? 99.0 : max( 0.0, ( sign( r.z ) * ${ZW} - p.z ) / r.z ), ty = r.y > 0.001 ? ( 2.34 - p.y ) / r.y : r.y < -0.001 ? ( ${Y0} - p.y ) / r.y : 99.0; ty = max( ty, 0.0 ); vec3 day = cbDay(), am = day * 0.10 + uLamp * 0.22;
+    vec3 cbEnv( vec3 p, vec3 r, float ro, float uDull ) { float tz = abs( r.z ) < 0.001 ? 99.0 : max( 0.0, ( sign( r.z ) * ${ZW} - p.z ) / r.z ), ty = r.y > 0.001 ? ( 2.34 - p.y ) / r.y : r.y < -0.001 ? ( ${Y0} - p.y ) / r.y : 99.0; ty = max( ty, 0.0 ); ro = mix( ro, max( ro, 0.9 ), uDull ); vec3 day = cbDay(), am = day * 0.10 + uLamp * 0.22;
       if ( tz < ty ) { vec3 h = p + r * tz; return mix( uWall * am, day * ( 0.42 + 0.5 * smoothstep( 1.0, 1.5, h.y ) ), cbWin( h.xy, 0.015 + ro * 0.5 * min( tz, 2.0 ) ) ); }
       vec3 h = p + r * ty; if ( r.y < 0.0 ) return uWall * am * 0.45; float b = 0.03 + ro * 0.45 * ty; return vec3( 0.85, 0.84, 0.8 ) * am + uLamp * uGl * smoothstep( 0.05 + b, 0.02, abs( abs( h.z ) - 0.5 ) ) * 0.05 / ( 0.05 + b ); }
   `, RE = `
@@ -65,7 +65,7 @@ window.__SW_CABIN = (K) => {
       #endif
     }
     void RE_CbDiffuse( const in vec3 ir, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in PhysicalMaterial m, inout ReflectedLight rl ) { vec3 n = cbDir( gn ); RE_IndirectDiffuse_Physical( cbDay() * ( 0.13 + 1.05 * cbSky( vCb, n ) ) + uLamp * cbTube( vCb, n ), gp, gn, gv, gc, m, rl ); }
-    void RE_CbSpecular( const in vec3 ra, const in vec3 ir, const in vec3 cc, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in PhysicalMaterial m, inout ReflectedLight rl ) { vec3 n = cbDir( gn ), v = normalize( vCb - vCe ); RE_IndirectSpecular_Physical( cbEnv( vCb, reflect( v, n ), m.roughness ), vec3( 0.0 ), vec3( 0.0 ), gp, gn, gv, gc, m, rl ); }
+    void RE_CbSpecular( const in vec3 ra, const in vec3 ir, const in vec3 cc, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in PhysicalMaterial m, inout ReflectedLight rl ) { vec3 n = cbDir( gn ), v = normalize( vCb - vCe ); RE_IndirectSpecular_Physical( cbEnv( vCb, reflect( v, n ), m.roughness, m.roughness > 0.3 ? smoothstep( 0.7, 0.98, abs( n.x ) ) : 0.0 ), vec3( 0.0 ), vec3( 0.0 ), gp, gn, gv, gc, m, rl ); }
     #undef RE_Direct
     #undef RE_IndirectDiffuse
     #undef RE_IndirectSpecular
@@ -79,9 +79,9 @@ window.__SW_CABIN = (K) => {
     m.customProgramCacheKey = () => 'cabin1' + (key || ''); return m; };
   // 1つの車両の材質ひとそろい（窓の並びと壁の色だけがちがう。シェーダーは共通）
   const mats = (id, W, S) => matCache[`cabin|${id}`] || (matCache[`cabin|${id}`] = (() => {
-    const U = { uW: { value: new Float32Array(Array.from({ length: 18 }, (_, i) => W[i] || [0, 0, 0, 0]).flat()) }, uLamp: { value: new T.Color(S.lamp === 'globe' ? '#ffdca6' : '#f1f4ea').multiplyScalar(S.lamp === 'globe' ? 0.62 : 0.8) }, uWall: { value: new T.Color(S.wall) }, uGl: { value: S.lamp === 'globe' ? 3 : 9 } };
+    const U = { uW: { value: new Float32Array(Array.from({ length: 18 }, (_, i) => W[i] || [0, 0, 0, 0]).flat()) }, uLamp: { value: new T.Color(S.lamp === 'globe' ? '#ffdca6' : '#f1f4ea').multiplyScalar(S.lamp === 'globe' ? 1.0 : 0.8) }, uWall: { value: new T.Color(S.wall) }, uGl: { value: S.lamp === 'globe' ? 3 : 9 } };
     const st = (o, k) => patch(new T.MeshStandardMaterial(Object.assign({ vertexColors: true, metalness: 0 }, o)), U, k), wood = S.varnish || S.wood ? mat('#ffffff', 'wood').map : null;
-    return { U, isCabin: true, paint: st({ roughness: 0.42 }), ceil: st({ roughness: 0.7 }), panel: st({ roughness: 0.4, map: panelT() }), linen: st({ roughness: 0.9 }), cloth: st({ roughness: 0.96, map: clothT() }), floor: st({ roughness: S.plank ? 0.5 : 0.3, map: S.plank && wood ? wood : floorT() }), metal: st({ roughness: 0.26, metalness: 0.55 }), wood: wood ? st({ roughness: 0.24, map: wood }) : null, net: st({ roughness: 0.6, map: netT(), alphaTest: 0.4, side: T.DoubleSide }, 'n'), glow: new T.MeshBasicMaterial({ vertexColors: true }) }; })());
+    return { U, isCabin: true, paint: st({ roughness: 0.42 }), ceil: st({ roughness: 0.7 }), panel: st({ roughness: 0.4, map: panelT() }), linen: st({ roughness: 0.9 }), cloth: st({ roughness: 0.96, map: clothT() }), floor: st({ roughness: S.plank ? 0.5 : 0.3, map: S.plank && wood ? wood : floorT() }), metal: st({ roughness: 0.26, metalness: 0.55 }), wood: wood ? st({ roughness: 0.24, map: wood }) : null, net: st({ roughness: 0.6, map: netT(), alphaTest: 0.03, transparent: true, depthWrite: false, side: T.DoubleSide }, 'n'), glow: new T.MeshBasicMaterial({ vertexColors: true }) }; })());
   // ---------- 形を作る道具：材質ごとに1つの形へためる ----------
   const mesher = () => { const G = {}, cc = new T.Color(), CM = {}; let tf = null;
     const col = (c) => CM[c] || (cc.set(c), CM[c] = [cc.r, cc.g, cc.b]), S = { cloth: 0.32, floor: 1.1, panel: 0.6, net: 0.17, wood: 1.1 };
@@ -97,7 +97,7 @@ window.__SW_CABIN = (K) => {
           const nb = L[w2].length; for (let i = 0; i < L[u].length - 1; i++) for (let j = 0; j < nb - 1; j++) { const a = id[i * nb + j], b = id[(i + 1) * nb + j], e = id[(i + 1) * nb + j + 1], f = id[i * nb + j + 1]; tri(q, a, b, e); tri(q, a, e, f); } } } };
     // 断面(x,y)を z の向きに押し出す（座ぶとん・背もたれ）。端は丸くすぼめる。crown＝まん中のふくらみ
     const cush = (m, c, pf, z0, z1, o) => { const q = g(m), C = col(c), n = pf.length, r = (o && o.r) || 0.03, cx = pf.reduce((a, p) => a + p[0], 0) / n, cy = pf.reduce((a, p) => a + p[1], 0) / n, ar = pf.reduce((a, p, i) => { const e = pf[(i + 1) % n]; return a + p[0] * e[1] - e[0] * p[1]; }, 0), sg = ar > 0 ? 1 : -1;
-      const nm = pf.map((p, i) => { const a = pf[(i + n - 1) % n], b = pf[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l * sg, -dx / l * sg]; }), zs = [[z0, r, -0.95], [z0 + r * 0.3, r * 0.3, -0.7], [z0 + r, 0, -0.15], [(z0 + z1) / 2, 0, 0], [z1 - r, 0, 0.15], [z1 - r * 0.3, r * 0.3, 0.7], [z1, r, 0.95]], id = [], kf = (o && o.k) || (() => 1);
+      const nm = pf.map((p, i) => { const a = pf[(i + n - 1) % n], b = pf[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l * sg, -dx / l * sg]; }), zs = [[z0, r, -0.95], [z0 + r * 0.3, r * 0.3, -0.7], [z0 + r, 0, -0.15], ...(o && o.mid ? Array.from({ length: o.mid }, (_, i) => [z0 + r + (z1 - z0 - 2 * r) * (i + 1) / (o.mid + 1), 0, 0]) : [[(z0 + z1) / 2, 0, 0]]), [z1 - r, 0, 0.15], [z1 - r * 0.3, r * 0.3, 0.7], [z1, r, 0.95]], id = [], kf = (o && o.k) || (() => 1);
       for (const [z, inn, nz] of zs) { const row = []; for (let i = 0; i < n; i++) { const l = Math.sqrt(1 - nz * nz), x = pf[i][0] - nm[i][0] * inn, y = pf[i][1] - nm[i][1] * inn; row.push(v(q, x, y, z, nm[i][0] * l, nm[i][1] * l, nz, kf(x, y, z) * (inn > r * 0.9 ? 0.8 : 1), C)); } id.push(row); }
       for (let a = 0; a < zs.length - 1; a++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(q, id[a][i], id[a + 1][i], id[a + 1][j]); tri(q, id[a][i], id[a + 1][j], id[a][j]); }
       for (const e of [0, zs.length - 1]) { const nz = e ? 1 : -1, z = zs[e][0], c0 = v(q, cx, cy, z, 0, 0, nz, 0.85, C), ring = pf.map((p, i) => v(q, p[0] - nm[i][0] * r, p[1] - nm[i][1] * r, z, 0, 0, nz, 0.85, C)); for (let i = 0; i < n; i++) tri(q, c0, ring[i], ring[(i + 1) % n]); } };
@@ -169,6 +169,14 @@ window.__SW_CABIN = (K) => {
         B.tube(rm, rc, [[a, y + 0.012, zf], [b, y + 0.012, zf]], 0.013, 8); B.tube(rm, rc, [[a, y + 0.02, zb], [b, y + 0.02, zb]], 0.009, 6);
         if (S.net) { const nz = 5, sag = (t) => -0.035 * Math.sin(t * Math.PI); for (let i = 0; i < br.length - 1; i++) for (let k = 0; k < nz; k++) { const t0 = k / nz, t1 = (k + 1) / nz, Z = (t) => zf + (zb - zf) * t; B.quad('net', S.varnish ? '#4a3a22' : '#a7aaa2', [[br[i], y + 0.012 + sag(t0), Z(t0)], [br[i + 1], y + 0.012 + sag(t0), Z(t0)], [br[i + 1], y + 0.012 + sag(t1), Z(t1)], [br[i], y + 0.012 + sag(t1), Z(t1)]], [0, -1, 0]); } }
         else { for (let k = 1; k < 6; k++) B.tube(rm, rc, [[a, y + 0.008, zf + (zb - zf) * k / 6], [b, y + 0.008, zf + (zb - zf) * k / 6]], 0.007, 5); B.rb('paint', S.ceil, b - a, 0.05, 0.03, (a + b) / 2, y - 0.03, zf, 0.012); }
+        // 棚の荷物：旅行かばん、紙包み、段ボール箱、書類かばん、みやげの手さげ
+        { let h = hashName(`${tr.id || tr.name || ''}|nimotsu${sz}`) >>> 1; const rn = () => { h = (h * 16807 + 11) % 2147483647; return (h & 0xffff) / 65536; }, pr = style === 'long' ? 0.1 : style === 'recl' ? 0.42 : 0.26, by = y + 0.0, bz = sz * 1.175;
+          for (let i = 0; i < br.length - 1; i++) { if (rn() > pr) { rn(); continue; } const cx = (br[i] + br[i + 1]) / 2 + (rn() - 0.5) * 0.2, t = rn(), c = rn(), pick = (l) => l[Math.floor(c * l.length)];
+            if (t < 0.42) { const w = 0.4 + rn() * 0.12, q = pick(['#5a3a24', '#26364f', '#6b2f2a', '#3b4a38', '#2a2a2c']); B.rb('cloth', q, w, 0.2, 0.22, cx, by, bz, 0.06); B.rb('paint', '#c9b98f', w * 0.7, 0.006, 0.012, cx, by + 0.2, bz, 0.002); for (const e of [-1, 1]) B.tube('paint', '#1e1a17', arc(8, (k) => [cx - 0.1 + k * 0.2, by + 0.185 + Math.sin(k * Math.PI) * 0.075, bz + e * 0.035]), 0.007, 5); } // ボストンバッグ
+            else if (t < 0.6) { const w = 0.3 + rn() * 0.12; B.rb('panel', '#b98d5a', w, 0.2, 0.25, cx, by, bz, 0.005); B.rb('paint', '#d8c08c', w + 0.002, 0.2005, 0.03, cx, by, bz, 0.003); }
+            else if (t < 0.76) { B.rb('panel', pick(['#d8cfb8', '#c8b088', '#cdd3d6']), 0.32, 0.11, 0.24, cx, by, bz, 0.012); B.rb('paint', '#a8392e', 0.324, 0.113, 0.01, cx, by - 0.001, bz, 0.002); B.rb('paint', '#a8392e', 0.01, 0.113, 0.244, cx, by - 0.001, bz, 0.002); }
+            else if (t < 0.9) { B.rb('paint', pick(['#2a1c14', '#3d2616', '#1c1c1e']), 0.42, 0.09, 0.3, cx, by, bz + sz * 0.01, 0.02); B.tube('paint', '#15110e', [[cx - 0.06, by + 0.05, bz - sz * 0.14], [cx - 0.05, by + 0.05, bz - sz * 0.175], [cx + 0.05, by + 0.05, bz - sz * 0.175], [cx + 0.06, by + 0.05, bz - sz * 0.14]], 0.008, 5); }
+            else { B.lathe('paint', pick(['#4b4438', '#6a5d48', '#2c3340']), [[0.001, 0.115], [0.07, 0.115], [0.09, 0.09], [0.094, 0.016], [0.15, 0.01], [0.15, 0.003], [0.001, 0.002]], cx, by, bz, 16); } } } // 帽子
         for (const x of br) { B.tube(rm, rc, [[x, y + 0.012, zf], [x, y - 0.012, zf + sz * 0.1], [x, y - 0.045, zf + sz * 0.24], [x, y - 0.11, zb + sz * 0.012]], 0.0095, 6); B.rb(rm, rc, 0.034, 0.14, 0.014, x, y - 0.12, zb + sz * 0.012, 0.005); } } }
     // 車端の壁と、となりの車へのとびら
     const capPoly = (x, z0, z1, y0, nx, c, m) => { const n = 8; for (let i = 0; i < n; i++) { const a = z0 + (z1 - z0) * i / n, b = z0 + (z1 - z0) * (i + 1) / n; B.quad(m || wm, c, [[x, y0, a], [x, y0, b], [x, ceilY(b), b], [x, ceilY(a), a]], [nx, 0, 0], [y0 < 0.3 ? 0.65 : 1, y0 < 0.3 ? 0.65 : 1, 1, 1]); } };
@@ -179,6 +187,9 @@ window.__SW_CABIN = (K) => {
       if (style !== 'recl' && !(one && !look.lower)) sign(g, signTex(['シルバーシート'], { bg: '#9aa3ad', fg: '#fff', w: 256, h: 64 }), 0.5, 0.125, x + nx * 0.02, 1.8, 0.93, nx * Math.PI / 2);
       sign(g, signTex([`${(look.num || '').replace(/-.*/, '')} ${(h0 % 280) + 11}`], { bg: '#e8e4d4', fg: '#23262a', w: 320, h: 64 }), 0.34, 0.068, x + nx * 0.02, 2.13, 0, nx * Math.PI / 2); // 車の番号の札
       { const pw = 0.5, ph = 0.36; const p = adTex((h0 + (s > 0 ? 2 : 0)) % 6); sign(g, p, pw, ph, x + nx * 0.02, 1.5, -0.9, nx * Math.PI / 2); for (const [a, b, c, d] of [[0, ph / 2 + 0.01, pw + 0.04, 0.02], [0, -ph / 2 - 0.01, pw + 0.04, 0.02], [pw / 2 + 0.01, 0, 0.02, ph], [-pw / 2 - 0.01, 0, 0.02, ph]]) B.rb(fm, fc, 0.016, d, c, x + nx * 0.02, 1.5 + b - d / 2, -0.9 + a, 0.005); } // 額に入った広告
+      { const rt = nx * Math.PI / 2, X = x + nx * 0.018, note = (l, o2, w, h, yy, zz) => sign(g, signTex(l, o2), w, h, X, yy, zz, rt); // 小さな札：車を作った所、戸の開け方、お願い
+        note(['日本国有鉄道', { text: '昭和四十四年', size: 30 }], { bg: '#c9ccca', fg: '#2a2d30', w: 256, h: 112 }, 0.17, 0.075, 1.93, -0.66);
+        if (!retro) note(['非常の場合は', '座席下のコックを', '開けてください'], { bg: '#f3efe2', fg: '#b3261e', w: 256, h: 176 }, 0.22, 0.15, 1.56, 0.62); note(['車内では', 'たばこの投げすてを', 'おやめください'], { bg: '#f3efe2', fg: '#26324a', w: 256, h: 176 }, 0.22, 0.15, retro ? 1.5 : 1.34, 0.62); }
       if (s > 0) { B.lathe('paint', '#b3261e', [[0.001, 0], [0.055, 0.004], [0.06, 0.03], [0.06, 0.34], [0.045, 0.39], [0.018, 0.41], [0.018, 0.45], [0.001, 0.452]], x + nx * 0.1, 0.3, 1.14, 14); B.tube('paint', '#1e1d1c', [[x + nx * 0.1, 0.74, 1.14], [x + nx * 0.16, 0.76, 1.12], [x + nx * 0.18, 0.62, 1.1], [x + nx * 0.175, 0.45, 1.1]], 0.01, 6); } } // 消火器
     // デッキの仕切り
     if (o.hasDeck) for (const d of DOORS) { const sd = Math.sign(d), px = d - sd * (DW + 0.07), fm = S.varnish ? 'wood' : 'metal', fc = S.varnish ? '#7a4a2a' : '#b4b8b6';
@@ -208,7 +219,8 @@ window.__SW_CABIN = (K) => {
         const top = S.varnish ? 1.2 : S.hi ? 1.3 : 1.15; B.cush('cloth', cl, pad(x, f), z0 + 0.025, z1 - 0.005, { r: 0.026, k: (a, b) => (b < 0.45 ? 0.72 : 1) });
         B.rb(S.varnish ? 'wood' : 'paint', S.varnish ? S.frame : F, 0.5, 0.045, W - 0.02, x - f * 0.0, 0.325, zc, 0.012); // 座の台わく
         B.rot(x - f * 0.27, 0.5, f * 0.075); // 背もたれは少し後ろへ
-        B.cush('cloth', cl, [[-0.28, 0.5], [-0.226, 0.5], [-0.212, 0.6], [-0.206, 0.72], [-0.214, 0.9], [-0.226, 1.04], [-0.245, top - 0.05], [-0.28, top - 0.04]].map(([a, b]) => [x + f * a, b]), z0 + 0.045, z1 - 0.012, { r: 0.02, k: (a, b) => 0.72 + 0.28 * Math.min(1, (b - 0.5) / 0.16) });
+        B.cush('cloth', cl, [[-0.28, 0.5], [-0.226, 0.5], [-0.212, 0.6], [-0.206, 0.72], [-0.214, 0.9], [-0.226, 1.04], [-0.245, top - 0.05], [-0.28, top - 0.04]].map(([a, b]) => [x + f * a, b]), z0 + 0.045, z1 - 0.012, { r: 0.02, mid: 15, k: (a, b, c) => { const q = Math.abs(c), e = (m, w) => Math.exp(-(((q - m) / w) ** 2)); return (0.72 + 0.28 * Math.min(1, (b - 0.5) / 0.16)) * (1 + (0.13 * (e(0.64, 0.12) + e(1.1, 0.12)) - 0.03) * (b > 0.7 ? 1 : 0.4)) * (1 - 0.3 * e(0.87, 0.018)); } }); // 2人ぶんの、こすれて明るくなった所と、まん中のぬい目
+        { const e = [[-0.2, 0.76], [-0.219, 0.98]]; for (const [a, b] of e) B.tube('cloth', cl, [[x + f * a, b, z0 + 0.07], [x + f * a, b, z1 - 0.035]], 0.0045, 5, false, 0.62); } // 横のぬい目
         B.rb(S.varnish || S.wood ? 'wood' : 'panel', S.varnish || S.wood ? S.frame : F, 0.02, top - 0.42, W - 0.01, x - f * 0.288, 0.42, zc, 0.006); // 背の板
         B.rb(S.varnish ? 'wood' : 'paint', S.varnish ? S.frame : F, S.varnish ? 0.085 : 0.075, S.varnish ? 0.05 : 0.032, W + (S.varnish ? 0.0 : 0), x - f * 0.262, top - 0.045, zc, 0.014); B.rb(S.varnish ? 'wood' : 'paint', S.varnish ? S.frame : F, 0.078, top - 0.4, 0.028, x - f * 0.26, 0.4, zA + sz * 0.012, 0.01); // 上と通路がわのふち
         if (S.varnish) B.cush('wood', S.frame, [[-0.3, 0.86], [-0.17, 0.88], [-0.13, 0.95], [-0.125, 1.08], [-0.15, 1.15], [-0.22, 1.18], [-0.3, 1.18]].map(([a, b]) => [x + f * a, b]), Math.min(zA, zA + sz * 0.028), Math.max(zA, zA + sz * 0.028), { r: 0.006 }); // 通路がわの頭あて
@@ -235,7 +247,7 @@ window.__SW_CABIN = (K) => {
           B.rb('panel', S.wall, W - wi, 0.03, z1 - z0, X((W + wi) / 2), 1.555, (z0 + z1) / 2, 0.008); B.rb('metal', '#bcc0bd', 0.026, 0.075, z1 - z0, X(wi), 1.55, (z0 + z1) / 2, 0.01); B.cush('cloth', col, prof(1.585, 0.075), z0, z1, { r: 0.025 }); // 上の段
           for (const [q, f] of [[0.42, 0], [0.86, 0]]) B.rb('cloth', '#2a3d5c', 0.006, ceilY(q) - 1.6, 0.04, X(wi + 0.004), 1.6, Z(q), 0.002); // 落ちないように張った帯
           for (const [y, zz, q] of [[0.53, zb - 0.26, 0.46], [1.672, zb - 0.3, 0.42]]) { const xx = X((W + wi) / 2 + 0.02); B.rb('linen', '#f1efe8', q, 0.05, 0.34, xx, y, Z(zz), 0.024); B.rb('linen', '#e9e6dd', q - 0.03, 0.045, 0.32, xx, y + 0.048, Z(zz), 0.022); B.rb('linen', '#f7f5ef', q - 0.07, 0.075, 0.25, xx, y + 0.09, Z(zz), 0.036); B.rb('linen', '#7f91aa', q - 0.16, 0.022, 0.2, xx, y + 0.162, Z(zz - 0.01), 0.01); } // たたんだ毛布と敷布、枕、浴衣
-          const shut = night && ((h0 >>> (i * 2 + (e > 0 ? 1 : 0))) & 3) === 0; if (shut) curt(X((W + wi) / 2), Z(za + 0.04), s, W - wi, 1.6, ceilY(za) - 0.03, false, ct); else curt(X(W - 0.15), Z(za + 0.04), s, 0.27, 1.6, ceilY(za) - 0.03, true, ct); curt(X(W - 0.15), Z(za + 0.04), s, 0.27, 0.54, 1.55, true, ct);
+          const shut = night && ((h0 >>> (i * 2 + (e > 0 ? 1 : 0))) & 3) === 0; if (shut) curt(X((W + wi) / 2), Z(za - 0.022), s, W - wi, 1.57, ceilY(za) - 0.03, false, ct); else curt(X(W - 0.15), Z(za + 0.04), s, 0.27, 1.6, ceilY(za) - 0.03, true, ct); curt(X(W - 0.15), Z(za + 0.04), s, 0.27, 0.54, 1.55, true, ct);
           B.rb('metal', '#cfd2cf', 0.045, 0.1, 0.19, X(W - 0.02), 1.22, Z(zb - 0.2), 0.016); B.rb('glow', '#fff3d2', 0.018, 0.07, 0.14, X(W - 0.045), 1.235, Z(zb - 0.2), 0.008); // 枕もとの灯り
           B.tube('metal', '#cdd0ce', [[X(wi + 0.03), 0.5, Z(za + 0.03)], [X(wi + 0.03), 0.72, Z(za + 0.03)], [X(wi + 0.1), 0.76, Z(za + 0.03)], [X(wi + 0.24), 0.76, Z(za + 0.03)], [X(wi + 0.3), 0.72, Z(za + 0.03)], [X(wi + 0.3), 0.5, Z(za + 0.03)]], 0.011, 6);
           for (const zz of [0.62, 1.12]) seats.push({ x: X(0.6), z: Z(zz), face: e < 0 ? Math.PI / 2 : -Math.PI / 2, look: e < 0 ? Math.PI / 2 - s * 1.12 : -Math.PI / 2 + s * 1.12 }); }
