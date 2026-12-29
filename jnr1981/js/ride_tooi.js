@@ -55,8 +55,15 @@ window.__SW_TOOI = (K) => {
         xf(Q, s * (W / 2 + 0.05), 1.0, D * 0.12, 1.5, 0.95, '#3b454c', s); if (two) xf(Q, s * (W / 2 + 0.05), 3.5, -D * 0.14, 1.3, 0.95, '#3b454c', s); }
       if (two) for (const s of v % 2 ? [1] : [1, -1]) { slope(Q, [-W / 2 - 0.3, 2.55, s * (D / 2 + 1.1)], [W / 2 + 0.3, 2.55, s * (D / 2 + 1.1)], [W / 2 + 0.3, 2.95, s * D / 2], [-W / 2 - 0.3, 2.95, s * D / 2], [0, 1, s], rc, v); zf(Q, 0, 2.42, s * (D / 2 + 1.1), W + 0.6, 0.13, dk, s); } // ひさし
       return Q.done(); },
+    // v15.78f304 もっと遠い町の家（230〜330m先）：窓と屋根だけ、面は半分以下（窓のない箱が並んで見えた）
+    machiF: (v, c) => { const Q = mesher(), [rc, wc] = c.split('|'), two = v < 5, W = MW[v], D = MD[v], H = two ? 5.4 : 3.0, g = v % 3 === 1 ? 1 : 0, X = W / 2 + 0.55, Z = D / 2 + 0.55, yE = H - 0.15, yR = H + Z * 0.46, rx = g ? X - Z * 0.8 : X, dk = mix(rc, '#1e1b19', 0.4), gl = '#3b454c';
+      for (const s of [1, -1]) { zf(Q, 0, -1.5, s * D / 2, W, H + 1.5, wc, s); xf(Q, s * W / 2, -1.5, 0, D, H + 1.5, wc, s); face(Q, [[-X, yE, s * Z], [X, yE, s * Z], [rx, yR, 0], [-rx, yR, 0]], [0, 1, s], rc); zf(Q, 0, yE - 0.2, s * Z, 2 * X, 0.2, dk, s);
+        if (g) face(Q, [[s * X, yE, Z], [s * X, yE, -Z], [s * rx, yR, 0], [s * rx, yR, 0.01]], [s, 1, 0], mix(rc, '#d8d4c8', 0.07)); else face(Q, [[s * W / 2, H - 0.2, D / 2], [s * W / 2, H - 0.2, -D / 2], [s * W / 2, yR - 0.3, 0], [s * W / 2, yR - 0.3, 0.01]], [s, 0, 0], wc);
+        const z = s * (D / 2 + 0.12); zf(Q, -W * 0.2, 0.45, z, s > 0 ? 2.6 : 1.5, s > 0 ? 1.7 : 1.0, gl, s); zf(Q, W * 0.27, s > 0 ? 0.1 : 1.0, z, 1.2, s > 0 ? 2.0 : 0.9, gl, s); if (two) { zf(Q, -W * 0.22, 3.4, z, s > 0 ? 2.4 : 1.5, 1.15, gl, s); zf(Q, W * 0.24, 3.4, z, 1.5, 1.1, gl, s); }
+        xf(Q, s * (W / 2 + 0.12), two ? 3.5 : 1.0, D * 0.1, 1.5, 0.95, gl, s); }
+      if (two) face(Q, [[-W / 2 - 0.3, 2.5, D / 2 + 1.1], [W / 2 + 0.3, 2.5, D / 2 + 1.1], [W / 2 + 0.3, 2.95, D / 2], [-W / 2 - 0.3, 2.95, D / 2]], [0, 1, 1], rc); return Q.done(); },
     niwa: (v, c) => { const Q = mesher(), n = 5 + v % 3; for (let i = 0; i < n; i++) { const x = -9 + 18 * (i + hs(v, i) * 0.8) / n, r = 0.8 + hs(v + 3, i) * 1.0; blob(Q, x, (hs(v + 5, i) - 0.5) * 2.4, r, 1.1 + hs(v + 7, i) * 1.9, c, i + v * 11); } return Q.done(); } };
-  const dull = (c) => mix(mix(c, '#5a5650', 0.32), '#1c1a18', 0.12), col = (k, c) => (k === 'niwa' ? c : k === 'machi' ? c.split('|').map(dull).join('|') : dull(c)); // 遠くで色だけが明るく浮くので、屋根の色をしずめる
+  const dull = (c) => mix(mix(c, '#5a5650', 0.32), '#1c1a18', 0.12), col = (k, c) => (k === 'niwa' ? c : k.startsWith('machi') ? c.split('|').map(dull).join('|') : dull(c)); // 遠くで色だけが明るく浮くので、屋根の色をしずめる
   const geo = (k, v, c) => G(`tooi_${k}${v}${c}`, () => KINDS[k](v, col(k, c)));
   const yuki = (k, v, c) => G(`tooi_yuki_${k}${v}${c}`, () => { const g = KINDS[k](v, col(k, c)), n = g.attributes.normal, q = g.attributes.color; for (let i = 0; i < q.count; i++) { const y = n.getY(i), t = y > 0.55 ? 0.94 : y > 0.25 && k === 'niwa' ? 0.6 : 0; if (t) q.setXYZ(i, q.getX(i) * (1 - t) + 0.8 * t, q.getY(i) * (1 - t) + 0.84 * t, q.getZ(i) * (1 - t) + 0.9 * t); } return g; });
   // 線路の向き beta（x の正の向きの方位、度）から、南に近い向き（家の表）

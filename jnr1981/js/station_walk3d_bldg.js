@@ -252,6 +252,7 @@ window.__SW_BLDG = (K) => {
       for (const sx of w > 6.4 ? [-w * 0.24, w * 0.24] : [0]) win(x + sx, Y0 + H1 + 0.75, 1.5, 1.1, { amado, shut: 0.3, tob: false, hood: false });
       if (rnd() < 0.35) { const xS = x + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.3), lS = R.night && rnd() < 0.6; pick(['', '', '', '']); bx(0.22, 2.6, 0.8, xS, Y0 + 3.4, zo(0.55), lS ? M.lit : M.vc, SIGN_C[kS][0]); for (const q of [-1, 1]) signPl(g, kS, true, 0.76, 2.5, xS + q * 0.125, Y0 + 4.7, zo(0.55), q * Math.PI / 2, lS); } // 袖看板
       return w; }
+    if (lk.kind === 'gable' && lk.axis === 'z' && !part) { bx(w + 0.05, 0.14, 0.09, x, Y0 + h - 0.1, zo(0.03), M.vc, '#5b5046'); if (WP[1] !== 'siding') { const c4 = ['#6b5a49', '#5f5247', '#776552'][Math.floor(gb * 3)]; bx(w + 0.03, 0.92, 0.05, x, Y0 + BASE, zo(0.0), M.wallS, c4); bx(w + 0.05, 0.05, 0.09, x, Y0 + BASE + 0.92, zo(0.01), M.vc, '#54483d'); } } // v15.78f304 線路に妻を向けた家：軒の高さの見切りと、板張りの腰壁（倉庫のように広く白い壁だった）
     // 1階：掃き出し窓と縁側、小窓、玄関
     { const ww = Math.min(w * 0.42, 2.6 + rnd() * 0.8), cx = x + wR * (w / 2 - ww / 2 - 0.9); win(cx, Y0 + BASE + 0.05, ww, 1.8, { amado, tob: true, hood: false });
       if (!dense && rnd() < 0.7) { bx(ww + 0.6, 0.07, 0.85, cx, Y0 + BASE - 0.02, zo(0.45), M.vc, '#8a6e50'); for (const sd of [-1, 1]) bx(0.08, BASE, 0.08, cx + sd * (ww / 2 + 0.2), Y0, zo(0.8), M.vc, '#6e5640'); } // 縁側
