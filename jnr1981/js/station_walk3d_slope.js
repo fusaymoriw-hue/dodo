@@ -734,39 +734,43 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f92 池・湖沼（土地11）：水面をくぼみの底に沈めて厚みを持たせ、岸にはなだらかな土手と葦・水辺の茂みを添える（平たい水色の板が草や川の上に浮いて見えていたのを解消）
   const pondWater = (ctx) => {
-    const { g, vb, box, M, R, x0, cx, zA, dz, s, GH, gy = 0, onRoad, pick, grassHex, inL, otL, adjBrg } = ctx;
+    const { g, vb, box, M, R, x0, cx, zA, dz, s, GH, gy = 0, onRoad, pick, grassHex, adjBrg } = ctx;
     if (adjBrg) return; // 鉄橋のすぐ隣でEL=0に戻る区画に高い池の板を置くと川の上に空中の棚が浮いて見えるため描かない
-    let mMin = 1e9, mMax = -1e9;
-    for (const xx of [x0 + 1, x0 + 13, cx, x0 + 37, x0 + RIDE_CH - 1]) {
-      for (const f of [0.04, 0.25, 0.5, 0.75, 0.96]) {
-        const h = GH(xx, zA + s * dz * f);
-        if (h < mMin) mMin = h;
-        if (h > mMax) mMax = h;
-      }
-    }
-    const wRng = mMax - mMin;
-    if (wRng > 4.2) return; // v15.78f93 急すぎる斜面だけ除外（2.2以下に絞ると池底の乾いた地面が三角にむき出しになった）
-    const ySurf = Math.min(-1.32 - gy, mMin - 0.05 - gy);
-    const padIn = inL ? 3.2 : 0.2, padOt = otL ? 3.2 : 0.2, wDepth = Math.max(6, dz - padIn - padOt);
-    const wZm = zA + s * (padIn + wDepth * 0.5);
-    const wm = box(g, RIDE_CH + 0.25, 0.75, wDepth, cx, ySurf - 0.75, wZm, M.pond || M.water);
-    wm.userData.noLift = true; wm.receiveShadow = true;
-    const bankCol = grassHex(R, '#677447'), mudCol = '#6e6a56';
-    const mkBank = (zEdge, dirS) => {
+    // v15.78f327 池の形：区画いっぱいの四角い水の箱をやめ、曲がった岸と草の堤の池に。水面は、かいた地面の高い方にそろえ、低い側は堤で受ける。となりの区画の池と高さが同じなら、つなげる
+    const OFF = -1.07 - gy, lvl = (c0, dj) => { const H = []; for (const xx of [2, 13, 25, 37, 48]) { const hd = ctx.hw(c0 + xx); for (const f of ctx.span(c0, dj)) if (hd == null || Math.abs((f - zA) * s - hd) > 19) H.push(GH(c0 + xx, f)); } if (!H.length) return null; H.sort((a, b) => a - b); if (H[H.length - 1] - H[0] > 4.2) return null; return Math.min(H[Math.floor(H.length * 0.82)] + 0.05, H[0] + 1.3); };
+    const lv0 = lvl(x0); if (lv0 == null) return;
+    const sam = (dj) => { const v = lvl(x0, dj); return v != null && Math.abs(v - lv0) < 0.14; }, inL0 = !sam(-1), otL0 = !sam(1); let inL = inL0, otL = otL0; // 手前・奥の区画の池と、水面の高さが同じならつなげる
+    const jn = [-1, 1].map((e) => { const c = x0 + e * RIDE_CH; if (!ctx.isPond(c)) return null; const v = lvl(c); return v != null && Math.abs(v - lv0) < 0.14 ? (v + lv0) / 2 : null; }), hw = (n) => { const v = Math.sin(n * 12.9898 + zA * 0.37) * 43758.5453; return v - Math.floor(v); };
+    const wob = (u, k) => Math.sin(u * 0.13 + k * 2.1 + zA) * 0.9 + Math.sin(u * 0.31 + k * 4.7) * 0.5, TE = Math.min(13, dz * 0.45), N = 25, col = [];
+    for (let k = 0; k <= N; k++) { let u = x0 + k * RIDE_CH / N; const eL = u - x0, eR = x0 + RIDE_CH - u; let q = 0; if (jn[0] == null && eL < TE + 1.6) q = Math.max(q, Math.min(1, (TE + 1.6 - eL) / TE)); if (jn[1] == null && eR < TE + 1.6) q = Math.max(q, Math.min(1, (TE + 1.6 - eR) / TE)); if ((jn[0] == null && eL < 1.6) || (jn[1] == null && eR < 1.6)) continue; const r = 1 - Math.sqrt(Math.max(0, 1 - q * q)), hd = ctx.hw(u), hc = hd != null && hd > -17 && hd < dz + 17 ? hd : null, hN = hc != null && hc < dz * 0.45; let a0 = inL ? 3.6 + wob(u, 1) : 0, b0 = dz - (otL ? 3.6 + wob(u, 2) : 0); if (hc != null) { if (hN) { a0 = Math.max(a0, hc + 19 + wob(u, 3) * 0.6); inL = true; } else { b0 = Math.min(b0, hc - 19 + wob(u, 3) * 0.6); otL = true; } if (b0 - a0 < 7) continue; } /* 高速道路の土手の手前で池を終える */ const h = (b0 - a0) / (inL && otL ? 2 : 1) * 0.94; col.push([u, a0 + (inL ? r * h : 0), b0 - (otL ? r * h : 0), jn[0] != null && k === 0 ? jn[0] : jn[1] != null && k === N ? jn[1] : lv0, k]); }
+    { let bs = 0, bn = 0; for (let i = 0, a = 0; i < col.length; i++) { if (i && col[i][4] !== col[i - 1][4] + 1) a = i; if (i - a + 1 > bn) { bn = i - a + 1; bs = a; } } col.splice(bs + bn); col.splice(0, bs); if (col.length && col[0][4] > 0) jn[0] = null; if (col.length && col[col.length - 1][4] < N) jn[1] = null; } // とぎれたら、いちばん長い続きだけ
+    if (col.length < 3) return;
+    ctx.pondL.push((x, z, m) => { if (x < col[0][0] - m || x > col[col.length - 1][0] + m) return false; const d = (z - zA) * s, q = Math.max(0, Math.min(col.length - 2, Math.floor((x - col[0][0]) / (RIDE_CH / N)))), f = Math.max(0, Math.min(1, (x - col[q][0]) / (RIDE_CH / N))); return d > col[q][1] + (col[q + 1][1] - col[q][1]) * f - m && d < col[q][2] + (col[q + 1][2] - col[q][2]) * f + m; });
+    const W3 = (u, d, y) => { const c = ctx.cvU(u, zA + s * d); return [c[0], y, c[1]]; }, mesh = (P, U, C, I, mt) => { const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); ge.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); if (C) ge.setAttribute('color', new T.BufferAttribute(new Float32Array(C), 3)); ge.setIndex(I); ge.computeVertexNormals(); { const n = ge.attributes.normal; let m = 0; for (let q = 0; q < n.count; q++) m += n.getY(q); if (m < 0) { for (let q = 0; q < I.length; q += 3) { const v = I[q]; I[q] = I[q + 1]; I[q + 1] = v; } ge.setIndex(I); ge.computeVertexNormals(); } } const m = new T.Mesh(ge, mt); m.userData.noLift = true; m.receiveShadow = true; g.add(m); return m; };
+    { const P = [], U = [], I = []; col.forEach(([u, a, b, y], k) => { for (const d of [a, b]) { P.push(...W3(u, d, y + OFF)); U.push(u, d); } if (k) { const q = k * 2; I.push(q - 2, q, q - 1, q - 1, q, q + 1); } }); mesh(P, U, null, I, M.pond || M.water); }
+    const topY = (u, d, y) => Math.max(y + 0.24, GH(u, zA + s * d) + 0.05), snB = snowAmt(R, 0) > 0.55, gA = new T.Color(snB ? '#eef2f6' : grassHex(R, '#677447')), gM = new T.Color(snB ? '#c9d2da' : '#6a6450');
+    const gF = new T.Color(), edge = []; // 岸の点を、つながっていない所だけ、ぐるっと1列に
+    { const near = inL ? col.map(([u, a, , y]) => [u, a, y, -1]) : [], far = otL ? col.map(([u, , b, y]) => [u, b, y, 1]) : []; const cL = col[0], cR = col[col.length - 1], capL = jn[0] == null, capR = jn[1] == null, cap = (c, du) => { const n = Math.max(1, Math.round((c[2] - c[1]) / 2.5)), r = []; for (let k = 1; k < n; k++) r.push([c[0], c[1] + (c[2] - c[1]) * k / n, c[3], 0, du]); return r; };
+      if (near.length) edge.push(near); if (far.length) edge.push(far); if (capL) edge.push([[cL[0], cL[1], cL[3], 0, -1], ...cap(cL, -1), [cL[0], cL[2], cL[3], 0, -1]]); if (capR) edge.push([[cR[0], cR[1], cR[3], 0, 1], ...cap(cR, 1), [cR[0], cR[2], cR[3], 0, 1]]); }
+    { const P = [], U = [], C = [], I = []; for (const E of edge) { const n0 = P.length / 3; let al = x0; E.forEach((p, k) => { if (k) al += Math.hypot(p[0] - E[k - 1][0], p[1] - E[k - 1][1]); const [u, d, y] = p, a = E[Math.max(0, k - 1)], b = E[Math.min(E.length - 1, k + 1)]; let nu = -(b[1] - a[1]), nd = b[0] - a[0]; const L = Math.hypot(nu, nd) || 1; nu /= L; nd /= L; if (p[4] ? nu * p[4] < 0 : nd * p[3] < 0) { nu = -nu; nd = -nd; } const w = 0.7 + hw(k + d) * 0.5, o1 = 0.35, o2 = o1 + w, t1 = topY(u + nu * o1, d + nd * o1, y), t2 = Math.max(y + 0.24, GH(u + nu * o2, zA + s * (d + nd * o2)) + 0.05), o3 = o2 + 0.5 + Math.max(0, t2 - GH(u + nu * (o2 + 1), zA + s * (d + nd * (o2 + 1)))) * 1.5, yF = GH(u + nu * o3, zA + s * (d + nd * o3)) - 0.12;
+        [[-0.25, y - 0.35, 0], [0.02, y + 0.03, 0.15], [o1, t1, 1], [o2, t2, 1], [o3, yF, 0.9]].forEach(([o, yy, m], q) => { P.push(...W3(u + nu * o, d + nd * o, yy + OFF)); U.push(al, o * 1.2 + zA); const v = 0.92 + hw(k * 5 + q + u) * 0.14, G2 = snB ? gA : gF.set(ctx.bank(u, Math.abs(zA + s * d - ctx.zc))).lerp(gA, q === 4 ? 0 : 0.35); C.push((gM.r + (G2.r - gM.r) * m) * v, (gM.g + (G2.g - gM.g) * m) * v, (gM.b + (G2.b - gM.b) * m) * v); });
+        if (k) for (let q = 0; q < 4; q++) { const a2 = n0 + (k - 1) * 5 + q, b2 = a2 + 5; I.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); } }); }
+      if (I.length) { // 面ごとに上を向くように
+        for (let q = 0; q < I.length; q += 3) { const [a, b, c] = [I[q] * 3, I[q + 1] * 3, I[q + 2] * 3], ny = (P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]); if (ny < 0) { const v = I[q]; I[q] = I[q + 1]; I[q + 1] = v; } }
+        mesh(P, U, C, I, snB ? M.snow || M.terr : M.terr || M.vc); } }
+    const atE = (u) => { let b = col[0]; for (const c of col) if (Math.abs(c[0] - u) < Math.abs(b[0] - u)) b = c; return b; };
+        const mkBank = (zEdge, dirS) => {
       if (onRoad(zEdge, 3.2)) return;
-      const pts = [];
-      for (let u = x0; u <= x0 + RIDE_CH + 0.01; u += 5) pts.push([u, zEdge]);
-      roadRibbon({ g, M, pts, w: 2.2, col: bankCol, matR: M.terr || M.vc, shCol: mudCol, sw: 2.0, GH, gy, maxLat: 0.35, maxLon: 0.35, yOff: 0.22 });
       const sn = snowAmt(R, 0), S = season();
       if (sn < 0.55) {
         const rCols = S === 'summer' ? ['#58763a', '#658042', '#4e6c34'] : S === 'spring' ? ['#6b8c45', '#78984f'] : ['#8b8352', '#7e784a', '#968c5a'];
         for (let k = 0; k < 7; k++) {
-          const rx = x0 + 2 + ((k + 0.15 + rnd() * 0.7) / 7) * (RIDE_CH - 4), rz = zEdge + dirS * (0.8 + rnd() * 1.8);
+          const rx = x0 + 2 + ((k + 0.15 + rnd() * 0.7) / 7) * (RIDE_CH - 4), e = atE(rx), dE = dirS === s ? e[1] - 0.1 - rnd() * 1.1 : e[2] + 0.1 + rnd() * 1.1, rz = zA + s * dE, up = Math.max(0, e[3] + 0.15 - GH(rx, rz)); // 岸の堤の上に
           if (onRoad(rz, 2.5)) continue;
           const n0 = g.children.length;
           tree(g, vb, rx, rz, R, pick, 'bush', 0.28);
           for (let q = n0; q < g.children.length; q++) {
-            const o = g.children[q]; o.userData.col = pick(rCols); o.scale.multiplyScalar(0.62 + rnd() * 0.25);
+            const o = g.children[q]; o.userData.col = pick(rCols); o.scale.multiplyScalar(0.62 + rnd() * 0.25); o.position.y += up; o.userData.pond = 1;
           }
         }
       }
