@@ -3,7 +3,7 @@
 # 出典: Copernicus DEM GLO-30（© DLR e.V. 2010-2014 / © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA）
 # 出力 window.JNR_1981_SKY = {dirs:240, s:{区間キー:[点ごとの文字列…]}}。点の並びは JNR_1981_DEM.s と同じ。
 # 2.5km より近くは、3×3マスの最低の値を使う（標高データは建物や木の上の高さなので、400m先の建物1つが、何十度も続く台地に見えていた）
-#   1点 = 3帯 × (いちばん高い角 2文字 + 240文字)。角 = 最大 × idx/89。'~'＝海（近い帯）。手前の帯より1度以上低い所は見えないので 0
+#   1点 = 3帯 × (いちばん高い角 2文字 + 240文字)。角 = 最大 × idx/89。'~'＝海（近い帯）。最後の240文字 = 近い帯の稜線までの距離 0..8（0.7〜6km）。遠いほどかすませるのに使う
 import json, math, sys, os, re, glob, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 AL = ''.join(chr(c) for c in range(35, 126) if chr(c) not in '\\'); assert len(AL) == 90
@@ -30,15 +30,19 @@ def job(a):
     for k in range(len(e) - 2, -1, -1): e[k] = min(e[k], e[k + 1] + 2.5)
     res = []
     for s in ss:
-        la0 = np.interp(s, S, py) / 110574; lo0 = np.interp(s, S, px) / kx; eye = np.interp(s, g, e) + 3; near = np.full(DIRS, -9.0); st = ''
+        la0 = np.interp(s, S, py) / 110574; lo0 = np.interp(s, S, px) / kx; eye = np.interp(s, g, e) + 3; st = ''
+        near = np.full(DIRS, -9.0)
         for bi, D in enumerate(BANDS):
             br = (np.arange(DIRS * 2) - 0.25 + 0) * 180 / DIRS; B, DD = np.meshgrid(br * K, D, indexing='ij')
             LA = la0 + np.cos(B) * DD / 111.0; LO = lo0 + np.sin(B) * DD / (111.0 * math.cos(la0 * K)); d = DD * 1000
             if bi: h = smp(LA, LO, 0)
             else: j = 36; h = np.concatenate([smp(LA[:, :j], LO[:, :j], 1), smp(LA[:, j:], LO[:, j:], 0)], axis=1)
-            a = np.degrees(np.arctan((h - d * d / 2 / 6371000 * 0.87 - eye) / d)).max(axis=1).reshape(DIRS, 2).max(axis=1); sea = (h <= 0.5).mean(axis=1).reshape(DIRS, 2).mean(axis=1) > 0.55
+            A = np.degrees(np.arctan((h - d * d / 2 / 6371000 * 0.87 - eye) / d)); a = A.max(axis=1).reshape(DIRS, 2).max(axis=1)
+            if bi == 0: G = np.clip(np.round((D[A.argmax(axis=1)].reshape(DIRS, 2).mean(axis=1) - 0.7) / 5.3 * 8), 0, 8).astype(int)
+            sea = (h <= 0.5).mean(axis=1).reshape(DIRS, 2).mean(axis=1) > 0.55
             a = np.maximum(a, 0); sm = (bi == 0) & sea & (a < 0.3); hid = a < near - 1.0; near = np.maximum(near, a); a = np.where(hid | sm, 0, a); mx = min(44.0, max(0.2, float(a.max()))); q = int(math.ceil(mx * 180)); mx = q / 180
             st += AL[q // 90] + AL[q % 90] + ''.join('~' if sm[i] else AL[min(89, int(round(a[i] / mx * 89)))] for i in range(DIRS))
+        st += ''.join(AL[i] for i in G)
         res.append(st)
     return key, res
 if __name__ == '__main__':
