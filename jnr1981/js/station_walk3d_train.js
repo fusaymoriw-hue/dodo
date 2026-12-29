@@ -81,7 +81,7 @@ window.__SW_TRAIN = (K) => {
     return LOOK[tr.car] || LOOK.kiha;
   };
   // ---------- 車内配置と座席（外の絵・立体窓わく・車内が同じ寸法を共有） ----------
-  const seatStyle = (tr) => (isLtd(tr) ? 'recl' : tr.car === 'shonan' && (/山手線|京浜東北|根岸線|阪和線|武蔵野線/.test(tr.name || '') || lookFor(tr).kind === 'k103' || /105系/.test(lookFor(tr).label || '')) ? 'long' : 'box');
+  const seatStyle = (tr) => (/583/.test(lookFor(tr).label || '') ? 'box' /* 583系は昼も4人の向かい合わせ */ : isLtd(tr) ? 'recl' : tr.car === 'shonan' && (/山手線|京浜東北|根岸線|阪和線|武蔵野線/.test(tr.name || '') || lookFor(tr).kind === 'k103' || /105系/.test(lookFor(tr).label || '')) ? 'long' : 'box');
   const carPlan = (tr) => {
     const style = seatStyle(tr), look = lookFor(tr), DOORS = doorsOf(look), DW = dwOf(look), one = ENDD(look);
     const ranges = []; { let a = -9.9; for (const d of DOORS) { ranges.push([a, d - DW]); a = d + DW; } ranges.push([a, 9.9]); }
