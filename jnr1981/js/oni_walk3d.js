@@ -300,8 +300,8 @@
       if (C.rolled && gap < -1.5) C.rolled = 'past';
       if (C.rolled === 'past' && gap > 0 && gap < 0.9 && !seated) { caught('車内で'); return; }
     }
-    const lx = C.pos - c.carX; C.g.visible = Math.abs(lx) < 10.2; C.g.position.set(lx, 0.15, Math.abs(lx) < 10.2 && C.pause > 0 ? 0.15 * Math.sign(c.seat ? c.seat.z : 1) : 0);
-    C.g.rotation.y = C.pause > 0 ? (c.seat && c.seat.z > 0 ? 0 : Math.PI) : (C.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    const lx = C.pos - c.carX, az = c.I.aisle || 0; C.g.visible = Math.abs(lx) < 10.2; C.g.position.set(lx, 0.15, az + (Math.abs(lx) < 10.2 && C.pause > 0 ? 0.15 * Math.sign(c.seat ? c.seat.z - az : 1) : 0));
+    C.g.rotation.y = C.pause > 0 ? (c.seat && c.seat.z > az ? 0 : Math.PI) : (C.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     G.near = Math.min(G.near, Math.abs(me - C.pos));
   };
   const rushNow = () => { const h = (W().clock / 60) % 24; return (h >= 7 && h < 9.5) || (h >= 17 && h < 19.5); };
