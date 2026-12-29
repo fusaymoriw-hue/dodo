@@ -308,7 +308,7 @@
   const moveCar = (sg) => { // となりの車両へ
     const w = W(), c = w.cine, t = w.train; if (!c || !c.R || !t || !t.carsG) return;
     const k = Math.round(c.carX / K().CAR_LEN) + sg; if (k < 0 || k >= t.carsG.length) return;
-    t.carsG[k].add(c.I.g); c.carX = k * K().CAR_LEN; c.lx = -sg * 9.0; c.lz = 0;
+    t.carsG[k].add(c.I.g); c.carX = k * K().CAR_LEN; c.lx = -sg * 9.0; c.lz = c.I.aisle || 0;
     if (G.car) { if (G.car.g.parent !== c.I.g) c.I.g.add(G.car.g); }
     const f = w.root.querySelector('.sw-fade'); f.innerHTML = `<div>🚪 ${k + 1}号車へ</div>`; f.classList.remove('hidden'); setTimeout(() => f.classList.add('hidden'), 350);
     K().noise(0.5, 0.3, 900);

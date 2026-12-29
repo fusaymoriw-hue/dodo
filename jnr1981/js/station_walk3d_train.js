@@ -86,7 +86,7 @@ window.__SW_TRAIN = (K) => {
     const style = seatStyle(tr), look = lookFor(tr), DOORS = doorsOf(look), DW = dwOf(look), one = ENDD(look);
     const ranges = []; { let a = -9.9; for (const d of DOORS) { ranges.push([a, d - DW]); a = d + DW; } ranges.push([a, 9.9]); }
     const isEnd = (r) => r[0] <= -9.8 || r[1] >= 9.8; // 車端の区画（ボックス席の車でもロングシート）
-    const boxes = (r) => { const n = Math.max(1, Math.floor((r[1] - r[0] - 0.3) / 1.5)); return Array.from({ length: n }, (_, i) => (r[0] + r[1]) / 2 + (i - (n - 1) / 2) * 1.5); };
+    const PT = look.kind === 'k24' ? 1.93 : 1.5; /* 寝台車は寝台2つで1区切り、窓も1つ */ const boxes = (r) => { const n = Math.max(1, Math.floor((r[1] - r[0] - (PT > 1.5 ? 0.1 : 0.3)) / PT)); return Array.from({ length: n }, (_, i) => (r[0] + r[1]) / 2 + (i - (n - 1) / 2) * PT); };
     const wins = []; for (const r0 of ranges) { if (one && r0[1] - r0[0] < 1.2) continue; const r = one ? [r0[0] + 0.45, r0[1] - 0.45] : r0; if (style === 'box' && !isEnd(r0)) { wins.push(...boxes(r)); continue; } const n = Math.max(1, Math.floor((r[1] - r[0] - 0.25) / 1.3)), st = (r[1] - r[0]) / n; for (let i = 0; i < n; i++) wins.push(r[0] + st * (i + 0.5)); }
     return { style, DOORS, DW, one, ranges, isEnd, boxes, wins };
   };
@@ -469,7 +469,11 @@ window.__SW_TRAIN = (K) => {
   const adTex = (i) => { const S = season(), k = `ad${i}${S}`; if (texCache[k]) return texCache[k]; const [a0, b0, c] = AD_TEXT[i % AD_TEXT.length], a = adSeason(a0), b = adSeason(b0);
     return (texCache[k] = canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.font = `bold 40px ${FONT}`; g.fillText(a, w / 2, h * 0.4, w - 20); g.fillStyle = '#222'; g.font = `bold 26px ${FONT}`; g.fillText(b, w / 2, h * 0.72, w - 20); })); };
-  const buildInterior = (tr, night) => {
+  const CAB = window.__SW_CABIN ? window.__SW_CABIN(K) : null; // 車内の作り直し（station_walk3d_cabin.js）。絵が「かんたん」の時だけ下の箱の車内
+  const buildInterior = (tr, night, side) => {
+    if (CAB && Q()) { const look = lookFor(tr), style = seatStyle(tr), one = ENDD(look), TN = tonneru ? tonneru() : null;
+      return CAB.build(tr, night, { look, style, side, plan: carPlan(tr), adTex, routeTex: style === 'long' ? routeMapTex(look, tr) : null, isLtd: isLtd(tr), retro: tr.car === 'retro' && look.kind !== 'k50', hasDeck: style === 'recl' || (one && !look.lower) || tr.car === 'bluetrain' || (tr.car === 'kiha' && (tr.type === 'exp' || /急行/.test(tr.typeLabel || ''))),
+        paneM: () => (TN ? TN.paneM() : matCache.winRefl || (matCache.winRefl = new T.MeshBasicMaterial({ color: '#cfc6ae', transparent: true, opacity: 0, depthWrite: false }))) }); }
     const TNR = Q() && tonneru ? tonneru() : null; // v15.78f273
     const look = lookFor(tr), style = seatStyle(tr), k50 = look.kind === 'k50', retro = tr.car === 'retro' && !k50, g = new T.Group(), doorsG = new T.Group(), seats = [];
     const wallM = retro ? mat('#7a5232', 'wood') : mat(isLtd(tr) ? '#e8e2d0' : '#cdd6c2');
@@ -607,11 +611,11 @@ window.__SW_TRAIN = (K) => {
     return { g, seats, doorsG, style, doors: DOORS, wins };
   };
   const seatedPeople = (g, seats, mine, frac) => { const ppl = new T.Group();
-    for (const s of seats) { if (s === mine || Math.random() > frac) continue; s.taken = true; const p = person(ppl, s.x, s.z, s.face, { sit: true, role: s.role }); p.position.y = 0.6 - 0.86 * (p.userData.k || 1); }
-    ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); return ppl; };
+    for (const s of seats) { if (s === mine || Math.random() > frac * (s.fold ? 0.4 : 1)) continue; s.taken = true; const p = person(ppl, s.x, s.z, s.face, { sit: true, role: s.role }); p.position.y = 0.6 - 0.86 * (p.userData.k || 1); }
+    ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); if (CAB && g.userData.cabin) { ppl.children.forEach((q) => q.updateMatrix()); CAB.people(ppl, g.userData.cabin); } return ppl; };
   const standingPeople = (g, n, freeX, doorX = -6, out) => { const ppl = new T.Group(), placed = [];
     for (let i = 0; i < n; i++) { const x = -9 + Math.random() * 18, z = (Math.random() < 0.5 ? -1 : 1) * (0.48 + Math.random() * 0.24); if (Math.abs(x - doorX) < 1.2 || (freeX != null && Math.abs(x - freeX) < 3.4) || placed.some((q) => Math.hypot(q.x - x, q.z - z) < 0.85)) continue; placed.push({ x, z }); if (out) out.push({ x, z }); person(ppl, x, z, Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2, {}).position.y = 0.15; }
-    ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); return ppl; };
+    ppl.updateMatrixWorld(true); const ms = []; ppl.traverse((o) => { if (o.isMesh) ms.push(o); }); ms.forEach((o) => { o.castShadow = o.receiveShadow = false; ppl.attach(o); }); staticMerge(ppl); g.add(ppl); if (CAB && g.userData.cabin) { ppl.children.forEach((q) => q.updateMatrix()); CAB.people(ppl, g.userData.cabin); } return ppl; };
 
   const wheelGeo = new T.CylinderGeometry(0.38, 0.38, 0.12, 16); geoCache.wheel = wheelGeo;
   const wheelGeoL = new T.CylinderGeometry(0.56, 0.56, 0.12, 18); geoCache.wheelL = wheelGeoL; // 電気機関車の動輪
