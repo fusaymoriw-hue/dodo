@@ -27,7 +27,7 @@
       for (const [e, up] of [[0, 0], [N - 1, 1]]) { const c = pos.length / 3; pos.push(R[e][4] || 0, o.floor != null ? Math.max(R[e][0], o.floor) : R[e][0], R[e][1]); for (let j = 0; j < n; j++) { const a = e * n + j, b = e * n + (j + 1) % n; if (up) idx.push(a, c, b); else idx.push(a, b, c); } }
       return geo(pos, idx);
     };
-    const V = (L) => L.map((r) => [r[0], r[3] || 0, r[1], r[2]]); // [y, rx, rz, cz] の縦の筒
+    const V = (L) => L.map((r) => [r[0], r[3] || 0, r[1], r[2], r[4] || 0]); // [y, rx, rz, cz] の縦の筒
     const at = (L, y) => { let i = 0; while (i < L.length - 2 && L[i + 1][0] < y) i++; const a = L[i], b = L[i + 1], k = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))); return [y, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (a[3] || 0) * (1 - k) + (b[3] || 0) * k]; };
     const zAt = (L, x, y, p, back) => { const r = at(L, y), q = Math.min(0.995, Math.abs(x) / r[1]); return r[3] + (back ? -1 : 1) * r[2] * Math.pow(1 - Math.pow(q, p), 1 / p); };
     // 体の面にそって貼る布：Y の各高さで、左はし xa から右はし xb まで
@@ -50,7 +50,8 @@
 
     // ---- そで・腕・手 ----
     const w = (sx) => (sx === 'f' ? 0.86 : 1);
-    const sleeve = (sx, short) => G(`hSl|${sx}${short ? 1 : 0}`, () => { const k = w(sx); return tube(V((short ? [[0.036, 0.01, 0.012], [0.03, 0.032, 0.036], [0.01, 0.046, 0.054], [-0.035, 0.053, 0.062], [-0.1, 0.054, 0.061], [-0.19, 0.056, 0.062], [-0.192, 0.044, 0.05]] : [[0.036, 0.01, 0.012], [0.03, 0.032, 0.036], [0.01, 0.046, 0.054], [-0.035, 0.053, 0.062], [-0.12, 0.051, 0.058], [-0.23, 0.046, 0.051], [-0.3, 0.043, 0.048], [-0.335, 0.03, 0.034]]).reverse().map((r) => [r[0], r[1] * k, r[2] * k])), { seg: 12 }); });
+    const CAPS = [[0.054, 0.022, 0.018, 0, -0.062], [0.049, 0.046, 0.036, 0, -0.046], [0.036, 0.056, 0.05, 0, -0.026], [0.014, 0.055, 0.057, 0, -0.01]]; // 肩：首のほうへなだらかにつながる
+    const sleeve = (sx, short, s) => G(`hSl|${sx}${short ? 1 : 0}${s}`, () => { const k = w(sx); return tube(V((short ? [...CAPS, [-0.035, 0.053, 0.062], [-0.1, 0.054, 0.061], [-0.19, 0.056, 0.062], [-0.192, 0.044, 0.05]] : [...CAPS, [-0.035, 0.053, 0.062], [-0.12, 0.051, 0.058], [-0.23, 0.046, 0.051], [-0.3, 0.043, 0.048], [-0.335, 0.03, 0.034]]).reverse().map((r) => [r[0], r[1] * k, r[2] * k, 0, (r[4] || 0) * s * k])), { seg: 14 }); });
     const armUp = (sx) => G(`hAu|${sx}`, () => { const k = w(sx); return tube(V([[-0.325, 0.016, 0.018], [-0.3, 0.027, 0.029], [-0.265, 0.0315, 0.0335], [-0.215, 0.037, 0.04], [-0.1, 0.042, 0.046]].map((r) => [r[0], r[1] * k, r[2] * k])), { seg: 10 }); });
     const fore = (sx, bare) => G(`hFo|${sx}${bare ? 1 : 0}`, () => { const k = w(sx); return tube(V((bare ? [[-0.262, 0.023, 0.028], [-0.2, 0.026, 0.031], [-0.09, 0.0365, 0.039], [0, 0.0372, 0.04], [0.028, 0.034, 0.037], [0.042, 0.026, 0.028]] : [[-0.248, 0.024, 0.028], [-0.25, 0.034, 0.039], [-0.24, 0.036, 0.041], [-0.12, 0.041, 0.046], [0, 0.043, 0.048], [0.036, 0.028, 0.032]]).map((r) => [r[0], r[1] * k, r[2] * k])), { seg: 12 }); });
     const cuff = () => G('hCu', () => tube(V([[-0.262, 0.028, 0.034], [-0.236, 0.03, 0.036]]), { seg: 10 }));
@@ -92,17 +93,17 @@
     const fp = (key, y0, y1, x, wd, off) => G(`hFp|${key}|${x}`, () => patch(HD, HP, [y0, y1], () => x - wd, () => x + wd, off, false, 4));
     const eye = (s) => fp('ey', -0.0105, 0.0015, s * 0.033, 0.0135, 0.0012), iris = (s) => fp('ir', -0.0105, 0.0012, s * 0.033, 0.0058, 0.0022), lid = (s) => fp('li', 0.0, 0.0042, s * 0.0335, 0.0155, 0.003), brow = (s) => fp('br', 0.021, 0.0285, s * 0.0345, 0.0185, 0.003), mouth = () => fp('mo', -0.0765, -0.0705, 0, 0.0195, 0.0016), lip = () => fp('lp', -0.083, -0.0765, 0, 0.0135, 0.0014);
     // 髪：頭の面から少しうかせ、向きごとに下のはしの高さを変える（前・横・うしろ）
-    const HS = { short: { f: 0.066, s: 0.002, b: -0.084, t: 0.011 }, crop: { f: 0.074, s: 0.012, b: -0.072, t: 0.006 }, bob: { f: 0.036, s: -0.095, b: -0.125, t: 0.018 }, long: { f: 0.036, s: -0.125, b: -0.2, t: 0.016 }, perm: { f: 0.052, s: -0.05, b: -0.08, t: 0.02 }, under: { f: 0.05, s: -0.06, b: -0.085, t: 0.008 }, bald: { f: 0.115, s: 0.012, b: -0.055, t: 0.006 } };
+    const HS = { short: { f: 0.066, s: 0.002, b: -0.084, t: 0.011 }, crop: { f: 0.074, s: 0.012, b: -0.072, t: 0.006 }, bob: { f: 0.045, s: -0.095, b: -0.125, t: 0.018 }, long: { f: 0.045, s: -0.125, b: -0.2, t: 0.016 }, perm: { f: 0.052, s: -0.05, b: -0.08, t: 0.02 }, under: { f: 0.05, s: -0.06, b: -0.085, t: 0.008 }, bald: { f: 0.115, s: 0.012, b: -0.055, t: 0.006 } };
     const hair = (kind) => G(`hHr|${kind}`, () => {
-      const S = HS[kind], n = 24, m = 10, pos = [], idx = [], LL = HD;
+      const S = HS[kind], n = 48, m = 10, pos = [], idx = [], LL = HD;
       for (let i = 0; i <= m; i++) for (let j = 0; j < n; j++) {
         const t = j / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); // s=1 が顔の側
         const fr = Math.max(0, Math.min(1, (s - (kind === 'bob' || kind === 'long' ? 0.16 : 0.42)) / 0.3)), bk = Math.max(0, Math.min(1, (-s + 0.1) / 0.5)); let yb = S.s + (S.b - S.s) * bk + (S.f - S.s) * fr * fr * (3 - 2 * fr);
         if (fr > 0.5) yb += Math.sin(t * 9 + 1) * 0.004 + (kind === 'short' ? c * 0.012 : 0); // 前髪のみだれと分け目
-        if (kind === 'short' || kind === 'crop' || kind === 'bald') yb += bk * (0.024 * Math.min(1, Math.abs(c) / 0.6) - 0.02 + Math.sin(t * 13) * 0.003); // えり足：まん中が下がり、耳のうしろへ上がる
+        if (kind === 'short' || kind === 'crop' || kind === 'bald') yb += bk * (0.024 * Math.min(1, Math.abs(c) / 0.6) - 0.02); // えり足：まん中が下がり、耳のうしろへ上がる
         const top = 0.123, k = i / m, ym = Math.max(yb, 0.03), y = k <= 0.5 ? top + (ym - top) * k * k * 4 : ym + (yb - ym) * (k * 2 - 1), yy = Math.min(y, 0.1225);
         const h = at(LL, Math.max(yy, -0.02)), dn = yy < -0.02 ? Math.min(1, (-0.02 - yy) / 0.2) : 0; let rx = h[1], rz = h[2]; if (dn) { rx *= 1 - dn * 0.04; rz *= 1 - dn * 0.1; }
-        const lift2 = kind === 'perm' ? 1 + 0.22 * Math.sin(j * 2.6) * Math.cos(i * 1.3 + j) : 1 + 0.12 * Math.sin(j * 1.9 + i * 0.4), th = i === m ? 0.002 : S.t * lift2 * (0.75 + 0.25 * Math.min(1, k * 3));
+        const lift2 = kind === 'perm' ? 1 + 0.22 * Math.sin(j * 1.3) * Math.cos(i * 1.3 + j * 0.5) : 1 + 0.2 * Math.sin(t * 15 + i * 0.22) + 0.12 * Math.sin(t * 9 + 1.7 - i * 0.15) /* 毛の束 */, th = i === m ? 0.002 : S.t * lift2 * (0.75 + 0.25 * Math.min(1, k * 3));
         const vy = yy > 0.06 ? th * Math.min(1, (yy - 0.06) / 0.05) : 0; pos.push(cr(c, HP) * (rx + th), yy + vy, h[3] + cr(s, HP) * (rz + th) * 1);
       }
       for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, b, c, b, d, c); }
@@ -168,7 +169,7 @@
       if (P.muff) { A(muff(), cloth(P.muff)); A(S('mf', 0.3, 0.52, 0.05, 0.035, 0.03, 0.03, 0.022), cloth(P.muff)); A(S('mf2', 0.36, 0.52, 0.022, 0.012, 0.028, 0.028, 0.016), dk(P.muff, 0.8)); }
       for (const s of [-1, 1]) {
         const sh = new T.Group(), fo = new T.Group(); sh.position.set(s * (sx === 'f' ? 0.148 : 0.173) * (P.coat ? 1.05 : 1), 0.428, -0.004); torsoG.add(sh); fo.position.y = -0.3; sh.add(fo); const wd = P.coat ? 1.12 : jk === 'j' ? 1.05 : 1;
-        M(sleeve(sx, !!P.bare), tM, 0, 0, 0, sh).scale.set(wd, 1, wd); if (P.bare) M(armUp(sx), skin, 0, 0, 0, sh); M(fore(sx, !!P.bare), P.bare ? skin : tM, 0, 0, 0, fo).scale.set(wd, 1, wd);
+        M(sleeve(sx, !!P.bare, s), tM, 0, 0, 0, sh).scale.set(wd, 1, wd); if (P.bare) M(armUp(sx), skin, 0, 0, 0, sh); M(fore(sx, !!P.bare), P.bare ? skin : tM, 0, 0, 0, fo).scale.set(wd, 1, wd);
         if (P.shirt && !P.bare) M(cuff(), mat(P.shirt), 0, 0, 0, fo); const h = M(hand(s), skin, 0, 0, 0, fo); if (sx === 'f') h.scale.set(0.9, 1, 0.88); if (sit && !P.paper) h.rotation.y = -s * 1.25; // 座った手はひざに伏せる
         sh.rotation.z = s * 0.085; fo.rotation.x = -0.16; fo.rotation.z = -s * 0.05; limbs[s < 0 ? 'sl' : 'sr'] = sh; limbs[s < 0 ? 'fl' : 'fr'] = fo;
       }
@@ -182,7 +183,8 @@
       if (cp === 'gakusei') { H(cap('gaku'), mat('#101012')); H(band('gaku', 0.066, 0.094, 0.0015), mat('#050505')); H(visor('gaku', 0.05, 0.068, 0.022), mat('#0a0a0a')); M(G('hBd2', () => new T.BoxGeometry(0.022, 0.022, 0.006)), mat('#b8963e'), 0, 0.106, 0.116, hd); }
       if (cp === 'work') { H(cap('work'), mat('#4a5a3a')); H(visor('work', 0.062, 0.064, 0.018), mat('#3a4a2a')); }
       if (cp === 'knit') { const c = P.gray ? '#5a4a44' : '#7a3a34'; H(cap('knit'), mat(c)); H(band('knit', 0.042, 0.084, 0.004), dk(c, 0.85)); }
-      if (cp === 'straw' || cp === 'hat') { const c = cp === 'straw' ? '#d8c48c' : '#5a5040'; H(cap('hat'), mat(c)); H(brim('hat', cp === 'straw' ? 0.07 : 0.05), mat(c)); H(band('hat', 0.076, 0.104, 0.0015), mat(cp === 'straw' ? '#2a2620' : '#2f2820')); }
+      if (cp === 'straw' || cp === 'hat') { const c = cp === 'straw' ? '#d8c48c' : '#5a5040'; for (const q of [H(cap('hat'), mat(c)), H(brim('hat', cp === 'straw' ? 0.07 : 0.05), mat(c)), H(band('hat', 0.076, 0.104, 0.0015), mat(cp === 'straw' ? '#2a2620' : '#2f2820'))]) { q.position.set(0, -0.012, -0.002); q.rotation.x = 0.07; } // 少し前へ深くかぶる
+        }
       return { torso: torsoG, head: hd };
     };
     return { build };
