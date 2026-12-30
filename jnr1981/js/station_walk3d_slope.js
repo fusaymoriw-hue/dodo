@@ -551,11 +551,11 @@ window.__SW_SLOPE = (K) => {
     if (isBam) {
       const bw = 26 + h2 * 18, bx0 = x0 + 2 + (1 - h2) * Math.max(0, RIDE_CH - bw - 4), bx1 = Math.min(x0 + RIDE_CH - 2, bx0 + bw);
       bamA = bx0; bamB = bx1;
-      const nCard = Math.round(bw * 0.52);
+      const nCard = Math.round(bw * 0.52), bamP = [];
       for (let k = 0; k < nCard; k++) {
         const xt = bx0 + (k + 0.15 + rnd() * 0.7) / nCard * (bx1 - bx0);
         const zt = zA + s * (k % 3 === 0 ? 5.5 + rnd() * Math.min(13, dz - 7) : 0.6 + rnd() * 6.5);
-        if (!hitRoad(xt, zt, 2.6) && onRise(xt, zt) && ![-1.4, 0, 1.4].some((q) => onIwa(xt + q, zt, 0.25)) /* v15.78f258 岩から竹は生えない */) tree(g, vb, xt, zt, R, pick, 'bamboo', 0.38);
+        if (!hitRoad(xt, zt, 2.6) && onRise(xt, zt) && ![-1.4, 0, 1.4].some((q) => onIwa(xt + q, zt, 0.25)) /* v15.78f258 岩から竹は生えない */) { tree(g, vb, xt, zt, R, pick, 'bamboo', 0.38); bamP.push([xt, zt]); }
       }
       const snowy9 = S === 'winter' && snowAmt(R, 0) > 0.45, nCulm = Math.round(bw * 0.36);
       for (let k = 0; k < nCulm; k++) {
@@ -566,6 +566,7 @@ window.__SW_SLOPE = (K) => {
         cm.userData.noLift = true;
         cm.position.set(xt, yS(xt, zt) - 0.5 + ch * 0.5, zt);
         cm.rotation.set(s * (0.03 + rnd() * 0.1), 0, (rnd() - 0.5) * 0.16);
+        if ([-0.8, 0, 0.8].some((q) => onIwa(xt + q, zt, 0.12)) || !bamP.some((q) => Math.hypot(q[0] - xt, q[1] - zt) < 2.6)) continue; // v15.78f372 岩の面と、葉のしげった竹がそばにない所には、稈（みき）だけを立てない（切り通しの岩の前に、緑の棒が浮いて見えた）
         cm.castShadow = false; cm.receiveShadow = true; g.add(cm);
       }
       for (let k = 0; k < 3; k++) putKudzu(bx0 + (k + 0.5) / 3 * (bx1 - bx0), zA + s * (1.2 + rnd() * 3.5), 4, S === 'winter' ? ['#586f37', '#4e6531', '#62783d'] : S === 'autumn' ? ['#8f9a58', '#a09c5e', '#7f8c4e'] : ['#507530', '#5d8138', '#476b2b'], 2.4);
