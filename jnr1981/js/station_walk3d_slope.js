@@ -35,6 +35,20 @@ window.__SW_SLOPE = (K) => {
           if (snow && rnd() < 0.62) tuft(g, px, py - 2.4, 9 - f * 3, 1.5, '#e8eef5', 6, 0.94, 1.1, 2.5); } }
     }
   };
+  // v15.78f362 杉：先が丸くとがり、半分より下はほとんど太らない長い樹冠。枝先の葉がこぶのように盛り上がり、間は暗い（クリスマスツリーの形で、葉がうろこに見えた）。
+  // 手本：秋田県美郷町の杉並木、平泉の毛越寺の杉（Commons）。えぞ松・とど松は上の conifer のまま。板は縦に2.5倍のびるので、絵では縦に薄く描く
+  const sugi = (g, w, h, snow, v) => {
+    g.clearRect(0, 0, w, h); const cx = w / 2, y1 = h * (v ? 0.86 : 0.81), top = 5, base = snow ? '#46553a' : '#446030', p0 = rnd() * 9;
+    g.fillStyle = '#5a4636'; g.beginPath(); g.moveTo(cx - 1, 12); g.lineTo(cx + 1, 12); g.lineTo(cx + 8, h); g.lineTo(cx - 8, h); g.fill(); g.fillStyle = 'rgba(30,20,14,.45)'; g.beginPath(); g.moveTo(cx + 1, 12); g.lineTo(cx + 8, h); g.lineTo(cx + 1, h); g.fill();
+    const R = (y, d) => { const t = (y - top) / (y1 - top), a = Math.pow(Math.min(1, t / (v ? 0.78 : 0.66)), v ? 0.84 : 0.76); return w * (v ? 0.40 : 0.38) * a * (t > 0.8 ? 1 - (t - 0.8) * 1.3 : 1) * (0.9 + 0.12 * Math.sin(y * 0.115 + p0 + d * 2) + 0.07 * Math.sin(y * 0.31 + p0 * 3 + d * 5)); };
+    for (let y = top + 5; y < y1; y += 2.6) for (const d of [-1, 1]) { const r = R(y, d) * 0.86; for (let k = 0; k < 1 + r / 13; k++) tuft(g, cx + d * rnd() * r, y, 9, 4, '#30452a', 8, 0.62, 1.6, 2); } // 奥の暗い葉
+    const L = []; for (let y = top; y < y1; y += 1.55) { const d = rnd() < 0.5 ? -1 : 1, q = Math.pow(rnd(), 0.7), r = R(y, d); L.push([cx + d * q * r, y + q * 3 + (rnd() - 0.5) * 3, q, r]); L.push([cx - d * Math.pow(rnd(), 1.4) * R(y, -d), y + (rnd() - 0.5) * 3, 0.4, r]); }
+    L.sort((a, b) => a[1] - a[2] * 9 - (b[1] - b[2] * 9)); // 外がわと上から、まん中と下へ重ねる
+    for (const [x, y, q, r] of L) { const s = Math.min(0.88, 0.28 + r / 82) * (0.75 + rnd() * 0.5), n = (x - cx) / Math.max(8, r), sh = 0.80 - 0.16 * n - 0.2 * Math.abs(n) + rnd() * 0.16;
+      tuft(g, x + 1, y + 4.2 * s, 15 * s, 3.6 * s, '#30452a', Math.round(16 * s) + 3, 0.62, 1.4, 1.8); tuft(g, x, y, 14 * s, 6.2 * s, base, Math.round(46 * s) + 6, sh, 1.15, 1.7);
+      if (snow && rnd() < 0.42) tuft(g, x + (x > cx ? 3 : -3) * s, y - 2.6 * s, 17 * s, 2.4 * s, '#dfe6ee', Math.round(20 * s) + 2, 0.86 - 0.1 * n, 1.0, 2.6); }
+    tuft(g, cx, top + 1, 3, 4, base, 14, 0.85, 1.0, 1.2);
+  };
   // 松：少しかしいだ赤みの幹、上半分に横へ広がる平たい葉の棚
   const pineTree = (g, w, h, snow) => {
     g.clearRect(0, 0, w, h); g.lineCap = 'round'; const P = [], lean = (rnd() - 0.5) * 60; let x = w / 2;
@@ -82,6 +96,8 @@ window.__SW_SLOPE = (K) => {
     },
     cedar(g, w, h) { conifer(g, w, h, false); },
     cedarS(g, w, h) { conifer(g, w, h, true); },
+    sugi(g, w, h, v) { sugi(g, w, h, false, v); },
+    sugiS(g, w, h, v) { sugi(g, w, h, true, v); },
     // v15.78f250 雪の竹やぶ：笹の葉の房の上に雪がのり、重みで外がわがたれる（雪の山の中で、竹だけ夏の緑のままだった）
     bambooS(g, w, h) {
       this.bamboo(g, w, h, 0, true); const m = g.getTransform(), W = Math.round(w * m.a), H = Math.round(h * m.d), ox = Math.round(m.e), c0 = document.createElement('canvas'); c0.width = W; c0.height = H; const q = c0.getContext('2d'); q.drawImage(g.canvas, ox, 0, W, H, 0, 0, W, H);
