@@ -45,11 +45,14 @@ if ( uWm.y > 0.004 ) { float hd0 = length( vViewPosition ); if ( hd0 > 60.0 ) { 
 #endif
 `;
   // 水面の雨の波紋（v15.78f338）：近くは広がる輪、遠くは細かいざらつき
-  const RIPPLE = `if ( uWt.x > 0.02 && roughnessFactor > 0.36 && roughnessFactor <= 0.45 && metalnessFactor < 0.2 ) { float rd0 = length( vViewPosition ); vec3 rp = cameraPosition + inverseTransformDirection( -vViewPosition, viewMatrix ) * rd0; vec2 rq = mod( rp.xz, 512.0 ); float rf0 = length( fwidth( rp.xz ) ), rs = 0.0;
+  const RIPPLE = `
+#ifdef USE_FOG /* v15.78f340 霧のない場面（連絡船の上など）では fogColor がなく、絵が出なかった */
+  if ( uWt.x > 0.02 && roughnessFactor > 0.36 && roughnessFactor <= 0.45 && metalnessFactor < 0.2 ) { float rd0 = length( vViewPosition ); vec3 rp = cameraPosition + inverseTransformDirection( -vViewPosition, viewMatrix ) * rd0; vec2 rq = mod( rp.xz, 512.0 ); float rf0 = length( fwidth( rp.xz ) ), rs = 0.0;
   if ( inverseTransformDirection( normal, viewMatrix ).y > 0.9 ) { for ( int i = 0; i < 3; i ++ ) { float fi = float( i ), sz = 0.62 + 0.25 * fi; vec2 g = rq / sz + fi * 0.37, id = floor( g ), f = fract( g ) - 0.5; float h1 = fract( sin( dot( id + fi * 7.0, vec2( 12.99, 78.23 ) ) ) * 4375.85 ), t = uWm.x * 1.15 + h1 * 9.0, k = floor( t ), u = fract( t ), h2 = fract( h1 * 57.31 + k * 0.618 ), h3 = fract( h1 * 31.7 + k * 0.381 );
     float r0 = length( f - ( vec2( h2, h3 ) - 0.5 ) * 0.5 ) * sz, R = 0.015 + 0.17 * u, w = 0.012 + rf0 * 0.6; rs += ( 1.0 - smoothstep( 0.0, w, abs( r0 - R ) ) - 0.6 * ( 1.0 - smoothstep( 0.0, w, abs( r0 - R + 0.022 ) ) ) ) * ( 1.0 - u ) * ( 1.0 - u ); }
     rs *= 1.0 - smoothstep( 0.07, 0.24, rf0 );
     outgoingLight += fogColor * uWt.x * 0.38 * rs; } }
+#endif
 `;
   const P = T.MeshStandardMaterial.prototype, D0 = P.onBeforeCompile; // もとの空の関数
   const wrap = (u) => { const f = function (sh, r) { u.call(this, sh, r); if (sh.uniforms.uWt || !sh.fragmentShader.includes('#include <lights_physical_fragment>')) return; Object.assign(sh.uniforms, U);

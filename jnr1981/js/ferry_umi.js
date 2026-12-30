@@ -171,7 +171,7 @@
     const kx = Math.cos(CLK[0] * Math.PI / 180) * 111320, sunv = new T.Vector3();
     // 空と光を、時刻と、いま船がいる所から決める
     const light = (clock, P) => { const Z = sora.at(CLK[0] + P.y / 110950, CLK[1] + P.x / kx, clock), s = Z.s, wx = Math.min(2, Z.wx), k = s.label + wx, nt = s.night >= 0.8;
-      if (k !== skyKey) { skyKey = k; const m = dome.material; if (m.map) m.map.dispose(); m.map = sora.tex(s.label, wx); m.map.repeat.x = 3; m.needsUpdate = true; far.background = new T.Color(m.map.userData.top);
+      if (k !== skyKey) { skyKey = k; const m = dome.material; if (m.map) m.map.dispose(); m.map = sora.tex(s.label, wx); m.map.repeat.x = m.map.userData.rep || 3; m.needsUpdate = true; far.background = new T.Color(m.map.userData.top);
         stars.material.opacity = wx >= 2 ? 0 : s.night >= 1 ? 0.85 : nt ? 0.35 : 0;
         SH.uHor.value.set(sora.mix(Z.S.hor, wx)); SH.uTop.value.set(sora.mix(Z.S.top, wx)); far.fog.color.copy(SH.uHor.value);
         const lit = { 昼: 1, 明け方: 0.55, 夕方: 0.62, 薄暮: 0.36, 日暮れ: 0.13, 夜: 0.05 }[s.label] || 1, wk = wx >= 2 ? 0.35 : 1; SH.uLit.value = Math.max(0.09, lit); SH.uHaze.value = wx >= 2 ? 15000 : wx === 1 ? 27000 : 36000;
