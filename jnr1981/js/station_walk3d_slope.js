@@ -46,8 +46,20 @@ window.__SW_SLOPE = (K) => {
     L.sort((a, b) => a[1] - a[2] * 9 - (b[1] - b[2] * 9)); // 外がわと上から、まん中と下へ重ねる
     for (const [x, y, q, r] of L) { const s = Math.min(0.88, 0.28 + r / 82) * (0.75 + rnd() * 0.5), n = (x - cx) / Math.max(8, r), sh = 0.80 - 0.16 * n - 0.2 * Math.abs(n) + rnd() * 0.16;
       tuft(g, x + 1, y + 4.2 * s, 15 * s, 3.6 * s, '#30452a', Math.round(16 * s) + 3, 0.62, 1.4, 1.8); tuft(g, x, y, 14 * s, 6.2 * s, base, Math.round(46 * s) + 6, sh, 1.15, 1.7);
-      if (snow && rnd() < 0.42) tuft(g, x + (x > cx ? 3 : -3) * s, y - 2.6 * s, 17 * s, 2.4 * s, '#dfe6ee', Math.round(20 * s) + 2, 0.86 - 0.1 * n, 1.0, 2.6); }
+      if (snow && rnd() < 0.46 * snow) tuft(g, x + (x > cx ? 3 : -3) * s, y - 2.6 * s, 17 * s, 2.4 * s, '#dfe6ee', Math.round(20 * s) + 2, 0.86 - 0.1 * n, 1.0, 2.6); }
     tuft(g, cx, top + 1, 3, 4, base, 14, 0.85, 1.0, 1.2);
+  };
+  const zoki = (g, w, h, v, sn) => {
+    g.clearRect(0, 0, w, h); g.lineCap = 'round'; const S = [], cx = w / 2, cy = h * 0.46, rx = w * (v ? 0.35 : 0.41), ry = h * 0.37, UP = -Math.PI / 2;
+    const br = (x, y, a, l, wd, dep) => {
+      if (dep > 7 || l < 3) return; let x2, y2, k0 = 0; for (; k0 < 5; k0++) { x2 = x + Math.cos(a) * l; y2 = y + Math.sin(a) * l; const e = Math.hypot((x2 - cx) / rx, (y2 - cy) / ry); if (dep < 1 || e < 0.80 + dep * 0.045 + 0.09 * Math.sin(x2 * 0.09 + v * 3) + rnd() * 0.08 && y2 > 5 && x2 > 4 && x2 < w - 4) break; l *= 0.7; }
+      const mx = (x + x2) / 2 + (rnd() - 0.5) * l * 0.16, my = (y + y2) / 2 + (rnd() - 0.5) * l * 0.1;
+      g.strokeStyle = shade(dep < 3 ? '#4e4942' : '#5f5a52', 0.78 + rnd() * 0.34); g.lineWidth = Math.max(0.55, wd); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my, x2, y2); g.stroke(); if (sn) S.push([x, y, mx, my, x2, y2, wd, Math.abs(x2 - x) / (l || 1)]);
+      if (k0 > 2) dep = Math.max(dep, 6); const n = dep === 0 ? 4 : dep < 4 ? 3 : 2; for (let k = 0; k < n; k++) { const q = (k - (n - 1) / 2) * (dep === 0 ? 0.42 : 0.5 + rnd() * 0.22) + (rnd() - 0.5) * 0.26, b = a + q; br(k === 0 && dep > 0 ? (mx + x2) / 2 : x2, k === 0 && dep > 0 ? (my + y2) / 2 : y2, b + (UP - b) * (dep < 3 ? 0.14 : 0.03), l * (dep === 0 ? 0.62 + rnd() * 0.2 : 0.7 + rnd() * 0.14), wd * (dep === 0 ? 0.52 : 0.6), dep + 1); }
+    };
+    br(cx, h - 1, UP + (rnd() - 0.5) * 0.08, h * 0.27, 9, 0);
+    for (const [x, y, mx, my, x2, y2, wd, f] of S) { const q = rnd(); if (sn < 2 ? (wd < 1.1 || f < 0.35 || q < 0.45) : (f < 0.2 || q < 0.12)) continue; const t = sn < 2 ? Math.min(1.7, wd * 0.42) : Math.max(0.85, Math.min(3.2, wd * 0.6 + 0.5)), u0 = sn < 2 ? q * 0.4 : 0.04, u1 = sn < 2 ? u0 + 0.45 : 0.96;
+      g.strokeStyle = sn < 2 ? '#e6ebf1' : q > 0.5 ? '#f1f4f8' : '#e2e8ef'; g.lineWidth = t; g.beginPath(); for (let k = 0; k <= 4; k++) { const u = u0 + (u1 - u0) * k / 4, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u, X = a * x + b * mx + c * x2, Y = a * y + b * my + c * y2 - wd * 0.36 - t * 0.25; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
   };
   // 松：少しかしいだ赤みの幹、上半分に横へ広がる平たい葉の棚
   const pineTree = (g, w, h, snow) => {
@@ -97,7 +109,7 @@ window.__SW_SLOPE = (K) => {
     cedar(g, w, h) { conifer(g, w, h, false); },
     cedarS(g, w, h) { conifer(g, w, h, true); },
     sugi(g, w, h, v) { sugi(g, w, h, false, v); },
-    sugiS(g, w, h, v) { sugi(g, w, h, true, v); },
+    sugiS(g, w, h, v) { sugi(g, w, h, 1, v); }, sugiT(g, w, h, v) { sugi(g, w, h, 0.45, v); },
     // v15.78f250 雪の竹やぶ：笹の葉の房の上に雪がのり、重みで外がわがたれる（雪の山の中で、竹だけ夏の緑のままだった）
     bambooS(g, w, h) {
       this.bamboo(g, w, h, 0, true); const m = g.getTransform(), W = Math.round(w * m.a), H = Math.round(h * m.d), ox = Math.round(m.e), c0 = document.createElement('canvas'); c0.width = W; c0.height = H; const q = c0.getContext('2d'); q.drawImage(g.canvas, ox, 0, W, H, 0, 0, W, H);
@@ -158,6 +170,8 @@ window.__SW_SLOPE = (K) => {
         else { const m = k === 1 ? 22 : 7, [tx, ty] = P(0.95); for (let c = 0; c < m; c++) { const x = tx + gs() * (k === 1 ? 11 : 21), y = ty + (k === 1 ? (rnd() - 0.25) * 34 : gs() * 13); g.strokeStyle = shade(st, br); g.lineWidth = 1; g.beginPath(); g.moveTo(...P(0.84)); g.lineTo(x, y); g.stroke(); if (k === 1) { g.fillStyle = shade('#e8cc2c', 0.8 + rnd() * 0.3); g.beginPath(); g.arc(x, y, 2.3 + rnd() * 1.5, 0, 7); g.fill(); } else { g.fillStyle = shade('#e6e5da', 0.78 + rnd() * 0.2); g.beginPath(); g.ellipse(x, y, 4.1, 2.7, 0, 0, 7); g.fill(); g.fillStyle = '#d8b437'; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); } } } }
       g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h * 0.45, 0, h); gr.addColorStop(0, 'rgba(36,40,22,0)'); gr.addColorStop(1, 'rgba(36,40,22,.5)'); g.fillStyle = gr; g.fillRect(0, h * 0.45, w, h * 0.55); g.restore();
     },
+    // v15.78f363 山や道ばたの落葉樹：上へのびる枝と細かい小枝（りんごの木のように横へ広がっていた）。sn＝枝の雪（0 なし・1 枝の股に少し・2 雪の降る日の真っ白）。手本：寒河江・札幌の冬の木（Commons）
+    kare(g, w, h, v) { zoki(g, w, h, v, 0); }, kareL(g, w, h, v) { zoki(g, w, h, v, 1); }, kareS(g, w, h, v) { zoki(g, w, h, v, 2); },
     bareS(g, w, h) { this.bare(g, w, h, 0, true); }, // v15.78f252 枝の上に雪をのせた、葉のない木
     bare(g, w, h, v, sn) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
       g.clearRect(0, 0, w, h); g.lineCap = 'round'; const SW = [];
@@ -356,7 +370,7 @@ window.__SW_SLOPE = (K) => {
     const kind = force || (R.region === 'hokkaido' ? 'cedar' : R.region === 'south' && R.sea && (R.sea[1] || R.sea[-1]) && rnd() < 0.2 ? 'palm' : rnd() < (snowy ? 0.06 : 0.22) ? 'pine' : rnd() < 0.3 ? 'cedar' : 'broad');
     const s = kind === 'cedar' ? (rnd() < 0.22 ? 0.45 + rnd() * 0.25 : 0.82 + rnd() * 0.45) : kind === 'bamboo' ? 0.78 + rnd() * 0.42 : 0.75 + rnd() * 0.55;
     const [W, H] = kind === 'cedar' ? [6.2, 15.5] : kind === 'pine' ? [8, 10] : kind === 'palm' ? [5.6, 6.4] : kind === 'fruit' || kind === 'apple' || kind === 'mikan' ? [4.3, 3.9] : kind === 'bare' ? [4.6, 4.4] : kind === 'bamboo' ? [4.8, 10.6] : kind === 'bush' ? [3.6, 2.9] : [10, 10.5];
-    const bmS = kind === 'bamboo' && snowy && M.trees.bambooS, tMat = bmS ? bmS : snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && (kind === 'bush' || kind === 'broad' || kind === 'bare' /* v15.78f277 果樹園の木にも雪 */) && M.trees.bare ? (M.trees.bareS || M.trees.bare) : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
+    const bmS = kind === 'bamboo' && snowy && M.trees.bambooS, tMat = bmS ? bmS : snowy && (kind === 'cedar' || kind === 'pine') ? (M.trees[kind + 'S'] || M.trees[kind]) : snowy && kind === 'broad' && M.trees.bare ? (M.trees.bareS || M.trees.bare) : snowy && (kind === 'bush' || kind === 'bare' /* v15.78f277 果樹園の木にも雪 */) ? M.trees.lowS : kind === 'bare' ? M.trees.low : (M.trees[kind] || M.trees.broad); // v15.78f101 雪の冬の茂みは葉のない枝だけ（茶色い葉の塊が干し草の山に見えた）
     const m = new T.Mesh(cardAt(x, z, kind === 'bush' && tMat === M.trees.bush), tMat);
     const k = 0.86 + rnd() * 0.22;
     m.userData.col = `#${new T.Color(k, k * (0.96 + rnd() * 0.08), k * (0.9 + rnd() * 0.1)).getHexString()}`;
