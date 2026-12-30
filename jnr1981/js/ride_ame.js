@@ -4,14 +4,14 @@
 //   上を向いた面を暗くし、道・土・屋根はにぶく空の色を照り返す。道と土にはうすい水たまり。草と木は、あざやかさを少しおさえる。
 //   uWt.y＝くもりの度合い：太陽の強い照り返し（池の光の帯など）を弱める。車内（uWc＝車体の中心と横向き、uWt.z＝屋根の高さ）はぬらさない。
 window.__SW_AME = (K) => {
-  const { T } = K, V4 = (x, y, z, w) => ({ x, y, z, w }), U = { uWt: { value: V4(0, 0, -99, 0) }, uWc: { value: V4(0, 0, 0, 1) } };
+  const { T } = K, V4 = (x, y, z, w) => ({ x, y, z, w }), U = { uWt: { value: V4(0, 0, -99, 0) }, uWc: { value: V4(0, 0, 0, 1) }, uWm: { value: V4(0, 0, 0, 0) } }; // uWm.x＝時間、y＝もやの濃さ
   const HEAD = `
 #if defined( USE_ALPHATEST ) || defined( USE_INSTANCING ) // 紅葉の木や茂みは光らせない
 #define WT_RED 0.0
 #else
 #define WT_RED 0.4
 #endif
-uniform vec4 uWt; uniform vec4 uWc;
+uniform vec4 uWt; uniform vec4 uWc; uniform vec4 uWm;
 float wtN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec4 h = fract( sin( vec4( dot( i, vec2( 12.99, 78.23 ) ), dot( i + vec2( 1.0, 0.0 ), vec2( 12.99, 78.23 ) ), dot( i + vec2( 0.0, 1.0 ), vec2( 12.99, 78.23 ) ), dot( i + 1.0, vec2( 12.99, 78.23 ) ) ) ) * 4375.85 ); return mix( mix( h.x, h.y, f.x ), mix( h.z, h.w, f.x ), f.y ); }
 `;
   const BODY = `if ( uWt.x > 0.004 && roughnessFactor > 0.45 ) {
@@ -35,9 +35,25 @@ float wtN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2
   diffuseColor.rgb *= 1.0 - rf; totalEmissiveRadiance += sk * rf * 0.8;
 }
 `;
+  // 雨のもや（v15.78f338）：遠いほど白く、山の中ほどには、ちぎれた白いもやがかかる
+  const HAZE = `
+#ifdef USE_FOG
+if ( uWm.y > 0.004 ) { float hd0 = length( vViewPosition ); if ( hd0 > 60.0 ) { vec3 hp = cameraPosition + inverseTransformDirection( -vViewPosition, viewMatrix ) * hd0; float hz = 0.74 * ( 1.0 - exp( -( hd0 - 60.0 ) / 260.0 ) ), hh = hp.y - cameraPosition.y;
+  vec2 hq = vec2( ( hp.x + hp.z * 0.6 ) / 95.0 + uWm.x * 0.012, ( hh + hp.z * 0.08 ) / 26.0 ); float hn = wtN( hq ) * 0.6 + wtN( hq * 2.3 + 11.0 ) * 0.28 + wtN( hq * 5.1 + 3.0 ) * 0.12;
+  hz = max( hz, 0.0 ) + ( 1.0 - hz ) * 0.72 * smoothstep( 0.44, 0.70, hn ) * smoothstep( 5.0, 22.0, hh ) * smoothstep( 90.0, 240.0, hd0 );
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * 0.97, hz * uWm.y ); } }
+#endif
+`;
+  // 水面の雨の波紋（v15.78f338）：近くは広がる輪、遠くは細かいざらつき
+  const RIPPLE = `if ( uWt.x > 0.02 && roughnessFactor > 0.36 && roughnessFactor <= 0.45 && metalnessFactor < 0.2 ) { float rd0 = length( vViewPosition ); vec3 rp = cameraPosition + inverseTransformDirection( -vViewPosition, viewMatrix ) * rd0; vec2 rq = mod( rp.xz, 512.0 ); float rf0 = length( fwidth( rp.xz ) ), rs = 0.0;
+  if ( inverseTransformDirection( normal, viewMatrix ).y > 0.9 ) { for ( int i = 0; i < 3; i ++ ) { float fi = float( i ), sz = 0.62 + 0.25 * fi; vec2 g = rq / sz + fi * 0.37, id = floor( g ), f = fract( g ) - 0.5; float h1 = fract( sin( dot( id + fi * 7.0, vec2( 12.99, 78.23 ) ) ) * 4375.85 ), t = uWm.x * 1.15 + h1 * 9.0, k = floor( t ), u = fract( t ), h2 = fract( h1 * 57.31 + k * 0.618 ), h3 = fract( h1 * 31.7 + k * 0.381 );
+    float r0 = length( f - ( vec2( h2, h3 ) - 0.5 ) * 0.5 ) * sz, R = 0.015 + 0.17 * u, w = 0.012 + rf0 * 0.6; rs += ( 1.0 - smoothstep( 0.0, w, abs( r0 - R ) ) - 0.6 * ( 1.0 - smoothstep( 0.0, w, abs( r0 - R + 0.022 ) ) ) ) * ( 1.0 - u ) * ( 1.0 - u ); }
+    rs *= 1.0 - smoothstep( 0.07, 0.24, rf0 );
+    outgoingLight += fogColor * uWt.x * 0.38 * rs; } }
+`;
   const P = T.MeshStandardMaterial.prototype, D0 = P.onBeforeCompile; // もとの空の関数
   const wrap = (u) => { const f = function (sh, r) { u.call(this, sh, r); if (sh.uniforms.uWt || !sh.fragmentShader.includes('#include <lights_physical_fragment>')) return; Object.assign(sh.uniforms, U);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', () => '#include <common>\n' + HEAD).replace('#include <lights_physical_fragment>', () => BODY + '#include <lights_physical_fragment>').replace('#include <opaque_fragment>', () => `if ( uWt.y > 0.01 && roughnessFactor <= 0.45 && outgoingLight.b > outgoingLight.r * 1.12 ) outgoingLight = mix( outgoingLight, vec3( dot( outgoingLight, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.10, 1.17, 1.23 ), uWt.y * 0.62 ); // くもりや雨の日の水は、空と同じ灰色\n#include <opaque_fragment>`).replace('#include <lights_fragment_end>', () => '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 1.0 - uWt.y;'); };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', () => '#include <common>\n' + HEAD).replace('#include <lights_physical_fragment>', () => BODY + '#include <lights_physical_fragment>').replace('#include <opaque_fragment>', () => `if ( uWt.y > 0.01 && roughnessFactor <= 0.45 && outgoingLight.b > outgoingLight.r * 1.12 ) outgoingLight = mix( outgoingLight, vec3( dot( outgoingLight, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.10, 1.17, 1.23 ), uWt.y * 0.62 ); // くもりや雨の日の水は、空と同じ灰色\n${RIPPLE}#include <opaque_fragment>`).replace('#include <fog_fragment>', () => '#include <fog_fragment>' + HAZE).replace('#include <lights_fragment_end>', () => '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 1.0 - uWt.y;'); };
     f._u = u; f.toString = () => String(u); return f; };
   const F0 = wrap(D0);
   Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { return this._wtF || F0; }, set(v) { Object.defineProperty(this, '_wtF', { value: v && v._u ? v : wrap(v), enumerable: false, configurable: true, writable: true }); } });
@@ -77,7 +93,7 @@ void wRun( float w, float len, float den, float sd ) { vec2 d = wA.xy, n = vec2(
     const l = Math.hypot(e[0], e[2]) || 1; if (ox != null) { const v = ((e[12] - ox) * e[0] + (e[14] - oz) * e[2]) / l / dt; if (Math.abs(v) < 80) vs += (v - vs) * Math.min(1, dt * 1.2); } ox = e[12]; oz = e[14]; if (!on) return;
     const sp = Math.min(30, Math.abs(vs)), an = Math.atan(sp * 0.13), q = W.wA.value; q.x = -Math.sign(vs || 1) * Math.sin(an); q.y = -Math.cos(an); q.z = U.uWt.value.x; q.w = 1 - day; W.wT.value = (W.wT.value + dt) % 5000; W.wF.value = (W.wF.value + dt * (0.02 + sp * 0.008)) % 900; };
   // on＝いま雨が降っているか、wx＝空、nu＝昼の明るさ(0〜1)、e＝車内の置き場所の行列
-  const step = (dt, on, wx, day, e) => { const q = U.uWt.value, t = on ? 1 : 0; q.x = Math.abs(t - q.x) < 0.01 || !dt ? t : q.x + (t - q.x) * Math.min(1, dt * 1.6); q.y = [0, 0, 0.45, 0.9][wx || 0] * day;
+  const step = (dt, on, wx, day, e, snow) => { { const m = U.uWm.value, t = (on ? 1 : snow ? 0.8 : 0) * (0.22 + 0.78 * day) /* 夜は、もやが白く浮かないように */; m.x = (m.x + dt) % 3600; m.y = Math.abs(t - m.y) < 0.01 || !dt ? t : m.y + (t - m.y) * Math.min(1, dt * 1.6); } const q = U.uWt.value, t = on ? 1 : 0; q.x = Math.abs(t - q.x) < 0.01 || !dt ? t : q.x + (t - q.x) * Math.min(1, dt * 1.6); q.y = [0, 0, 0.45, 0.9][wx || 0] * day;
     if (e) { const l = Math.hypot(e[8], e[10]) || 1; Object.assign(U.uWc.value, V4(e[12], e[14], e[8] / l, e[10] / l)); q.z = e[13] + 3.3; } else q.z = -99; };
   return { U, step, pane, glass, W };
 };
