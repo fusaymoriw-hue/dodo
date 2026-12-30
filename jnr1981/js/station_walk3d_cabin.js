@@ -146,7 +146,8 @@ window.__SW_CABIN = (K) => {
           if (style !== 'recl' && look.kind !== 'k24' && !S.noad) { for (const s of [-1, 1]) { B.rb(fm, fc, 0.016, WY1 - WY0, 0.02, wx + s * (WH - 0.036), WY0, z + sz * 0.004, 0.004, { skip: [2, 3] }); B.rb('metal', '#9da1a0', 0.05, 0.02, 0.02, wx + s * (WH - 0.09), 1.607, z - sz * 0.018, 0.007); } // つまみ
             B.rb(fm, fc, WW - 0.05, 0.018, 0.022, wx, 1.605, z, 0.005); B.rb(fm, fc, WW - 0.05, 0.02, 0.022, wx, WY0, z + sz * 0.006, 0.005);
             B.rb('paint', S.varnish ? '#cdbb92' : '#ded7c0', WW - 0.03, 0.055, 0.05, wx, WY1 + 0.03, zi - sz * 0.024, 0.022); B.rb('metal', '#c4c7c5', WW - 0.05, 0.014, 0.02, wx, WY1 + 0.012, zi - sz * 0.02, 0.005); B.rb('paint', '#e9e4d3', 0.05, 0.022, 0.014, wx, WY1 - 0.008, zi - sz * 0.03, 0.005); }
-          const pn = new T.Mesh(new T.BoxGeometry(WW, WY1 - WY0, 0.01), paneM()); pn.position.set(wx, (WY0 + WY1) / 2, z + sz * 0.012); g.add(pn); }
+          const pn = new T.Mesh(new T.BoxGeometry(WW, WY1 - WY0, 0.01), paneM()); pn.position.set(wx, (WY0 + WY1) / 2, z + sz * 0.012); g.add(pn);
+          if (window.__SW_AMEI) { const dp = window.__SW_AMEI.pane(WW - 0.06, WY1 - WY0 - 0.03, Math.round(wx * 10) / 7, sz * 1.7); dp.position.set(wx, (WY0 + WY1) / 2, z + sz * 0.02); g.add(dp); } } // v15.78f337 雨の日の水てき（ride_ame.js）
         // 柱の帽子かけ、押さえの金具
         const pil = [a + 0.05].concat(ws.slice(1).map((q, i) => (ws[i] + q) / 2)); for (const q of pil) { if (q !== pil[0]) { B.tube('metal', '#c9cccb', [[q, 1.785, zi], [q, 1.78, zi - sz * 0.04], [q, 1.795, zi - sz * 0.055], [q, 1.82, zi - sz * 0.058]], 0.006, 5); B.lathe('metal', '#c9cccb', [[0.001, 0], [0.012, 0.004], [0.012, 0.012]], q, 1.77, zi - sz * 0.02, 8); }
           if (S.curtain && q !== pil[0]) { curt(q, zi - sz * 0.045, sz, 0.23, WY0 + 0.01, 1.725, true); } } // しばったカーテン

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const T = window.THREE_JNR;
-  const AME = window.__SW_AME ? window.__SW_AME({ T }) : null; // v15.78f336 雨の日の、ぬれた地面・道・屋根（ride_ame.js）
+  const AME = window.__SW_AME ? window.__SW_AME({ T }) : null; window.__SW_AMEI = AME; // v15.78f336 雨の日の、ぬれた地面・道・屋根（ride_ame.js）
   if (!T) return;
 
   const BIG_STATIONS = new Set(['東京', '上野', '新宿', '池袋', '渋谷', '品川', '横浜', '大宮', '千葉', '名古屋', '京都', '大阪', '天王寺', '三ノ宮', '神戸', '岡山', '広島', '下関', '門司', '小倉', '博多', '熊本', '西鹿児島', '仙台', '盛岡', '青森', '函館', '札幌', '旭川', '新潟', '長野', '金沢', '富山', '静岡', '浜松', '高松', '松山', '高知', '徳島', '米子', '福知山', '姫路', '米原', '岐阜', '高崎', '水戸', '郡山', '福島', '秋田', '山形', '長崎', '鹿児島', '大分', '宮崎']);
@@ -4965,7 +4965,7 @@
         { const lw = this._lean && this.cine && this.cine.stage === 'seated' ? 1 : 0; this._leanK = (this._leanK || 0) + (lw - (this._leanK || 0)) * (1 - Math.exp(-6 * dt)); if (this._leanK > 0.002) { const lk = this._leanK; this.camera.position.x += Math.sin(this.yaw) * 0.2 * lk; this.camera.position.z += Math.cos(this.yaw) * 0.2 * lk; this.camera.position.y -= 0.07 * lk; } } // v15.78f107 見ている向きへ顔を寄せる
         { const lt = this.ctx.lights, tw = this.cine && this.cine.R && this.cine.R._tun ? 1 : 0; this._tunK = (this._tunK || 0) + (tw - (this._tunK || 0)) * (1 - Math.exp(-9 * dt)); if (lt && lt.hemi.userData.base != null && (this._tunK > 0.001 || this._tunK0)) { lt.hemi.intensity = lt.hemi.userData.base * (1 - 0.82 * this._tunK); lt.sun.intensity = lt.sun.userData.base * (1 - 0.97 * this._tunK); } this._tunK0 = this._tunK > 0.001; } // v15.78f112 トンネルの中は外の光が入らず暗い（前は明るい茶色の壁だった）
         { const c2 = this.cine, rideOn = !!(c2 && c2.R && Q()); let pk = null; if (rideOn && !c2.R._tun && this._skyWx === 3) /* v15.78f153 いま見えている空がどんよりの時だけ（空がまだ青いうちに雨が降りだしていた） */ pk = SEASON === 'winter' && (c2.R.region === 'snow' || c2.R.region === 'hokkaido' || snowAmt(c2.R, 0) > 0.4) ? 'snow' : SEASON === 'winter' && c2.R.region !== 'south' && c2.R.region !== 'mild' ? 'snow' : 'rain'; // v15.78f108 どんよりの日は雨（雪国の冬は雪）が降る。乗っている間だけ（駅の屋根の下に降らないように）
-          this._rain = pk === 'rain'; if (AME) AME.step(dt, this._rain, Q() ? this._skyWx : 0, Math.max(0, Math.min(1, (NTU.value - 0.28) / 0.32)), c2 && c2.I && c2.I.g ? c2.I.g.matrixWorld.elements : null);
+          this._rain = pk === 'rain'; if (AME) AME.step(dt, this._rain, Q() ? this._skyWx : 0, Math.max(0, Math.min(1, (NTU.value - 0.28) / 0.32)), c2 && c2.I && c2.I.g ? c2.I.g.matrixWorld.elements : null); if (AME) AME.glass(dt, c2 && c2.I && c2.I.g ? c2.I.g.matrixWorld.elements : null, Math.max(0, Math.min(1, (NTU.value - 0.28) / 0.32)), LIGHT());
           if (pk && (!this._px || this._px.m.parent !== this.scene)) { this._px = precip(); this.scene.add(this._px.m); } if (this._px) { this._px.set(pk); if (pk) { const e = c2.I && c2.I.g && c2.I.g.matrixWorld.elements, zl = e ? Math.hypot(e[8], e[10]) || 1 : 1; this._px.update(dt, this.camera, this.yaw, e ? [e[8] / zl, e[10] / zl, e[12], e[14]] : null); } } }
         dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
         this.camera.lookAt(p.x + dir.x, p.h + EYE + bob2 + dir.y, p.z + dir.z);
