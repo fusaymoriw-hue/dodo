@@ -66,5 +66,21 @@ window.__SW_MAST = (K) => {
     const pm = mesh(B, new T.MeshStandardMaterial({ map: t, roughness: 0.6 })); if (pm) { pm.castShadow = false; pm.geometry.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); }
   };
   const mesh = (scene, B, m, sh) => { if (!B.I.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(B.P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(B.N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(B.P.length / 3 * 2).map((_, k) => B.P[(k >> 1) * 3 + (k & 1) * 2]), 2)); g.setIndex(B.I); const q = new T.Mesh(g, m); q.userData.keep = true; q.castShadow = sh !== false; q.receiveShadow = true; scene.add(q); return q; };
-  return { build, mesh, H: { buf, bar, quad, boxB, strap, drum } };
+  // v15.78f370 走っている間の線路の架線柱。単線は片側のコンクリート柱から腕を出し、複線は両側の柱に組み鉄骨のはりをわたす。ちょう架線は碍子でつり、トロリ線はわきの腕でおさえる
+  //   手本：大糸線の架線柱の写真（片側の柱から、斜めの支えのついた腕金。Commons の Ooito-Line-triangle-pole）
+  const rideMast = (tz, ps, my, lite) => { const key = 'rm' + tz.map((z) => z.toFixed(2)) + ps + my.toFixed(2) + lite; if (cache[key]) return cache[key];
+    const C = buf(), S = buf(), I = buf(), D = buf(), lo = Math.min(...tz), hi = Math.max(...tz), solo = tz.length === 1, Yb = 6.0, nd = lite ? 6 : 10;
+    const post = (z, top) => { drum(C, 0, -2.0, top, z, 0.19, 0.12, nd); drum(C, 0, top - 0.001, top, z, 0.12, 0.005, nd); };
+    if (solo) { const zt = tz[0], zp = zt + ps * 2.6; post(zp, 6.75);
+      for (const dx of lite ? [0] : [-0.13, 0.13]) { bar(S, [dx, Yb, zp + ps * 0.22], [dx, Yb, zt - ps * 0.55], 0.09); bar(S, [dx, 5.05, zp], [dx, Yb, zt + ps * 1.3], 0.055); }
+      if (!lite) for (const [y, z] of [[Yb, zp + ps * 0.18], [Yb, zt - ps * 0.5]]) bar(S, [-0.17, y, z], [0.17, y, z], 0.07);
+    } else { const z0 = lo - 2.6, z1 = hi + 2.6; post(z0, 6.75); post(z1, 6.75);
+      if (lite) bar(S, [0, Yb + 0.2, z0], [0, Yb + 0.2, z1], 0.3, 0.3);
+      else { for (const dx of [-0.15, 0.15]) for (const y of [Yb, Yb + 0.42]) bar(S, [dx, y, z0], [dx, y, z1], 0.065); const n = Math.round((z1 - z0) / 0.55); for (let k = 0; k < n; k++) { const a = z0 + (z1 - z0) * k / n, b = z0 + (z1 - z0) * (k + 1) / n, u = k % 2; for (const dx of [-0.15, 0.15]) bar(S, [dx, Yb + (u ? 0.42 : 0), a], [dx, Yb + (u ? 0 : 0.42), b], 0.035); } } }
+    if (!lite) for (const zt of tz) bar(S, [-0.19, Yb - 0.02, zt], [0.19, Yb - 0.02, zt], 0.09); // 碍子をつる受け金具
+    for (const zt of tz) { const s = solo ? ps : zt <= (lo + hi) / 2 ? -1 : 1, zq = zt + s * 0.95, yi = lite ? Yb - 0.2 : insul(I, 0, Yb - 0.03, zt, 2); bar(D, [0, yi + 0.03, zt], [0, my, zt], 0.035);
+      bar(S, [0, 4.98, zq], [0, Yb, zq], 0.055); if (!lite) insul(I, 0, 5.02, zq, 1); bar(D, [0, 4.92, zq], [0, 4.8, zt + s * 0.12], 0.035); bar(D, [0, 4.8, zt + s * 0.12], [0, 4.61, zt], 0.022); }
+    const geo = (B) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(B.P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(B.N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(B.P.length / 3 * 2), 2)); g.setIndex(B.I); return g; };
+    return (cache[key] = [[C, '#a5a198'], [S, '#666d69'], [I, '#dcd9cf'], [D, '#3a3836']].filter((q) => q[0].I.length).map(([B, c]) => [geo(B), c])); };
+  return { build, mesh, rideMast, H: { buf, bar, quad, boxB, strap, drum } };
 };
