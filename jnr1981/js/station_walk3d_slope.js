@@ -751,6 +751,7 @@ window.__SW_SLOPE = (K) => {
   };
 
   // v15.78f92 池・湖沼（土地11）：水面をくぼみの底に沈めて厚みを持たせ、岸にはなだらかな土手と葦・水辺の茂みを添える（平たい水色の板が草や川の上に浮いて見えていたのを解消）
+  const slim = (m, k) => { m.scale.x *= k; m.scale.z *= k; m.userData.col = `#${new T.Color(m.userData.col).multiplyScalar(0.72).getHexString()}`; }; // よしは、草むらの株より細く立ち、色も少し暗い
   const pondWater = (ctx) => {
     const { g, vb, box, M, R, x0, cx, zA, dz, s, GH, gy = 0, onRoad, pick, grassHex, adjBrg } = ctx;
     if (adjBrg) return; // 鉄橋のすぐ隣でEL=0に戻る区画に高い池の板を置くと川の上に空中の棚が浮いて見えるため描かない
@@ -793,6 +794,10 @@ window.__SW_SLOPE = (K) => {
         }
       }
     };
+    // v15.78f344 よしの帯：岸にそって、とぎれとぎれの長い群れ。岸の草から浅い水の中まで（岸の線が、切り紙のようになめらかだった）
+    if (snowAmt(R, 0) < 0.45) for (const nr of [1, 0]) { if (!(nr ? inL : otL)) continue; const nK = LIGHT() ? 30 : 160; for (let k = 0; k < nK; k++) { const u = x0 + (k + hw(k + 311 + nr * 97)) / nK * RIDE_CH, th = 0.5 + 0.34 * Math.sin(u * 0.052 + zA * 0.7 + nr * 2) + 0.24 * Math.sin(u * 0.137 + nr * 5 + zA) - 0.38; if (th < 0 || u < col[0][0] || u > col[col.length - 1][0]) continue;
+      const i = Math.min(col.length - 2, Math.max(0, col.findIndex((c) => c[0] > u) - 1)), A = col[i], B = col[i + 1], f = (u - A[0]) / (B[0] - A[0]), ed = nr ? A[1] + (B[1] - A[1]) * f : A[2] + (B[2] - A[2]) * f, y = A[3] + (B[3] - A[3]) * f, w = Math.min(1, th * 2.6), o = -0.7 + hw(k + 533 + nr) * (0.9 + w * 1.5), d = ed + (nr ? o : -o), z = zA + s * d; if (onRoad(z, 2.5)) continue;
+      const n0 = g.children.length, D0 = Math.abs(z - ctx.zc); weed(g, u, z, R, hw(k + 719 + nr * 13), true, false, Math.max(o > 0 ? 0.58 : 0.3, (D0 < 20 ? 0.5 : D0 < 40 ? 0.68 : 0.85) * (0.62 + 0.38 * w) * (0.85 + hw(k + 877) * 0.4) + (o > 0 ? 0.14 : 0))); for (const m of g.children.slice(n0)) { m.position.y += (o > 0 ? y - 0.42 : Math.max(GH(u, z), y + 0.1)) - GH(u, z); m.userData.pond = 1; slim(m, 0.4 + hw(k + 991) * 0.2); } } }
     if (inL) mkBank(zA + s * 2.2, s);
     if (otL) mkBank(zA + s * (dz - 2.2), -s);
   };
@@ -826,5 +831,5 @@ window.__SW_SLOPE = (K) => {
           pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
         geo.attributes.position.needsUpdate = true; } };
   };
-  return { TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, tree, cutSlope, carParts, roadRibbon, poleWires, pondWater, precip };
+  return { TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, slim, tree, cutSlope, carParts, roadRibbon, poleWires, pondWater, precip };
 };
