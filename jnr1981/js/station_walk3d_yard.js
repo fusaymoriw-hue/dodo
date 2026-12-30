@@ -10,23 +10,23 @@ window.__SW_YARD = (K) => {
 
   // v15.78f332 空き地の土：一色の四角い板をやめて、白っぽい土と砂利のむら・わだち・しめった所・草のふちに（手本は1970年代の空中写真、松本駅のまわりの置き場）
   let tsuM = null; const tsuchiM = (grv) => { if (tsuM) return tsuM; tsuM = new T.MeshStandardMaterial({ color: '#ffffff', map: grv && grv.map || null, roughness: 0.97, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    tsuM.onBeforeCompile = (sh) => { sh.vertexShader = 'attribute vec4 lot; attribute vec3 lotC; varying vec4 vLot; varying vec3 vLotC; varying vec2 vLuv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLot = lot; vLotC = lotC; vLuv = uv;');
-      sh.fragmentShader = `varying vec4 vLot; varying vec3 vLotC; varying vec2 vLuv;
+    tsuM.onBeforeCompile = (sh) => { sh.vertexShader = 'attribute vec4 lot; attribute vec3 lotC; attribute float lotK; varying float vLotK; varying vec4 vLot; varying vec3 vLotC; varying vec2 vLuv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLot = lot; vLotC = lotC; vLotK = lotK; vLuv = uv;');
+      sh.fragmentShader = `varying float vLotK; varying vec4 vLot; varying vec3 vLotC; varying vec2 vLuv;
         float ltH( vec2 p ) { p = mod( p, 512.0 ); return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
         float ltN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( ltH( i ), ltH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( ltH( i + vec2( 0.0, 1.0 ) ), ltH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
         ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         { /* vLot: x=横のはしから, y=手前のはしから, z=幅, w=奥行き（m） */ vec2 q = vLuv; float fw = length( fwidth( q ) ), n3 = ltN( q / 3.3 + 11.0 ), n1 = mix( 0.5, ltN( q / 0.95 + 5.0 ), 1.0 - 0.8 * smoothstep( 0.5, 2.2, fw ) ), n0 = mix( 0.5, ltN( q / 0.3 ), 1.0 - smoothstep( 0.2, 0.8, fw ) );
-          float ex = min( vLot.x, vLot.z - vLot.x ), ed = min( ex, min( vLot.y, vLot.w - vLot.y + 1.2 ) ), nn = n3 * 0.5 + n1 * 0.32 + n0 * 0.18;
+          float ex = min( vLot.x, vLot.z - vLot.x ), ed = min( ex, min( vLot.y, vLot.w - vLot.y + 1.2 ) ), nn = n3 * 0.5 + n1 * 0.32 + n0 * 0.18; if ( vLotK > 0.5 && vLot.z > 5.0 ) { vec2 cq = 3.4 - vec2( ex, min( vLot.y, vLot.w - vLot.y ) ); ed = 3.4 - length( max( cq, 0.0 ) ); }
           vec3 so = vLotC * ( 0.62 + 0.38 * n3 + 0.24 * n1 + 0.16 * n0 ) * mix( vec3( 1.0 ), vec3( 0.93, 0.97, 1.04 ), smoothstep( 0.4, 0.7, ltN( q / 2.1 + 77.0 ) ) ); diffuseColor.rgb = so * mix( vec3( 1.0 ), diffuseColor.rgb * 1.25, 0.75 );
           float rx = ( vLot.z > 30.0 ? mod( vLot.x, 16.0 ) - 8.0 : vLot.x - vLot.z * 0.52 ) - ( ltN( vec2( vLot.y / 5.0, vLot.z ) ) - 0.5 ) * 1.3, rt = max( 1.0 - smoothstep( 0.10, 0.34, abs( rx - 0.72 ) ), 1.0 - smoothstep( 0.10, 0.34, abs( rx + 0.72 ) ) ) * smoothstep( 0.10, 0.60, ltN( vec2( vLot.y / 3.1 + 3.0, vLot.z * 1.7 ) ) + 0.10 );
-          diffuseColor.rgb *= 1.0 - 0.17 * rt * smoothstep( 0.6, 3.2, min( vLot.y, vLot.w - vLot.y ) ); float wet = smoothstep( 0.62, 0.78, ltN( q / 4.4 + 31.0 ) * 0.7 + n1 * 0.3 ); diffuseColor.rgb *= 1.0 - 0.28 * wet;
-          float gr = smoothstep( 0.52, 0.72, nn + 0.34 * ( 1.0 - smoothstep( 0.4, 3.0, ed ) ) + 0.10 * ( 1.0 - smoothstep( 0.15, 0.5, abs( rx ) ) ) - 0.12 * rt );
-          diffuseColor.a *= smoothstep( 0.05, 0.55, ed - nn * 1.5 ) * ( 1.0 - 0.80 * gr ); }`); }; tsuM.customProgramCacheKey = () => 'lotSoil1'; return tsuM; };
+          diffuseColor.rgb *= 1.0 - 0.17 * rt * ( 1.0 - vLotK ) * smoothstep( 0.6, 3.2, min( vLot.y, vLot.w - vLot.y ) ); float wet = smoothstep( 0.62, 0.78, ltN( q / 4.4 + 31.0 ) * 0.7 + n1 * 0.3 ) * ( 1.0 - 0.7 * vLotK ); diffuseColor.rgb *= ( 1.0 - 0.28 * wet ) * ( 1.0 - 0.17 * vLotK );
+          float gr = smoothstep( 0.52, 0.72, nn + 0.34 * ( 1.0 - smoothstep( 0.4, 3.0, ed ) ) + 0.10 * ( 1.0 - smoothstep( 0.15, 0.5, abs( rx ) ) ) - 0.12 * rt - 0.20 * vLotK );
+          diffuseColor.a *= smoothstep( 0.05, 0.55, ed - nn * 1.5 ) * ( 1.0 - 0.80 * gr ); }`); }; tsuM.customProgramCacheKey = () => 'lotSoil3'; return tsuM; };
 
-  const ground = ({ g, GH, cvU, s }, xa, xb, za, zb, col) => { const M = rideMats(), gy = g.position.y, nx = Math.max(3, Math.round((xb - xa) / 1.6)), dz = Math.abs(zb - za), nz = Math.max(3, Math.round(dz / 1.6)), sg = Math.sign(zb - za), P = [], U = [], I = [], A = [], C = [], cc = new T.Color(col);
-    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = xa + (xb - xa) * i / nx, d = dz * j / nz, z = za + sg * d, q = cvU(x, z); P.push(q[0], GH(x, z) - 1.02 - gy, q[1]); U.push(x + s * 37, z); A.push(x - xa, d, xb - xa, dz); C.push(cc.r, cc.g, cc.b); }
+  const ground = ({ g, GH, cvU, s }, xa, xb, za, zb, col, niwa = 0) => { const M = rideMats(), gy = g.position.y, nx = Math.max(3, Math.round((xb - xa) / 1.6)), dz = Math.abs(zb - za), nz = Math.max(3, Math.round(dz / 1.6)), sg = Math.sign(zb - za), P = [], U = [], I = [], A = [], C = [], K = [], cc = new T.Color(col);
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = xa + (xb - xa) * i / nx, d = dz * j / nz, z = za + sg * d, q = cvU(x, z); P.push(q[0], GH(x, z) - 1.02 - gy, q[1]); U.push(x + s * 37, z); A.push(x - xa, d, xb - xa, dz); C.push(cc.r, cc.g, cc.b); K.push(niwa); }
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = i * (nz + 1) + j, b = a + nz + 1; if (sg > 0) I.push(a, a + 1, b, a + 1, b + 1, b); else I.push(a, b, a + 1, a + 1, b, b + 1); }
-    const ge = new T.BufferGeometry(); for (const [n, D, k] of [['position', P, 3], ['uv', U, 2], ['lot', A, 4], ['lotC', C, 3]]) ge.setAttribute(n, new T.BufferAttribute(new Float32Array(D), k)); ge.setIndex(I); ge.computeVertexNormals();
+    const ge = new T.BufferGeometry(); for (const [n, D, k] of [['position', P, 3], ['uv', U, 2], ['lot', A, 4], ['lotC', C, 3], ['lotK', K, 1]]) ge.setAttribute(n, new T.BufferAttribute(new Float32Array(D), k)); ge.setIndex(I); ge.computeVertexNormals();
     const m = new T.Mesh(ge, tsuchiM(M.grv)); m.userData.noLift = true; m.userData.keep = true; m.receiveShadow = true; m.renderOrder = 1; g.add(m); return m; };
 
   // 1区画の片側に、空いている所を見つけて並べる。乱数の順は使わず、場所から決める
