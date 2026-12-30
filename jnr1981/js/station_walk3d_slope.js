@@ -61,6 +61,20 @@ window.__SW_SLOPE = (K) => {
     for (const [x, y, mx, my, x2, y2, wd, f] of S) { const q = rnd(); if (sn < 2 ? (wd < 1.1 || f < 0.35 || q < 0.45) : (f < 0.2 || q < 0.12)) continue; const t = sn < 2 ? Math.min(1.7, wd * 0.42) : Math.max(0.85, Math.min(3.2, wd * 0.6 + 0.5)), u0 = sn < 2 ? q * 0.4 : 0.04, u1 = sn < 2 ? u0 + 0.45 : 0.96;
       g.strokeStyle = sn < 2 ? '#e6ebf1' : q > 0.5 ? '#f1f4f8' : '#e2e8ef'; g.lineWidth = t; g.beginPath(); for (let k = 0; k <= 4; k++) { const u = u0 + (u1 - u0) * k / 4, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u, X = a * x + b * mx + c * x2, Y = a * y + b * my + c * y2 - wd * 0.36 - t * 0.25; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
   };
+  // v15.78f384 雪国の山の雑木：細く高い幹が何本か寄り、枝は上へ立つ（1本ずつ広がった木を遠くに置くと、同じ傘の形のくり返しに見えた）。
+  // 手本：石徹白川・野伏ヶ岳・高賀山の冬の写真（Commons、近年）。茶色みのある細い枝が、斜面にびっしり立つ
+  const yamaki = (g, w, h, v, sn, far) => {
+    g.clearRect(0, 0, w, h); g.lineCap = 'round'; const n = v ? 4 : 5, X = [], UP = -Math.PI / 2;
+    for (let k = 0; k < n; k++) X.push([w * (0.13 + 0.74 * (k + 0.5) / n) + (rnd() - 0.5) * w * 0.08, 0.52 + 0.44 * Math.pow(rnd(), 0.8), rnd()]); X[Math.floor(n / 2)][1] = 1; X.sort((a, b) => b[1] - a[1]);
+    for (const [x0, k, q0] of X) { const H = h * 0.97 * k, base = ['#625e58', '#575450', '#6b665f'][Math.floor(q0 * 3)], rx = Math.min(w * (v ? 0.15 : 0.118) * (0.75 + 0.35 * k), x0 - 2, w - x0 - 2) , cy = h - H * 0.62, ry = H * 0.38, S = [];
+      const br = (x, y, a, l, wd, dep) => { if (dep > 7 || l < 2.5) return; let x2, y2, c = 0; for (; c < 4; c++) { x2 = x + Math.cos(a) * l; y2 = y + Math.sin(a) * l; if (dep < 2 || Math.hypot((x2 - x0) / rx, (y2 - cy) / ry) < 0.86 + rnd() * 0.22) break; l *= 0.68; }
+        const mx = (x + x2) / 2 + (rnd() - 0.5) * l * 0.2, my = (y + y2) / 2 + (rnd() - 0.5) * l * 0.08; g.strokeStyle = shade(dep < 3 ? '#4d463f' : base, 0.78 + rnd() * 0.38); g.lineWidth = Math.max(0.5, wd); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my, x2, y2); g.stroke(); if (sn && dep > 0) S.push([x, y, mx, my, x2, y2, wd]); if (c > 2) dep = Math.max(dep, 6);
+        const m = dep < 1 ? 1 : dep < 4 ? 3 : 2; if (dep < 3) for (let j = 0; j < (dep ? 1 : 2); j++) { const f = 0.62 + rnd() * 0.34, d = rnd() < 0.5 ? -1 : 1; br(x + (x2 - x) * f, y + (y2 - y) * f, UP + d * (0.55 + rnd() * 0.35), l * (0.34 + rnd() * 0.16), wd * 0.42, dep + 3); } // 幹のとちゅうの細い枝
+        for (let j = 0; j < m; j++) { const q = (j - (m - 1) / 2) * (0.40 + rnd() * 0.26) + (rnd() - 0.5) * 0.22, b = a + q; br(x2, y2, b + (UP - b) * (dep < 4 ? 0.30 : 0.16), l * (dep < 1 ? 0.60 : 0.68 + rnd() * 0.16), wd * (dep < 1 ? 0.84 : 0.60), dep + 1); } };
+      if (far) { const c0 = h - H * 0.56, r1 = H * 0.43; for (let j = 0; j < 125; j++) { const a = rnd() * 6.283, q = Math.pow(rnd(), 0.62), y = c0 + Math.sin(a) * q * r1, x = x0 + Math.cos(a) * q * rx * 0.92 * (1 - 0.25 * (c0 - y) / r1), l = 5 + rnd() * 9; g.strokeStyle = sn > 1 && rnd() < 0.42 ? '#dde3ea' : shade(base, (0.72 + rnd() * 0.36) * (1 + 0.16 * (c0 - y) / r1)); g.lineWidth = 0.9 + rnd() * 0.7; g.beginPath(); g.moveTo(x, y + l * 0.5); g.lineTo(x + (x - x0) / rx * l * 0.45 + (rnd() - 0.5) * 3, Math.max(2, y - l * 0.5)); g.stroke(); } } /* 遠くに小さく写ると、下の細い枝が消えて傘の形になる→縦の小枝を卵形に足す */
+      br(x0, h - 1, UP + (rnd() - 0.5) * 0.10, H * 0.30, (2.6 + 2.6 * k) * (far ? 1.25 : 1), 0);
+      for (const [x, y, mx, my, x2, y2, wd] of S) { if (rnd() > (sn > 1 ? 0.62 : wd > 1 ? 0.07 : 0)) continue; g.strokeStyle = '#e6ebf1'; g.lineWidth = sn > 1 ? Math.max(0.7, Math.min(2, wd * 0.6)) : 0.8; g.beginPath(); g.moveTo(x, y - wd * 0.3); g.quadraticCurveTo(mx, my - wd * 0.3, x2, y2 - wd * 0.3); g.stroke(); } }
+  };
   // 松：少しかしいだ赤みの幹、上半分に横へ広がる平たい葉の棚
   const pineTree = (g, w, h, snow) => {
     g.clearRect(0, 0, w, h); g.lineCap = 'round'; const P = [], lean = (rnd() - 0.5) * 60; let x = w / 2;
@@ -171,7 +185,7 @@ window.__SW_SLOPE = (K) => {
       g.save(); g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h * 0.45, 0, h); gr.addColorStop(0, 'rgba(36,40,22,0)'); gr.addColorStop(1, 'rgba(36,40,22,.5)'); g.fillStyle = gr; g.fillRect(0, h * 0.45, w, h * 0.55); g.restore();
     },
     // v15.78f363 山や道ばたの落葉樹：上へのびる枝と細かい小枝（りんごの木のように横へ広がっていた）。sn＝枝の雪（0 なし・1 枝の股に少し・2 雪の降る日の真っ白）。手本：寒河江・札幌の冬の木（Commons）
-    kare(g, w, h, v) { zoki(g, w, h, v, 0); }, kareL(g, w, h, v) { zoki(g, w, h, v, 1); }, kareS(g, w, h, v) { zoki(g, w, h, v, 2); },
+    kare(g, w, h, v) { zoki(g, w, h, v, 0); }, kareL(g, w, h, v) { zoki(g, w, h, v, 1); }, kareS(g, w, h, v) { zoki(g, w, h, v, 2); }, yamaN(g, w, h, v) { yamaki(g, w, h, v, 0); }, yamaL(g, w, h, v) { yamaki(g, w, h, v, 1); }, yamaS(g, w, h, v) { yamaki(g, w, h, v, 2); }, yamaNF(g, w, h, v) { yamaki(g, w, h, v, 0, 1); }, yamaLF(g, w, h, v) { yamaki(g, w, h, v, 1, 1); }, yamaSF(g, w, h, v) { yamaki(g, w, h, v, 2, 1); },
     bareS(g, w, h) { this.bare(g, w, h, 0, true); }, // v15.78f252 枝の上に雪をのせた、葉のない木
     bare(g, w, h, v, sn) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
       g.clearRect(0, 0, w, h); g.lineCap = 'round'; const SW = [];
@@ -393,7 +407,7 @@ window.__SW_SLOPE = (K) => {
     } else if (kind === 'broad') {
       const sv = rnd();
       if (S === 'winter' && rnd() < (snowAmt(R, 0) > 0.35 ? 0.96 : R.region === 'south' ? 0.1 : R.region === 'mild' ? 0.45 : 0.82)) { // v15.78f92 雪国の冬の落葉広葉樹に緑の葉が残って雪山で浮いていたのを枯れ木に
-        const q = new T.Mesh(cardAt(x, z), snowy && M.trees.bareS || M.trees.bare), kb = 0.9 + rnd() * 0.25;
+        const q = new T.Mesh(cardAt(x, z), snowy && M.trees.yama && Math.abs(z) > 70 && Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1 < 0.8 ? M.trees.yama(1) /* v15.78f384 */ : snowy && M.trees.bareS || M.trees.bare), kb = 0.9 + rnd() * 0.25;
         q.userData.col = `#${new T.Color(kb, kb * 0.97, kb * 0.93).getHexString()}`; q.userData.lx = x; q.userData.lz = z; q.position.set(x, -1.15 - (slopeDrop || 0), z); q.rotation.y = rnd() * 3.14; q.scale.set(10 * s, 10.5 * s, 10 * s); g.add(q); return;
       } else if (S === 'winter') m.userData.col = pick(['#a8957e', '#9c8a74', '#b09c84', '#8f8270']);
       else if (S === 'autumn') m.userData.col = sv < 0.52 ? (M.trees.leafA && (m.material = M.trees.leafA), pick(['#c4903f', '#b87c3c', '#a8623a', '#cfae4c'])) : pick(['#c6ba76', '#b6b270', '#a8aa6c', '#d0bc74']); // v15.78f90 紅葉していない秋の広葉樹も落ち着いた深緑〜黄緑寄りに（夏色の明るい緑が浮いていた）
