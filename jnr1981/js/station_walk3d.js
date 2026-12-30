@@ -1068,6 +1068,18 @@
       #endif
       #include <opaque_fragment>`);
       if (riff) { sh.uniforms.rvCold = RVU; sh.uniforms.rvNt = NTU; } if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wt3${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
+  // v15.78f345 池と沼の静かな水面：空がなめらかに映り、風の当たる所だけ細かく波立つ（強いすじが放射状に流れ、川のように見えた）
+  const calm = (m, size) => { if (!m.map) return m; const o0 = m.onBeforeCompile._u || m.onBeforeCompile /* 雨の波紋（ride_ame.js）は、この絵の後に足す */, k0 = m.customProgramCacheKey(); m.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        float cmH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+        float cmN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( cmH( i ), cmH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( cmH( i + vec2( 0.0, 1.0 ) ), cmH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }`).replace('#include <opaque_fragment>', `#ifdef USE_FOG
+        { vec2 q = vMapUv * ${size.toFixed(1)}; float se = abs( dot( normalize( vViewPosition ), normal ) ), fw = max( length( dFdx( q ) ), length( dFdy( q ) ) );
+          float pt = cmN( q / vec2( 21.0, 9.0 ) + 31.0 ) * 0.62 + cmN( q / vec2( 8.0, 4.4 ) + 13.0 ) * 0.38, wk = smoothstep( 0.46, 0.66, pt ); // 風の当たる所
+          float rp = ( cmN( q / vec2( 0.62, 0.40 ) + 5.0 ) * 0.6 + cmN( q.yx / vec2( 0.31, 0.27 ) + 9.0 ) * 0.4 - 0.5 ) * ( 1.0 - smoothstep( 0.10, 0.55, fw ) );
+          float fr = pow( 1.0 - clamp( se * 0.92 + rp * ( 0.05 + 0.16 * wk ), 0.0, 1.0 ), 2.6 );
+          vec3 sk = mix( vec3( 0.42, 0.53, 0.58 ), vec3( 0.19, 0.30, 0.36 ), smoothstep( 0.04, 0.46, se ) ) * ( 1.0 - 0.20 * wk );
+          outgoingLight = fogColor * uNt * mix( vec3( 0.105, 0.145, 0.120 ) * ( 0.9 + 0.2 * cmN( q / 6.0 + 50.0 ) ), sk, clamp( 0.16 + 0.86 * fr, 0.0, 1.0 ) ); float cg = 1.0 - smoothstep( 0.02, 0.09, fogColor.b - fogColor.r ); outgoingLight = mix( outgoingLight, vec3( dot( outgoingLight, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 0.74, 0.85, 0.89 ), 0.85 * cg ); /* 雨やくもりの日は、空と同じ灰色 */ }
+        #endif
+        #include <opaque_fragment>`); }; m.customProgramCacheKey = () => k0 + 'calm1'; return m; };
   // v15.78f140 田植えのあとの水田：水面に、30cmおきの苗の列（水の板が一色の厚い板に見えた）。遠くでは色だけがまざる
   const seedling = (m, bare) => { if (!m.onBeforeCompile || !m.map) return m; const o0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(), rp = (1 / m.map.repeat.x).toFixed(3); m.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         float sdH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -2025,7 +2037,7 @@
   const rideMats = () => {
     if (matCache.rideVC) return matCache.rideVC;
     const vc = Q() ? new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }) : new T.MeshLambertMaterial({ vertexColors: true });
-    const water = wetMat('#3a5450', 0.24, 17, '0.30, 0.41, 0.43', '0.14, 0.24, 0.31', true), pond = wetMat('#3a5450', 0.24, 17, '0.30, 0.41, 0.43', '0.14, 0.24, 0.31'); // v15.78f79 川の水を少し深い緑がかった色に（白っぽいシートに見えた）
+    const water = wetMat('#3a5450', 0.24, 17, '0.30, 0.41, 0.43', '0.14, 0.24, 0.31', true), pond = calm(wetMat('#3a5450', 0.24, 17, '0.30, 0.41, 0.43', '0.14, 0.24, 0.31'), 17); // v15.78f79 川の水を少し深い緑がかった色に（白っぽいシートに見えた）
     const lit = new T.MeshBasicMaterial({ color: '#ffd98a' });
     const red = new T.MeshBasicMaterial({ color: '#ff3b2f' });
     const cross = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.translate(w / 2, h / 2); for (const a of [0.78, -0.78]) { g.save(); g.rotate(a); for (let i = -5; i < 5; i++) { g.fillStyle = i % 2 ? '#111' : '#f5c400'; g.fillRect(i * 12, -9, 12, 18); } g.restore(); } });
