@@ -666,7 +666,7 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
   const roadRibbon = (ctx) => {
-    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0, footCol = null, wf = null, join = false } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0, footCol = null, wf = null, join = false, whole = false } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
     const n = pts.length; if (n < 2) return { drawn: 0, ok: [], up: [] };
     const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
     const nrm = [], cum = [0];
@@ -690,6 +690,7 @@ window.__SW_SLOPE = (K) => {
     if (level) for (let k = 0; k < n - 1; k++) for (const t of [-1, -0.5, 0, 0.5, 1]) { const at = (j) => { const [x, z] = pts[j], [nx, nz] = nrm[j]; return [x + nx * hw * t, z + nz * hw * t]; }, a = at(k), b = at(k + 1), hv = (j, q) => (lvY[j] != null ? lvY[j] : t % 1 ? (GH(pts[j][0], pts[j][1]) + GH(pts[j][0] + nrm[j][0] * hw * Math.sign(t), pts[j][1] + nrm[j][1] * hw * Math.sign(t))) / 2 : GH(q[0], q[1])), ha = hv(k, a), hb = hv(k + 1, b); for (let f = 0; f <= 1; f += 0.125) { const d = Math.min(0.5, GH(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f) - ha - (hb - ha) * f); if (d > 0.01) { ex[k] = Math.max(ex[k], d); ex[k + 1] = Math.max(ex[k + 1], d); } } }
     let drawn = 0;
     for (let k = 0; k < n - 1; k++) { if (!stOk[k] || !stOk[k + 1]) continue; const segL = Math.max(1, cum[k + 1] - cum[k]); if (Math.abs(yR(k + 1) - yR(k)) / segL > maxLon) continue; ok[k] = true; drawn++; }
+    if (whole) for (let k = 0, off = false; k < n - 1; k++) { if (!ok[k]) off = true; else if (off) { ok[k] = false; drawn--; } } // v15.78f368 急な斜面で切れたら、その先は描かない（林の中に、道の切れ端だけが台のように残っていた：松本）
     // v15.78f255 道の終わりは、13m（舗装は8m）かけて細くし、色も草に近づける（end＝[はじめ, おわり] が本当の終わりか。急な斜面で切れる所も同じ）
     const tp = new Array(n).fill(1); if (end) { const E = []; for (let k = 0; k < n; k++) { const a = k > 0 && ok[k - 1], b = k < n - 1 && ok[k]; if (a !== b && (k === 0 ? end[0] : k === n - 1 ? end[1] : true)) E.push(cum[k]); } for (let k = 0; k < n; k++) for (const e of E) { const q = Math.min(1, Math.abs(cum[k] - e) / (endCol ? 8 : 13)); tp[k] = Math.min(tp[k], q * q * (3 - 2 * q)); } }
     const tpd = tp.some((v) => v < 1), CC = [], cA = new T.Color(col), cB = new T.Color(endCol || shCol || col), cG = new T.Color(shCol || col).multiplyScalar(0.9), wk = (k) => (endCol ? 0.2 + 0.8 * tp[k] : 0.3 + 0.7 * tp[k]) * (tp[k] < 1 ? 1 + 0.1 * Math.sin(cum[k] * 2.3 + pts[k][0]) : 1) * (wf ? wf[k] : 1); /* wf：点ごとのはばの割合（v15.78f292 となりの区画の道のはばへ、なだらかにつなぐ） */
