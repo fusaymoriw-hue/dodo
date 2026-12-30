@@ -1,6 +1,6 @@
 // v15.78f90 車窓の木の絵・季節の茂みと広葉樹の色・切り通し斜面（法枠・竹やぶ・くず）。station_walk3d.js から分割（PLiCy の 480KB 上限対策）
 window.__SW_SLOPE = (K) => {
-  const { T, G, box, cyl, sph, rideMats, rnd, shade, season, snowLat, snowAmt, RIDE_COL, RIDE_CH } = K;
+  const { LIGHT, T, G, box, cyl, sph, rideMats, rnd, shade, season, snowLat, snowAmt, RIDE_COL, RIDE_CH } = K;
 
   const leafBlob = (g, x, y, r, base, n, light) => {
     for (let i = 0; i < n; i++) {
@@ -100,9 +100,9 @@ window.__SW_SLOPE = (K) => {
     bush(g, w, h, v) {
       g.clearRect(0, 0, w, h); g.lineCap = 'round'; const C = '#bec4b4', cx = w / 2, cy = h * 0.54;
       const leaf = (x, y, a, l, br) => { g.fillStyle = shade(C, Math.max(0.42, br)); g.beginPath(); g.ellipse(x, y, l, l * 0.5, a, 0, 7); g.fill(); g.strokeStyle = shade(C, Math.max(0.4, br * 0.9)); g.lineWidth = 0.7; g.beginPath(); g.moveTo(x - Math.cos(a) * l * 0.8, y - Math.sin(a) * l * 0.8); g.lineTo(x + Math.cos(a) * l * 0.8, y + Math.sin(a) * l * 0.8); g.stroke(); };
-      const E = [0, 1, 2, 3, 4, 5, 6].map(() => rnd() * 6.283), rim = (a) => 0.8 + 0.11 * Math.sin(a * 3 + E[0]) + 0.08 * Math.sin(a * 5 + E[1]) + 0.06 * Math.sin(a * 9 + E[2]);
-      for (let k = 0; k < (v ? 17 : 11); k++) { const a = v ? -1.57 + (rnd() - 0.5) * 2.9 : rnd() * 6.283, r = w * 0.5 * (0.86 + rnd() * 0.12), x1 = cx + Math.cos(a) * r, y1 = cy + Math.sin(a) * r * 0.98; g.strokeStyle = '#7b7263'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.stroke(); for (let j = 0; j < 7; j++) { const t = 0.66 + j * 0.05; leaf(cx + (x1 - cx) * t + Math.sin(a) * (j % 2 ? 4 : -4), cy + (y1 - cy) * t - Math.cos(a) * (j % 2 ? 4 : -4), a + (j % 2 ? 0.7 : -0.7), 4.6 - j * 0.2, 0.78 + rnd() * 0.26); } } // 飛び出す枝先
-      for (const [n, k0, k1] of [[330, 0.98, 0.66], [470, 0.95, 0.78], [340, 0.86, 0.96]]) for (let i = 0; i < n; i++) { const a = rnd() * 6.283, q = Math.pow(rnd(), 0.56) * rim(a) * k0, x = cx + Math.cos(a) * q * w * 0.46, y = cy + Math.sin(a) * q * h * 0.42 - (k1 > 0.9 ? 8 : 0), up = (cy - y) / (h * 0.42); leaf(x, y, a + (rnd() - 0.5) * 2.2, 3.3 + rnd() * 2.4, k1 + 0.16 * up + (rnd() - 0.5) * 0.24); }
+      const E = [0, 1, 2, 3, 4, 5, 6].map(() => rnd() * 6.283), rim = (a) => 0.76 + 0.15 * Math.sin(a * 3 + E[0]) + 0.12 * Math.sin(a * 5 + E[1]) + 0.08 * Math.sin(a * 9 + E[2]);
+      for (let k = 0; k < (v ? 17 : 11); k++) { const a = v ? -1.57 + (rnd() - 0.5) * 2.9 : rnd() * 6.283, r = w * 0.5 * (0.74 + rnd() * 0.24), x1 = cx + Math.cos(a) * r, y1 = cy + Math.sin(a) * r * 0.98; g.strokeStyle = '#a3a594'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo((cx + x1) / 2 - Math.sin(a) * 9 * E[k % 7] / 6, (cy + y1) / 2 + Math.cos(a) * 9 * E[k % 7] / 6, x1, y1); g.stroke(); for (let j = 0; j < 7; j++) { const t = 0.66 + j * 0.05; leaf(cx + (x1 - cx) * t + Math.sin(a) * (j % 2 ? 4 : -4), cy + (y1 - cy) * t - Math.cos(a) * (j % 2 ? 4 : -4), a + (j % 2 ? 0.7 : -0.7), 4.6 - j * 0.2, 0.78 + rnd() * 0.26); } } // 飛び出す枝先
+      for (const [n, k0, k1] of [[230, 0.98, 0.58], [300, 0.95, 0.76], [230, 0.86, 1]]) for (let i = 0; i < n; i++) { const a = rnd() * 6.283, q = Math.pow(rnd(), 0.56) * rim(a) * k0, x = cx + Math.cos(a) * q * w * 0.46, y = cy + Math.sin(a) * q * h * 0.42 - (k1 > 0.9 ? 8 : 0), up = (cy - y) / (h * 0.42); leaf(x, y, a + (rnd() - 0.5) * 2.2, 4.6 + rnd() * 3, k1 + 0.16 * up + (rnd() - 0.5) * 0.34); }
     },
     // v15.78f138 背の高い草の株（よし・おぎ）と、穂の出たすすき。1枚の葉を根もとから弓なりに描く。色は置く時に季節で付ける
     reed(g, w, h, plume) {
@@ -259,15 +259,31 @@ window.__SW_SLOPE = (K) => {
   const bushGeo = (v = 0) => G('bushcard' + v, () => {
     const P = [], N = [], U = [], I = [], hq = (k) => { const q = Math.sin((k + v * 53.7) * 91.345) * 43758.5453; return q - Math.floor(q); };
     // 株の頭 [x, 高さ, z, 横の半径, 縦の半径]：高い株と、低く横に広いやぶ
-    const L = [[[-0.1, 0.54, 0.05, 0.25, 0.3], [0.2, 0.42, -0.08, 0.22, 0.26], [0.02, 0.26, 0.16, 0.3, 0.24]], [[-0.2, 0.42, 0.02, 0.2, 0.24], [0.06, 0.52, -0.05, 0.22, 0.26], [0.24, 0.34, 0.07, 0.2, 0.22]], [[0.08, 0.56, 0, 0.23, 0.28], [-0.16, 0.38, -0.06, 0.25, 0.28], [0.12, 0.28, 0.12, 0.28, 0.24]], [[0.18, 0.46, 0.04, 0.22, 0.27], [-0.08, 0.38, 0.08, 0.25, 0.24], [-0.24, 0.52, -0.06, 0.17, 0.25]]][v].concat([[0, 0.2, 0, 0.36, 0.1]]);
-    L.forEach((l, i) => { for (let k = i === 3 ? 1 : 0; k < 5; k++) { // 上に1枚、まわりに4枚。最後の組は株もと
-      const s0 = i * 5 + k, a = k * 1.571 + i * 0.9 + (hq(s0) - 0.5) * 0.8, e = i === 3 ? 0.1 : k ? 0.12 + hq(s0 + 20) * 0.5 : 1.25, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], c = [l[0] + d[0] * l[3] * 0.72, l[1] + d[1] * l[4] * 0.72, l[2] + d[2] * l[3] * 0.72];
-      const nx = d[0] + (hq(s0 + 40) - 0.5) * 0.5, ny = d[1] * 0.9 + 0.1, nz = d[2] + (hq(s0 + 60) - 0.5) * 0.5, nl = Math.hypot(nx, ny, nz), n = [nx / nl, ny / nl, nz / nl], hl = Math.hypot(n[0], n[2]) || 1, r = [-n[2] / hl, 0, n[0] / hl], u = [r[1] * n[2] - r[2] * n[1], r[2] * n[0] - r[0] * n[2], r[0] * n[1] - r[1] * n[0]], z0 = 0.27 + hq(s0 + 80) * 0.07, q = hq(s0 + 100) < 0.5 ? 0 : 0.5, fl = hq(s0 + 120) < 0.5, up = u[1] < 0 ? -1 : 1; c[1] = Math.max(c[1], z0 * 1.15 * Math.abs(u[1]) - (i === 3 ? 0.15 : 0.1)); // 株もとの葉は、地面にちょうど着く高さに
-      for (const f of [1, -1]) { const b = P.length / 3; for (const [ku, kv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 1, 2].map((j) => c[j] + (r[j] * ku + u[j] * kv * up) * z0 * (j === 1 ? 1.15 : 1)); P.push(...p); const m = [p[0] - l[0] * 0.6, (i === 3 ? 0.02 : 0.1) + 0.72 * Math.max(0, p[1]), p[2] - l[2] * 0.6], ml = Math.hypot(...m) || 1; N.push(m[0] / ml, m[1] / ml, m[2] / ml); U.push(q + ((fl ? -ku : ku) * 0.5 + 0.5) * 0.5, kv * 0.5 + 0.5); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+    // v15.78f343 どれも同じ大きさの丸い玉に見えた→高い株・低い株・横へ広がる株を組にし、まわりへ離れた小さな株も（8通り）
+    const L = [
+      [[-0.1, 0.6, 0.05, 0.2, 0.34], [0.22, 0.36, -0.1, 0.2, 0.2], [0.08, 0.22, 0.24, 0.26, 0.18], [0.38, 0.2, 0.14, 0.17, 0.17]],
+      [[-0.3, 0.3, 0.04, 0.22, 0.2], [0.04, 0.44, -0.06, 0.2, 0.26], [0.34, 0.24, 0.1, 0.22, 0.16], [-0.46, 0.15, -0.12, 0.15, 0.13]],
+      [[0.12, 0.66, 0, 0.17, 0.36], [-0.12, 0.42, -0.1, 0.2, 0.28], [0.16, 0.22, 0.2, 0.26, 0.18], [-0.36, 0.22, 0.18, 0.19, 0.18]],
+      [[0.26, 0.4, 0.04, 0.2, 0.26], [-0.08, 0.26, 0.1, 0.26, 0.18], [-0.32, 0.54, -0.06, 0.16, 0.32], [0.47, 0.17, -0.12, 0.16, 0.14]],
+      [[0, 0.32, 0.05, 0.28, 0.2], [0.34, 0.26, -0.1, 0.22, 0.17], [-0.34, 0.22, 0.08, 0.24, 0.16], [0.1, 0.18, 0.36, 0.18, 0.14]],
+      [[-0.16, 0.74, -0.04, 0.15, 0.4], [0.1, 0.5, 0.08, 0.18, 0.32], [0.04, 0.24, -0.2, 0.26, 0.2], [0.36, 0.3, -0.1, 0.15, 0.24]],
+      [[0.2, 0.52, 0.12, 0.18, 0.3], [-0.06, 0.34, -0.12, 0.24, 0.22], [-0.36, 0.2, 0.06, 0.2, 0.16], [0.2, 0.17, -0.38, 0.17, 0.14]],
+      [[-0.24, 0.46, 0.12, 0.19, 0.28], [0.18, 0.58, -0.04, 0.16, 0.34], [0, 0.22, 0.04, 0.3, 0.18], [-0.45, 0.24, 0.16, 0.15, 0.2]]][v].concat([[0, 0.14, 0, 0.42, 0.08]]);
+    L.forEach((l, i) => { for (let k = i === 4 ? 1 : 0; k < 5; k++) { // 上に1枚、まわりに4枚。最後の組は株もと
+      const s0 = i * 5 + k, a = k * 1.571 + i * 0.9 + (hq(s0) - 0.5) * 0.8, e = i === 4 ? 0.1 : k ? 0.12 + hq(s0 + 20) * 0.5 : 1.25, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], c = [l[0] + d[0] * l[3] * 0.72, l[1] + d[1] * l[4] * 0.72, l[2] + d[2] * l[3] * 0.72];
+      const nx = d[0] + (hq(s0 + 40) - 0.5) * 0.5, ny = d[1] * 0.9 + 0.1, nz = d[2] + (hq(s0 + 60) - 0.5) * 0.5, nl = Math.hypot(nx, ny, nz), n = [nx / nl, ny / nl, nz / nl], hl = Math.hypot(n[0], n[2]) || 1, r = [-n[2] / hl, 0, n[0] / hl], u = [r[1] * n[2] - r[2] * n[1], r[2] * n[0] - r[0] * n[2], r[0] * n[1] - r[1] * n[0]], z0 = (i === 3 ? 0.6 : i === 4 ? 0.75 : 1) * (0.2 + hq(s0 + 80) * 0.14), q = hq(s0 + 100) < 0.5 ? 0 : 0.5, fl = hq(s0 + 120) < 0.5, up = u[1] < 0 ? -1 : 1; c[1] = Math.max(c[1], z0 * 1.15 * Math.abs(u[1]) - (i === 4 ? 0.12 : 0.1)); // 株もとの葉は、地面にちょうど着く高さに
+      for (const f of [1, -1]) { const b = P.length / 3; for (const [ku, kv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 1, 2].map((j) => c[j] + (r[j] * ku + u[j] * kv * up) * z0 * (j === 1 ? 1.15 : 1)); P.push(...p); const m = [p[0] - l[0] * 0.6, (i === 4 ? 0.02 : 0.1) + 0.72 * Math.max(0, p[1]), p[2] - l[2] * 0.6], ml = Math.hypot(...m) || 1; N.push(m[0] / ml, m[1] / ml, m[2] / ml); U.push(q + ((fl ? -ku : ku) * 0.5 + 0.5) * 0.5, kv * 0.5 + 0.5); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); }
     } });
     const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); g.userData.vol = 1; return g;
   });
-  const cardAt = (x, z, bush) => (bush ? bushGeo : cardGeo)(Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4)); // 位置で選ぶ（乱数の順を変えない）
+  // v15.78f343 茂みの根もとの草：まわりに立つ草の房（地面との境が、切り抜いたようにはっきりしていた）
+  const footGeo = (v = 0) => G('bushfoot' + v, () => {
+    const P = [], N = [], U = [], I = [], hq = (k) => { const q = Math.sin((k + v * 31.3) * 77.713) * 43758.5453; return q - Math.floor(q); };
+    for (let k = 0; k < 9; k++) { const a = k * 0.698 + hq(k) * 0.6, r = 0.22 + hq(k + 20) * 0.14, cx = Math.cos(a) * r, cz = Math.sin(a) * r, w = 0.16 + hq(k + 40) * 0.1, h = 0.4 + hq(k + 60) * 0.45, t = a + 1.571 + (hq(k + 80) - 0.5) * 1.2, q = hq(k + 100) < 0.5 ? 0 : 0.5, ox = Math.cos(a) * 0.05, oz = Math.sin(a) * 0.05;
+      for (const f of [1, -1]) { const b = P.length / 3; for (const [ku, kv] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(cx + Math.cos(t) * w * ku + ox * kv, h * kv, cz + Math.sin(t) * w * ku + oz * kv); N.push(Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3); U.push(q + (ku * 0.5 + 0.5) * 0.5, kv); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); } }
+    const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); return g;
+  });
+  const cardAt = (x, z, bush) => (bush ? bushGeo : cardGeo)(Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * (bush ? 8 : 4))); // 位置で選ぶ（乱数の順を変えない）
 
   // v15.78f121 遠い山の肌：尾根と谷の起伏を作って横から光をあてた陰と、森のこずえのざらつき。90度ぶんで1枚（左右はつながる）。con＝濃淡の強さ（遠い山ほど弱く）
   const RW = 1024, RH = 512; let ridgeV = null;
@@ -342,7 +358,7 @@ window.__SW_SLOPE = (K) => {
       } else if (S === 'spring') {
         m.userData.col = sv < 0.55 ? pick(['#7ca44a', '#8ab054', '#94b85e']) : pick(['#678f3d', '#719743']);
       } else {
-        m.userData.col = pick(['#4b7733', '#558139', '#416d2d', '#5e893f', '#4e7b35']);
+        m.userData.col = pick(['#64793f', '#728548', '#586e3c', '#7f8f50', '#697a45']);
       }
     } else if (kind === 'broad') {
       const sv = rnd();
@@ -365,7 +381,9 @@ window.__SW_SLOPE = (K) => {
     if (kind === 'palm' && !force) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < (la < 32.9 ? 0.35 : 0.8)) { m.material = M.trees.broad; W2 = 7.6 - q * 2; H2 = 8 - q * 2.4; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; }
       else if (Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4) & 1) { W2 = 7; H2 = 11; } else { W2 = 7.4; H2 = 7.8; } } // v15.78f257 やしは宮崎・鹿児島のあたりに多く、ほかの南の海ぞいでは少し。残りは庭のくすのき
     const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.26 : 0) + (kind === 'bamboo' ? 0.7 : 0) + (bmS ? 0.35 : kind === 'bush' && snowy ? 0.32 : 0);
-    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 0.92 - 0.3 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
+    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 1.04 - 0.36 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
+    if (kind === 'bush' && tMat === M.trees.bush && M.trees.reed && !LIGHT()) { const q = Math.abs(Math.sin(x * 5.17 + z * 9.31) * 917.3) % 1, old = R.region === 'hokkaido' || la >= 41, f = new T.Mesh(footGeo(Math.floor(q * 4)), M.trees.reed), C = S === 'summer' ? ['#7c9348', '#6f8640', '#879a50'] : S === 'spring' ? ['#86a04e', '#92a458', '#7c9848'] : S === 'autumn' ? (old ? ['#b8a064', '#aa9258'] : ['#9a9462', '#8b8e56', '#a59a6e']) : ['#a8976e', '#9c8c66', '#b2a27c'];
+      f.userData.col = C[Math.floor(q * 37) % C.length]; f.userData.lx = x; f.userData.lz = z; f.userData.shr = 1; f.position.copy(m.position); f.rotation.y = m.rotation.y; f.scale.set(m.scale.x, 1.1 * s, m.scale.z); f.castShadow = false; f.receiveShadow = false; g.add(f); }
   };
 
   // v15.78f138 草の株を1つ置く（乱数は使わない。q＝その場所だけの 0〜1）。よしは水ぎわ、すすきは土手と草地
