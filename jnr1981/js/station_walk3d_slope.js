@@ -749,6 +749,8 @@ window.__SW_SLOPE = (K) => {
   // v15.78f92 電柱と電線を必ず対にして柱から柱へたるませて張る（区画の境や急斜面・川の中で電線だけが宙に浮いて見えていたのを解消）
   // v15.78f296 電線だけ別の材料に（水の映りこみでは細すぎて点々になるので、写す時に隠す）
   const wireMat = (m) => { if (!window.__SW_MIZU || !m || m.userData.isWire) return m; let w = m.userData.wireM; if (!w) { w = m.clone(); w.userData = { isWire: true }; w.onBeforeCompile = m.onBeforeCompile; w.customProgramCacheKey = m.customProgramCacheKey; Object.defineProperty(m.userData, 'wireM', { value: w, enumerable: false, configurable: true }); (window.__SW_WIREM = window.__SW_WIREM || new Set()).add(w); } return w; };
+  // v15.78f369 電柱は、上が細い丸い柱に（角材に見えた）。ほかの検査が幅と高さを見るので、箱と同じ大きさの覚え書きを付ける
+  const polG = new Map(), roundPole = (m, h) => { let ge = polG.get(h); if (!ge) { ge = new T.CylinderGeometry(0.095, 0.145, h, 9, 1); ge.parameters = { width: 0.24, height: h, depth: 0.24 }; polG.set(h, ge); } m.geometry = ge; return m; };
   const poleWires = (ctx) => {
     const { g, vb, poles, GH, gy = 0, poleCol = '#8a857a', armCol = '#4a4036', wireCol = '#2b2b2b', xfm = false, hPole = 7.9, alongZ = false } = ctx;
     if (!poles || !poles.length) return;
@@ -756,7 +758,7 @@ window.__SW_SLOPE = (K) => {
     for (let k = 0; k < poles.length; k++) {
       const [px, pz, noPole] = poles[k], yg = GH(px, pz) - gy;
       if (!noPole) {
-        const p1 = vb(0.24, hPole + 0.9, 0.24, px, yg - 1.0, pz, poleCol, true); p1.userData.noLift = true;
+        const p1 = vb(0.24, hPole + 0.9, 0.24, px, yg - 1.0, pz, poleCol, true); p1.userData.noLift = true; roundPole(p1, hPole + 0.9);
         const p2 = vb(alongZ ? 1.5 : 0.1, 0.1, alongZ ? 0.1 : 1.5, px, yg + hPole - 1.0, pz, armCol); p2.userData.noLift = true;
         if (xfm && k === 0) { const xf = vb(0.46, 0.66, 0.46, px + (alongZ ? 0 : 0.32), yg + hPole - 2.25, pz + (alongZ ? 0.32 : 0), '#7a7a76'); xf.userData.noLift = true; }
       }
@@ -870,5 +872,5 @@ window.__SW_SLOPE = (K) => {
           pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
         geo.attributes.position.needsUpdate = true; } };
   };
-  return { TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, slim, tree, cutSlope, carParts, roadRibbon, poleWires, pondWater, precip };
+  return { roundPole, TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, slim, tree, cutSlope, carParts, roadRibbon, poleWires, pondWater, precip };
 };
