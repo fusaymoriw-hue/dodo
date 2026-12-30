@@ -2187,7 +2187,7 @@
               vec3 ct = texture2D( canT, cq.xz ).rgb * lw.y + texture2D( canT, cq.xy ).rgb * lw.z + texture2D( canT, cq.zy ).rgb * lw.x;
               vec3 cm = texture2D( canT, cq.xz * 0.117 + 0.31 ).rgb * lw.y + texture2D( canT, cq.xy * 0.117 + 0.31 ).rgb * lw.z + texture2D( canT, cq.zy * 0.117 + 0.31 ).rgb * lw.x;
               ct *= mix( vec3( 1.0 ), cm / 0.86, 0.75 );
-              float ced = smoothstep( 0.56, 0.62, sh3( sp / 83.0 + 7.3 ) + ( sh3( sp / 11.0 ) - 0.5 ) * 0.16 );
+              float cdn = sh3( sp / 83.0 + 7.3 ) + ( sh3( sp / 11.0 ) - 0.5 ) * 0.16, ced = smoothstep( 0.56, 0.62, cdn );
               ct *= mix( vec3( 1.0 ), vec3( 0.74, 0.86, 0.88 ), ced );
               
               /* v15.78f132 こずえ：立体のますごとに1本の木の頭を置き、上は明るく、木と木のすき間は暗く。遠くて細かくなりすぎる所はならす。ますの大きさは場所で変えない（座標が大きいので、変えると粒々になる） */
@@ -2209,16 +2209,18 @@
                 ct = mix( ct * ( 1.0 - 0.10 * smoothstep( -6.0, -0.8, ge ) * ( 1.0 - smoothstep( -0.8, 0.8, ge ) ) ), cy, lYg * ( 0.72 + 0.2 * g2 ) * ( 1.0 - 0.52 * au ) ) /* 秋の紅葉の山では、うすく（板が浮いて見えた） */; } }
               lTint = vec4( 0.0 );
               if ( vLnd.y < -0.05 ) { float ev = -vLnd.y, g = max( ced, smoothstep( 0.62 - 0.26 * ev, 0.72 - 0.26 * ev, cr3.y * 0.34 + sh3( sp / 31.0 + 1.7 ) * 0.66 ) ); lTint = vec4( mix( ${V3('#4d6340')}, ${V3('#3a5238')}, ced ), g * ( 0.35 + 0.5 * ev ) * lFo ); } /* v15.78f142 冬の山：杉と、西ほど多い常緑の雑木（枯れ木の灰色一色で岩山に見えた） */
-              if ( vLnd.y > 0.0 ) { float h1 = cr3.y, h2 = sh3( sp / 31.0 + 1.7 );
-                float a = smoothstep( 0.46, 0.60, h1 * 0.30 + h2 * 0.70 + ( ct.g - 0.45 ) * 0.10 ) * vLnd.y * ( 1.0 - 0.92 * ced ), hu = fract( cr3.y * 7.3 ) * 0.42 + h2 * 0.36 + sh3( sp / 74.0 + 9.1 ) * 0.22;
-                lTint = vec4( mix( mix( ${V3('#a39a48')}, ${V3('#a8743a')}, smoothstep( 0.42, 0.52, hu ) ), ${V3('#9c4c34')}, smoothstep( 0.58, 0.68, hu ) ), a * 0.54 * lFo ); }
+              if ( vLnd.y > 0.0 ) { /* v15.78f355 秋の雑木林：林ごとに染まり、中は1本ずつ、くすんだ黄緑・黄土・だいだい・少しの赤（濃い緑に赤茶の絵の具を散らした迷彩に見えた。手本：八幡平と栗駒山の秋の写真） */
+                float h2 = sh3( sp / 31.0 + 1.7 ), br = 1.0 - smoothstep( 0.48, 0.55, cdn ), id = clamp( mix( ( sh3( sp / 7.0 + 60.0 ) - 0.5 ) * 1.5 + 0.5, fract( cr3.y * 7.3 ), cFd * 0.8 ) + ( h2 - 0.5 ) * 0.45, 0.0, 1.0 );
+                vec3 tc = mix( mix( mix( ${V3('#7f8642')}, ${V3('#b09a40')}, smoothstep( 0.26, 0.42, id ) ), ${V3('#ae7434')}, smoothstep( 0.56, 0.70, id ) ), ${V3('#9c4a34')}, smoothstep( 0.84, 0.92, id ) );
+                float a = br * ( 0.62 + 0.30 * id ) + ( 1.0 - br ) * ( 1.0 - ced ) * 0.55 * smoothstep( 0.80, 0.90, id );
+                lTint = vec4( tc, a * vLnd.y * 0.80 * lFo ); }
               lTint.a *= 1.0 - ( vLnd.y > 0.0 ? 0.7 : 0.85 ) * lYg; sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, ct, lFo ); } }
           diffuseColor *= sampledDiffuseColor;`)
           .replace('e = vRvd +', 'e = vRvd + 5.0 * lFo +') /* 森が水ぎわまで来る所は河原をせまく */
           .replace('#ifdef USE_MAP\nvec4 sampledDiffuseColor', 'vec4 lTint = vec4( 0.0 );\n#ifdef USE_MAP\nvec4 sampledDiffuseColor')
           .replace('#include <color_fragment>', '{ vec3 lTx = diffuseColor.rgb;\n#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, lTx * lTint.rgb, lTint.a ); }'); };
       { const o0 = landM.onBeforeCompile; landM.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), 0.42 * lFo ) ); /* v15.78f143 森の葉は上からの光も受ける（日の当たらない斜面が黒くつぶれていた） */'); }; }
-      landM.customProgramCacheKey = () => 'land354' + terrG.customProgramCacheKey(); }
+      landM.customProgramCacheKey = () => 'land355' + terrG.customProgramCacheKey(); }
     // v15.78f152 ブロック塀：40×20cm のコンクリートブロックの目地と、1個ずつの色むら（打ちっぱなしの板に見えた）
     const blockM = (() => { if (!Q()) return vc; const c = cv(512, 512), q = c.getContext('2d'), h = (k) => Math.abs(Math.sin(k * 91.7) * 43758.5) % 1; q.fillStyle = '#b9b9b6'; q.fillRect(0, 0, 512, 512);
       for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 206 + h(x + y * 4 + 1) * 34; q.fillStyle = `rgb(${v},${v},${v - 3})`; q.fillRect(x * 128 + 3, y * 64 + 3, 122, 58); q.fillStyle = 'rgba(255,255,255,.22)'; q.fillRect(x * 128 + 3, y * 64 + 3, 122, 3); q.fillStyle = 'rgba(0,0,0,.2)'; q.fillRect(x * 128 + 3, y * 64 + 58, 122, 3); }
@@ -2530,7 +2532,7 @@
           if (SEASON === 'autumn' && !fo && c !== 15 && c !== 14 && c !== 11 && c !== 12 && c !== 7 && c !== 18 && !(c === 1 || c === 2 || c === 4)) { const la = SNOW_LAT || 36, w5 = Math.min(0.9, (la >= 41 ? 0.72 : la >= 38.5 ? 0.32 : la >= 36 ? 0.24 : 0.2) * (0.75 + n * 0.5)), st5 = tcol(n > 0.55 ? '#ad9a58' : '#9c8f55'); cr += (st5.r * k - cr) * w5; cg += (st5.g * k - cg) * w5; cb += (st5.b * k - cb) * w5; } // v15.78f88 秋の草地は北ほど枯れ色・すすき色に（北海道の10月が夏の緑の芝生に見えた）
           if ((SEASON === 'summer' || SEASON === 'spring') && c !== 15 && c !== 14 && c !== 11 && c !== 12 && c !== 7 && c !== 18 && !(c === 1 || c === 2 || c === 4) || ((SEASON === 'summer' || SEASON === 'spring') && fo)) { const st4 = tcol(fo ? (SEASON === 'summer' ? '#2f5a2a' : '#7aa04a') : SEASON === 'summer' ? '#4f8a34' : '#7fa24c'), w4 = fo ? (SEASON === 'summer' ? 0.25 : 0.32 * (0.5 + n)) : SEASON === 'summer' ? 0.3 : 0.26; cr += (st4.r * k - cr) * w4; cg += (st4.g * k - cg) * w4; cb += (st4.b * k - cb) * w4; } // v15.78f59 夏は濃い緑の草と森、春は若葉の新緑（夏・春が秋と同じ色だった）
           if (!fo && d > 30 && !fixC(c) && c !== 1 && h > 3 && (clsJ(c, u, d, 22, h) === 5 || clsJ(c, u, d, -22, h) === 5)) { const q = tcol(SEASON === 'winter' ? '#585e56' : SEASON === 'autumn' ? '#6f6a38' : '#456a38'), w = 0.5 * (1 - snowAmt(R, h)); cr += (q.r * k - cr) * w; cg += (q.g * k - cg) * w; cb += (q.b * k - cb) * w; } // 森のへりの草地は、やぶの色を混ぜる
-          col.push(cr, cg, cb); lAu.push(SEASON === 'autumn' && !R.aso ? 1 - Math.min(1, snowAmt(R, h)) : SEASON === 'winter' ? -(0.3 + 0.7 * Math.max(0, Math.min(1, (37.5 - SNOW_LAT) / 3.5))) : 0);
+          col.push(cr, cg, cb); lAu.push(SEASON === 'autumn' && !R.aso ? (1 - Math.min(1, snowAmt(R, h))) * Math.max(0.55, Math.min(1, 0.68 + ((SNOW_LAT || 36) - 34.5) * 0.08)) /* 10月は、北ほど濃く染まる */ : SEASON === 'winter' ? -(0.3 + 0.7 * Math.max(0, Math.min(1, (37.5 - SNOW_LAT) / 3.5))) : 0);
           if (c === 15 && (!water || d < water)) water = d; if (c === 15 && shoreU[shoreU.length - 1] == null) shoreU[shoreU.length - 1] = bi; } 
         if (edOK && (u === U[0] || u === U[U.length - 1])) { // v15.78f295 となりの区画が先にできていたら、その端の線の上に点をのせる（道の先の土手で、点の置き方がちがい、壁が立っていた）
           const Cm = edC, ky = `${u}|${s}`, o = Cm.get(ky), b0 = pos.length / 3 - nd; if (!o) Cm.set(ky, { x0, c: Dd.map((d, b) => [d, pos[(b0 + b) * 3 + 1]]) });
