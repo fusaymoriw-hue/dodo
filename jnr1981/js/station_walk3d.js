@@ -2196,18 +2196,29 @@
                 vec3 c4 = lCrown( sp / vec3( cSc, cSc * 1.25, cSc ) + ( ct - 0.45 ) * 0.5 + lwp ); cr3 = mix( cr3, c4, cFd );
                 float cF2 = 1.0 - smoothstep( 0.13, 0.5, length( fwidth( lq ) ) / 2.2 ); if ( cF2 > 0.0 ) ct *= mix( 1.0, 0.62 + 0.76 * lCrown( sp / 2.2 + lwp * 0.8 ).x, 0.7 * cF2 ); } /* 枝ごとの葉のかたまり */
               ct *= mix( 1.0, 0.36 + 1.28 * cr3.x, vLnd.y < 0.0 ? 0.55 : 1.0 ); /* 冬の雑木の山は陰を弱く（丸い岩に見えた） */ ct *= mix( 0.86, 1.14, cr3.y );
+              /* v15.78f354 若い植林と、切ったあとの区画（手本：1970年代の空中写真。白川口・木曽福島・新見・日田の山に、50〜200mほどの、ふちのまっすぐな明るい区画が点々とある）。170mのますに、およそ4つに1つ、向きのちがう四角 */
+              float lYg = 0.0, lCt = 0.0; if ( vLnd.x > 0.9 && vRvd < 57.0 ) { vec2 gw = sp.xz + ( vec2( sh3( sp / 46.0 + 3.0 ), sh3( sp / 46.0 + 33.0 ) ) - 0.5 ) * 52.0, gq = gw / 170.0, gi = floor( gq ); float g0 = shK( vec3( gi, 5.0 ) ); if ( g0 < 0.26 ) { float g1 = shK( vec3( gi, 17.0 ) ), g2 = shK( vec3( gi, 29.0 ) ), g3 = shK( vec3( gi, 43.0 ) ), an = g1 * 3.1416; vec2 gp = ( gq - gi - 0.5 ) * 170.0, hs = vec2( 17.0 + 24.0 * g2, 28.0 + 26.0 * g3 );
+                gp = vec2( gp.x * cos( an ) + gp.y * sin( an ), gp.y * cos( an ) - gp.x * sin( an ) ); gp.x += gp.y * ( g3 - 0.5 ) * 0.7; float ge = min( hs.x - abs( gp.x ), hs.y - abs( gp.y ) ) + ( sh3( sp / 13.0 + 2.0 ) - 0.5 ) * 12.0 + ( sh3( sp / 3.4 ) - 0.5 ) * 6.0;
+                lYg = smoothstep( -1.6, 1.6, ge ) * smoothstep( 0.9, 0.99, vLnd.x ) * lFo * smoothstep( 40.0, 52.0, vRvd ); lCt = step( g0, 0.06 );
+                float fwp = length( fwidth( lq ) ), rw = 0.5, sd = 0.35; if ( lYg > 0.0 ) { float f3 = 1.0 - smoothstep( 0.16, 0.55, fwp / 2.6 ), f4 = 1.0 - smoothstep( 0.18, 0.60, fwp / 4.8 ); if ( f3 > 0.0 ) rw = mix( 0.5, lCrown( sp / 2.6 ).x, f3 );
+                  if ( f4 > 0.0 ) { vec3 c5 = lCrown( vec3( sp.x, sp.y * 1.3, sp.z ) / 4.8 ); sd = mix( sd, smoothstep( 0.37, 0.61, c5.x + ( sh3( sp / 1.3 ) - 0.5 ) * 0.22 ) * step( lCt * 0.6, c5.y ), f4 ); } } /* 苗木と若木：1本ずつの濃い粒 */
+                float bk = smoothstep( 0.54, 0.64, sh3( sp / 5.2 + 8.0 ) * 0.5 + sh3( sp / 17.0 + 6.0 ) * 0.5 ), au = max( vLnd.y, 0.0 ), wi = max( -vLnd.y, 0.0 ); /* 刈り残しのやぶ */
+                vec3 cy = mix( vec3( 0.88, 0.86, 0.60 ), vec3( 1.12, 0.90, 0.62 ), lCt ) * mix( vec3( 1.0 ), vec3( 1.42, 1.02, 0.84 ), au ) * mix( vec3( 1.0 ), vec3( 0.92, 0.84, 0.74 ), wi ) * ( 0.46 + 0.40 * sh3( sp / 19.0 + 4.0 ) + 0.30 * sh3( sp / 3.6 ) ) * ( 0.62 + 0.76 * rw );
+                cy = mix( cy, vec3( 0.30, 0.42, 0.32 ) * ( 0.55 + 0.75 * rw ), sd * mix( 0.88, 0.35, lCt ) ); cy = mix( cy, ct, 0.15 + 0.7 * bk );
+                cy *= 1.0 - 0.26 * ( 1.0 - smoothstep( 0.5, 5.5, ge ) ) * step( 0.0, gp.x ); /* となりの高い林の陰 */
+                ct = mix( ct * ( 1.0 - 0.10 * smoothstep( -6.0, -0.8, ge ) * ( 1.0 - smoothstep( -0.8, 0.8, ge ) ) ), cy, lYg * ( 0.72 + 0.2 * g2 ) * ( 1.0 - 0.52 * au ) ) /* 秋の紅葉の山では、うすく（板が浮いて見えた） */; } }
               lTint = vec4( 0.0 );
               if ( vLnd.y < -0.05 ) { float ev = -vLnd.y, g = max( ced, smoothstep( 0.62 - 0.26 * ev, 0.72 - 0.26 * ev, cr3.y * 0.34 + sh3( sp / 31.0 + 1.7 ) * 0.66 ) ); lTint = vec4( mix( ${V3('#4d6340')}, ${V3('#3a5238')}, ced ), g * ( 0.35 + 0.5 * ev ) * lFo ); } /* v15.78f142 冬の山：杉と、西ほど多い常緑の雑木（枯れ木の灰色一色で岩山に見えた） */
               if ( vLnd.y > 0.0 ) { float h1 = cr3.y, h2 = sh3( sp / 31.0 + 1.7 );
                 float a = smoothstep( 0.46, 0.60, h1 * 0.30 + h2 * 0.70 + ( ct.g - 0.45 ) * 0.10 ) * vLnd.y * ( 1.0 - 0.92 * ced ), hu = fract( cr3.y * 7.3 ) * 0.42 + h2 * 0.36 + sh3( sp / 74.0 + 9.1 ) * 0.22;
                 lTint = vec4( mix( mix( ${V3('#a39a48')}, ${V3('#a8743a')}, smoothstep( 0.42, 0.52, hu ) ), ${V3('#9c4c34')}, smoothstep( 0.58, 0.68, hu ) ), a * 0.54 * lFo ); }
-              sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, ct, lFo ); } }
+              lTint.a *= 1.0 - ( vLnd.y > 0.0 ? 0.7 : 0.85 ) * lYg; sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, ct, lFo ); } }
           diffuseColor *= sampledDiffuseColor;`)
           .replace('e = vRvd +', 'e = vRvd + 5.0 * lFo +') /* 森が水ぎわまで来る所は河原をせまく */
           .replace('#ifdef USE_MAP\nvec4 sampledDiffuseColor', 'vec4 lTint = vec4( 0.0 );\n#ifdef USE_MAP\nvec4 sampledDiffuseColor')
           .replace('#include <color_fragment>', '{ vec3 lTx = diffuseColor.rgb;\n#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, lTx * lTint.rgb, lTint.a ); }'); };
       { const o0 = landM.onBeforeCompile; landM.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), 0.42 * lFo ) ); /* v15.78f143 森の葉は上からの光も受ける（日の当たらない斜面が黒くつぶれていた） */'); }; }
-      landM.customProgramCacheKey = () => 'land' + terrG.customProgramCacheKey(); }
+      landM.customProgramCacheKey = () => 'land354' + terrG.customProgramCacheKey(); }
     // v15.78f152 ブロック塀：40×20cm のコンクリートブロックの目地と、1個ずつの色むら（打ちっぱなしの板に見えた）
     const blockM = (() => { if (!Q()) return vc; const c = cv(512, 512), q = c.getContext('2d'), h = (k) => Math.abs(Math.sin(k * 91.7) * 43758.5) % 1; q.fillStyle = '#b9b9b6'; q.fillRect(0, 0, 512, 512);
       for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 206 + h(x + y * 4 + 1) * 34; q.fillStyle = `rgb(${v},${v},${v - 3})`; q.fillRect(x * 128 + 3, y * 64 + 3, 122, 58); q.fillStyle = 'rgba(255,255,255,.22)'; q.fillRect(x * 128 + 3, y * 64 + 3, 122, 3); q.fillStyle = 'rgba(0,0,0,.2)'; q.fillRect(x * 128 + 3, y * 64 + 58, 122, 3); }
