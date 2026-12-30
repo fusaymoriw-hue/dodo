@@ -288,7 +288,7 @@ window.__SW_BLDG = (K) => {
       if (nL) { const two2 = nL > 7; leak(cx + (two2 ? 0 : nL === 7 ? ww / 4 : -ww / 4), y0 + hh / 2, two2 ? ww : ww / 2, hh, 0.2, hh > 1.5 ? 4.6 : 0); }
       bx(0.05, hh, 0.05, cx, y0, zo(0.07), MT, sash); // 真ん中の召し合わせ
       if (!L && !sh && hh > 1.5 && sash === '#8a7a64') for (const sd of [-1, 1]) bxA(half, hh * 0.5, 0.03, cx + sd * ww / 4, y0 + hh * 0.47, zo(0.075), amaM(2), '#ffffff'); // v15.78f305 上半分は細い格子のすりガラス、下は透明（手本：1978年の知覧の家の写真）
-      if (!L && !sh && rnd() < 0.5) bx(ww * 0.45, hh * 0.85, 0.03, cx - ww / 4, y0 + hh * 0.08, zo(0.03), M.vc, pick(['#e8e1cf', '#d9cbb0', '#cfd8d8'])); // カーテン・障子
+      if (!L && !sh && rnd() < 0.5) bx(ww * 0.45, hh * 0.85, 0.03, cx - ww / 4, y0 + hh * 0.08, zo(0.03), M.vc, pick(['#a09c92', '#94897a', '#8b9294'])); // カーテン・障子（v15.78f364 ガラスの奥の明るさに）
       if (opt.tob !== false && (opt.tob || rnd() < 0.55)) { let sd = rnd() < 0.5 ? -1 : 1; const fit = (q) => Math.abs(cx + q * (ww + 0.15) - x) < w / 2; if (!fit(sd)) sd = -sd; if (fit(sd)) /* v15.78f150 家の角からはみ出さない側に */ bxA(ww / 2 + 0.1, hh + 0.18, 0.2, cx + sd * (ww * 0.75 + 0.1), y0 - 0.08, zo(0.1), opt.tobM || amaM(tinA), opt.amado || '#7d6f5e'), bx(ww / 2 + 0.2, 0.06, 0.28, cx + sd * (ww * 0.75 + 0.1), y0 + hh + 0.1, zo(0.12), M.vc, opt.amado || '#7d6f5e'), bx(ww / 2 + 0.16, 0.06, 0.24, cx + sd * (ww * 0.75 + 0.1), y0 - 0.13, zo(0.11), M.vc, '#6a6052'); /* 上の板と下の台 */ } // 戸袋
       if (opt.hood !== false && rnd() < 0.6) pl(ww + 0.5, 0.45, cx, y0 + hh + 0.16, zo(0.22), -tw * 0.32, M.vc, '#5d6167'); }; // 霧除け庇
     let doorX = null; const amado = pick(['#93836c', '#a9aca9', '#7f7160', '#bcb39c', '#8a745c', '#93a096']), tinA = ['#a9aca9', '#bcb39c', '#93a096'].includes(amado) ? 1 : 0, wR = rnd() < 0.5 ? -1 : 1;

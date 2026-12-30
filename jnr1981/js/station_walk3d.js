@@ -2281,10 +2281,11 @@
           else if ( h1 < 0.33 ) { cc = ( h2 < 0.35 ? vec3( 0.46, 0.38, 0.25 ) : h2 < 0.6 ? vec3( 0.30, 0.36, 0.28 ) : h2 < 0.8 ? vec3( 0.42, 0.26, 0.20 ) : vec3( 0.26, 0.31, 0.40 ) ) * fold; cv = 1.0; } // 厚いカーテン
           else if ( h1 < 0.42 ) { float gx = abs( fract( um / 0.28 ) - 0.5 ), gy = abs( fract( y * 5.0 ) - 0.5 ); cc = vec3( 0.58, 0.55, 0.46 ) * ( 1.0 - 0.28 * fd * max( smoothstep( 0.44, 0.49, gx ), smoothstep( 0.44, 0.49, gy ) ) ); cv = 1.0; } // 障子
           else if ( h1 < 0.66 ) { float ew = 0.16 + 0.16 * h2, sd = step( cu, ew ) + step( 0.55, h2 ) * step( 1.0 - ew, cu ); cv = min( 1.0, sd ); cc = mix( rm, ( h2 < 0.5 ? vec3( 0.48, 0.46, 0.38 ) : vec3( 0.40, 0.34, 0.24 ) ) * fold, cv ); } // 開けたカーテン
+{ float ly = dot( cc, vec3( 0.3, 0.6, 0.1 ) ); cc = mix( cc, mix( vec3( ly ) * vec3( 0.98, 1.0, 1.0 ), cc, 0.55 ) * mix( 0.52, 0.30, smoothstep( 0.35, 1.0, y ) ), cv ); } /* v15.78f364 昼のカーテンや障子は、ガラスの奥・軒の影の中にある（日なたの壁より明るく、ともって見えた） */
 /* 映りこみ：上は空、下は向かいの家並みの薄い影（四角い屋根の段。窓ごとに高さが違う） */
           float bx = um * 0.8 + id * 0.37, hz = 0.10 + 0.34 * wnH( vec2( floor( bx ), id ) ) + 0.16 * wnH( vec2( floor( bx * 2.3 ), id + 3.0 ) ), sk = smoothstep( hz - 0.03, hz + 0.05, y );
           vec3 rf = mix( vec3( 0.150, 0.165, 0.170 ), mix( vec3( 0.36, 0.42, 0.46 ), vec3( 0.24, 0.33, 0.43 ), clamp( y, 0.0, 1.0 ) ), sk );
-          diffuseColor.rgb = mix( cc, rf, mix( 0.34, 0.14, cv ) * ( 0.7 + 0.6 * h2 ) ); }`); }; glass.customProgramCacheKey = () => 'win2'; }
+          diffuseColor.rgb = mix( cc, rf, mix( 0.34, 0.14, cv ) * ( 0.7 + 0.6 * h2 ) ); }`); }; glass.customProgramCacheKey = () => 'win364'; }
     for (const m of new Set([terrG, landM, terr, forest, soil, rice, stub, hedge])) if (m && m.isMeshStandardMaterial) { const ob = m.onBeforeCompile, ck = m.customProgramCacheKey(); m.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', 'reflectedLight.directSpecular *= 0.3;\n#include <aomap_fragment>'); }; m.customProgramCacheKey = () => ck + 'ns'; } // v15.78f253 草・森・田の逆光のてりもおさえる
     return (matCache.rideVC = { blockM, steelP, steelL, terrG, snowG, landM, pond, trees, conc, stone, green, vc, grv, bal, asph, glass, metal, hedge, tileW, rice, stub, water, lit, red, crossM, lane, rail: matCache.railTop || mat('#9a968e'), terr, forest, soil, wallS, wallP, roofK, roofC, snow });
   };
@@ -4660,6 +4661,7 @@
       for (const q of R.cross) if (!q.done && Math.abs(camX - q.x) < 90 && Math.sign(q.x - camX) === t.dirSign && R.v > 2) { q.done = true; const tp = Math.abs(q.x - camX) / R.v, n = Math.min(24, Math.ceil((tp + 3) / 0.42));
         for (let i = 0; i < n; i++) { const tt = i * 0.42, after = tt > tp, near = 1 - Math.min(1, Math.abs(tt - tp) / (tp + 1)); beep(after ? 700 : 820, 0.22, 'square', 0.006 + 0.03 * near, tt); } }
       // 景色の区画を作る・捨てる（1コマに1つまで作る）
+      { const nt = skyFor(this.clock).night >= 0.5; if (R.night !== nt && !R.show) R.night = nt; } // v15.78f364 夜行で朝をむかえる・夕方から夜になる時、これから作る区画の家の窓や街灯を、いまの時刻に合わせる（乗った時刻のままで、昼も窓がともっていた）
       let made = 0;
       const i0 = Math.floor((camX - 200) / RIDE_CH), i1 = Math.floor((camX + 280) / RIDE_CH);
       for (let i = t.dirSign > 0 ? i0 : i1; t.dirSign > 0 ? i <= i1 : i >= i0; i += t.dirSign) { const key = `c${i}`; if (R.chunks.has(key)) continue; if (made++ >= 1) break; const g = rideChunk(i, R); this.rw.add(g); if (MIZU && SEASON === 'spring' && Q() && !LIGHT()) { MIZU.add(g, rideMats().paddyW); MIZU.add(g, rideMats().paddyB); } while (R.addG && R.addG.length) this.rw.add(R.addG.pop()); R.chunks.set(key, { g, x: i * RIDE_CH + RIDE_CH / 2 }); }
