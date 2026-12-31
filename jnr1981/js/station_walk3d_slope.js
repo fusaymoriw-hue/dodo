@@ -693,7 +693,7 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
   const roadRibbon = (ctx) => {
-    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0, footCol = null, wf = null, pile = null, join = false, whole = false } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0, footCol = null, wf = null, pile = null, uOff = 0, join = false, whole = false } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
     const n = pts.length; if (n < 2) return { drawn: 0, ok: [], up: [] };
     const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
     const nrm = [], cum = [0];
@@ -778,6 +778,7 @@ window.__SW_SLOPE = (K) => {
       if (vcol && vcol.length) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(vcol), 3));
       const m = new T.Mesh(geo, mt); if (!(vcol && vcol.length)) m.userData.col = cHex; m.userData.noLift = true; m.receiveShadow = true; m.castShadow = false; g.add(m); return m;
     };
+    if (uOff) for (let i = 0; i < U.length; i += 2) U[i] += uOff; /* v15.78f402 となりの区画と、わだちと砂利の絵を続ける（50mごとに四角い継ぎ目が見えた：白馬） */
     mk(P, N, U, I, matR || M.vc, col, CC);
     // v15.78f398 雪道の行きどまりは、よせた雪の山で終わる（道が雪原の中で、丸く切った板のように急に終わっていた：飯山）
     const piles = []; if (pile) for (const e of E) { let k = 0; while (k < n - 2 && cum[k + 1] < e - 0.01) k++; const at = ok[k] ? k : k + 1; if (!ok[at]) continue; const out = Math.abs(cum[at] - e) < 0.01 ? -1 : 1, i0 = out > 0 ? at + 1 : at, i1 = out > 0 ? at : at + 1, [ax, az] = pts[i0], q = Math.hypot(ax - pts[i1][0], az - pts[i1][1]) || 1, dx = (ax - pts[i1][0]) / q, dz = (az - pts[i1][1]) / q;
