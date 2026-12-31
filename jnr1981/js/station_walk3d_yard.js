@@ -219,5 +219,27 @@ window.__SW_YARD = (K) => {
     return top; };
   let box1 = null; const boxB = () => box1 || (box1 = new T.BoxGeometry(1, 1, 1));
   let sph0 = null; const sphG = () => sph0 || (sph0 = new T.SphereGeometry(1, 10, 7));
-  return { lots, ground, wild, site, crate, over };
+  // v15.78f421 町の家並みの足もと：家ごとの庭の土、家並みの前の路地、家と家の間のブロック塀と生け垣（家が一面の空き地に立って見えた：甲府）
+  const machi = (c) => { const { g, GH, cvU, s, x0, L, zc, rows, road, ok, top, snowy, deep, city, hedge, crx, crL } = c, M = rideMats(), gy = g.position.y, B = { P: [], U: [], I: [], A: [], C: [], K: [] }, cc = new T.Color();
+    const hs = (x, z, k) => { const q = Math.sin(Math.round((x - x0) * 2) * 12.9898 + Math.round((z - zc) * 2) * 78.233 + c.seed * 3.17 + k * 37.7) * 43758.5453; return q - Math.floor(q); };
+    // 敷く土。ea・eb＝左右のはしを、ぼかさない
+    const lay = (xa, xb, za, zb, col, ea, eb) => { const nx = Math.max(2, Math.round((xb - xa) / 1.7)), dz = Math.abs(zb - za), nz = Math.max(2, Math.round(dz / 1.7)), sg = Math.sign(zb - za), k0 = B.P.length / 3, W = xb - xa + (ea ? 9 : 0) + (eb ? 9 : 0); cc.set(col); (g.userData.tsuL = g.userData.tsuL || []).push([xa, xb, Math.min(za, zb), Math.max(za, zb)]);
+      for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = xa + (xb - xa) * i / nx, d = dz * j / nz, z = za + sg * d, q = cvU(x, z); B.P.push(q[0], (top ? Math.max(GH(x, z), top(x, z) + 0.01) : GH(x, z)) - 1.02 - gy, q[1]); B.U.push(x + s * 37, z); B.A.push(x - xa + (ea ? 9 : 0), d, W, dz); B.C.push(cc.r, cc.g, cc.b); B.K.push(1); }
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = k0 + i * (nz + 1) + j, b = a + nz + 1; if (sg > 0) B.I.push(a, a + 1, b, a + 1, b + 1, b); else B.I.push(a, b, a + 1, a + 1, b, b + 1); } };
+    const bx = (w, hh, d, x, y, z, col, mt, lx = x, lz = z) => { const m = box(g, w, hh, d, x, -1.0 + y + hh / 2, z, mt || M.vc); m.userData.col = col; m.userData.lx = lx; m.userData.lz = lz; m.castShadow = m.receiveShadow = true; return m; };
+    const flat = (x, z) => { const a = [GH(x, z), GH(x - 3, z), GH(x + 3, z), GH(x, z - 3.5), GH(x, z + 3.5)]; return Math.max(...a) - Math.min(...a) < 1.7; };
+    for (const rw of rows) { const z0 = rw.z - s * 6.35; // 路地のまん中
+      if (rw.lane && !snowy) { let a = null; const N = 20, good = (k) => { const x = x0 + (k + 0.5) * L / N; return ok(x, z0) && !road(x, 1.4)(z0, 0.02) && Math.abs(GH(x, z0 + 1.6) - GH(x, z0 - 1.6)) < 0.75 && !(crx != null && Math.abs(x - crx) < 2.0 && Math.abs(z0 - zc) < crL); };
+        for (let k = 0; k <= N; k++) { const q = k < N && good(k); if (q && a == null) a = k; if (!q && a != null) { if (k - a >= 3) lay(x0 + a * L / N, x0 + k * L / N, z0 - s * 1.95, z0 + s * 1.95, city ? '#a6a196' : ['#aca18a', '#a89e88', '#b0a691'][Math.floor(hs(x0, z0, 1) * 3)], a === 0, k === N); a = null; } } }
+      const H = rw.h; for (let k = 0; k < H.length; k++) { const { x, z, w } = H[k], n = H[k + 1], h = (q) => hs(x, z, q); if (!ok(x, z) || !flat(x, z)) continue;
+        if (!snowy) { const xa = Math.max(x0 + 0.05, x - w / 2 - 1.9), xb = Math.min(x0 + L - 0.05, x + w / 2 + 1.9); let zf = z - s * 5.6, zb = z + s * 4.9; for (let q = 0; q < 8 && road(x, 5)(zf, 0.3); q++) zf += s * 0.4; for (let q = 0; q < 8 && road(x, 5)(zb, 0.3); q++) zb -= s * 0.4; lay(xa, xb, zf, zb, ['#b7a583', '#ad9c7b', '#b5aa90', '#a59372'][Math.floor(h(2) * 4)], false, false); }
+        if (!n || Math.abs(n.z - z) > 2.5) continue; const ga = x + w / 2, gb = n.x - n.w / 2, gap = gb - ga, xm = (ga + gb) / 2; if (gap < 1.1 || gap > 7 || road(xm, 1)(z, 4.2) || (crx != null && Math.abs(xm - crx) < 3.4 && Math.abs(z - zc) < crL + 4)) continue;
+        const kd = h(3), za = z - s * 4.3, zb = z + s * 3.6; // さかい
+        if (kd < 0.55) { const np = 3; for (let q = 0; q < np; q++) { const l = Math.abs(zb - za) / np, zz = za + s * l * (q + 0.5); bx(0.13, 1.5, l + 0.02, xm, -0.35, zz, ['#a19c8f', '#a8a294', '#989386'][Math.floor(h(4) * 3)], M.blockM || M.conc); bx(0.19, 0.07, l + 0.02, xm, 1.15, zz, '#837f74', M.conc); if (deep) bx(0.24, 0.16, l + 0.02, xm, 1.2, zz, '#eef2f6', M.snow || M.vc); } }
+        else if (kd < 0.8 && hedge) { const l = Math.abs(zb - za), m = bx(0.62, 1.15, l, xm, -0.05, (za + zb) / 2, snowy ? '#8d9482' : ['#5f7d4a', '#688852', '#567344'][Math.floor(h(4) * 3)], M.hedge || M.vc); if (deep) bx(0.6, 0.16, l, xm, 1.08, (za + zb) / 2, '#eef2f6', M.snow || M.vc); }
+        if (gap > 2.0) c.tree(xm + (h(5) < 0.5 ? -1 : 1) * Math.min(1.0, gap / 2 - 0.5), z + s * (h(6) * 5 - 2.6), h(7), h(8));
+        // 裏手：プロパンのボンベ、鉢植えの棚
+        if (h(9) < 0.6) { const px = x + (h(10) - 0.5) * (w - 2.4), pz = z + s * 4.05; for (const e of [-0.21, 0.21]) { const m = new T.Mesh(cyl(0.17, 0.17, 1.15, 10), M.vc); m.position.set(px + e, -1.0 + 0.6, pz); m.userData.col = '#9aa09c'; m.userData.lx = px; m.userData.lz = pz; m.castShadow = true; g.add(m); } } } }
+    if (!B.I.length) return; const ge = new T.BufferGeometry(); for (const [n, D, k] of [['position', B.P, 3], ['uv', B.U, 2], ['lot', B.A, 4], ['lotC', B.C, 3], ['lotK', B.K, 1]]) ge.setAttribute(n, new T.BufferAttribute(new Float32Array(D), k)); ge.setIndex(B.I); ge.computeVertexNormals(); const m = new T.Mesh(ge, tsuchiM(M.grv)); m.userData.noLift = true; m.userData.keep = true; m.receiveShadow = true; m.renderOrder = 1; g.add(m); };
+  return { lots, ground, wild, site, crate, over, machi };
 };
