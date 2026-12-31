@@ -21,7 +21,7 @@
   // 線路の左右：データの side（+1 = 小田原→熱海の向きの右）→ この車窓のローカルの z の向き
   Show.prototype.loc = function (p, side) { return (p.sw ? -side : side) * (this.R.dir || 1); };
   Show.prototype.hsAt = function (sR, sl) { const q = this.at(sR); if (!q) return 0; if (this.loc(q.p, q.p.d.sea) !== sl) return 0; return tab(q.p.d.hs, q.r); };
-  Show.prototype.elAt = function (sR) { const q = this.at(sR); if (!q) return 0; for (const n of q.p.d.near) if (n.k === 'shiraito' && q.r > n.s0 - 4 && q.r < n.s1 + 4) return 30; return 0; };
+  Show.prototype.elAt = function (sR) { const q = this.at(sR); if (!q) return 0; for (const n of q.p.d.near) if (n.k === 'shiraito' && q.r > n.s0 - 4 && q.r < n.s1 + 4) return 20; return 0; };
 
   // 土地の読みかえ：区分9（その他の用地）は城の公園・崖の斜面など。工場にしない
   Show.prototype.kindAt = function (sR, sl, b0, kind) { const q = this.at(sR); if (!q) return null; const d = q.p.d;
@@ -37,14 +37,14 @@
     const lift = (n0, x, z) => { const h = a.GH(x, z); for (let k = n0; k < a.g.children.length; k++) { const o = a.g.children[k]; o.position.y += h; } };
     const hsHere = tab(d.hs, (rA + rB) / 2), seaL = this.loc(p, d.sea), M = a.M, vb = a.vb, rnd = a.rnd, pick = a.pick;
     const shoreD = () => { const sh = [[12, 0], [90, 1], [175, 2]]; const row = window.__swDev && window.__swDev.landRowAt(R, a.sOf(a.cx)); if (!row) return null; const right = seaL === dir; for (const [dd, j] of sh) { const c = row[(right ? 4 : 1) + j]; if (c === 15 || c === 14) return dd; } return null; };
-    for (const n of d.near) {
+    for (const n of d.near) { if (n.k !== 'onsen' && n.k !== 'hotels' && n.k !== 'shiraito') continue; // v15.78f415 海・道・みかん畑・港・城は、全国と同じ作りにまかせる（この区間だけ古い景色のまま取り残されていた）。白糸川の鉄橋・湯河原の宿・熱海のホテルだけ残す
       if (n.k === 'castle' && n.s >= rA && n.s < rB) this.castle(a, uOf(n.s), zOf(n.side, n.d), lift);
       if (n.k === 'shiraito' && rB > n.s0 && rA < n.s1) this.truss(a, d, n, uOf, rA, rB);
       if (n.k === 'port' && rB > n.s0 && rA < n.s1) { const sd = this.loc(p, n.side); this.port(a, sd, hsHere); }
       if (n.k === 'road' && rB > n.s0 && rA < n.s1 && !a.tun && !a.EL) { const sh = shoreD(); if (sh != null) this.road(a, seaL, sh, hsHere); }
       if (n.k === 'mikan' && rB > n.s0 && rA < n.s1 && !a.tun) for (const sd of [-1, 1]) this.mikan(a, sd, lift);
       if (n.k === 'onsen' && rB > n.s0 && rA < n.s1 && !a.tun) this.onsen(a, -seaL, lift);
-      if (n.k === 'hotels' && rB > n.s0 && rA < n.s1 && !a.tun) this.hotels(a, seaL, lift);
+      if (n.k === 'hotels' && rB > n.s0 && rA < n.s1 && !a.tun) this.hotels(a, seaL, lift, Math.min(440, (shoreD() || 500) - 25));
     }
   };
   // 小田原城の天守（三重四階、白い壁と黒っぽい瓦、石垣の天守台。1960年の再建）
@@ -74,9 +74,8 @@
     for (let x = Math.ceil(ua / P) * P; x <= ub; x += P) a.vb(0.3, 0.3, z1 - z0, x, yB + 0.1, zm, col); // 下の横つなぎ
     a.vb(ub - ua, 0.14, z1 - z0 + 1.2, (ua + ub) / 2, -1.2, zm, '#4a3e34'); // 歩み板・まくら木の下
     for (const ez of [z0 - 0.3, z1 + 0.3]) a.vb(ub - ua, 0.06, 0.06, (ua + ub) / 2, -0.05, ez, '#8a8a86');
-    const Lb = ue - us; for (const f of [1 / 3, 2 / 3]) { const px = us + Lb * f; if (px >= ua && px < ub) a.vb(4.2, 31, z1 - z0 + 2, px, yB - 31, zm, '#9e9a90', true); } // 橋脚
+    const Lb = ue - us; for (const f of [1 / 3, 2 / 3]) { const px = us + Lb * f; if (px >= ua && px < ub) a.vb(4.2, a.EL + 1, z1 - z0 + 2, px, yB - a.EL - 1, zm, '#9e9a90', true); } // 橋脚
     for (const px of [us, ue]) if (px >= ua - 1 && px < ub + 1) a.vb(3, 9, z1 - z0 + 4, px, yB - 3, zm, '#a19c90', true); // 橋台
-    const mid = (us + ue) / 2; if (mid >= ua && mid < ub) { const wt = a.box(g, 9, 0.05, 900, mid, -1.07 - 30 - 0.6, zm, a.M.water); wt.userData.noLift = true; for (let k = 0; k < 16; k++) { const bx = mid + (a.rnd() - 0.5) * 12, bz = zm + (a.rnd() - 0.5) * 300, rk = a.vb(1 + a.rnd() * 2, 0.8, 1 + a.rnd() * 2, bx, -1.07 - 30 - 0.7, bz, '#8f8a80'); rk.userData.noLift = true; } } // 白糸川の流れと川原の石
   };
   // 早川の漁港：防波堤・漁船・岸壁（海面は線路より hs 下）
   Show.prototype.port = function (a, sd, hs) {
@@ -115,8 +114,8 @@
       lift(n0, x, z); }
   };
   // 熱海の大きなホテル（1960〜70年代の鉄筋、屋上に看板）
-  Show.prototype.hotels = function (a, sd, lift) {
-    const g = a.g, M = a.M; for (let k = 0; k < 3; k++) { if (a.rnd() < 0.3) continue; const x = a.x0 + 6 + a.rnd() * (a.RIDE_CH - 12), z = a.zc + sd * (60 + Math.pow(a.rnd(), 0.8) * 380), fl = 5 + Math.floor(a.rnd() * 9), w = 18 + a.rnd() * 22, dd = 12 + a.rnd() * 6, h = fl * 3.1, n0 = g.children.length;
+  Show.prototype.hotels = function (a, sd, lift, dM) { if (!(dM > 90)) return;
+    const g = a.g, M = a.M; for (let k = 0; k < 3; k++) { if (a.rnd() < 0.3) continue; const x = a.x0 + 6 + a.rnd() * (a.RIDE_CH - 12), z = a.zc + sd * (60 + Math.pow(a.rnd(), 0.8) * (dM - 60)), fl = 5 + Math.floor(a.rnd() * 9), w = 18 + a.rnd() * 22, dd = 12 + a.rnd() * 6, h = fl * 3.1, n0 = g.children.length;
       const b = a.box(g, w, h, dd, x, -1.0, z, M.wallP); b.userData.col = a.pick(['#f2efe6', '#e9e2d0', '#dcd8cc', '#efe6d6', '#cfd4d6']); b.castShadow = b.receiveShadow = true;
       for (let f = 0; f < fl; f++) for (const fs of [-1, 1]) { const wn = a.box(g, w - 1.4, 1.1, 0.06, x, -1.0 + f * 3.1 + 1.2, z + fs * sd * (dd / 2 + 0.04), this.R.night && a.rnd() < 0.7 ? M.lit : M.vc); if (wn.material === M.vc) wn.userData.col = '#3c4652'; const bl = a.box(g, w + 0.2, 0.25, 0.9, x, -1.0 + f * 3.1 + 0.1, z + fs * sd * (dd / 2 + 0.4), M.vc); bl.userData.col = '#d8d4ca'; } // 海の側にも窓とベランダ
       if (a.rnd() < 0.6) { const s = a.box(g, Math.min(14, w * 0.6), 2.4, 0.3, x, -1.0 + h + 0.8, z, M.vc); s.userData.col = a.pick(['#c81e1e', '#1d4ed8', '#f4f1e8']); a.box(g, 0.3, 0.9, 0.3, x, -1.0 + h, z, M.vc).userData.col = '#777'; }
@@ -128,9 +127,9 @@
   Show.prototype.frame = function (w) {
     const R = this.R, T = window.THREE_JNR, cam = w.camera; if (!T || !cam || !R) return;
     const sR = ((w.train.x + w.cine.carX) - R.uDep) * (R.dir || 1), q = this.at(sR);
-    if (!this.far) { this.far = {}; const any = this.parts[0]; if (!any) return; for (const k of Object.keys(any.d.far)) { const N = (KC + 1) * 2, geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3)); const I = []; for (let i = 0; i < KC; i++) { const p = i * 2; I.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); } geo.setIndex(I);
+    if (!this.far) { this.far = {}; const any = this.parts[0]; if (!any) return; for (const k of Object.keys(any.d.far)) { if (k !== 'oshima' && k !== 'hatsushima') continue; /* v15.78f415 伊豆・房総・三浦の山なみは、本物の標高の遠景に出る */ const N = (KC + 1) * 2, geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3)); const I = []; for (let i = 0; i < KC; i++) { const p = i * 2; I.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); } geo.setIndex(I);
         const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#7a8a96', fog: false, toneMapped: false, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = -1; (w.rw || w.scene).add(m); this.far[k] = m; } }
-    const rw = window.__swDev && window.__swDev.landRowAt(R, sR), vis = !!(q && R.hidden && !(rw && rw[7] === 1)); /* トンネルの中では出さない */ for (const k in this.far) this.far[k].visible = vis; if (this.band) this.band.visible = vis; if (!vis) return;
+    const rw = window.__swDev && window.__swDev.landRowAt(R, sR), vis = !!(q && R.hidden && !(rw && rw[7] === 1)); /* トンネルの中では出さない */ for (const k in this.far) this.far[k].visible = vis; if (!vis) return;
     const d = q.p.d, P = ptAt(d, q.r), th = P.th + (q.p.sw ? Math.PI : 0), dir = R.dir || 1, u = w.train.x + w.cine.carX, F = R.F(u), phi = F.phi;
     const hs = tab(d.hs, q.r), cp = cam.getWorldPosition(new T.Vector3()), camASL = hs + cp.y + 1.22, base = -0.0012; // 島は水平線の上（地形の海の端 -camASL/470 との間は海の帯）
     const rc = w.ctx && w.ctx.ridges && w.ctx.ridges[0] ? w.ctx.ridges[0].m.material.color : new T.Color('#5b6a5a'), fc = w.scene.fog ? w.scene.fog.color : new T.Color('#b8c4cc');
@@ -142,24 +141,10 @@
         const X = cp.x + wx * RING, Z = cp.z + wz * RING; pos.set([X, cp.y + RING * (base - 0.004), Z, X, cp.y + RING * (base + (e > 0 ? e : -0.004)), Z], i * 6); }
       m.geometry.attributes.position.needsUpdate = true;
       m.material.color.copy(rc).lerp(fc, Math.min(0.8, 0.18 + Dm / 140000)); if (window.__showDbg) m.material.color.set('#ff0000'); }
-    this.seaBand(w, T, q, th, phi, dir, cp, camASL, fc);
-  };
-
-  // 海の帯：地形の海（〜470m）の先から水平線までを、輪の上の帯で（遠くの海はかすんで空の色に近づく）
-  Show.prototype.seaBand = function (w, T, q, th, phi, dir, cp, camASL, fc) {
-    const KB = 64, d = q.p.d, sl = this.loc(q.p, d.sea) * dir; // ローカルの海の側（+1=右）
-    if (!this.band) { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array((KB + 1) * 2 * 3), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array((KB + 1) * 2 * 3), 3)); const I = []; for (let i = 0; i < KB; i++) { const p = i * 2; I.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); } geo.setIndex(I);
-      this.band = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, side: T.DoubleSide })); this.band.frustumCulled = false; this.band.renderOrder = -2; (w.rw || w.scene).add(this.band); }
-    const b = this.band; b.visible = camASL > 4; if (!b.visible) return;
-    const wc = (this.waterCol || new T.Color('#3d6680')).clone(), c0 = wc.clone().lerp(fc, 0.12), c1 = wc.clone().lerp(fc, 0.4), pos = b.geometry.attributes.position.array, col = b.geometry.attributes.color.array, e0 = -camASL / 470 - 0.002, e1 = -0.0006;
-    for (let i = 0; i <= KB; i++) { const al = sl * Math.PI / 2 + (i / KB - 0.5) * Math.PI * 0.98, lx = dir * Math.cos(al), lz = dir * Math.sin(al), wx = lx * Math.cos(phi) + lz * Math.sin(phi), wz = -lx * Math.sin(phi) + lz * Math.cos(phi);
-      const X = cp.x + wx * (RING - 8), Z = cp.z + wz * (RING - 8);
-      pos.set([X, cp.y + (RING - 8) * e0, Z, X, cp.y + (RING - 8) * e1, Z], i * 6); col.set([c0.r, c0.g, c0.b, c1.r, c1.g, c1.b], i * 6); }
-    b.geometry.attributes.position.needsUpdate = true; b.geometry.attributes.color.needsUpdate = true;
   };
 
   window.JNR_SHOW = {
-    attach(R, sg, meta) { for (const m of meta) { const d = DATA[m.key]; if (!d) continue; if (!R.show) R.show = new Show(R); R.show.add(sg, m, d); } },
+    attach(R, sg, meta) { for (const m of meta) { const d = DATA[m.key]; if (!d) continue; if (!R.showK) R.showK = new Show(R); R.showK.add(sg, m, d); } },
     clear(scene) { /* 車窓の場面ごと消える */ },
   };
 })();
