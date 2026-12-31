@@ -678,6 +678,15 @@ window.__SW_SLOPE = (K) => {
     const out = {}; for (const m of Object.keys(B)) { const P = new Float32Array(B[m]), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); g.userData.cached = true; out[m] = g; }
     return (matCar[kind] = out);
   }, matCar = {};
+  // v15.78f388 車につもった雪：屋根・ボンネット・荷台の上の、角の丸い雪。run＝走っている車（屋根にうすく残るだけ。ボンネットは温かくてとける）
+  const carSnow = (kind, run) => { const key = `sn_${kind}_${run ? 1 : 0}`; if (matCar[key]) return matCar[key]; const P = [], N = [], U = [], C = [], I = [], hood = (x) => 0.795 + (x + 2.1) * 0.055;
+    const pad = (x0, x1, hw, y, h) => { const nx = 16, nz = 12, k0 = P.length / 3, fy = typeof y === 'number' ? () => y : y, e = (t) => { const a = Math.abs(t); return Math.pow(Math.max(0, 1 - a * a * a * a), 0.5); }, H = []; for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = Math.sin((i / nx - 0.5) * Math.PI), b = Math.sin((j / nz - 0.5) * Math.PI), ir = run ? 0.34 : 0.10, wb = 1 - ir * (0.5 + 0.5 * Math.sin(b * 4.1 + (a > 0 ? 2.3 : 0.4) + x1 * 3) * Math.cos(b * 7.3 + x0)), wa = 1 - ir * (0.5 + 0.5 * Math.sin(a * 5.2 + (b > 0 ? 1.9 : 4.4) + x1) * Math.cos(a * 8.7 + x0 * 2)), x = (x0 + x1) / 2 + a * wb * (x1 - x0) / 2, z = b * wa * hw; H.push([x, fy(x) - 0.03 + (h + 0.03) * e(a) * e(b) * (0.9 + 0.1 * Math.sin(x * 2.3 + z * 1.7 + x0)), z]); }
+      const at = (i, j) => H[Math.max(0, Math.min(nx, i)) * (nz + 1) + Math.max(0, Math.min(nz, j))]; for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const q = at(i, j), a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1), u = [b[0] - a[0], b[1] - a[1], 0], v = [0, d[1] - c[1], d[2] - c[2]], m = [-u[1] * v[2], u[0] * v[2], -u[0] * v[1]], l = Math.hypot(...m) || 1; P.push(...q); N.push(m[0] / l, m[1] / l, m[2] / l); U.push(q[0], q[2]); { const rim = Math.max(Math.abs(Math.sin((i / nx - 0.5) * Math.PI)), Math.abs(Math.sin((j / nz - 0.5) * Math.PI))), w = 1 - 0.42 * Math.max(0, (rim - 0.72) / 0.28); C.push(0.86 * w, 0.90 * w, Math.min(1, 0.96 * w + 0.05)); } if (i && j) { const k = k0 + i * (nz + 1) + j; I.push(k - nz - 2, k - nz - 1, k, k - nz - 2, k, k - 1); } } };
+    const t = run ? 0.08 : 0.17;
+    if (kind === 'car' || kind === 'van') { const v = kind === 'van'; { const q = run ? 0.02 : 0; pad(-0.27 + q, (v ? 1.88 : 0.88) - q, 0.61 - q, v ? 1.42 : 1.39, t); } if (!run) pad(-2.02, -0.92, 0.72, hood, 0.13); if (!v) pad(run ? 1.44 : 1.36, run ? 1.96 : 2.03, run ? 0.64 : 0.7, 0.85, run ? 0.05 : 0.14); }
+    else if (kind === 'bus') pad(-4.7, 4.7, run ? 0.8 : 0.98, run ? 2.91 : 2.88, run ? 0.08 : 0.26);
+    else { const k = kind === 'kei'; pad(k ? -1.28 : -2.06, k ? -0.52 : -0.87, k ? 0.58 : 0.71, k ? 1.655 : 1.985, t); if (k) pad(-0.38, 1.55, 0.64, 0.62, run ? 0.10 : 0.29); else pad(-0.64, 2.22, 0.76, 1.47, run ? 0.07 : 0.2); if (!run) pad(k ? -1.6 : -2.33, k ? -1.32 : -2.1, k ? 0.56 : 0.7, k ? 0.94 : 1.09, 0.07); }
+    const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); g.userData.cached = true; return (matCar[key] = g); };
 
   // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
   const roadRibbon = (ctx) => {
@@ -887,5 +896,5 @@ window.__SW_SLOPE = (K) => {
           pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
         geo.attributes.position.needsUpdate = true; } };
   };
-  return { roundPole, TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, slim, tree, cutSlope, carParts, roadRibbon, poleWires, pondWater, precip };
+  return { roundPole, TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, slim, tree, cutSlope, carParts, carSnow, roadRibbon, poleWires, pondWater, precip };
 };
