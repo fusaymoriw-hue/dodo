@@ -19,6 +19,17 @@ window.__SW_SLOPE = (K) => {
     }
   };
   // 幹から房へのびる枝
+  // v15.78f404 木の幹：1色の棒に見えたので、丸みの影・縦に割れた木の皮・根もとの広がりを、かき上がった絵の下の方だけに足す
+  const MIKI = { broad: 0.62, kare: 0.8, kareL: 0.8, kareS: 0.8, bare: 0.6, bareL: 0.6, bareS: 0.6, fruit: 0.5, apple: 0.5, mikan: 0.5, pine: 0.9, pineS: 0.9 };
+  const miki = (g, kind) => { const fl = MIKI[kind]; if (!fl) return; for (let v = 0; v < 2; v++) { const N = 512, im = g.getImageData(v * N, 0, N, N), d = im.data, A = (x, y) => d[(y * N + x) * 4 + 3] > 128, hs = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return q - Math.floor(q); }, vn = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), f = x - X, e = y - Y, a = f * f * (3 - 2 * f), b = e * e * (3 - 2 * e); return (hs(X, Y) * (1 - a) + hs(X + 1, Y) * a) * (1 - b) + (hs(X, Y + 1) * (1 - a) + hs(X + 1, Y + 1) * a) * b; };
+      if (kind[0] !== 'p') for (let k = 0; k < d.length; k += 4) if (d[k + 3] && d[k] > d[k + 1] * 1.06 && d[k + 1] > d[k + 2]) { const e = (d[k] + d[k + 1] + d[k + 2]) / 3; for (let c = 0; c < 3; c++) d[k + c] = d[k + c] * 0.5 + e * [1.05, 1, 0.92][c] * 0.5; } // 枝も幹と同じ灰茶に（葉のすぐ下で色が急に変わった）
+      let y0 = N - 6, l = -1, r = -1; for (let x = 120; x < 392; x++) if (A(x, y0)) { if (l < 0) l = x; r = x; } if (l < 0 || r - l > 70 || r - l < 4) continue; const w0 = r - l + 1; let cl = l, cr = r;
+      for (let y = y0; y > N * 0.42; y--) { let a = Math.round((cl + cr) / 2); if (!A(a, y)) break; let b = a; while (a > 0 && A(a - 1, y)) a--; while (b < N - 1 && A(b + 1, y)) b++; if (b - a > w0 * 1.7) break; cl = a; cr = b; const W = b - a + 1, up = 1 - smo1((y0 - y - N * 0.30) / (N * 0.14));
+        for (let x = a; x <= b; x++) { const k = (y * N + x) * 4, u = (x - a + 0.5) / W * 2 - 1, rd = 1.1 - 0.36 * Math.pow(Math.abs(u + 0.28) / 1.28, 1.7), bk = 0.8 + 0.44 * vn(x * 0.42 + 7 * v, y * 0.075 + x * 0.05), cr2 = vn(x * 0.7 + 31, y * 0.045 + 9) < 0.27 ? 0.74 : 1, f = 1 + (rd * bk * cr2 * 1.1 - 1) * up; for (let c = 0; c < 3; c++) d[k + c] = Math.min(255, d[k + c] * f); } }
+      const H = Math.round(w0 * 1.5), kc = (y, x) => (y * N + x) * 4; for (let y = N - H; y < N; y++) { const t = (y - (N - H)) / H, ys = Math.min(y, y0 - 1); let a = Math.round((l + r) / 2), b = a; if (!A(a, ys)) continue; while (a > 0 && A(a - 1, ys)) a--; while (b < N - 1 && A(b + 1, ys)) b++; if (b - a > w0 * 2.6) continue; for (const [e, sg] of [[a, -1], [b, 1]]) { const ex = Math.round(w0 * fl * 0.5 * Math.pow(t, 2.6) * (0.75 + 0.5 * hs(v * 3 + sg, 5))); for (let q = 1; q <= ex; q++) { const x = e + sg * q, k = kc(y, x), m = kc(ys, e - sg * Math.min(3 + q % 5, W2(w0))); if (x < 0 || x >= N || d[k + 3] > 128) continue; const f = (sg < 0 ? 1.0 : 0.72) * (0.85 + 0.3 * vn(x * 0.5, y * 0.2)); for (let c = 0; c < 3; c++) d[k + c] = Math.min(255, d[m + c] * f); d[k + 3] = 255; } } }
+      for (let y = N - 14; y < N; y++) for (let x = Math.max(0, l - w0); x < Math.min(N, r + w0); x++) { const k = kc(y, x); if (d[k + 3] > 128) for (let c = 0; c < 3; c++) d[k + c] *= 1 - 0.3 * (y - (N - 14)) / 14; } // 地面ぎわは暗く
+      g.putImageData(im, v * N, 0); } };
+  const smo1 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, W2 = (w) => Math.max(1, Math.floor(w * 0.4));
   const limbs = (g, x, h, ends, fork, wd, col) => {
     g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + 3, (h + fork) / 2, x, fork); g.stroke();
     for (const [ex, ey] of ends) { const y0 = fork + (h - fork) * 0.25 * rnd(); g.lineWidth = wd * (0.25 + rnd() * 0.2); g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + (ex - x) * 0.35, (y0 + ey) / 2 - 6, ex, ey); g.stroke(); }
@@ -919,5 +930,5 @@ window.__SW_SLOPE = (K) => {
           pos[q + 6] = bx - fx * w; pos[q + 7] = by; pos[q + 8] = bz - fz * w; pos[q + 9] = bx + fx * w; pos[q + 10] = by; pos[q + 11] = bz + fz * w; }
         geo.attributes.position.needsUpdate = true; } };
   };
-  return { roundPole, TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, slim, tree, cutSlope, carParts, carSnow, roadRibbon, poleWires, pondWater, precip };
+  return { miki, roundPole, TREE_PAINT, ridgeTex, cardAt, boatGeo, rockGeo, weed, slim, tree, cutSlope, carParts, carSnow, roadRibbon, poleWires, pondWater, precip };
 };
