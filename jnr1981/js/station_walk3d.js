@@ -2156,14 +2156,15 @@
           if ( dT < 60.0 && gwT < 1.6 ) { float nf = 1.0 - smoothstep( 0.25, 0.9, gwT ), n3 = shN( q / 3.1 + 60.0 ), n1 = shN( q / 0.9 + 31.0 ), n0 = mix( 0.5, shN( q / 0.32 + 12.0 ), nf ), far = 1.0 - smoothstep( 34.0, 60.0, dT );
             float lum = dot( diffuseColor.rgb, vec3( 0.32, 0.58, 0.10 ) );
             float dry = smoothstep( 0.46, 0.66, shN( q / 8.5 + 17.0 ) * 0.42 + n3 * 0.22 + n1 * 0.18 + n0 * 0.18 );
-            diffuseColor.rgb = mix( diffuseColor.rgb, lum * vec3( 1.62, 1.20, 0.52 ), 0.52 * dry * far );
+            float gK = smoothstep( 1.08, 1.45, diffuseColor.g / max( diffuseColor.r, 0.001 ) ); /* v15.78f394 青い草の季節は、枯れた所を黄緑に近く（夏の土手が赤茶だった） */ diffuseColor.rgb = mix( diffuseColor.rgb, lum * mix( vec3( 1.62, 1.20, 0.52 ), vec3( 1.30, 1.18, 0.50 ), gK ), mix( 0.52, 0.34, gK ) * dry * far );
+            float n4 = mix( 0.5, shN( q / 0.13 + 77.0 ), 1.0 - smoothstep( 0.10, 0.34, gwT ) ), n5 = mix( 0.5, shN( q / 0.055 + 19.0 ), 1.0 - smoothstep( 0.04, 0.15, gwT ) ); /* v15.78f394 小石と草の粒（ぼけた大きなしみに見えた） */
             float weed = smoothstep( 0.60, 0.74, shN( q / 5.2 + 83.0 ) * 0.5 + n1 * 0.3 + n0 * 0.2 ); diffuseColor.rgb *= 1.0 - 0.34 * weed * far;
-            vec3 gv = texture2D( shoreT, q / 0.62 ).rgb * ( 0.76 + 0.48 * n0 ); vec3 soilC = vec3( 0.215, 0.168, 0.108 ) * ( 0.70 + 0.60 * n1 ) * mix( vec3( 1.0 ), gv * 1.3, 0.5 );
+            vec3 gv = texture2D( shoreT, q / 0.62 ).rgb * ( 0.88 + 0.24 * n0 ) * ( 0.66 + 0.68 * smoothstep( 0.22, 0.78, n4 * 0.55 + n5 * 0.45 ) ); vec3 soilC = vec3( 0.215, 0.168, 0.108 ) * ( 0.86 + 0.28 * n1 ) * mix( vec3( 1.0 ), gv * 1.3, 0.5 );
             float fl = smoothstep( 0.945, 0.99, ( vec4( normalize( vNormal ), 0.0 ) * viewMatrix ).y ); /* 平らな所だけ1（斜面に大きな土のはげや砂利が出ていた） */ float bare = smoothstep( 0.61, 0.71, shN( q / 3.1 + 47.0 ) * 0.46 + n1 * 0.30 + n0 * 0.24 ) * far * fl;
             float pw = abs( dT - 6.5 - ( shN( vec2( q.x / 11.0, 5.0 ) ) - 0.5 ) * 0.9 ), path = ( 1.0 - smoothstep( 0.16, 0.52, pw + ( n1 - 0.5 ) * 0.34 + ( n0 - 0.5 ) * 0.22 ) ) * smoothstep( 0.30, 0.50, shN( vec2( q.x / 23.0, 9.0 ) ) );
-            diffuseColor.rgb = mix( diffuseColor.rgb, soilC, max( bare * 0.58, path * 0.8 * fl ) );
-            float sp = mix( 1.0 - smoothstep( 3.0, 3.8, dT ), 1.0, fl ) * ( 1.0 - smoothstep( 0.0, 0.6, dT - 3.7 - fl * 0.5 - n3 * 1.2 - ( n1 - 0.5 ) * 1.5 - ( n0 - 0.5 ) * 1.5 ) ) * ( 1.0 - 0.75 * smoothstep( 0.58, 0.68, n1 * 0.55 + n0 * 0.45 ) );
-            diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.275, 0.245, 0.205 ) * gv * 1.15 * ( 0.8 + 0.4 * n3 ), sp * 0.9 ); } }
+            float tf = smoothstep( 0.49, 0.70, n1 * 0.26 + n0 * 0.36 + n4 * 0.38 + ( shN( q / 0.55 + 4.0 ) - 0.5 ) * 0.10 ); diffuseColor.rgb = mix( diffuseColor.rgb, soilC, max( bare * 0.58, path * 0.8 * fl ) * ( 1.0 - 0.9 * tf ) );
+            float sp = mix( 1.0 - smoothstep( 3.0, 3.8, dT ), 1.0, fl ) * ( 1.0 - smoothstep( 0.0, 0.6, dT - 3.7 - fl * 0.5 - n3 * 1.2 - ( n1 - 0.5 ) * 1.1 - ( n0 - 0.5 ) * 1.9 - ( n4 - 0.5 ) * 1.3 ) ) * ( 1.0 - 0.92 * tf );
+            diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.275, 0.245, 0.205 ) * gv * 1.15 * ( 0.92 + 0.16 * n3 ), smoothstep( 0.12, 0.72, sp ) * 0.92 ); } }
         float swW = 0.0;
         if ( vRvd < 30.0 ) { vec2 q = vMapUv * ${mPer.toFixed(3)};
           float wd = mix( -3.0, 14.0, smoothstep( 0.25, 0.75, shN( q / 47.0 ) ) ), e = vRvd + ( shN( q / 6.5 ) - 0.5 ) * 7.0 + ( shN( q / 1.3 ) - 0.5 ) * 2.6;
@@ -2172,7 +2173,7 @@
           diffuseColor.rgb = mix( diffuseColor.rgb, gc, g );
           /* v15.78f139 浅瀬とぬれた縁：水面からの高さ(vWsh)で、浅い水の色、ぬれて暗い石、かわいた石の順に */
           float wt = vWsh - 0.10 + 0.6 * smoothstep( 0.0, 3.5, vRvd ) + ( shN( q / 6.0 + 2.0 ) - 0.5 ) * 0.50 + ( shN( q / 2.1 + 4.0 ) - 0.5 ) * 0.30 + ( shN( q / 0.7 ) - 0.5 ) * 0.12; /* v15.78f144 出入りを大きく（岸が定規の線・折れ線に見えた） */
-          if ( wt < 0.8 ) { float nw = 1.0 - smoothstep( 1.5, 5.5, vRvd ); /* v15.78f144 水面より低い川底は、水の板が届かない所も水の面として描く（川底の砂利がむき出しだった：河山・上小川） */ diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.50, 0.52, 0.50 ), vec3( 1.0 ), smoothstep( 0.20, 0.50, wt ) ), nw ); float sw = nw * ( 1.0 - smoothstep( 0.10, 0.19, wt ) ); swW = nw * ( 1.0 - smoothstep( 0.02, 0.17, wt ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.045, 0.105, 0.130 ), diffuseColor.rgb * vec3( 0.80, 1.05, 1.0 ), 0.55 * smoothstep( 0.0, 0.17, wt ) ), sw ); } }`); rvShal(sh, mPer); }; terrG.customProgramCacheKey = () => 'shore8' + (terr.userData.photo ? 1 : 0) + terr.customProgramCacheKey(); }
+          if ( wt < 0.8 ) { float nw = 1.0 - smoothstep( 1.5, 5.5, vRvd ); /* v15.78f144 水面より低い川底は、水の板が届かない所も水の面として描く（川底の砂利がむき出しだった：河山・上小川） */ diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.50, 0.52, 0.50 ), vec3( 1.0 ), smoothstep( 0.20, 0.50, wt ) ), nw ); float sw = nw * ( 1.0 - smoothstep( 0.10, 0.19, wt ) ); swW = nw * ( 1.0 - smoothstep( 0.02, 0.17, wt ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.045, 0.105, 0.130 ), diffuseColor.rgb * vec3( 0.80, 1.05, 1.0 ), 0.55 * smoothstep( 0.0, 0.17, wt ) ), sw ); } }`); rvShal(sh, mPer); }; terrG.customProgramCacheKey = () => 'shore9' + (terr.userData.photo ? 1 : 0) + terr.customProgramCacheKey(); }
     // v15.78f144 雪の岸：雪は水ぎわの少し上で不ぞろいに終わり、下にぬれた石が見える（雪と水が折れ線で切り絵のように分かれていた）
     // v15.78f252 雪の面のうねり：風で寄せられたゆるいでこぼこ、斜面ではすべりかけた雪の横じわと、上から小さな雪がころがった筋（遠くまで平らな白い紙に見えた）
     if (snow.map) { const ob = snow.onBeforeCompile, ck = snow.customProgramCacheKey(), sp = (1 / snow.map.repeat.x).toFixed(3); snow.onBeforeCompile = (sh) => { ob(sh);
