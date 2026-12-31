@@ -693,7 +693,7 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f92 地形の起伏にぴったり沿う道リボン（10m/50mの直方体板が斜面や雪原・田の上に浮いて見えていたのを解消。両肩は地面の下へ斜めに潜らせる）
   const roadRibbon = (ctx) => {
-    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0, footCol = null, wf = null, join = false, whole = false } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
+    const { g, M, pts, w, col, matR, shCol, sw = 1.3, GH, gy = 0, maxLat = 0.12, maxLon = 0.24, yOff = 0.032, cv = null, matS = null, level = 0, lvW = 0, fall = 0, noSh = null, end = null, raise = null, endCol = null, uvW = 0, footCol = null, wf = null, pile = null, join = false, whole = false } = ctx; // cv: 線路の曲がりにそった (u,z) を、まっすぐな区画の中の位置に直す（v15.78f118）
     const n = pts.length; if (n < 2) return { drawn: 0, ok: [], up: [] };
     const hw = w * 0.5, P = [], N = [], U = [], I = [], SP = [], SN = [], SU = [], SI = [], ok = new Array(n - 1).fill(false);
     const nrm = [], cum = [0];
@@ -778,8 +778,17 @@ window.__SW_SLOPE = (K) => {
       const m = new T.Mesh(geo, mt); if (!(vcol && vcol.length)) m.userData.col = cHex; m.userData.noLift = true; m.receiveShadow = true; m.castShadow = false; g.add(m); return m;
     };
     mk(P, N, U, I, matR || M.vc, col, CC);
+    // v15.78f398 雪道の行きどまりは、よせた雪の山で終わる（道が雪原の中で、丸く切った板のように急に終わっていた：飯山）
+    const piles = []; if (pile) for (const e of E) { let k = 0; while (k < n - 2 && cum[k + 1] < e - 0.01) k++; const at = ok[k] ? k : k + 1; if (!ok[at]) continue; const out = Math.abs(cum[at] - e) < 0.01 ? -1 : 1, i0 = out > 0 ? at + 1 : at, i1 = out > 0 ? at : at + 1, [ax, az] = pts[i0], q = Math.hypot(ax - pts[i1][0], az - pts[i1][1]) || 1, dx = (ax - pts[i1][0]) / q, dz = (az - pts[i1][1]) / q;
+      const NA = 36, NR = 10, A = [], UU = [], II = [], sd = ax * 0.37 + az * 0.91, ns = (a) => 0.5 * Math.sin(a * 2 + sd) + 0.32 * Math.sin(a * 3 - sd * 2) + 0.22 * Math.sin(a * 5 + sd * 3), base = lvY[i0] != null ? lvY[i0] - 1.07 - gy : -1e9;
+      const hP = (X, Z, r) => Math.pow(Math.max(0, Math.cos(r * 1.5708)), 1.7) * 0.6 * (1 + 0.45 * (0.5 * Math.sin(X * 2.3 + Z * 1.1 + sd) + 0.5 * Math.sin(X * 1.2 - Z * 2.7)));
+      piles.push({ x: ax, z: az, h: (X, Z) => { const p = ((X - ax) * dx + (Z - az) * dz + 1.5) / 2.7, q2 = ((Z - az) * dx - (X - ax) * dz) / (hw + 0.75), r = Math.hypot(p, q2) / (1 + 0.16 * ns(Math.atan2(q2, p))); return r < 1 ? hP(X, Z, r) : 0; } }); /* 街灯の光を、雪の山の上にも落とすため */
+      for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) { const a = i / NA * 6.2832, r = j / NR, R1 = r * (1 + 0.16 * ns(a)), lx = Math.cos(a) * 2.7 * R1 - 1.5, lz = Math.sin(a) * (hw + 0.75) * R1, X = ax + dx * lx - dz * lz, Z = az + dz * lx + dx * lz, h = hP(X, Z, r) /* 低く、でこぼこに。すそはなだらかに */, y = Math.max(yAt(X, Z, 0), r < 0.95 ? base : -1e9); A.push(X, y + h - (j === NR ? 0.16 : 0) + 0.02, Z); UU.push(X / 2, Z / 2); }
+      for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; II.push(a, a + 1, b, a + 1, b + 1, b); }
+      const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(new Float32Array(A), 3)); gg.setIndex(II); gg.computeVertexNormals(); const NN = Array.from(gg.attributes.normal.array); let up = 0; for (let i = 1; i < NN.length; i += 3) up += NN[i]; if (up < 0) { for (let i = 0; i < NN.length; i++) NN[i] = -NN[i]; for (let i = 0; i < II.length; i += 3) { const t = II[i + 1]; II[i + 1] = II[i + 2]; II[i + 2] = t; } }
+      for (let i = 0; i < NN.length; i += 3) { const f = Math.max(0, Math.min(1, (Math.floor(i / 3 / (NA + 1)) / NR - 0.45) / 0.45)); NN[i] *= 1 - f; NN[i + 2] *= 1 - f; NN[i + 1] = Math.sqrt(Math.max(0.01, 1 - NN[i] * NN[i] - NN[i + 2] * NN[i + 2])); } /* すそは雪原と同じ向きの光に（夜、ふちが明るく浮いた） */ const m = mk(A, NN, UU, II, pile, '#ebeef3'); if (m) m.castShadow = true; }
     mk(SP, SN, SU, SI, matS || M.vc, shCol, SC);
-    return { drawn, ok, tp, up: lvY.map((y, k) => ex[k] + (y == null ? 0 : y - GH(pts[k][0], pts[k][1]))) };
+    return { drawn, ok, tp, piles, up: lvY.map((y, k) => ex[k] + (y == null ? 0 : y - GH(pts[k][0], pts[k][1]))) };
   };
 
   // v15.78f92 電柱と電線を必ず対にして柱から柱へたるませて張る（区画の境や急斜面・川の中で電線だけが宙に浮いて見えていたのを解消）
