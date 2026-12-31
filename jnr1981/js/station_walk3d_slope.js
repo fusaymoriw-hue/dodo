@@ -58,7 +58,7 @@ window.__SW_SLOPE = (K) => {
       if (k0 > 2) dep = Math.max(dep, 6); const n = dep === 0 ? 4 : dep < 4 ? 3 : 2; for (let k = 0; k < n; k++) { const q = (k - (n - 1) / 2) * (dep === 0 ? 0.42 : 0.5 + rnd() * 0.22) + (rnd() - 0.5) * 0.26, b = a + q; br(k === 0 && dep > 0 ? (mx + x2) / 2 : x2, k === 0 && dep > 0 ? (my + y2) / 2 : y2, b + (UP - b) * (dep < 3 ? 0.14 : 0.03), l * (dep === 0 ? 0.62 + rnd() * 0.2 : 0.7 + rnd() * 0.14), wd * (dep === 0 ? 0.52 : 0.6), dep + 1); }
     };
     br(cx, h - 1, UP + (rnd() - 0.5) * 0.08, h * 0.27, 9, 0);
-    for (const [x, y, mx, my, x2, y2, wd, f] of S) { const q = rnd(); if (sn < 2 ? (wd < 1.1 || f < 0.35 || q < 0.45) : (f < 0.2 || q < 0.12)) continue; const t = sn < 2 ? Math.min(1.7, wd * 0.42) : Math.max(0.85, Math.min(3.2, wd * 0.6 + 0.5)), u0 = sn < 2 ? q * 0.4 : 0.04, u1 = sn < 2 ? u0 + 0.45 : 0.96;
+    for (const [x, y, mx, my, x2, y2, wd, f] of S) { const q = rnd(); if (sn < 2 ? (f < 0.22 || q < (wd < 0.85 ? 0.70 : 0.42)) : (f < 0.2 || q < 0.12)) continue; const t = sn < 2 ? Math.min(2.0, wd * 0.40 + 0.55) : Math.max(0.85, Math.min(3.2, wd * 0.6 + 0.5)), u0 = sn < 2 ? (q - 0.42) * 0.5 : 0.04, u1 = sn < 2 ? u0 + 0.62 : 0.96;
       g.strokeStyle = sn < 2 ? '#e6ebf1' : q > 0.5 ? '#f1f4f8' : '#e2e8ef'; g.lineWidth = t; g.beginPath(); for (let k = 0; k <= 4; k++) { const u = u0 + (u1 - u0) * k / 4, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u, X = a * x + b * mx + c * x2, Y = a * y + b * my + c * y2 - wd * 0.36 - t * 0.25; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
   };
   // v15.78f384 雪国の山の雑木：細く高い幹が何本か寄り、枝は上へ立つ（1本ずつ広がった木を遠くに置くと、同じ傘の形のくり返しに見えた）。
@@ -71,9 +71,9 @@ window.__SW_SLOPE = (K) => {
         const mx = (x + x2) / 2 + (rnd() - 0.5) * l * 0.2, my = (y + y2) / 2 + (rnd() - 0.5) * l * 0.08; g.strokeStyle = shade(dep < 3 ? '#4d463f' : base, 0.78 + rnd() * 0.38); g.lineWidth = Math.max(0.5, wd); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my, x2, y2); g.stroke(); if (sn && dep > 0) S.push([x, y, mx, my, x2, y2, wd]); if (c > 2) dep = Math.max(dep, 6);
         const m = dep < 1 ? 1 : dep < 4 ? 3 : 2; if (dep < 3) for (let j = 0; j < (dep ? 1 : 2); j++) { const f = 0.62 + rnd() * 0.34, d = rnd() < 0.5 ? -1 : 1; br(x + (x2 - x) * f, y + (y2 - y) * f, UP + d * (0.55 + rnd() * 0.35), l * (0.34 + rnd() * 0.16), wd * 0.42, dep + 3); } // 幹のとちゅうの細い枝
         for (let j = 0; j < m; j++) { const q = (j - (m - 1) / 2) * (0.40 + rnd() * 0.26) + (rnd() - 0.5) * 0.22, b = a + q; br(x2, y2, b + (UP - b) * (dep < 4 ? 0.30 : 0.16), l * (dep < 1 ? 0.60 : 0.68 + rnd() * 0.16), wd * (dep < 1 ? 0.84 : 0.60), dep + 1); } };
-      if (far) { const c0 = h - H * 0.56, r1 = H * 0.43; for (let j = 0; j < 125; j++) { const a = rnd() * 6.283, q = Math.pow(rnd(), 0.62), y = c0 + Math.sin(a) * q * r1, x = x0 + Math.cos(a) * q * rx * 0.92 * (1 - 0.25 * (c0 - y) / r1), l = 5 + rnd() * 9; g.strokeStyle = sn > 1 && rnd() < 0.42 ? '#dde3ea' : shade(base, (0.72 + rnd() * 0.36) * (1 + 0.16 * (c0 - y) / r1)); g.lineWidth = 0.9 + rnd() * 0.7; g.beginPath(); g.moveTo(x, y + l * 0.5); g.lineTo(x + (x - x0) / rx * l * 0.45 + (rnd() - 0.5) * 3, Math.max(2, y - l * 0.5)); g.stroke(); } } /* 遠くに小さく写ると、下の細い枝が消えて傘の形になる→縦の小枝を卵形に足す */
+      if (far) { const c0 = h - H * 0.56, r1 = H * 0.43; for (let j = 0; j < 125; j++) { const a = rnd() * 6.283, q = Math.pow(rnd(), 0.62), y = c0 + Math.sin(a) * q * r1, x = x0 + Math.cos(a) * q * rx * 0.92 * (1 - 0.25 * (c0 - y) / r1), l = 5 + rnd() * 9; g.strokeStyle = sn && rnd() < (sn > 1 ? 0.42 : 0.09) ? '#dde3ea' : shade(base, (0.72 + rnd() * 0.36) * (1 + 0.16 * (c0 - y) / r1)); g.lineWidth = 0.9 + rnd() * 0.7; g.beginPath(); g.moveTo(x, y + l * 0.5); g.lineTo(x + (x - x0) / rx * l * 0.45 + (rnd() - 0.5) * 3, Math.max(2, y - l * 0.5)); g.stroke(); } } /* 遠くに小さく写ると、下の細い枝が消えて傘の形になる→縦の小枝を卵形に足す */
       br(x0, h - 1, UP + (rnd() - 0.5) * 0.10, H * 0.30, (2.6 + 2.6 * k) * (far ? 1.25 : 1), 0);
-      for (const [x, y, mx, my, x2, y2, wd] of S) { if (rnd() > (sn > 1 ? 0.62 : wd > 1 ? 0.07 : 0)) continue; g.strokeStyle = '#e6ebf1'; g.lineWidth = sn > 1 ? Math.max(0.7, Math.min(2, wd * 0.6)) : 0.8; g.beginPath(); g.moveTo(x, y - wd * 0.3); g.quadraticCurveTo(mx, my - wd * 0.3, x2, y2 - wd * 0.3); g.stroke(); } }
+      for (const [x, y, mx, my, x2, y2, wd] of S) { if (rnd() > (sn > 1 ? 0.62 : wd > 0.9 ? 0.24 : 0.12) /* v15.78f387 晴れの日も、太い枝の上に残る雪（となりの杉だけ白かった） */) continue; g.strokeStyle = '#e6ebf1'; g.lineWidth = sn > 1 ? Math.max(0.7, Math.min(2, wd * 0.6)) : Math.min(1.5, 0.75 + wd * 0.2); g.beginPath(); g.moveTo(x, y - wd * 0.3); g.quadraticCurveTo(mx, my - wd * 0.3, x2, y2 - wd * 0.3); g.stroke(); } }
   };
   // 松：少しかしいだ赤みの幹、上半分に横へ広がる平たい葉の棚
   const pineTree = (g, w, h, snow) => {
@@ -186,7 +186,7 @@ window.__SW_SLOPE = (K) => {
     },
     // v15.78f363 山や道ばたの落葉樹：上へのびる枝と細かい小枝（りんごの木のように横へ広がっていた）。sn＝枝の雪（0 なし・1 枝の股に少し・2 雪の降る日の真っ白）。手本：寒河江・札幌の冬の木（Commons）
     kare(g, w, h, v) { zoki(g, w, h, v, 0); }, kareL(g, w, h, v) { zoki(g, w, h, v, 1); }, kareS(g, w, h, v) { zoki(g, w, h, v, 2); }, yamaN(g, w, h, v) { yamaki(g, w, h, v, 0); }, yamaL(g, w, h, v) { yamaki(g, w, h, v, 1); }, yamaS(g, w, h, v) { yamaki(g, w, h, v, 2); }, yamaNF(g, w, h, v) { yamaki(g, w, h, v, 0, 1); }, yamaLF(g, w, h, v) { yamaki(g, w, h, v, 1, 1); }, yamaSF(g, w, h, v) { yamaki(g, w, h, v, 2, 1); },
-    bareS(g, w, h) { this.bare(g, w, h, 0, true); }, // v15.78f252 枝の上に雪をのせた、葉のない木
+    bareS(g, w, h) { this.bare(g, w, h, 0, 2); }, bareL(g, w, h) { this.bare(g, w, h, 0, 1); }, /* v15.78f387 bareL：晴れの日。細い枝の雪は落ちた */ // v15.78f252 枝の上に雪をのせた、葉のない木
     bare(g, w, h, v, sn) { // v15.78f93 冬の枯れ木の高さを保ったまま枝先を細くし、絵の枠にあたって四角く切れないよう内側へ収める
       g.clearRect(0, 0, w, h); g.lineCap = 'round'; const SW = [];
       const br = (x, y, a, l, wd, dep) => {
@@ -211,8 +211,8 @@ window.__SW_SLOPE = (K) => {
         const n = dep < 2 ? 3 : 2; for (let k = 0; k < n; k++) br(x2, y2, a2 + (k - (n - 1) / 2) * (0.52 + rnd() * 0.28) + (rnd() - 0.5) * 0.22, l * (0.66 + rnd() * 0.09), wd * 0.63, dep + 1);
       };
       br(w / 2, h - 2, -Math.PI / 2 + (rnd() - 0.5) * 0.08, 55, 10.5, 0);
-      SW.forEach(([x, y, mx, my, x2, y2, wd, dx, dy], i) => { const f = Math.abs(dx) / (Math.hypot(dx, dy) || 1), q = Math.abs(Math.sin(i * 12.9898 + x) * 43758.5453) % 1; if (f < 0.24 || q < 0.12) return; // 立った枝には、のらない
-        const t = Math.max(0.9, Math.min(3.6, wd * 0.62 + 0.7)) * Math.min(1, 0.45 + f), up = wd * 0.34 + t * 0.32, c = (u) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), e = u * u; return [a * x + b * mx + e * x2, a * y + b * my + e * y2 - up]; };
+      SW.forEach(([x, y, mx, my, x2, y2, wd, dx, dy], i) => { const f = Math.abs(dx) / (Math.hypot(dx, dy) || 1), q = Math.abs(Math.sin(i * 12.9898 + x) * 43758.5453) % 1; if (f < 0.24 || q < (sn > 1 ? 0.12 : 0.36) || (sn < 2 && wd < 1.0 && q < 0.68)) return; // 立った枝には、のらない
+        const t = Math.max(0.9, Math.min(3.6, wd * 0.62 + 0.7)) * Math.min(1, 0.45 + f) * (sn > 1 ? 1 : 0.72), up = wd * 0.34 + t * 0.32, c = (u) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), e = u * u; return [a * x + b * mx + e * x2, a * y + b * my + e * y2 - up]; };
         g.strokeStyle = q > 0.5 ? '#f3f6fa' : '#e4eaf1'; g.lineWidth = t; g.beginPath(); for (let k = 0; k <= 4; k++) { const [a, b] = c(0.06 + 0.88 * k / 4); if (k) g.lineTo(a, b); else g.moveTo(a, b); } g.stroke();
         if (wd > 2.2) { g.fillStyle = '#eef2f7'; g.beginPath(); g.ellipse(x2, y2 - wd * 0.3, wd * 0.62 + 0.8, wd * 0.4 + 0.6, 0, 0, 7); g.fill(); } }); // 枝の分かれ目のかたまり
     },
