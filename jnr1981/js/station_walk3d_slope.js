@@ -370,8 +370,8 @@ window.__SW_SLOPE = (K) => {
     }
     for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) {
       const u = i / K - 0.5, v = j / K - 0.5, q = Math.min(KA - 1, Math.floor(i / K * KA)), f = i / K * KA - q, A = col[q][j], B = col[q + 1][j], t = A[0] * (1 - f) + B[0] * f, y = A[1] * (1 - f) + B[1] * f, a = u * w, r = [u * c + v * n, v * c - u * n], b = Y(r[0], r[1]), nl = 1 / Math.sqrt(1 + gl * gl), b1 = b * h;
-      P.push(-ez * a + ex * (t - b1 * gl * nl), y + b1 * nl, ex * a + ez * (t - b1 * gl * nl)); U.push(Math.max(0, Math.min(1, r[0] + 0.5)), Math.max(0, Math.min(1, 0.5 - r[1])));
-      const e = Math.max(0.7, Math.min(1.28, 0.8 + b * 1.15 + 0.1 * Math.sin(u * 9 + rot * 3) * Math.cos(v * 8 + rot))), ye = 0.07 * Math.sin(u * 7 - v * 5 + rot * 2); C.push(e * (1 + ye), e, e * (0.95 - ye));
+      P.push(-ez * a + ex * (t - b1 * gl * nl), y + b1 * nl, ex * a + ez * (t - b1 * gl * nl)); { const th = Math.atan2(r[1], r[0]), wb = 1 + 0.12 * Math.sin(th * 2 + rot * 5) + 0.09 * Math.sin(th * 3 + rot * 9) + 0.07 * Math.sin(th * 5 + rot * 14); U.push(Math.max(0, Math.min(1, r[0] * wb + 0.5)), Math.max(0, Math.min(1, 0.5 - r[1] * wb))); } /* v15.78f393 ふちの形を1枚ごとに変える（どれも同じ丸い切り紙に見えた） */
+      const e = Math.max(0.5, Math.min(1.4, 0.74 + b * 1.5 + 0.1 * Math.sin(u * 9 + rot * 3) * Math.cos(v * 8 + rot))), ye = 0.07 * Math.sin(u * 7 - v * 5 + rot * 2); C.push(e * (1 + ye), e, e * (0.95 - ye));
     }
     for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) { const q = (a, b) => (Math.min(K, Math.max(0, b)) * (K + 1) + Math.min(K, Math.max(0, a))) * 3, a = q(i - 1, j), b = q(i + 1, j), e = q(i, j - 1), f = q(i, j + 1), ax = P[b] - P[a], ay = P[b + 1] - P[a + 1], az = P[b + 2] - P[a + 2], bx = P[f] - P[e], by = P[f + 1] - P[e + 1], bz = P[f + 2] - P[e + 2]; let nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax; const l = Math.hypot(nx, ny, nz) * (ny < 0 ? -1 : 1) || 1; nx = nx / l * 0.6; ny = ny / l + 0.35; nz = nz / l * 0.6; const m = Math.hypot(nx, ny, nz); N.push(nx / m, ny / m, nz / m); }
     const up = (() => { const o = K / 2 * (K + 1) + K / 2, p = o * 3, a = p + 3, b = p + (K + 1) * 3; return (P[b + 2] - P[p + 2]) * (P[a] - P[p]) - (P[b] - P[p]) * (P[a + 2] - P[p + 2]) > 0; })(); // 表がわを上に
@@ -467,22 +467,25 @@ window.__SW_SLOPE = (K) => {
     const h2 = Math.abs(Math.sin(i * 73.1 + s * 19.3 + (R.seed % 53) * 3.1) * 15731.73) % 1;
 
     // 葛（くず）の群落：ちぎれた葉縁の透過シートを斜面の傾きに沿わせて重ねる（丸い岩や十字の板に見えず、のっぺりした草地を覆う）
-    const kCols = S === 'summer' ? ['#4a7a30', '#568638', '#406f2a', '#60903e']
-      : S === 'spring' ? ['#6e9942', '#7ca54c', '#628d3a', '#87ae55']
-      : S === 'autumn' ? (la >= 40 ? ['#94824b', '#887745', '#9e8c52', '#7d6e40'] : ['#66773f', '#737d43', '#808147', '#5c6f3b', '#8b844b'])
+    const kCols = S === 'summer' ? ['#6f9a48', '#7aa44e', '#658f42', '#84aa56']
+      : S === 'spring' ? ['#96b45a', '#a2be64', '#8aa850', '#acc670']
+      : S === 'autumn' ? (la >= 40 ? ['#94824b', '#887745', '#9e8c52', '#7d6e40'] : ['#85904f', '#8d9450', '#969352', '#7f8c4c', '#9c9354'])
       : ['#b79f7e', '#a68f70', '#c0a987', '#9a8465']; // v15.78f253 冬枯れの葛は、枯れ葉の茶（緑の絵に暗い茶をかけて、黒いしみに見えた）
     const onCrib = (x, z) => { if (!isCrib) return false; const c = Math.floor((x - x0) / (RIDE_CH / 16)), d = (z - zA) * s; for (let k = c - 1; k <= c + 1; k++) if (k >= 0 && k < 16 && cribMaxD[k] > 0 && d >= -2.2 && d <= cribMaxD[k] + 2) return true; return false; };
+    const pick2K = (p, a, b) => p[Math.floor((Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453) % 1) * p.length) % p.length];
     const putKudzu = (kx, kz, nL, cols, spZ) => {
       if (sn > 0.45) return;
       const pal = cols || kCols, matK = M.trees.kudzu || M.trees.bush, szR = spZ || 3.2;
+      const mc = new T.Color(pick2K(pal, kx, kz)); let lx = 0, lz = 0, ln = 0; // v15.78f393 ひと群れは同じ色で、前の株に重なるように続ける（色も場所もばらばらで、草地に切り紙を置いたように見えた）
       for (let q = 0; q < nL; q++) {
-        const px = Math.max(x0 + 1.4, Math.min(x0 + RIDE_CH - 1.4, kx + (rnd() - 0.5) * 6.5));
-        const pz = kz + s * (rnd() - 0.45) * szR;
+        let px = Math.max(x0 + 1.4, Math.min(x0 + RIDE_CH - 1.4, kx + (rnd() - 0.5) * 6.5));
+        let pz = kz + s * (rnd() - 0.45) * szR;
+        if (ln) { const ds = Math.hypot(px - lx, pz - lz), mx = 1.9; if (ds > mx) { px = lx + (px - lx) / ds * mx; pz = lz + (pz - lz) / ds * mx; } }
         if ((pz - z0) * s < 0.4 || onIwa(px, pz) || hitRoad(px, pz, 2.4) || !onRise(px, pz)) continue;
         const rx = -Math.atan2(GH(px, pz + 1.5) - GH(px, pz - 1.5), 3.0);
         const rz = Math.atan2(GH(px + 1.5, pz) - GH(px - 1.5, pz), 3.0);
         if (Math.hypot(rx, rz) < 0.08) continue;
-        const col = pick(pal), w = 2.8 + rnd() * 1.9, h = 0.9 + rnd() * 0.4, d = 2.4 + rnd() * 1.6, y0 = GH(px, pz), m = new T.Mesh(kudzuGeo(w, d, h, rnd() * 6.283, (a, b) => Math.max(-3.2, Math.min(3.2, GH(px + a, pz + b) - y0)), (a, b) => hitRoad(px + a, pz + b, 0.3)), matK);
+        ln = 1; lx = px; lz = pz; const col = `#${mc.clone().lerp(new T.Color(pick(pal)), 0.22).getHexString()}`, w = 2.8 + rnd() * 1.9, h = 1.25 + rnd() * 0.75, d = 2.4 + rnd() * 1.6, y0 = GH(px, pz), m = new T.Mesh(kudzuGeo(w, d, h, rnd() * 6.283, (a, b) => Math.max(-3.2, Math.min(3.2, GH(px + a, pz + b) - y0)), (a, b) => hitRoad(px + a, pz + b, 0.3)), matK);
         m.userData.col = col;
         m.userData.noLift = true;
         m.position.set(px, yS(px, pz) + 0.07, pz);
@@ -583,7 +586,7 @@ window.__SW_SLOPE = (K) => {
         if ([-0.8, 0, 0.8].some((q) => onIwa(xt + q, zt, 0.12)) || !bamP.some((q) => Math.hypot(q[0] - xt, q[1] - zt) < 2.6)) continue; // v15.78f372 岩の面と、葉のしげった竹がそばにない所には、稈（みき）だけを立てない（切り通しの岩の前に、緑の棒が浮いて見えた）
         cm.castShadow = false; cm.receiveShadow = true; g.add(cm);
       }
-      for (let k = 0; k < 3; k++) putKudzu(bx0 + (k + 0.5) / 3 * (bx1 - bx0), zA + s * (1.2 + rnd() * 3.5), 4, S === 'winter' ? ['#586f37', '#4e6531', '#62783d'] : S === 'autumn' ? ['#8f9a58', '#a09c5e', '#7f8c4e'] : ['#507530', '#5d8138', '#476b2b'], 2.4);
+      for (let k = 0; k < 3; k++) putKudzu(bx0 + (k + 0.5) / 3 * (bx1 - bx0), zA + s * (1.2 + rnd() * 3.5), 4, S === 'winter' ? ['#586f37', '#4e6531', '#62783d'] : S === 'autumn' ? ['#8f9a58', '#a09c5e', '#7f8c4e'] : ['#6c9646', '#78a04e', '#628a40'], 2.4);
     }
 
     // 3) 斜面全体（法枠・竹やぶ以外）：車窓に大きく映る手前（zA-0.2..6.8m）へ重点的にくず群落と季節の茂みを置き、その上（6..22m）に雑木と茂みを重ねる
