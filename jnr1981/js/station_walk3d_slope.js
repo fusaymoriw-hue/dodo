@@ -301,7 +301,7 @@ window.__SW_SLOPE = (K) => {
   });
   // v15.78f262 茂み：葉の房の板を、2〜3本の株の頭にそって十数枚、外向きにつける（3枚の板を立てた形は、斜面を見おろすと平たい葉1枚に、横から見ると丸い玉に見えた）。面の数は前とほぼ同じ
   const bushGeo = (v = 0) => G('bushcard' + v, () => {
-    const P = [], N = [], U = [], I = [], hq = (k) => { const q = Math.sin((k + v * 53.7) * 91.345) * 43758.5453; return q - Math.floor(q); };
+    const P = [], N = [], U = [], I = [], C = [], hq = (k) => { const q = Math.sin((k + v * 53.7) * 91.345) * 43758.5453; return q - Math.floor(q); };
     // 株の頭 [x, 高さ, z, 横の半径, 縦の半径]：高い株と、低く横に広いやぶ
     // v15.78f343 どれも同じ大きさの丸い玉に見えた→高い株・低い株・横へ広がる株を組にし、まわりへ離れた小さな株も（8通り）
     const L = [
@@ -316,9 +316,9 @@ window.__SW_SLOPE = (K) => {
     L.forEach((l, i) => { for (let k = i === 4 ? 1 : 0; k < 5; k++) { // 上に1枚、まわりに4枚。最後の組は株もと
       const s0 = i * 5 + k, a = k * 1.571 + i * 0.9 + (hq(s0) - 0.5) * 0.8, e = i === 4 ? 0.1 : k ? 0.12 + hq(s0 + 20) * 0.5 : 1.25, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], c = [l[0] + d[0] * l[3] * 0.72, l[1] + d[1] * l[4] * 0.72, l[2] + d[2] * l[3] * 0.72];
       const nx = d[0] + (hq(s0 + 40) - 0.5) * 0.5, ny = d[1] * 0.9 + 0.1, nz = d[2] + (hq(s0 + 60) - 0.5) * 0.5, nl = Math.hypot(nx, ny, nz), n = [nx / nl, ny / nl, nz / nl], hl = Math.hypot(n[0], n[2]) || 1, r = [-n[2] / hl, 0, n[0] / hl], u = [r[1] * n[2] - r[2] * n[1], r[2] * n[0] - r[0] * n[2], r[0] * n[1] - r[1] * n[0]], z0 = (i === 3 ? 0.6 : i === 4 ? 0.75 : 1) * (0.2 + hq(s0 + 80) * 0.14), q = hq(s0 + 100) < 0.5 ? 0 : 0.5, fl = hq(s0 + 120) < 0.5, up = u[1] < 0 ? -1 : 1; c[1] = Math.max(c[1], z0 * 1.15 * Math.abs(u[1]) - (i === 4 ? 0.12 : 0.1)); // 株もとの葉は、地面にちょうど着く高さに
-      for (const f of [1, -1]) { const b = P.length / 3; for (const [ku, kv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 1, 2].map((j) => c[j] + (r[j] * ku + u[j] * kv * up) * z0 * (j === 1 ? 1.15 : 1)); P.push(...p); const m = [p[0] - l[0] * 0.6, (i === 4 ? 0.02 : 0.1) + 0.72 * Math.max(0, p[1]), p[2] - l[2] * 0.6], ml = Math.hypot(...m) || 1; N.push(m[0] / ml, m[1] / ml, m[2] / ml); U.push(q + ((fl ? -ku : ku) * 0.5 + 0.5) * 0.5, kv * 0.5 + 0.5); } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+      for (const f of [1, -1]) { const b = P.length / 3; for (const [ku, kv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 1, 2].map((j) => c[j] + (r[j] * ku + u[j] * kv * up) * z0 * (j === 1 ? 1.15 : 1)); P.push(...p); const m = [p[0] - l[0] * 0.6, (i === 4 ? 0.02 : 0.1) + 0.72 * Math.max(0, p[1]), p[2] - l[2] * 0.6], ml = Math.hypot(...m) || 1; N.push(m[0] / ml, m[1] / ml, m[2] / ml); U.push(q + ((fl ? -ku : ku) * 0.5 + 0.5) * 0.5, kv * 0.5 + 0.5); { const w = hq(s0 + 140) - 0.5, y = Math.max(0, Math.min(1, p[1] / 0.72)), v2 = (0.68 + 0.46 * y) * (1 + 0.26 * w) * (kv * up > 0 ? 1.08 : 0.9), hu = hq(s0 + 160) - 0.5; C.push(v2 * (1 + 0.16 * hu), v2, v2 * (1 - 0.14 * hu)); } /* v15.78f392 葉の房ごとに明るさと色を少し変え、株もとを暗く（全部が同じ色で、平たい葉の板や赤茶のだ円に見えた：横手） */ } if (f > 0) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2); }
     } });
-    const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); g.userData.vol = 1; return g;
+    const g = new T.BufferGeometry(); for (const [n, A, c] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['tint', C, 3]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(A), c)); g.setIndex(I); g.userData.vol = 1; return g;
   });
   // v15.78f343 茂みの根もとの草：まわりに立つ草の房（地面との境が、切り抜いたようにはっきりしていた）
   const footGeo = (v = 0) => G('bushfoot' + v, () => {
@@ -395,8 +395,8 @@ window.__SW_SLOPE = (K) => {
       const sv = rnd();
       if (S === 'autumn') {
         m.userData.col = (R.region === 'hokkaido' || la >= 41) ? pick(['#ab9354', '#9c8349', '#b59d5d', '#907443', '#a66c3a'])
-          : (la >= 38 || R.region === 'snow') ? (sv < 0.14 ? pick(['#8f6a48', '#94734a', '#8a6444']) : pick(['#8d844a', '#998b4e', '#7e7b43', '#a29152', '#827645']))
-          : (sv < 0.08 && R.region !== 'south' ? pick(['#8c6b46', '#907648', '#857446']) : sv < (R.region === 'south' ? 0.4 : 0.7) ? pick(['#7b7f45', '#878349', '#707740', '#91874d', '#7c7445']) : pick(['#64723f', '#6c7944']));
+          : (la >= 38 || R.region === 'snow') ? (sv < 0.14 ? pick(['#9a8f58', '#988a52', '#90834f']) : pick(['#8d844a', '#998b4e', '#7e7b43', '#a29152', '#827645']))
+          : (sv < 0.08 && R.region !== 'south' ? pick(['#8c7a48', '#907c4a', '#857446']) : sv < (R.region === 'south' ? 0.4 : 0.7) ? pick(['#7b7f45', '#878349', '#707740', '#91874d', '#7c7445']) : pick(['#64723f', '#6c7944']));
       } else if (S === 'winter') {
         m.userData.col = (R.region === 'south' && sv < 0.35) ? pick(['#5c6e43', '#657549']) : (R.region === 'mild' && sv < 0.2) ? pick(['#677149', '#71774f']) : pick(['#8f8167', '#83765d', '#998b70', '#796d57']); if (snowy) m.userData.col = ['#ece9e5', '#e4e0db', '#f3f0ec'][Math.floor(sv * 3) % 3];
       } else if (S === 'spring') {
@@ -425,7 +425,7 @@ window.__SW_SLOPE = (K) => {
     if (kind === 'palm' && !force) { const q = Math.abs(Math.sin(x * 9.17 + z * 5.33) * 7351.9) % 1; if (q < (la < 32.9 ? 0.35 : 0.8)) { m.material = M.trees.broad; W2 = 7.6 - q * 2; H2 = 8 - q * 2.4; m.userData.col = (S === 'winter' ? ['#7f8f68', '#75865f', '#8a9870'] : S === 'autumn' ? ['#8c9c68', '#82925f', '#96a670'] : S === 'spring' ? ['#c4d6a0', '#b4ca90', '#d0dea8'] : ['#c2ccb0', '#b2c0a0', '#ccd4b8'])[Math.floor(q * 41) % 3]; }
       else if (Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 4) & 1) { W2 = 7; H2 = 11; } else { W2 = 7.4; H2 = 7.8; } } // v15.78f257 やしは宮崎・鹿児島のあたりに多く、ほかの南の海ぞいでは少し。残りは庭のくすのき
     const drop = slopeDrop != null ? slopeDrop : (kind === 'bush' ? 0.26 : 0) + (kind === 'bamboo' ? 0.7 : 0) + (bmS ? 0.35 : kind === 'bush' && snowy ? 0.32 : 0);
-    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? 1.04 - 0.36 * q : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
+    m.userData.lx = x; m.userData.lz = z; m.position.set(x, -1.15 - drop, z); m.rotation.y = rnd() * 3.14; { const q = kind === 'bush' ? Math.abs(Math.sin(x * 7.13 + z * 3.71)) : 0; m.scale.set(W2 * s * (1 + 0.35 * q), H2 * s * (kind === 'bush' ? (1.04 - 0.36 * q) * (1 + 0.3 * Math.max(0, Math.min(1, s - 1))) : 1), W2 * s * (1 + 0.1 * q)); } /* v15.78f135 茂みは低く横に広いものも混ぜる（同じ丸い山が並び、わらの山に見えた） */ if (kind === 'bush' || kind === 'bamboo') m.userData.shr = 1; m.castShadow = false; m.receiveShadow = false; g.add(m);
     if (kind === 'bush' && tMat === M.trees.bush && M.trees.reed && !LIGHT()) { const q = Math.abs(Math.sin(x * 5.17 + z * 9.31) * 917.3) % 1, old = R.region === 'hokkaido' || la >= 41, f = new T.Mesh(footGeo(Math.floor(q * 4)), M.trees.reed), C = S === 'summer' ? ['#7c9348', '#6f8640', '#879a50'] : S === 'spring' ? ['#86a04e', '#92a458', '#7c9848'] : S === 'autumn' ? (old ? ['#b8a064', '#aa9258'] : ['#9a9462', '#8b8e56', '#a59a6e']) : ['#a8976e', '#9c8c66', '#b2a27c'];
       f.userData.col = C[Math.floor(q * 37) % C.length]; f.userData.lx = x; f.userData.lz = z; f.userData.shr = 1; f.position.copy(m.position); f.rotation.y = m.rotation.y; f.scale.set(m.scale.x, 1.1 * s, m.scale.z); f.castShadow = false; f.receiveShadow = false; g.add(f); }
   };
