@@ -78,8 +78,8 @@ window.__SW_TA = (K) => {
     for (let i = 0; i < n; i++) { const p = P[i], e = P[(i + 1) % n], L = Math.hypot(e[0] - p[0], e[1] - p[1]); if (L > 0.05) E.push([p[0], p[1], (e[0] - p[0]) / L * sg, (e[1] - p[1]) / L * sg, p[2] === 8 ? -0.02 : o.mar]); }
     const ok = (q, d) => { if (d > o.lim) return false; for (const e of E) if (e[2] * (d - e[1]) - e[3] * (q - e[0]) < e[4]) return false; return !(o.skip && o.skip(q, d)); };
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const p of P) { const [a, e] = inv(l, p[0], p[1]); a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, e); b1 = Math.max(b1, e); }
-    const tn = o.turn && B.pe, r0 = tn ? a0 : b0, r1 = tn ? a1 : b1, u0 = Math.floor((tn ? b0 : a0) / o.seg), u1 = Math.ceil((tn ? b1 : a1) / o.seg);
-    for (let r = Math.floor(r0 / 0.3); r * 0.3 < r1; r++) { let on = false; const far1 = (r & 1) === 1, rv = hs(r, l.b0, 21);
+    const tn = o.cross ? true : o.turn && B.pe, r0 = tn ? a0 : b0, r1 = tn ? a1 : b1, u0 = Math.floor((tn ? b0 : a0) / o.seg), u1 = Math.ceil((tn ? b1 : a1) / o.seg);
+    for (let r = Math.floor(r0 / 0.3); r * 0.3 < r1; r += o.cross ? 2 : 1) { let on = false; const far1 = (r & 1) === 1, rv = hs(r, l.b0, 21);
       for (let k = u0; k <= u1; k++) { const u = k * o.seg, v = (r + 0.5) * 0.3 + (o.jit ? (hs(k, r, 22) - 0.5) * 2 * o.jit : (k & 1 ? o.amp : -o.amp) + (hs(k, r, 22) - 0.5) * 0.05), p = tn ? fwd(B, v, u) : fwd(B, u, v); if (on && (k & 1) && p[1] > o.half) continue; /* 奥は点を半分に */ if ((far1 && p[1] > o.half) || p[1] > o.lim - 8 * hs(r, Math.floor(k / 5), 24) || !ok(p[0], p[1])) { on = false; continue; }
         const [x, z] = XZ(p[0], p[1]), y = y0 + pl(f, p[0], p[1]), t = Math.max(0, Math.min(1, (p[1] - 8) / (o.lim - 8))), w = 0.5 + 0.5 * wv(p[0] * 0.9 + p[1] * 1.7, 2 + rv), h = (o.h0 + (o.h1 - o.h0) * t) * (0.86 + 0.2 * w + 0.1 * hs(k, r, 23)), m = (0.88 + 0.2 * w) * (0.94 + 0.12 * rv) * (1 + (o.br || 0) * t), i = b.P.length / 3;
         for (const e of [0, 1]) { b.P.push(x, y + e * h, z); b.N.push(0, 1, 0); b.U.push(u / o.uw + rv * 7.31, e); b.C.push(col.r * m, col.g * m, col.b * m); }
