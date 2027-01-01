@@ -49,10 +49,14 @@
   B.enter = async (name, clock) => {
     const w = window.JNR_STATION_WALK, A = window.JNR_1981_ALL_STATIONS.all; let i = A.findIndex((s) => s[0] === name && s[5] === -1); if (i < 0) i = A.findIndex((s) => s[0] === name);
     B.T = {}; if (!B.wrapped) { B.wrapped = true; for (const k of ['_ui', '_three', '_applySky', '_applySkyQ', '_spawnPeople', '_nightLamps', '_refreshBoards', '_setGoal', '_step', '_trainTick', '_stepPeople', '_actions', '_route', '_aimSun']) { const f = w[k]; if (typeof f !== 'function') continue; w[k] = function (...a) { const t = now(); try { return f.apply(this, a); } finally { const e = (B.T[k] = B.T[k] || [0, 0]); e[0] += now() - t; e[1]++; } }; } }
-    B.manual = true; q = []; const t0 = now(); w.start(i, { clock }); const t1 = now(); const jobs = [t1 - t0];
-    B.pump(); const t2 = now(); fin(w.renderer); const t3 = now();
-    const first = [t2 - t1, t3 - t2]; const more = []; for (let k = 0; k < 12; k++) { await tick(); const a = now(); B.pump(); fin(w.renderer); more.push(now() - a); }
-    B.manual = false; B.log.enter = { startMs: Math.round(t1 - t0), firstFrameJs: Math.round(first[0]), firstFrameGpu: Math.round(first[1]), nextFrames: more.map((x) => Math.round(x)), parts: B.parts() };
+    const say = (k, v) => console.log(`#${k} ${JSON.stringify(v)}`); // 画面が止まっていても、外から途中を読めるように
+    B.manual = true; q = []; const t0 = now(); w.start(i, { clock }); const t1 = now(); say('start', { ms: Math.round(t1 - t0), parts: B.parts() });
+    w.renderer.domElement.addEventListener('webglcontextlost', () => say('lost', now() - t0));
+    // シェーダーの組み立て：1本ずつ終わりを待って測る
+    const gl = w.renderer.getContext(), seen = new Set(), prog = []; const waitProg = async (tag) => { const s0 = now(); for (const p of w.renderer.info.programs) { if (seen.has(p)) continue; seen.add(p); const a = now(); gl.getProgramParameter(p.program, gl.LINK_STATUS); const d = now() - a; prog.push([Math.round(d), p.name, String(p.cacheKey).length]); if (d > 1500) say('prog', [Math.round(d), p.name]); await tick(); } const d = Math.round(now() - s0); say(tag, { ms: d, n: seen.size }); return d; };
+    const sh1 = await waitProg('shader1'); const t2 = now(); B.pump(); const t3 = now(); say('frame1js', Math.round(t3 - t2)); const sh2 = await waitProg('shader2'); const t4 = now(); fin(w.renderer); const t5 = now(); say('frame1gpu', Math.round(t5 - t4));
+    const more = []; for (let k = 0; k < 8; k++) { await tick(); const a = now(); B.pump(); fin(w.renderer); more.push(Math.round(now() - a)); } say('next', more);
+    B.manual = false; prog.sort((x, y) => y[0] - x[0]); B.log.enter = { allMs: Math.round(t5 - t0), startMs: Math.round(t1 - t0), shader1: sh1, frame1js: Math.round(t3 - t2), shader2: sh2, frame1gpu: Math.round(t5 - t4), nextFrames: more, nprog: seen.size, prog: prog.slice(0, 12), parts: B.parts() };
     return B.log.enter;
   };
   B.parts = (n) => Object.fromEntries(Object.entries(B.T).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, `${(v[0] / (n || 1)).toFixed(n ? 2 : 0)}ms/${v[1]}回`]));
