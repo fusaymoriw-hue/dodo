@@ -13,9 +13,15 @@
   let q = []; B.manual = false;
   window.requestAnimationFrame = (f) => { q.push(f); return q.length; }; window.cancelAnimationFrame = () => {};
   B.pump = () => { const a = q; q = []; const t = now(); a.forEach((f) => { try { f(t); } catch (e) { B.errs.push(String(e && e.stack || e)); } }); };
-  (async () => { let t = 0; for (;;) { await tick(); if (!B.manual && now() - t > 15) { t = now(); B.pump(); } } })();
-  const realST = window.setTimeout.bind(window);
+  (async () => { let t = 0; for (;;) { await tick(); if (!B.manual && now() - t > (B.idle || 15)) { t = now(); B.pump(); const w = window.JNR_STATION_WALK; if (w && w.open && w.renderer) fin(w.renderer); } } })(); // GPU の仕事をためない（本物の画面は待ってくれるが、自前の時計は待たない）
   window.addEventListener('error', (e) => B.errs.push(e.message + ' @' + (e.filename || '').slice(-40) + ':' + e.lineno));
+
+  // はじめて開いた人と同じ条件にする：ブラウザが覚えている組み立てずみのシェーダーを使わせない（毎回ちがう注を足す）
+  B.fresh = () => { const P = window.WebGL2RenderingContext.prototype; if (P._ss) return; P._ss = P.shaderSource; const id = `n${Date.now()}`; P.shaderSource = function (sh, src) { const k = src.indexOf('void main'); return P._ss.call(this, sh, k < 0 ? src : `${src.slice(0, k)}const int ${id}=${Date.now() % 1000000};\n${src.slice(k)}`); }; B.nonce = id; };
+  // 中の関数（外から包めない物）に時計を入れる：読みこむ前の文字を書きかえる
+  B.timers = (txt) => { const k = 'js/station_walk3d.js'; if (!txt[k]) return; const rep = (a, b) => { if (txt[k].includes(a)) txt[k] = txt[k].replace(a, () => b); else B.errs.push('patch ' + a.slice(0, 40)); };
+    window.__bt = (n, f) => { const t = now(); try { return f(); } finally { const e = (B.T[n] = B.T[n] || [0, 0]); e[0] += now() - t; e[1]++; } };
+    rep('this.scene = buildScene(this.ctx);', "this.scene = __bt('├形を作る buildScene', () => buildScene(this.ctx));"); rep('try { r.compile(this.scene, this.camera); }', "try { __bt('├シェーダー compile', () => r.compile(this.scene, this.camera)); }"); rep('const rt = this._pm.fromScene(es, 0.04, 0.1, 100);', "const rt = __bt('├映りこみ PMREM', () => this._pm.fromScene(es, 0.04, 0.1, 100));"); };
 
   // 1. 読みこみ：<script src> を中身にかえて document.write（配布の1ファイル版と同じ形）。前後に時刻をとる
   B.load = async (base, opt) => {
@@ -24,7 +30,7 @@
     const txt = {}; for (let i = 0; i < srcs.length; i += 12) await Promise.all(srcs.slice(i, i + 12).map(async (s) => { const r = await fetch(base + s); if (!r.ok) throw new Error(s); txt[s] = await r.text(); }));
     const css = await (await fetch(base + 'css/style.css')).text(); const grid = html0.includes('jnr1981_data.js') ? await (await fetch(base + 'assets/japan_grid.json')).text() : 'null';
     B.log.fetchMs = now() - t0; B.log.bytes = Object.values(txt).reduce((a, x) => a + x.length, 0);
-    if (opt.patch) opt.patch(txt);
+    if (opt.fresh !== false) B.fresh(); B.timers(txt); if (opt.patch) opt.patch(txt);
     let html = html0.replace(/<link rel="stylesheet" href="\.\/css\/style\.css" ?\/?>/, () => `<style>${css}</style>`);
     const safe = (s) => s; B.mk = []; const mark = (n) => `<script>BENCH.mk.push([${JSON.stringify(n)}, performance.now()])</script>`;
     html = html.replace(/<script src="\.\/(js\/[^"]+)"><\/script>/g, (_m, s) => `<script>\n${safe(txt[s])}\n</script>${mark(s)}`).replace(/<body[^>]*>/, (m) => `${m}<script>window.EMBEDDED_JAPAN_GRID=${grid};</script>`);
