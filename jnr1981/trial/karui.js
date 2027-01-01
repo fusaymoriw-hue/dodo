@@ -18,8 +18,8 @@
   // ---- 1画素ごとの計算が重い材質（山・地面・壁の年季・窓・木の葉のふち）を、絵と頂点の色だけのふつうの材質にもどす ----
   const HEAVY = /^(shore|photoMacro|procMacro|wear3|win364|landRing|edgeCard)/, D0 = T.Material ? T.Material.prototype : null;
   const plainM = (m) => { if (Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') && HEAVY.test(m.customProgramCacheKey())) { delete m.onBeforeCompile; delete m.customProgramCacheKey; (K.stat.plain = K.stat.plain || []).push(1); } };
-  const ridgeM = (ctx) => { for (const e of ctx.ridges || []) { const m = new T.MeshBasicMaterial({ color: '#8fa3b0', fog: false, toneMapped: false, side: T.DoubleSide }); e.m.material = m; } };
-  const ridgeSky = (w, ctx, nt) => { (ctx.ridges || []).forEach((e) => { const c = e.m.material.color; c.copy(w.scene.fog.color).multiplyScalar(nt ? 0.72 : [0.84, 0.9, 0.95][e.band || 0] || 0.9); }); };
+  const ridgeM = (ctx) => { for (const e of ctx.ridges || []) { const m = new T.MeshBasicMaterial({ color: '#8fa3b0', fog: false, toneMapped: false, side: T.DoubleSide }); e.m.material = m; } if (ctx.floor) ctx.floor.material = new T.MeshBasicMaterial({ fog: false, side: ctx.floor.material.side }); };
+  const ridgeSky = (w, ctx, nt) => { (ctx.ridges || []).forEach((e) => { const c = e.m.material.color; c.copy(w.scene.fog.color).multiplyScalar(nt ? 0.72 : [0.84, 0.9, 0.95][e.band || 0] || 0.9); }); if (ctx.floor) ctx.floor.material.color.copy(w.scene.fog.color).multiplyScalar(nt ? 0.6 : 0.88); };
 
   // ---- 物をまとめる ----
   const white = new T.Color('#ffffff');
@@ -95,10 +95,10 @@
     if (ch) S.ms.geometry.index.needsUpdate = true; };
 
   // ---- 空の明るさ：映りこみの絵をやめた分を、空と地面の明かり（hemi）で足す ----
-  K.sky = (w, nt) => { const h = w.ctx.lights.hemi; w.scene.environment = null; const a = nt ? K.opt.skyN : K.opt.sky, k = a / (h.intensity + a); h.color.lerp(new T.Color(nt ? '#3d4d78' : '#dbe6f4'), k); h.groundColor.lerp(new T.Color(nt ? '#1c1c22' : '#8f8d8a'), k); h.intensity += a; h.userData.base = h.intensity; ridgeSky(w, w.ctx, nt); };
+  K.sky = (w, nt) => { const h = w.ctx.lights.hemi; w.scene.environment = null; const a = nt ? K.opt.skyN : K.opt.sky, k = a / (h.intensity + a); h.color.lerp(new T.Color(nt ? '#3d4d78' : '#dbe6f4'), k); h.groundColor.lerp(new T.Color(nt ? '#1c1c22' : '#8f8d8a'), k); h.intensity += a; h.userData.base = h.intensity; K.nt = nt; K.far = 1; };
 
   // ---- 毎コマ ----
-  K.frame = (w, dt) => { K.t = (K.t || 0) + dt; adapt(w, dt); K.pt = (K.pt || 0) - dt; if (K.pt <= 0) { K.pt = 0.15; swapPeople(w); }
+  K.frame = (w, dt) => { K.t = (K.t || 0) + dt; adapt(w, dt); K.pt = (K.pt || 0) - dt; if (K.pt <= 0) { K.pt = 0.15; swapPeople(w); if (K.far) { K.far = 0; ridgeSky(w, w.ctx, K.nt); } }
     // 影：駅の物は動かないので、見る所が4m動いた時・日が動いた時・列車が動く時だけ描き直す
     const sm = w.renderer.shadowMap, s = w.ctx.lights.sun; if (!sm.enabled) return; sm.autoUpdate = false; const t = w.train, k = `${s.target.position.x}|${s.target.position.z}|${s.position.x.toFixed(1)}|${s.position.y.toFixed(1)}|${w.scene.children.length}|${w._leave && w._leave.g.visible ? 1 : 0}`; K.sf = (K.sf || 0) + 1;
     if (k !== K.sk || (t && t.x !== K.tx && K.sf > 4)) { K.sk = k; K.tx = t ? t.x : 0; K.sf = 0; sm.needsUpdate = true; } };
