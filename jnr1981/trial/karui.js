@@ -8,8 +8,8 @@
   // ---- 画面の細かさ：画素の数に上限をおき、遅ければさらに下げる ----
   K.scale = 1; K.pr = () => { const w = innerWidth, h = innerHeight; return Math.min(Math.min(1.5, devicePixelRatio || 1), Math.sqrt(K.opt.px / (w * h))) * K.scale; };
   let ft = [], coolT = 0;
-  const adapt = (w, dt) => { if (document.hidden || K.noAdapt) { ft = []; return; } coolT -= dt; if (dt > 0.3) return; ft.push(dt); if (ft.length < 45) return; const s = ft.slice().sort((a, b) => a - b), m = s[s.length >> 1] * 1000; ft = [];
-    if (coolT > 0) return; let q = K.scale; if (m > 30) q = Math.max(0.6, K.scale * 0.86); else if (m < 18.5 && K.scale < 1) { if ((K.upN = (K.upN || 0) + 1) > 4) { K.upN = 0; q = Math.min(1, K.scale * 1.1); } } if (q !== K.scale) { K.scale = q; coolT = 1.5; w.renderer.setPixelRatio(K.pr()); w._resize(); } };
+  const adapt = (w, dt) => { if (document.hidden || K.noAdapt) { ft = []; return; } coolT -= dt; if (dt > 0.3) return; ft.push(dt); if (ft.length < 45) return; const s = ft.slice().sort((a, b) => a - b).slice(0, 40), m = s.reduce((a, b) => a + b, 0) / s.length * 1000; /* 遅い1割をのぞいた平均 */ ft = [];
+    if (coolT > 0) return; let q = K.scale; if (m > 27) q = Math.max(0.6, K.scale * 0.86); else if (m < 19 && K.scale < 1) { if ((K.upN = (K.upN || 0) + 1) > 4) { K.upN = 0; q = Math.min(1, K.scale * 1.1); } } if (q !== K.scale) { K.scale = q; coolT = 1.5; w.renderer.setPixelRatio(K.pr()); w._resize(); } };
 
   K.mark = (k) => { const n = performance.now(); (K.stat.steps = K.stat.steps || {})[k] = Math.round(n - (K.mt || n)); K.mt = n; };
   // 広間の灯りの絵（灯りの真上がいちばん明るい）
