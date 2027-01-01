@@ -14,7 +14,7 @@ window.TB = (() => {
     // 列車が入ってくる間（4秒分）と、車内
     { const d = w.ctx.deps[0], s = w.state; s.hasTicket = s.punched = true; s.pick = d; if (d.track == null) d.track = w._profileTrack(w._profiles['東京'], d.tr); s.waiting = true; const P = w._myPlatform(), e = P.edgeZ[d.track], mid = (P.z0 + P.z1) / 2; Object.assign(w.pos, { x: -14, z: e + Math.sign(mid - e) * 1.6 }); w.yaw = e > mid ? -0.9 : Math.PI + 0.9;
       const go = async (k, sec) => { const T = [], t9 = performance.now(); while (performance.now() - t9 < sec * 1000) { const a = performance.now(); pump(); fin(); T.push(performance.now() - a); await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } const S = T.slice().sort((a, b) => a - b), r = w.renderer.info.render; log('run', { k, 平均fps: +(T.length / T.reduce((a, b) => a + b, 0) * 1000).toFixed(1), 中央ms: +S[S.length >> 1].toFixed(1), 遅い5: +S[Math.floor(S.length * 0.95)].toFixed(1), 最大: +S[S.length - 1].toFixed(1), calls: r.calls, tris: r.triangles }); };
-      await go('列車が入ってくる', 17); if (w.train && w.train.state === 'stopped') { w._board(); await go('乗りこんで席へ', 9); } }
+      await go('列車が入ってくる', 16); if (w.train && w.train.state === 'stopped') { w._board(); log('board', 1); await go('乗りこんで席へ', 7); } }
     TB.w = w; TB.pump = pump; TB.fin = fin; TB.hold = (x) => { hold = x; }; log('done', { err: TB.err || 0 }); };
   window.addEventListener('error', (e) => { TB.err = (TB.err || 0) + 1; console.log('#terr ' + e.message); });
   return { run, sleep };

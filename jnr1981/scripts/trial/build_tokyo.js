@@ -25,6 +25,7 @@ shadow = mix( mix( texture2DCompare( shadowMap, kuv, shadowCoord.z ), texture2DC
     ['this._spawnPeople(); if (Q())', 'window.JNR_KARUI.mark("sky"); this._spawnPeople(); window.JNR_KARUI.mark("people"); if (Q())'],
     ['const crowd = new T.Group(); this.scene.add(crowd); this.scene.updateMatrixWorld(true);', 'this.crowd = window.JNR_KARUI.crowd(this); return; const crowd = new T.Group();'],
     ['if (window.JNR_POST && window.JNR_POST.on)', 'window.JNR_KARUI.frame(this, dt); if (false)'],
+    ['window.__swKit = { rideShelter,', 'window.__swKit = { inside: (tr, night) => { const I = buildInterior(gtr(tr), night, 1); seatedPeople(I.g, I.seats.slice(0, 6), null, 1); return I.g; }, rideShelter,'],
     ['    _rideStart() {\n', '    _rideStart() { return window.JNR_TRIAL_RIDE(this);\n'],
   ], f), '  // ---------- 駅カルテに入口ボタン ----------', '\n})();', '', f),
 };

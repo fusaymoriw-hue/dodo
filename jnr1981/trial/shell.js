@@ -24,8 +24,8 @@
   window.JNR_TRIAL_RIDE = (w) => {
     const t = w.train; if (!t || t.state === 'depart') return; t.state = 'depart'; t.t = 0; t.v = 0; const d = w.state.pick; W._k.SE.rumble(8);
     $('#tkEndT').textContent = `${d && d.tr.dest ? (/回り$/.test(d.tr.dest) ? `山手線 ${d.tr.dest}の電車は` : `${d.tr.dest}行は`) : '列車は'}、東京駅を発車しました`;
-    setTimeout(() => { if (w.open) document.body.classList.add('tk-fade'); }, 8200);
-    setTimeout(() => { if (!w.open) return; $('#tkEnd').dataset.hold = 1; W.close(); delete $('#tkEnd').dataset.hold; show('tkEnd'); document.body.classList.remove('tk-fade'); }, 10200);
+    setTimeout(() => { if (w.open) document.body.classList.add('tk-fade'); }, 6000);
+    setTimeout(() => { if (!w.open) return; $('#tkEnd').dataset.hold = 1; W.close(); delete $('#tkEnd').dataset.hold; show('tkEnd'); document.body.classList.remove('tk-fade'); }, 8200);
   };
   window.JNR_TRIAL_ENTER = enter; $('#tkPick').hidden = false; $('#tkBoot').hidden = true;
 })();
