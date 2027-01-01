@@ -378,6 +378,9 @@
   // 店の動かない物を、同じ材質ごとに1つの形にまとめる（メイド喫茶 _engine.js staticMerge の考え方。ここでは材質の物そのものを鍵にする）
   let SNOW_K = 0;
   // list を渡すと（車窓の区画）、root の下のどこにある物でも、つなぎ直さずにそのまままとめる。まとめた物は done に入れ、できた形を配列で返す（v15.78f151）
+  // v15.78f450 線路ぞいの距離をそのまま絵の位置にした物は、始発から遠いほど数が大きくなり、計算の細かさが足りずに、岩に布目のような点の網目が出た（松本）。くり返す絵なので、整数回ぶんを引いて小さい数にする。位置からむらを作る材質（自前のシェーダー）は、区画のさかいで色が変わるのでさわらない（uvOK の印がある物だけ）
+  const uvNear = (root) => root.traverse((o) => { const ge = o.isMesh && o.geometry, u = ge && ge.attributes.uv, m = o.material; if (!u || !m || Array.isArray(m) || !m.map || ge.userData.uvN || (m.onBeforeCompile !== T.MeshStandardMaterial.prototype.onBeforeCompile && !(m.userData && m.userData.uvOK))) return; const t = m.map, A = u.array; if (!A || u.isInterleavedBufferAttribute || u.itemSize !== 2) return; ge.userData.uvN = 1;
+    const mp = [m.normalMap, m.roughnessMap, m.bumpMap, m.alphaMap, m.emissiveMap].filter((q) => q); for (const k of [0, 1]) { const ax = k ? 'y' : 'x', rp = t.repeat[ax]; if ((k ? t.wrapT : t.wrapS) !== 1000 || !rp) continue; let a = 1e12; for (let i = k; i < A.length; i += 2) if (A[i] < a) a = A[i]; const n = Math.floor(a * rp), d = n / rp; if (Math.abs(n) < 40 || mp.some((q) => (k ? q.wrapT : q.wrapS) !== 1000 || Math.abs(d * q.repeat[ax] - Math.round(d * q.repeat[ax])) > 1e-6)) continue; for (let i = k; i < A.length; i += 2) A[i] -= d; u.needsUpdate = true; } });
   const staticMerge = (root, list, done) => {
     if (window.__SM === 0) return list ? [] : 0;
     if (!list) root.updateMatrixWorld(true);
@@ -4920,7 +4923,7 @@
         if (t.reb) { const i = t.reb.i++, old = t.carsG[i], nu = buildTrain(t.trG, t.cars, t.nightB, i, t.reb.sh); nu.position.copy(old.position); nu.rotation.copy(old.rotation); nu.visible = old.visible; nu.userData.own = new Set(nu.children); for (const o of old.children.slice()) if (!old.userData.own.has(o)) nu.add(o); old.parent.add(nu); old.parent.remove(old); disposeTree(old); t.carsG[i] = nu; if (t.reb.i >= t.cars) t.reb = null; } }
       let made = 0;
       const i0 = Math.floor((camX - 200) / RIDE_CH), i1 = Math.floor((camX + 280) / RIDE_CH);
-      for (let i = t.dirSign > 0 ? i0 : i1; t.dirSign > 0 ? i <= i1 : i >= i0; i += t.dirSign) { const key = `c${i}`; if (R.chunks.has(key)) continue; if (made++ >= 1) break; const g = rideChunk(i, R); this.rw.add(g); if (MIZU && SEASON === 'spring' && Q() && !LIGHT()) { MIZU.add(g, rideMats().paddyW); MIZU.add(g, rideMats().paddyB); } while (R.addG && R.addG.length) this.rw.add(R.addG.pop()); R.chunks.set(key, { g, x: i * RIDE_CH + RIDE_CH / 2 }); }
+      for (let i = t.dirSign > 0 ? i0 : i1; t.dirSign > 0 ? i <= i1 : i >= i0; i += t.dirSign) { const key = `c${i}`; if (R.chunks.has(key)) continue; if (made++ >= 1) break; const g = rideChunk(i, R); uvNear(g); this.rw.add(g); if (MIZU && SEASON === 'spring' && Q() && !LIGHT()) { MIZU.add(g, rideMats().paddyW); MIZU.add(g, rideMats().paddyB); } while (R.addG && R.addG.length) this.rw.add(R.addG.pop()); R.chunks.set(key, { g, x: i * RIDE_CH + RIDE_CH / 2 }); }
       if (R.passes) for (const q of R.passes) if (!q.done && Math.abs(q.x - camX) < 300) { q.done = true; // 通過駅のホーム
         if (R.arriveX == null || Math.abs(q.x - R.arriveX) > 200) { const ap = arrivalPlatform(R, q.x, q.name, q.prev, q.next, q.idx); this.rw.add(ap); R.chunks.set(`P${q.x.toFixed(1)}`, { g: ap, x: q.x }); this._toast(`💨 ${esc(q.name)} 通過`, 2200); } }
       for (const [k, ch] of R.chunks) if (k[0] === 'A' ? (ch.x - camX) * this.train.dirSign < -330 : Math.abs(ch.x - camX) > (k[0] === 'W' ? 480 : k[0] === 'T' ? 660 : 330)) { this.rw.remove(ch.g); disposeLater(R, ch.g); R.chunks.delete(k); } // v15.78f17 着く駅のホームはブレーキをかけた所（600m先にもなる）で置くので、前にあるうちは片づけない（新大阪などでホームが消えて草原に止まっていた）
