@@ -109,5 +109,12 @@
     K.frame(w, 0); const hid = []; (K.people ? K.people.L : []).slice(0, 1).forEach((q) => { if (!q.o.visible) { q.o.visible = true; hid.push(q.o); } });
     const p = r.compileAsync ? r.compileAsync(w.scene, w.camera) : Promise.resolve(r.compile(w.scene, w.camera)); let done = false; p.then(() => { done = true; }, () => { done = true; }); const gl = r.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'), all = (r.info.programs || []).slice();
     while (!done) { if (ext && say) say(all.filter((q) => gl.getProgramParameter(q.program, ext.COMPLETION_STATUS_KHR)).length / (all.length || 1)); await new Promise((s) => setTimeout(s, 60)); }
+    K.mark('shader');
+    // 絵を先に GPU へ送り、全部の物を1度ずつ描いておく（歩きはじめてから止まらないように）
+    const rest = () => new Promise((q) => setTimeout(q, 0)), TX = new Set(); w.scene.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) TX.add(m[k]); }); }); let i = 0, ty = performance.now();
+    for (const t of TX) { i++; if (!t.image || t.image.complete === false) continue; r.initTexture(t); if (performance.now() - ty > 80) { ty = performance.now(); if (say) say(1, i / TX.size * 0.5); await rest(); } } K.mark('texture');
+    const px = new Uint8Array(4), all2 = []; w.scene.traverse((o) => { if (o.isMesh && o.visible) { all2.push([o, o.frustumCulled]); o.visible = false; o.frustumCulled = false; } }); w._resize(); const c = w.camera; c.position.set(0, 1.6, -40); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.setScissorTest(true); r.setScissor(0, 0, 2, 2);
+    for (let j = 0; j < all2.length; j += 24) { const q = all2.slice(j, j + 24); q.forEach(([o]) => { o.visible = true; }); r.render(w.scene, c); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); q.forEach(([o]) => { o.visible = false; }); if (performance.now() - ty > 80) { ty = performance.now(); if (say) say(1, 0.5 + j / all2.length * 0.5); await rest(); } }
+    r.setScissorTest(false); K.mark('draw1'); all2.forEach(([o, f]) => { o.visible = true; o.frustumCulled = f; }); r.shadowMap.needsUpdate = true; r.render(w.scene, c); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); K.mark('shadow');
     hid.forEach((o) => { o.visible = false; }); tr.forEach((g) => w.scene.remove(g)); K.stat.warm = { ms: Math.round(performance.now() - t0), prog: (r.info.programs || []).length }; };
 })();

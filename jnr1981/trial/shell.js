@@ -9,7 +9,7 @@
   let t0 = 0, busy = false;
   // 組み立てが終わってから、絵を出して動かし始める（window.JNR_TRIAL_GO は start() の最後に呼ばれる）
   window.JNR_TRIAL_GO = async (w) => {
-    try { bar(0.35, '絵の描き方を準備しています'); await K.warm(w, (k) => bar(0.35 + 0.6 * k)); bar(0.97, 'まもなく はいります'); await tick(); } catch (e) { console.error(e); }
+    try { bar(0.35, '絵の描き方を準備しています'); await K.warm(w, (k, k2) => bar(0.35 + 0.35 * k + 0.25 * (k2 || 0))); bar(0.97, 'まもなく はいります'); await tick(); } catch (e) { console.error(e); }
     K.stat.ready = Math.round(performance.now() - t0); w._loop(); document.body.classList.add('tk-in'); $('#tkTop').hidden = true; busy = false;
   };
   const enter = async (clock) => {
