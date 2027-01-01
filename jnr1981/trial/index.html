@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>1981年の東京駅（体験版）</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#14202b;color:#f4f1e8;font-family:"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+#tkTop{position:fixed;inset:0;z-index:9900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;background:linear-gradient(#1b2c3b,#14202b 62%,#0e171f)}
+#tkTop h1{margin:0;font-size:clamp(28px,6vw,52px);letter-spacing:.06em;line-height:1.25}
+#tkTop p{margin:0;max-width:34em;line-height:1.75;color:#c9d2d8;font-size:15px}
+.tkRow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+.tkRow button{min-width:132px;padding:13px 18px;border-radius:6px;border:1px solid #6f8798;background:#223545;color:#f4f1e8;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.tkRow button small{display:block;font-weight:400;font-size:12px;color:#b9c6cf;margin-top:3px}
+.tkRow button:hover,.tkRow button:focus-visible{background:#2f4a60;border-color:#f0c75e;outline:none}
+#tkBar{width:min(360px,70vw);height:6px;border-radius:3px;background:#2b3f4f;overflow:hidden;margin:16px auto 0}#tkBar i{display:block;height:100%;width:0;background:#f0c75e;transition:width .25s}
+#tkFade{position:fixed;inset:0;z-index:9800;background:#000;opacity:0;pointer-events:none;transition:opacity 2s}.tk-fade #tkFade{opacity:1}
+#stWalk .sw-film::after{display:none}#stWalk .sw-lite{display:none}
+</style></head><body>
+<div id="tkTop"><h1>1981年の東京駅</h1>
+<div id="tkBoot"><p>読みこんでいます</p></div>
+<div id="tkPick" hidden><p>昭和56年10月の東京駅を歩いて、国鉄の列車に乗りこむ体験版です。はいる時刻をえらんでください。</p>
+<div class="tkRow"><button data-clock="490">朝<small>8時10分・ラッシュ</small></button><button data-clock="750">昼<small>12時30分</small></button><button data-clock="1015">夕方<small>16時55分</small></button><button data-clock="1200">夜<small>20時</small></button></div></div>
+<div id="tkLoad" hidden><p id="tkMsg"></p><div id="tkBar"><i></i></div></div>
+<div id="tkEnd" hidden><p id="tkEndT"></p><p style="margin-top:12px">体験版はここまでです。この先の車窓と、全国の駅・路線は、PCのダウンロード版で楽しめます。</p><div class="tkRow"><button id="tkAgain">もう一度、東京駅を歩く</button></div></div>
+</div><div id="tkFade"></div>
+<!--JS-->
+</body></html>

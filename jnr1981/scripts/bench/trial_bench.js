@@ -1,0 +1,17 @@
+// 体験版（trial/out/index.html）を、実際のPCのブラウザで測る。bench.js と同じ場所・同じ時刻（8:10）・同じ画面の大きさで並べる。
+//   開いたページで eval して TB.run(url)。途中経過は console の #t… に出る
+window.TB = (() => {
+  const ch = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),4)'])));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = (k, v) => console.log(`#t${k} ${JSON.stringify(v)}`);
+  const run = async (url, o) => { o = o || {}; const t0 = performance.now(), html = await (await fetch(url, { cache: 'no-store' })).text(), t1 = performance.now(); const real = window.requestAnimationFrame.bind(window); let q = []; window.requestAnimationFrame = (f) => { q.push(f); return q.length; };
+    const pump = () => { const a = q; q = []; a.forEach((f) => f(performance.now())); }; let hold = false; ch.onmessage = () => { if (!hold && q.length) pump(); };
+    // 「はじめて開いた人」と同じに：シェーダーの保存分を使わせない
+    const P = WebGL2RenderingContext.prototype, ss = P._ss || (P._ss = P.shaderSource), id = `n${Date.now()}`; P.shaderSource = function (sh, src) { const k = src.indexOf('void main'); return ss.call(this, sh, k < 0 ? src : `${src.slice(0, k)}const int ${id}=${Date.now() % 1000000};\n${src.slice(k)}`); };
+    const t2 = performance.now(); document.open(); document.write(html); document.close(); while (!window.JNR_TRIAL_ENTER) await sleep(5); const t3 = performance.now(); log('load', { fetch: Math.round(t1 - t0), run: Math.round(t3 - t2) });
+    const K = JNR_KARUI, w = JNR_STATION_WALK; K.noAdapt = 1; if (o.opt) Object.assign(K.opt, o.opt); const t4 = performance.now(); JNR_TRIAL_ENTER(o.clock || 490); while (!K.stat.ready) await sleep(5); hold = true; await sleep(30); pump(); const gl = w.renderer.getContext(), px = new Uint8Array(4), fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); fin(); log('enter', Object.assign({ total: Math.round(performance.now() - t4) }, K.stat));
+    const L = w.ctx.L, B = o.views ? o.views : ['ホーム', 'ホーム逆', '駅前', '駅舎の中']; const P0 = L.platforms.find((q2) => !q2.concourse && q2.tracks.length && q2.island) || L.platforms[0], zc = (P0.z0 + P0.z1) / 2, bd = L.building, V = { 駅前: [L.entry.x, L.entry.z, 0, 0.05], 駅舎の中: [bd.w / 2 - 6, -bd.d / 2 - 0.8, -Math.PI / 2 - 0.25, -0.02], ホーム: [-30, zc, Math.PI / 2, 0], ホーム逆: [30, zc, -Math.PI / 2, 0] };
+    for (const v of B) { const c = V[v]; Object.assign(w.pos, { x: c[0], z: c[1], h: 0 }); w.yaw = c[2]; w.pitch = c[3]; w.yawTarget = null; for (let i = 0; i < 4; i++) { pump(); fin(); } const T = [], J = []; for (let i = 0; i < (o.n || 30); i++) { const a = performance.now(); pump(); const b = performance.now(); fin(); J.push(b - a); T.push(performance.now() - a); } const md = (x) => x.slice().sort((a, b) => a - b)[x.length >> 1], r = Object.assign({}, w.renderer.info.render); w.renderer.shadowMap.needsUpdate = true; const S = []; for (let i = 0; i < 8; i++) { K.sk = null; const a = performance.now(); pump(); fin(); S.push(performance.now() - a); } log('frame', { v, withShadow: +md(S).toFixed(1), ms: +md(T).toFixed(1), max: +Math.max(...T).toFixed(1), fps: +(1000 / md(T)).toFixed(1), cpu: +md(J).toFixed(1), calls: r.calls, tris: r.triangles, px: [w.cv.width, w.cv.height] }); }
+    TB.w = w; TB.pump = pump; TB.fin = fin; TB.hold = (x) => { hold = x; }; log('done', { err: TB.err || 0 }); };
+  window.addEventListener('error', (e) => { TB.err = (TB.err || 0) + 1; console.log('#terr ' + e.message); });
+  return { run, sleep };
+})();
