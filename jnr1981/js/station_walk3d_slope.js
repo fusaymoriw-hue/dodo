@@ -568,7 +568,7 @@ window.__SW_SLOPE = (K) => {
             m.userData.col = '#9c978b'; m.userData.noLift = true; m_noCast(m);
           };
           mkH(za, y00, y10); if (!on(bi, ti + 1)) mkH(zb, y01, y11);
-          if (!on(bi, ti - 1)) { const Lx = Math.hypot(dx, y10 - y00) + 0.1, ft = box(g, Lx, 2.0, 0.36, xm, 0, za - s * 0.06, M.conc); ft.position.set(xm, (y00 + y10) * 0.5 - 0.94, za - s * 0.06); ft.rotation.z = Math.atan2(y10 - y00, dx); ft.userData.col = '#97928a'; ft.userData.noLift = true; m_noCast(ft); } // いちばん下の土留め（枠の下が透けた）
+          if (!on(bi, ti - 1)) { const Lx = Math.hypot(dx, y10 - y00) + 0.1, ft = box(g, Lx, 2.0, 0.5, xm, 0, za - s * 0.16, M.conc); ft.position.set(xm, (y00 + y10) * 0.5 - 0.9, za - s * 0.16); ft.rotation.z = Math.atan2(y10 - y00, dx); ft.userData.col = '#97928a'; ft.userData.noLift = true; m_noCast(ft); } // いちばん下の土留め（枠の下が透けた）
           const cap = box(g, 0.38, 0.22, 0.38, xa, 0, za, M.conc);
           cap.position.set(xa, y00 + 0.02, za); cap.rotation.x = rx; cap.userData.col = '#807c71'; cap.userData.noLift = true; m_noCast(cap);
           if (mortar) {
