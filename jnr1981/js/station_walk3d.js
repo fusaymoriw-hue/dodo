@@ -3610,7 +3610,7 @@
   const MIZU = window.__SW_MIZU ? window.__SW_MIZU(T) : null; // v15.78f296 水を張った田の映りこみ
   const TONNERU = KOMON && window.__SW_TONNERU ? window.__SW_TONNERU({ T, cache: matCache, canvasTex: (...a) => canvasTex(...a), texOf: KOMON.texOf }) : null; // v15.78f273 トンネルの中の壁と、窓に映る車内（ride_tonneru.js）
   const landKeyAt = (R, su) => { const L = R.landSegs; if (!L || !L.length) return ''; let q = L[0]; for (const e of L) if (e.s0 <= su) q = e; const i = Math.floor((su - q.s0) / q.Dtot * q.rows.length), m = (q.meta || []).find((e) => i >= e.k0 && i <= e.k1) || (q.meta || [])[0]; return (m && m.key) || ''; };
-  const IWA = window.__SW_IWA ? window.__SW_IWA({ T, cache: matCache, canvasTex: (...a) => canvasTex(...a) }) : null; // v15.78f217 切り通しの岩はだ（ride_iwa.js）
+  const IWA = window.__SW_IWA ? window.__SW_IWA({ T, LIGHT, cache: matCache, canvasTex: (...a) => canvasTex(...a) }) : null; // v15.78f217 切り通しの岩はだ（ride_iwa.js）
   const DANDA = window.__SW_DANDA ? window.__SW_DANDA({ T }) : null; // v15.78f244 斜面の棚田と段々畑（ride_danda.js）
   const HASHI = window.__SW_HASHI ? window.__SW_HASHI({ T, cache: matCache }) : null; // v15.78f231 並ぶ道が川をわたる橋（ride_hashi.js）
   const KABE = window.__SW_KABE ? window.__SW_KABE({ T, cache: matCache, canvasTex: (...a) => canvasTex(...a) }) : null; // v15.78f229 谷川ぞいの壁と手すり（ride_kabe.js）
