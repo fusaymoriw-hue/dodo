@@ -86,7 +86,7 @@
     for (const v of V) { const x = v[0] / v[9], y = v[1] / v[9], z = v[2] / v[9], a = v[3], b = v[4], c = v[5]; v[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; v[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; v[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; const nx = e[0] * a + e[4] * b + e[8] * c, ny = e[1] * a + e[5] * b + e[9] * c, nz = e[2] * a + e[6] * b + e[10] * c, l = Math.hypot(nx, ny, nz) || 1; v[3] = nx / l; v[4] = ny / l; v[5] = nz / l; }
     return { V, I }; };
   K.crowd = (w) => { const t0 = performance.now(), scene = w.scene; scene.updateMatrixWorld(true); const L = []; let mat = null;
-    const add = (g) => g.traverse((o) => { if (o.isMesh && o.geometry.index && o.geometry.attributes.color && o.material.vertexColors) { L.push({ o, p: new T.Vector3().setFromMatrixPosition(g.matrixWorld) }); mat = o.material; } });
+    const add = (g) => g.traverse((o) => { if (o.isMesh && o.geometry.index && o.geometry.attributes.color && o.material.vertexColors) { L.push({ o, p: new T.Vector3().setFromMatrixPosition(g.matrixWorld) }); mat = mat || o.material; } });
     for (const pp of w.people) if (!pp.path) add(pp.g); for (const g of w.ctx.crew || []) add(g);
     const grp = new T.Group(); scene.add(grp); if (!L.length) return grp; const parts = L.map((q) => coarse(q.o.geometry, q.o.matrixWorld, K.opt.cell)); let nv = 0, ni = 0; for (const q of parts) { nv += q.V.length; ni += q.I.length; }
     const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), I = new Uint32Array(ni); let vo = 0, io = 0;
@@ -110,7 +110,7 @@
   K.warm = async (w, say) => { const r = w.renderer, t0 = performance.now(), W = window.__swKit, tr = []; 
     for (const car of ['shonan', 'limited', 'bluetrain']) { try { const g = W.buildTrain({ car, type: car === 'shonan' ? 'local' : 'ltd', name: '', dest: '', typeLabel: '普通' }, 2, W.skyFor(w.clock).night >= 0.5); g.position.set(0, -50, 0); w.scene.add(g); tr.push(g); } catch (e) { console.warn(e); } }
     { const seen = new Set(); for (const d of w.ctx.deps) { const k = d.tr.car + (d.tr.type === 'local'); if (seen.has(k) || seen.size > 2) continue; seen.add(k); try { const g = W.inside(d.tr, W.skyFor(w.clock).night >= 0.5); g.position.set(0, -60, 0); w.scene.add(g); tr.push(g); } catch (e) { console.warn(e); } } } K.mark('inside'); // 乗りこむ時に止まらないように、車内も先に
-    K.frame(w, 0); const hid = []; (K.people ? K.people.L : []).slice(0, 1).forEach((q) => { if (!q.o.visible) { q.o.visible = true; hid.push(q.o); } });
+    K.frame(w, 0); const hid = []; const km = new Set(); (K.people ? K.people.L : []).filter((q) => !km.has(q.o.material) && km.add(q.o.material)).forEach((q) => { if (!q.o.visible) { q.o.visible = true; hid.push(q.o); } });
     const p = r.compileAsync ? r.compileAsync(w.scene, w.camera) : Promise.resolve(r.compile(w.scene, w.camera)); let done = false; p.then(() => { done = true; }, () => { done = true; }); const gl = r.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'), all = (r.info.programs || []).slice();
     while (!done) { if (ext && say) say(all.filter((q) => gl.getProgramParameter(q.program, ext.COMPLETION_STATUS_KHR)).length / (all.length || 1)); await new Promise((s) => setTimeout(s, 60)); }
     K.mark('shader');
