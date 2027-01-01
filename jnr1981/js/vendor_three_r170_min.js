@@ -1884,6 +1884,7 @@ shadow = VSMShadow( shadowMap, shadowCoord.xy, shadowCoord.z );
 #else
 shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );
 #endif
+{ vec2 shE = min( shadowCoord.xy, 1.0 - shadowCoord.xy ); shadow = mix( 1.0, shadow, smoothstep( 0.0, 0.16, min( shE.x, shE.y ) ) ); }
 }
 return mix( 1.0, shadow, shadowIntensity );
 }

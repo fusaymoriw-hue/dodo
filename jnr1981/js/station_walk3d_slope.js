@@ -481,7 +481,7 @@ window.__SW_SLOPE = (K) => {
 
   // v15.78f90 線路わきの切り通し斜面（upS > 3）：コンクリートの法枠・竹やぶ・斜面をはう葛（くず）・季節の茂みと雑木
   const cutSlope = (ctx) => {
-    const { g, vb, R, x0, cx, zA, dz, s, i, kind, upS, GH, sOf, onRoad, pick, fldB, crX = null } = ctx;
+    const { g, vb, R, x0, cx, zA, dz, s, i, kind, upS, GH, sOf, onRoad, pick, fldB, crX = null, top = null } = ctx;
     const M = rideMats(), S = season(), la = snowLat() || 36, sn = snowAmt(R, 0), gy = g.position.y;
     const yS = (x, z) => -1.07 + GH(x, z) - gy;
     const z0 = zA - s * 0.9; // 切り通しの法尻（道床のすぐわき d≒4.6m）
@@ -537,13 +537,18 @@ window.__SW_SLOPE = (K) => {
       let nCells = 0;
       // v15.78f147 先に使うますを決める：となりにつながらない切れ端は除き、端のますは上と横の辺も閉じる（開いたはしごのように折れて浮いて見えた：成瀬・東福間）
       const use = Array.from({ length: nb }, (_, bi) => Array.from({ length: 5 }, (_, ti) => { const xa = cX0 + bi * dx, xb = xa + dx, za = zA + s * (-0.4 + ti * dzS), zb = za + s * dzS; if (hitRoad((xa + xb) * 0.5, (za + zb) * 0.5, 2.2)) return false; const rise = (yS(xa, zb) + yS(xb, zb) - yS(xa, za) - yS(xb, za)) * 0.5; return rise >= 0.32 && rise <= 5.8; }));
+      /* v15.78f445 枠と板は、ますの四すみの高さだけで置いていて、間でふくらむ地面が板をつきぬけ、草が三角に食いこんでいた（釜石）。描いた地面がはみ出す分だけ、まわりの角を持ち上げる */
+      const LU = new Float32Array((nb + 1) * 6), yN = (b, k) => yS(cX0 + b * dx, zA + s * (-0.4 + k * dzS)) + LU[b * 6 + k];
+      if (top) for (let b = 0; b < nb; b++) for (let k = 0; k < 5; k++) if (use[b][k]) { const c = [yS(cX0 + b * dx, zA + s * (-0.4 + k * dzS)), yS(cX0 + (b + 1) * dx, zA + s * (-0.4 + k * dzS)), yS(cX0 + b * dx, zA + s * (-0.4 + (k + 1) * dzS)), yS(cX0 + (b + 1) * dx, zA + s * (-0.4 + (k + 1) * dzS))]; let e = 0;
+        for (let i1 = 0; i1 <= 4; i1++) for (let j1 = 0; j1 <= 4; j1++) { const a = i1 / 4, q = j1 / 4, h = top(cX0 + (b + a) * dx, zA + s * (-0.4 + (k + q) * dzS)); if (h != null) e = Math.max(e, h - 1.07 - gy - ((c[0] * (1 - a) + c[1] * a) * (1 - q) + (c[2] * (1 - a) + c[3] * a) * q)); }
+        if (e > 1.1) { use[b][k] = false; continue; } e += e > 0 ? 0.03 : 0; for (const i2 of [b * 6 + k, b * 6 + k + 1, b * 6 + k + 6, b * 6 + k + 7]) LU[i2] = Math.max(LU[i2], e); }
       const on = (b, k) => b >= 0 && b < nb && k >= 0 && k < 5 && use[b][k]; for (let pass = 0; pass < 2; pass++) for (let bi = 0; bi < nb; bi++) for (let ti = 0; ti < 5; ti++) if (use[bi][ti] && !on(bi - 1, ti) && !on(bi + 1, ti)) use[bi][ti] = false;
       for (let bi = 0; bi < nb; bi++) {
         const xa = cX0 + bi * dx, xb = xa + dx, xm = (xa + xb) * 0.5;
         for (let ti = 0; ti < 5; ti++) {
           const za = zA + s * (-0.4 + ti * dzS), zb = za + s * dzS, zm = (za + zb) * 0.5;
           if (!use[bi][ti]) continue;
-          const y00 = yS(xa, za), y10 = yS(xb, za), y01 = yS(xa, zb), y11 = yS(xb, zb);
+          const y00 = yN(bi, ti), y10 = yN(bi + 1, ti), y01 = yN(bi, ti + 1), y11 = yN(bi + 1, ti + 1);
           const rise = ((y01 + y11) - (y00 + y10)) * 0.5;
           act[bi][ti] = true; nCells++;
           cribMaxD[kStart + bi] = -0.4 + (ti + 1) * dzS;
@@ -575,8 +580,8 @@ window.__SW_SLOPE = (K) => {
           }
         }
         for (let ti = 0; ti < 5; ti++) if (act[bi][ti] && (ti === 4 || !act[bi][ti + 1])) {
-          const zb = zA + s * (-0.4 + (ti + 1) * dzS), y01 = yS(xa, zb), y11 = yS(xb, zb), za = zb - s * dzS;
-          const rise = ((y01 + y11) - (yS(xa, za) + yS(xb, za))) * 0.5;
+          const zb = zA + s * (-0.4 + (ti + 1) * dzS), y01 = yN(bi, ti + 1), y11 = yN(bi + 1, ti + 1), za = zb - s * dzS;
+          const rise = ((y01 + y11) - (yN(bi, ti) + yN(bi + 1, ti))) * 0.5;
           const Lx = Math.hypot(dx, y11 - y01) + 0.1, m = box(g, Lx, 0.34, 0.24, xm, 0, zb, M.conc);
           m.position.set(xm, (y01 + y11) * 0.5 - 0.07, zb);
           m.rotation.set(-s * Math.atan2(rise, dzS), 0, Math.atan2(y11 - y01, dx));
