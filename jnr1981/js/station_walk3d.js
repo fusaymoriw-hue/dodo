@@ -1064,12 +1064,14 @@
         uniform float rvCold; uniform float rvNt;
         float rvH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
         float rvN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( rvH( i ), rvH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( rvH( i + vec2( 0.0, 1.0 ) ), rvH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+        float rvCap( vec2 p, float dn, float wb ) { vec2 b = floor( p - 0.5 ); float m = 0.0; for ( int j = 0; j < 4; j++ ) { vec2 c = b + vec2( mod( float( j ), 2.0 ), floor( float( j ) * 0.5 ) ); float h = rvH( c + 3.0 ); if ( h > dn ) continue; float h2 = rvH( c + 17.0 ), a = ( rvH( c + 31.0 ) - 0.5 ) * 1.1, ca = cos( a ), sa = sin( a ); vec2 d = p - c - 0.5 - ( vec2( h2, rvH( c + 47.0 ) ) - 0.5 ) * 0.5; d = vec2( ca * d.x - sa * d.y, sa * d.x + ca * d.y ); float l = 0.20 + 0.30 * h2, y = abs( d.y + wb ) / l, x = d.x + 0.16 * y * y + wb; m = max( m, smoothstep( -0.03, 0.015, x ) * exp( - max( x, 0.0 ) * ( 9.0 + 8.0 * h2 ) ) * ( 1.0 - smoothstep( 0.45, 1.0, y ) ) ); } return m; } /* 1つの波の頭：川上がわはくっきり、川下へうすく消える */
         #ifdef USE_FOG
         vec3 rvWater( vec2 q, float se ) { vec3 fgC = fogColor * mix( 1.0, rvNt, 0.8 );
         mat2 r1 = mat2( 0.80, 0.60, -0.60, 0.80 ), r2 = mat2( 0.28, 0.96, -0.96, 0.28 ); float fw = length( fwidth( q ) ), rf = smoothstep( 0.60, 0.84, rvN( q / 41.0 + 7.0 ) );
         vec2 qw = q + 1.6 * vec2( rvN( r2 * q / 4.3 ), rvN( r1 * q / 4.3 + 9.0 ) );
-        float f1 = 1.0 - smoothstep( 0.5, 2.0, fw / 1.3 ), f2 = 1.0 - smoothstep( 0.5, 2.0, fw / 0.55 ), f0 = 1.0 - smoothstep( 0.5, 2.0, fw / 4.6 );
-        float sl = ( rvN( r1 * qw / 4.6 ) - 0.5 ) * 0.7 * f0 + ( rvN( r2 * qw / 1.3 ) - 0.5 ) * 0.9 * f1 + ( rvN( r1 * qw / 0.55 + 3.0 ) - 0.5 ) * 0.7 * f2;
+        float f1 = 1.0 - smoothstep( 0.5, 2.0, fw / 1.3 ), f2 = 1.0 - smoothstep( 0.5, 2.0, fw / 0.55 ), f3 = 1.0 - smoothstep( 0.12, 0.62, fw / 0.2 ), f0 = 1.0 - smoothstep( 0.5, 2.0, fw / 4.6 );
+        vec2 q3 = qw + 0.42 * vec2( rvN( r1 * q / 0.83 + 2.0 ), rvN( r2 * q / 0.71 + 8.0 ) );
+        float sl = ( rvN( r1 * qw / 4.6 ) - 0.5 ) * 0.7 * f0 + ( rvN( r2 * qw / 1.3 ) - 0.5 ) * 0.9 * f1 + ( rvN( r1 * qw / 0.55 + 3.0 ) - 0.5 ) * 0.7 * f2 + ( rvN( r2 * q3 / 0.23 + 6.0 ) + rvN( r1 * q3 / 0.155 + 13.0 ) - 1.0 ) * 0.42 * f3 /* f436 手前の細かいさざ波 */;
         float e2 = max( 0.0, se + sl * ( 0.13 + 0.10 * rf ) + 0.02 );
         float hl = 0.12 + 0.08 * rvN( q / 67.0 + 2.0 ), big = 0.86 + 0.28 * rvN( r2 * q / 27.0 );
         /* v15.78f237 川の色：青緑一色をやめ、灰色がかった緑に。深い淵は少し暗く。川底の透ける浅い所は岸ぎわだけ（ride_tani.js）（手本は1983年の武田尾の写真） */
@@ -1077,8 +1079,11 @@
         vec3 rSky = fgC * vec3( 0.405, 0.465, 0.485 ), rHil = fgC * vec3( 0.090, 0.128, 0.104 ), dp = fgC * mix( vec3( 0.038, 0.074, 0.069 ), vec3( 0.066, 0.100, 0.084 ), dv ) * big;
         vec3 rc = mix( mix( rHil, rSky, 0.42 * ( 1.0 - smoothstep( 0.015, 0.11, se ) ) ), rSky, smoothstep( hl - 0.05, hl + 0.09, e2 ) ); /* 遠くほど空の明るさがまざる */
         vec3 oc = mix( dp, rc, 0.05 + 0.95 * pow( 1.0 - min( e2, 1.0 ), 4.0 ) );
-        float fl = rvN( r1 * qw / 0.95 + 5.0 ) * 0.42 + rvN( r2 * qw / 0.42 ) * 0.34 + rvN( q / 0.17 ) * 0.24, fo = rf * mix( 0.10, smoothstep( 0.54, 0.80, fl ), 1.0 - smoothstep( 0.25, 1.1, fw ) );
-        vec3 rr = mix( oc, fgC * 0.80, fo * 0.5 ); if ( rvCold > 0.0 ) { /* v15.78f320 雪の中の川：灰色のむらが舗装に見えた→深い藍色の水に、横に寝たさざ波が冬の空を細く映す。遠くほど空の明るさ */
+        /* v15.78f436 瀬の白波：流れを横切る短い波の頭が、あみ目のように細かくくだけ、川下へうすく消える（紙きれをまいたような白い斑点に見えた） */
+        float fk = 0.0; if ( rf > 0.02 && fw < 1.1 ) { float wn = rvN( q / 0.31 + 4.0 ) - 0.5; fk = max( rvCap( q / 2.3 + 0.5 * vec2( rvN( q / 3.7 ), 0.0 ), 0.30 + 0.45 * rf, wn * 0.16 ), 0.8 * rvCap( r1 * q / 1.05 + 40.0, 0.18 + 0.34 * rf, wn * 0.26 ) );
+          fk *= 0.30 + 0.70 * mix( 0.6, smoothstep( 0.30, 0.62, rvN( q / 0.13 ) * 0.6 + rvN( r1 * q / 0.06 + 3.0 ) * 0.4 ), 1.0 - smoothstep( 0.03, 0.14, fw ) ); fk *= smoothstep( 0.30, 0.62, rvN( r2 * q / 7.0 + 21.0 ) ); }
+        float fo = rf * mix( 0.13, fk, 1.0 - smoothstep( 0.25, 1.1, fw ) );
+        vec3 rr = mix( oc, fgC * 0.80, min( 1.0, fo * 0.72 ) ); if ( rvCold > 0.0 ) { /* v15.78f320 雪の中の川：灰色のむらが舗装に見えた→深い藍色の水に、横に寝たさざ波が冬の空を細く映す。遠くほど空の明るさ */
           float w1 = rvN( vec2( q.x / 3.4, q.y / 0.9 ) + 0.5 * rvN( q / 2.7 ) ), w2 = rvN( vec2( q.x / 1.1, q.y / 0.34 ) + 9.0 ), wa = ( w1 - 0.5 ) * f1 + 0.6 * ( w2 - 0.5 ) * f2, gz = 1.0 - smoothstep( 0.02, 0.42, se );
           vec3 cw = mix( fgC * vec3( 0.046, 0.066, 0.084 ) * big, fgC * vec3( 0.40, 0.47, 0.55 ), clamp( 0.10 + 0.62 * gz * gz + wa * ( 0.22 + 0.35 * gz ), 0.0, 1.0 ) );
           rr = mix( rr, mix( cw, fgC * 0.8, fo * 0.35 ), min( rvCold, 1.0 ) ); if ( rvCold > 1.5 ) { /* v15.78f331 凍った大沼・網走湖 */ vec2 iq = mat2( 0.92, 0.39, -0.39, 0.92 ) * q; float a = rvN( iq / vec2( 170.0, 44.0 ) + 3.0 ), b = rvN( iq / vec2( 38.0, 8.5 ) + 17.0 ), c = mix( rvN( iq / vec2( 9.0, 1.9 ) + 41.0 ), 0.5, smoothstep( 1.0, 4.0, fw ) ); float ba = smoothstep( 0.49, 0.60, a * 0.50 + b * 0.34 + c * 0.16 ); rr = fgC * mix( vec3( 0.765, 0.785, 0.815 ) * ( 1.0 + ( b - 0.5 ) * 0.17 + ( c - 0.5 ) * 0.17 ), vec3( 0.46, 0.56, 0.62 ) * ( 0.86 + 0.28 * c ), ba * 0.72 ); } } return yuuW( rr, se ); }
@@ -1112,7 +1117,7 @@
         vec2 q = vMapUv * ${size.toFixed(1)}; outgoingLight = rvWater( q, abs( dot( normalize( vViewPosition ), normal ) ) ); }` : 'outgoingLight = yuuW( outgoingLight, 0.28 * abs( dot( normalize( vViewPosition ), normal ) ) );'}
       #endif
       #include <opaque_fragment>`);
-      if (riff) { sh.uniforms.rvCold = RVU; sh.uniforms.rvNt = NTU; } if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wt3${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
+      if (riff) { sh.uniforms.rvCold = RVU; sh.uniforms.rvNt = NTU; } if (riff) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + RV_GLSL); }; /* v15.78f126 川の瀬：浅い所のまばらな白波と、流れの色むら（池と田は前のまま） */ m.customProgramCacheKey = () => `wt4${riff ? 'R' : ''}${wave}|${mean.toFixed(3)}`; return m; };
   // v15.78f345 池と沼の静かな水面：空がなめらかに映り、風の当たる所だけ細かく波立つ（強いすじが放射状に流れ、川のように見えた）
   const calm = (m, size) => { if (!m.map) return m; const o0 = m.onBeforeCompile._u || m.onBeforeCompile /* 雨の波紋（ride_ame.js）は、この絵の後に足す */, k0 = m.customProgramCacheKey(); m.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         float cmH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -2232,7 +2237,7 @@
           vec3 cB = mix( vec3( 0.66, 0.615, 0.545 ) * st * 1.06, vec3( 0.46, 0.425, 0.355 ) * ( 0.9 + 0.2 * nn ) * ( 0.85 + 0.25 * st.r ), sd * 0.8 ) * ( 0.76 + 0.44 * n6 );
           float gs = smoothstep( 0.53, 0.66, n6 * 0.45 + n2 * 0.25 + shN( q / 0.8 + 3.0 ) * 0.18 + nn * 0.12 ) * smoothstep( 0.45, 0.75, wt ); cB = mix( cB, diffuseColor.rgb * ( 0.8 + 0.4 * nn ), gs * 0.85 );
           cB *= mix( vec3( 0.46, 0.47, 0.46 ), vec3( 1.0 ), smoothstep( 0.10, 0.30, wt ) ); float sw = 1.0 - smoothstep( 0.03, 0.13, wt ); swW = 1.0 - smoothstep( 0.0, 0.11, wt );
-          diffuseColor.rgb = mix( cB, mix( vec3( 0.045, 0.105, 0.130 ), cB * vec3( 0.80, 1.05, 1.0 ), 0.6 * smoothstep( -0.05, 0.12, wt ) ), sw ); }`); rvShal(sh, mPer); }; terrG.customProgramCacheKey = () => 'shore11' + (terr.userData.photo ? 1 : 0) + terr.customProgramCacheKey(); }
+          diffuseColor.rgb = mix( cB, mix( vec3( 0.045, 0.105, 0.130 ), cB * vec3( 0.80, 1.05, 1.0 ), 0.6 * smoothstep( -0.05, 0.12, wt ) ), sw ); }`); rvShal(sh, mPer); }; terrG.customProgramCacheKey = () => 'shore12' + (terr.userData.photo ? 1 : 0) + terr.customProgramCacheKey(); }
     // v15.78f144 雪の岸：雪は水ぎわの少し上で不ぞろいに終わり、下にぬれた石が見える（雪と水が折れ線で切り絵のように分かれていた）
     // v15.78f252 雪の面のうねり：風で寄せられたゆるいでこぼこ、斜面ではすべりかけた雪の横じわと、上から小さな雪がころがった筋（遠くまで平らな白い紙に見えた）
     if (snow.map) { const ob = snow.onBeforeCompile, ck = snow.customProgramCacheKey(), sp = (1 / snow.map.repeat.x).toFixed(3); snow.onBeforeCompile = (sh) => { ob(sh);
