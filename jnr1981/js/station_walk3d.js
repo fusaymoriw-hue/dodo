@@ -2328,13 +2328,17 @@
                 vec3 tc = mix( mix( mix( ${V3('#7f8642')}, ${V3('#b09a40')}, smoothstep( 0.26, 0.42, id ) ), ${V3('#ae7434')}, smoothstep( 0.56, 0.70, id ) ), ${V3('#9c4a34')}, smoothstep( 0.84, 0.92, id ) );
                 float a = br * ( 0.62 + 0.30 * id ) + ( 1.0 - br ) * ( 1.0 - ced ) * 0.55 * smoothstep( 0.80, 0.90, id );
                 lTint = vec4( tc, a * vLnd.y * 0.80 * lFo ); }
-              lTint.a *= 1.0 - ( vLnd.y > 0.0 ? 0.7 : 0.85 ) * lYg; sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, ct, lFo ); } }
+              lTint.a *= 1.0 - ( vLnd.y > 0.0 ? 0.7 : 0.85 ) * lYg;
+              { /* v15.78f437 平らな所の林：上から見た木の頭の絵でなく、木の下の地面（下草と落ち葉）。岸の林に、つぶれた葉のような濃い緑の面が寝て見えた */ float fd = length( vViewPosition ), ff = max( smoothstep( 0.885, 0.965, abs( lsN.y ) ) * ( 1.0 - smoothstep( 90.0, 190.0, fd ) ), 1.0 - smoothstep( 38.0, 85.0, fd + 14.0 * ( sh3( sp / 7.0 + 31.0 ) - 0.5 ) ) ); /* 近い斜面も */
+                if ( ff > 0.0 ) { float u1 = sh3( sp / 4.1 + 12.0 ), u2 = sh3( sp / 0.9 + 5.0 ), u3 = mix( 0.5, sh3( sp / 0.23 ), 1.0 - smoothstep( 0.08, 0.3, length( fwidth( lq ) ) ) ), lt = smoothstep( 0.42, 0.62, u1 * 0.6 + u2 * 0.25 + u3 * 0.15 );
+                  vec3 cf = sampledDiffuseColor.rgb * mix( vec3( 1.02, 1.0, 0.72 ), mix( vec3( 1.75, 1.12, 0.84 ), vec3( 2.05, 1.16, 0.74 ), max( vLnd.y, 0.0 ) ), lt ) * ( 0.50 + 0.30 * u2 + 0.30 * u3 ); ct = mix( ct, cf, ff ); lTint.a *= 1.0 - 0.8 * ff; } }
+              sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, ct, lFo ); } }
           diffuseColor *= sampledDiffuseColor;`)
           .replace('e = vRvd +', 'e = vRvd + 5.0 * lFo +') /* 森が水ぎわまで来る所は河原をせまく */
           .replace('#ifdef USE_MAP\nvec4 sampledDiffuseColor', 'vec4 lTint = vec4( 0.0 );\n#ifdef USE_MAP\nvec4 sampledDiffuseColor')
           .replace('#include <color_fragment>', '{ vec3 lTx = diffuseColor.rgb;\n#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, lTx * lTint.rgb, lTint.a ); }'); };
       { const o0 = landM.onBeforeCompile; landM.onBeforeCompile = (sh) => { o0(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), 0.42 * lFo ) ); /* v15.78f143 森の葉は上からの光も受ける（日の当たらない斜面が黒くつぶれていた） */'); }; }
-      landM.customProgramCacheKey = () => 'land355' + terrG.customProgramCacheKey(); }
+      landM.customProgramCacheKey = () => 'land437' + terrG.customProgramCacheKey(); }
     // v15.78f152 ブロック塀：40×20cm のコンクリートブロックの目地と、1個ずつの色むら（打ちっぱなしの板に見えた）
     const blockM = (() => { if (!Q()) return vc; const c = cv(512, 512), q = c.getContext('2d'), h = (k) => Math.abs(Math.sin(k * 91.7) * 43758.5) % 1; q.fillStyle = '#b9b9b6'; q.fillRect(0, 0, 512, 512);
       for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 206 + h(x + y * 4 + 1) * 34; q.fillStyle = `rgb(${v},${v},${v - 3})`; q.fillRect(x * 128 + 3, y * 64 + 3, 122, 58); q.fillStyle = 'rgba(255,255,255,.22)'; q.fillRect(x * 128 + 3, y * 64 + 3, 122, 3); q.fillStyle = 'rgba(0,0,0,.2)'; q.fillRect(x * 128 + 3, y * 64 + 58, 122, 3); }
