@@ -2,14 +2,14 @@
 //   場面の作り（station_walk3d.js）はそのままで、scripts/trial/build_tokyo.js が呼び出しを差しこむ。
 (function () {
   'use strict';
-  const T = window.THREE_JNR, K = (window.JNR_KARUI = { opt: { px: 1100000, aa: true, near: 9, cell: 0.08, sky: 1.0, skyN: 0.12 }, stat: {} });
+  const T = window.THREE_JNR, K = (window.JNR_KARUI = { opt: { px: 950000, aa: true, near: 9, cell: 0.095, sky: 1.0, skyN: 0.12 }, stat: {} });
   const DEF = T.MeshStandardMaterial.prototype.onBeforeCompile;
 
   // ---- 画面の細かさ：画素の数に上限をおき、遅ければさらに下げる ----
   K.scale = 1; K.pr = () => { const w = innerWidth, h = innerHeight; return Math.min(Math.min(1.5, devicePixelRatio || 1), Math.sqrt(K.opt.px / (w * h))) * K.scale; };
   let ft = [], coolT = 0;
   const adapt = (w, dt) => { if (document.hidden || K.noAdapt) { ft = []; return; } coolT -= dt; if (dt > 0.3) return; ft.push(dt); if (ft.length < 45) return; const s = ft.slice().sort((a, b) => a - b), m = s[s.length >> 1] * 1000; ft = [];
-    if (coolT > 0) return; let q = K.scale; if (m > 31) q = Math.max(0.6, K.scale * 0.86); else if (m < 18.5 && K.scale < 1) { if ((K.upN = (K.upN || 0) + 1) > 4) { K.upN = 0; q = Math.min(1, K.scale * 1.1); } } if (q !== K.scale) { K.scale = q; coolT = 1.5; w.renderer.setPixelRatio(K.pr()); w._resize(); } };
+    if (coolT > 0) return; let q = K.scale; if (m > 30) q = Math.max(0.6, K.scale * 0.86); else if (m < 18.5 && K.scale < 1) { if ((K.upN = (K.upN || 0) + 1) > 4) { K.upN = 0; q = Math.min(1, K.scale * 1.1); } } if (q !== K.scale) { K.scale = q; coolT = 1.5; w.renderer.setPixelRatio(K.pr()); w._resize(); } };
 
   K.mark = (k) => { const n = performance.now(); (K.stat.steps = K.stat.steps || {})[k] = Math.round(n - (K.mt || n)); K.mt = n; };
   // 広間の灯りの絵（灯りの真上がいちばん明るい）
@@ -73,6 +73,9 @@
       for (const [k, L] of M) { const q = k.split('|'); swap(L, fuse(L, mk(q[0] === 'L', +q[1], Object.assign({ map: at.tex[+q[5]] }, +q[4] ? { emissiveMap: at.tex[+q[5]], emissive: '#ffffff', emissiveIntensity: +q[4] } : {})), { cast: q[2] === 'true', recv: q[3] === 'true', uv: 1 })); } K.stat.atlas = at.tex.length; }
     for (const L of same.values()) { if (L.length < 2) continue; const m = L[0].m; if (m.transparent || lm.has(m) || m.isShaderMaterial || !m.fog) { if (!m.isMeshStandardMaterial && !m.isMeshBasicMaterial || m.onBeforeCompile !== DEF) continue; const was = m.color.clone(); m.color.copy(white); const ms = fuse(L, m, { cast: L[0].o.castShadow, recv: L[0].o.receiveShadow, uv: 1 }); m.color.copy(was); if (!m.vertexColors) ms.geometry.deleteAttribute('color'); swap(L, ms); continue; }
       const nm = mk(m.isMeshStandardMaterial, m.side, Object.assign({ map: m.map }, self(m) ? { emissiveMap: m.map, emissive: '#ffffff', emissiveIntensity: m.emissiveIntensity } : {})); swap(L, fuse(L, nm, { cast: L[0].o.castShadow, recv: L[0].o.receiveShadow, uv: 1 })); }
+    // 手前の物から描き、地面、空の順に（かくれる所の色を計算しない）
+    for (const o of scene.children) { if (!o.isMesh || moving.has(o) || [].concat(o.material).some((m) => m.transparent) || o.renderOrder) continue; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).max.y < 0.1) o.renderOrder = 20; }
+    [ctx.sky && ctx.sky.dome, ctx.floor, ...(ctx.ridges || []).map((e) => e.m)].forEach((o) => { if (o) o.renderOrder = o === ctx.floor ? 48 : o === ctx.sky.dome ? 50 : 49; });
     K.stat.scene = { ms: Math.round(performance.now() - t0), before: before.n, after: scene.children.filter((o) => o.isMesh).length, skip };
   };
 
@@ -101,7 +104,7 @@
   K.frame = (w, dt) => { K.t = (K.t || 0) + dt; adapt(w, dt); K.pt = (K.pt || 0) - dt; if (K.pt <= 0) { K.pt = 0.15; swapPeople(w); if (K.far) { K.far = 0; ridgeSky(w, w.ctx, K.nt); } }
     // 影：駅の物は動かないので、見る所が4m動いた時・日が動いた時・列車が動く時だけ描き直す
     const sm = w.renderer.shadowMap, s = w.ctx.lights.sun; if (!sm.enabled) return; sm.autoUpdate = false; const t = w.train, k = `${s.target.position.x}|${s.target.position.z}|${s.position.x.toFixed(1)}|${s.position.y.toFixed(1)}|${w.scene.children.length}|${w._leave && w._leave.g.visible ? 1 : 0}`; K.sf = (K.sf || 0) + 1;
-    if (k !== K.sk || (t && t.x !== K.tx && K.sf > 4)) { K.sk = k; K.tx = t ? t.x : 0; K.sf = 0; sm.needsUpdate = true; } };
+    if (k !== K.sk || (t && !w.cine && t.x !== K.tx && K.sf > 4)) { K.sk = k; K.tx = t ? t.x : 0; K.sf = 0; sm.needsUpdate = true; } };
 
   // ---- 組み立て：画面を止めずに、シェーダーをまとめて（並べて）組み立てる ----
   K.warm = async (w, say) => { const r = w.renderer, t0 = performance.now(), W = window.__swKit, tr = []; 
