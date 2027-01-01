@@ -2,7 +2,7 @@
 //   場面の作り（station_walk3d.js）はそのままで、scripts/trial/build_tokyo.js が呼び出しを差しこむ。
 (function () {
   'use strict';
-  const T = window.THREE_JNR, K = (window.JNR_KARUI = { opt: { px: 1100000, aa: true, near: 9, cell: 0.055, sky: 1.0, skyN: 0.12 }, stat: {} });
+  const T = window.THREE_JNR, K = (window.JNR_KARUI = { opt: { px: 1100000, aa: true, near: 9, cell: 0.08, sky: 1.0, skyN: 0.12 }, stat: {} });
   const DEF = T.MeshStandardMaterial.prototype.onBeforeCompile;
 
   // ---- 画面の細かさ：画素の数に上限をおき、遅ければさらに下げる ----
@@ -10,6 +10,16 @@
   let ft = [], coolT = 0;
   const adapt = (w, dt) => { if (document.hidden || K.noAdapt) { ft = []; return; } coolT -= dt; if (dt > 0.3) return; ft.push(dt); if (ft.length < 45) return; const s = ft.slice().sort((a, b) => a - b), m = s[s.length >> 1] * 1000; ft = [];
     if (coolT > 0) return; let q = K.scale; if (m > 31) q = Math.max(0.6, K.scale * 0.86); else if (m < 18.5 && K.scale < 1) { if ((K.upN = (K.upN || 0) + 1) > 4) { K.upN = 0; q = Math.min(1, K.scale * 1.1); } } if (q !== K.scale) { K.scale = q; coolT = 1.5; w.renderer.setPixelRatio(K.pr()); w._resize(); } };
+
+  K.mark = (k) => { const n = performance.now(); (K.stat.steps = K.stat.steps || {})[k] = Math.round(n - (K.mt || n)); K.mt = n; };
+  // 広間の灯りの絵（灯りの真上がいちばん明るい）
+  K.lampTex = (lamps, hw, z0, z1) => { const W = 128, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / W * 2 * hw - hw, z = z0 + (j + 0.5) / H * (z1 - z0); let li = 0; for (const [a, b] of lamps) { let dx = a - x; dx -= Math.max(-1.3, Math.min(1.3, dx)); li += 1 / (1 + (dx * dx + (b - z) * (b - z) + 0.05) * 5); } const q = (j * W + i) * 4; im.data[q] = im.data[q + 1] = im.data[q + 2] = Math.min(255, li * 200); im.data[q + 3] = 255; } g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.flipY = false; return t; };
+
+  // ---- 1画素ごとの計算が重い材質（山・地面・壁の年季・窓・木の葉のふち）を、絵と頂点の色だけのふつうの材質にもどす ----
+  const HEAVY = /^(shore|photoMacro|procMacro|wear3|win364|landRing|edgeCard)/, D0 = T.Material ? T.Material.prototype : null;
+  const plainM = (m) => { if (Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') && HEAVY.test(m.customProgramCacheKey())) { delete m.onBeforeCompile; delete m.customProgramCacheKey; (K.stat.plain = K.stat.plain || []).push(1); } };
+  const ridgeM = (ctx) => { for (const e of ctx.ridges || []) { const m = new T.MeshBasicMaterial({ color: '#8fa3b0', fog: false, toneMapped: false, side: T.DoubleSide }); e.m.material = m; } };
+  const ridgeSky = (w, ctx, nt) => { (ctx.ridges || []).forEach((e) => { const c = e.m.material.color; c.copy(w.scene.fog.color).multiplyScalar(nt ? 0.72 : [0.84, 0.9, 0.95][e.band || 0] || 0.9); }); };
 
   // ---- 物をまとめる ----
   const white = new T.Color('#ffffff');
@@ -41,7 +51,7 @@
     return { R, tex: pages.map((q) => { const t = new T.CanvasTexture(q.c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }) }; };
 
   K.scene = (scene, ctx) => {
-    const t0 = performance.now(); scene.updateMatrixWorld(true);
+    const t0 = performance.now(); scene.updateMatrixWorld(true); scene.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach(plainM); }); ridgeM(ctx);
     const live = new Set([ctx.clockTex, ctx.hallBoardTex, ...ctx.L.platforms.map((p) => p.board && p.board.tex)].filter(Boolean)), lm = new Set([...(ctx.nightMats || []), ...(ctx.glassMats || []), ...(ctx.litMats || []), ctx.tubeMat, ctx.winMat, ctx.poolMat, ctx.aoMat].filter(Boolean)); // 時刻や明るさで変わる物はそのまま
     const moving = new Set(); (ctx.sigs || []).forEach((q) => [q.green, q.red].forEach((g) => g && g.traverse((o) => moving.add(o)))); [ctx.sky && ctx.sky.dome, ctx.sky && ctx.sky.stars, ctx.sky && ctx.sky.glow, ctx.floor, ...(ctx.ridges || []).map((e) => e.m)].forEach((o) => o && moving.add(o));
     const plain = new Map(), same = new Map(), sign = [], put = (M, k, v) => { if (!M.has(k)) M.set(k, []); M.get(k).push(v); };
@@ -68,7 +78,7 @@
 
   // ---- 立っている人：遠くは粗い形を1つにまとめて描き、近くの人だけ細かい形に入れかえる ----
   const coarse = (g, mw, cell) => { const A = g.attributes, P = A.position.array, N = A.normal.array, C = A.color.array, n = A.position.count, ix = g.index.array, ids = new Int32Array(n), key = new Map(), V = [], e = mw.elements;
-    for (let i = 0; i < n; i++) { const j = i * 3, k = `${Math.round(P[j] / cell)},${Math.round(P[j + 1] / cell)},${Math.round(P[j + 2] / cell)},${(C[j] * 24) | 0},${(C[j + 1] * 24) | 0},${(C[j + 2] * 24) | 0}`; let q = key.get(k); if (q === undefined) { q = V.length; key.set(k, q); V.push([0, 0, 0, 0, 0, 0, C[j], C[j + 1], C[j + 2], 0]); } const v = V[q]; v[0] += P[j]; v[1] += P[j + 1]; v[2] += P[j + 2]; v[3] += N[j]; v[4] += N[j + 1]; v[5] += N[j + 2]; v[9]++; ids[i] = q; }
+    for (let i = 0; i < n; i++) { const j = i * 3, k = `${Math.round(P[j] / cell)},${Math.round(P[j + 1] / cell)},${Math.round(P[j + 2] / cell)},${Math.sqrt(C[j]) * 9 | 0},${Math.sqrt(C[j + 1]) * 9 | 0},${Math.sqrt(C[j + 2]) * 9 | 0}`; let q = key.get(k); if (q === undefined) { q = V.length; key.set(k, q); V.push([0, 0, 0, 0, 0, 0, C[j], C[j + 1], C[j + 2], 0]); } const v = V[q]; v[0] += P[j]; v[1] += P[j + 1]; v[2] += P[j + 2]; v[3] += N[j]; v[4] += N[j + 1]; v[5] += N[j + 2]; v[9]++; ids[i] = q; }
     const I = [], seen = new Set(); for (let i = 0; i < ix.length; i += 3) { const a = ids[ix[i]], b = ids[ix[i + 1]], c = ids[ix[i + 2]]; if (a === b || b === c || a === c) continue; const m = Math.min(a, b, c), k = m === a ? `${a},${b},${c}` : m === b ? `${b},${c},${a}` : `${c},${a},${b}`; if (seen.has(k)) continue; seen.add(k); I.push(a, b, c); }
     for (const v of V) { const x = v[0] / v[9], y = v[1] / v[9], z = v[2] / v[9], a = v[3], b = v[4], c = v[5]; v[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; v[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; v[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; const nx = e[0] * a + e[4] * b + e[8] * c, ny = e[1] * a + e[5] * b + e[9] * c, nz = e[2] * a + e[6] * b + e[10] * c, l = Math.hypot(nx, ny, nz) || 1; v[3] = nx / l; v[4] = ny / l; v[5] = nz / l; }
     return { V, I }; };
@@ -85,13 +95,13 @@
     if (ch) S.ms.geometry.index.needsUpdate = true; };
 
   // ---- 空の明るさ：映りこみの絵をやめた分を、空と地面の明かり（hemi）で足す ----
-  K.sky = (w, nt) => { const h = w.ctx.lights.hemi; w.scene.environment = null; const a = nt ? K.opt.skyN : K.opt.sky, k = a / (h.intensity + a); h.color.lerp(new T.Color(nt ? '#3d4d78' : '#dbe6f4'), k); h.groundColor.lerp(new T.Color(nt ? '#1c1c22' : '#8f8d8a'), k); h.intensity += a; h.userData.base = h.intensity; };
+  K.sky = (w, nt) => { const h = w.ctx.lights.hemi; w.scene.environment = null; const a = nt ? K.opt.skyN : K.opt.sky, k = a / (h.intensity + a); h.color.lerp(new T.Color(nt ? '#3d4d78' : '#dbe6f4'), k); h.groundColor.lerp(new T.Color(nt ? '#1c1c22' : '#8f8d8a'), k); h.intensity += a; h.userData.base = h.intensity; ridgeSky(w, w.ctx, nt); };
 
   // ---- 毎コマ ----
   K.frame = (w, dt) => { K.t = (K.t || 0) + dt; adapt(w, dt); K.pt = (K.pt || 0) - dt; if (K.pt <= 0) { K.pt = 0.15; swapPeople(w); }
     // 影：駅の物は動かないので、見る所が4m動いた時・日が動いた時・列車が動く時だけ描き直す
     const sm = w.renderer.shadowMap, s = w.ctx.lights.sun; if (!sm.enabled) return; sm.autoUpdate = false; const t = w.train, k = `${s.target.position.x}|${s.target.position.z}|${s.position.x.toFixed(1)}|${s.position.y.toFixed(1)}|${w.scene.children.length}|${w._leave && w._leave.g.visible ? 1 : 0}`; K.sf = (K.sf || 0) + 1;
-    if (k !== K.sk || (t && t.x !== K.tx && K.sf > 2)) { K.sk = k; K.tx = t ? t.x : 0; K.sf = 0; sm.needsUpdate = true; } };
+    if (k !== K.sk || (t && t.x !== K.tx && K.sf > 4)) { K.sk = k; K.tx = t ? t.x : 0; K.sf = 0; sm.needsUpdate = true; } };
 
   // ---- 組み立て：画面を止めずに、シェーダーをまとめて（並べて）組み立てる ----
   K.warm = async (w, say) => { const r = w.renderer, t0 = performance.now(), W = window.__swKit, tr = []; 

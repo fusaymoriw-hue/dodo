@@ -9,18 +9,20 @@ const USE = /^(vendor_three_r170_min|stamp_stations_1980|jnr1981_(route|topo|fro
 const rep = (s, pairs, f) => pairs.reduce((a, [x, y]) => { const n = a.split(x).length - 1; if (n !== 1) throw new Error(`${f}: 置きかえる所が ${n} か所（1か所のはず）：${x.slice(0, 80)}`); return a.split(x).join(y); }, s);
 const between = (s, a, b, y, f) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error(`${f}: ${a.slice(0, 60)} が見つからない`); return s.slice(0, i) + y + s.slice(j); };
 const FIX = {
+  'station_walk3d_teri.js': (s, f) => between(rep(s, [['const NL = 28, NW = 22;', 'const NL = 28, NW = 10;'], ['tAo: { value: ao } };', 'tAo: { value: ao }, tLp: { value: window.JNR_KARUI.lampTex(lamps, o.hw, z0, z1) } };']], f), '  const FS = `', '  // 足もとの陰の絵', `  const FS = \`${rd('trial/teri_fs.glsl')}\`;\n`, f), // 広間の光：1画素ごとに灯り28本を足す計算を、前もって焼いた絵に
   'vendor_three_r170_min.js': (s, f) => between(s, '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )\nvec2 texelSize', '#elif defined( SHADOWMAP_TYPE_VSM )\nshadow', `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
 vec2 kuv = shadowCoord.xy * shadowMapSize - 0.5, kf = fract( kuv ), kt = 1.0 / shadowMapSize; kuv = ( floor( kuv ) + 0.5 ) * kt;
 shadow = mix( mix( texture2DCompare( shadowMap, kuv, shadowCoord.z ), texture2DCompare( shadowMap, kuv + vec2( kt.x, 0.0 ), shadowCoord.z ), kf.x ), mix( texture2DCompare( shadowMap, kuv + vec2( 0.0, kt.y ), shadowCoord.z ), texture2DCompare( shadowMap, kuv + kt, shadowCoord.z ), kf.x ), kf.y );
 `, f), // 影の境目：1画素あたり36回の読み取りを4回に
   'station_walk3d.js': (s, f) => between(rep(s, [
     ['      this._loop();\n    }\n\n    // 列車で着いた', '      window.JNR_TRIAL_GO(this);\n    }\n\n    // 列車で着いた'],
-    ['this.scene = buildScene(this.ctx);', 'this.scene = buildScene(this.ctx); window.JNR_KARUI.scene(this.scene, this.ctx);'],
+    ['this.scene = buildScene(this.ctx);', 'this.scene = buildScene(this.ctx); window.JNR_KARUI.mark("buildScene"); window.JNR_KARUI.scene(this.scene, this.ctx); window.JNR_KARUI.mark("matome");'],
     ['if (Q()) { // 列車の描き方も先に作っておく', 'if (false) { // 列車の描き方も先に作っておく'],
     ['antialias: true }), pm: null', "antialias: window.JNR_KARUI.opt.aa, powerPreference: 'high-performance' }), pm: null"],
     ['r.setPixelRatio(LIGHT() ? 1 : Math.min(2, window.devicePixelRatio || 1));\n', 'r.setPixelRatio(window.JNR_KARUI.pr());\n'],
     ['if (!LIGHT()) { // 映り込み', 'window.JNR_KARUI.sky(this, nt, S); if (false) { // 映り込み'],
     ['this._resize = () => { const w = window.innerWidth, h = window.innerHeight; r.setSize', 'this._resize = () => { const w = window.innerWidth, h = window.innerHeight; r.setPixelRatio(window.JNR_KARUI.pr()); r.setSize'],
+    ['this._spawnPeople(); if (Q())', 'window.JNR_KARUI.mark("sky"); this._spawnPeople(); window.JNR_KARUI.mark("people"); if (Q())'],
     ['const crowd = new T.Group(); this.scene.add(crowd); this.scene.updateMatrixWorld(true);', 'this.crowd = window.JNR_KARUI.crowd(this); return; const crowd = new T.Group();'],
     ['if (window.JNR_POST && window.JNR_POST.on)', 'window.JNR_KARUI.frame(this, dt); if (false)'],
     ['    _rideStart() {\n', '    _rideStart() { return window.JNR_TRIAL_RIDE(this);\n'],

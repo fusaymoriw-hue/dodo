@@ -13,7 +13,7 @@
     K.stat.ready = Math.round(performance.now() - t0); w._loop(); document.body.classList.add('tk-in'); $('#tkTop').hidden = true; busy = false;
   };
   const enter = async (clock) => {
-    if (busy) return; busy = true; t0 = performance.now(); $('#tkTop').hidden = false; $('#tkPick').hidden = true; $('#tkLoad').hidden = false; $('#tkEnd').hidden = true; bar(0.05, '東京駅を組み立てています'); await tick(); await tick();
+    if (busy) return; busy = true; t0 = performance.now(); K.stat = {}; K.mark('0'); $('#tkTop').hidden = false; $('#tkPick').hidden = true; $('#tkLoad').hidden = false; $('#tkEnd').hidden = true; bar(0.05, '東京駅を組み立てています'); await tick(); await tick(); K.mark('wait');
     W.start(TR.idx, { clock });
   };
   const show = (id) => { document.body.classList.remove('tk-in'); $('#tkTop').hidden = false; for (const q of ['tkPick', 'tkLoad', 'tkEnd']) $('#' + q).hidden = q !== id; };
